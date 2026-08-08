@@ -57,6 +57,7 @@
 #include "clang/AST/TypeLoc.h"
 #include "clang/Basic/Builtins.h"
 #include "clang/Basic/DiagnosticSema.h"
+#include "clang/Basic/EricWFDebug.h"
 #include "clang/Basic/TargetBuiltins.h"
 #include "clang/Basic/TargetInfo.h"
 #include "llvm/ADT/APFixedPoint.h"
@@ -69,6 +70,7 @@
 #include "llvm/Support/Debug.h"
 #include "llvm/Support/MathExtras.h"
 #include "llvm/Support/SaveAndRestore.h"
+#include "llvm/Support/Signals.h"
 #include "llvm/Support/SipHash.h"
 #include "llvm/Support/TimeProfiler.h"
 #include "llvm/Support/raw_ostream.h"
@@ -452,7 +454,6 @@ namespace {
     CallRef() : OrigCallee(), CallIndex(0), Version() {}
     CallRef(const FunctionDecl *Callee, unsigned CallIndex, unsigned Version)
         : OrigCallee(Callee), CallIndex(CallIndex), Version(Version) {}
-
     explicit operator bool() const { return OrigCallee; }
 
     /// Get the parameter that the caller initialized, corresponding to the
@@ -467,6 +468,7 @@ namespace {
     /// virtual override), but this function's parameters are the ones that
     /// appear in the parameter map.
     const FunctionDecl *OrigCallee;
+
     /// The call index of the frame that holds the argument values.
     unsigned CallIndex;
     /// The version of the parameters corresponding to this call.
@@ -529,6 +531,10 @@ namespace {
     CallRef createCall(const FunctionDecl *Callee) {
       return {Callee, Index, ++CurTempVersion};
     }
+
+    // The slot for the result of the contract evaluation.
+    const LValue *ResultSlot = nullptr;
+    const APValue *ResultValue = nullptr;
 
     // FIXME: Adding this to every 'CallStackFrame' may have a nontrivial impact
     // on the overall stack usage of deeply-recursing constexpr evaluations.
@@ -3538,12 +3544,12 @@ static bool evaluateVarDeclInit(EvalInfo &Info, const Expr *E,
   // should begin within the evaluation of E
   // Used to be C++20 [expr.const]p5.12.2:
   // ... its lifetime began within the evaluation of E;
+
   if (isa<ParmVarDecl>(VD)) {
     if (AllowConstexprUnknown) {
       Result = nullptr;
       return true;
     }
-
     // Assume parameters of a potential constant expression are usable in
     // constant expressions.
     if (!Info.checkingPotentialConstantExpression() ||
@@ -4767,6 +4773,21 @@ static CompleteObject findCompleteObject(EvalInfo &Info, const Expr *E,
     // started in the current evaluation.
     BaseVal = Info.EvaluatingDeclValue;
   } else if (const ValueDecl *D = LVal.Base.dyn_cast<const ValueDecl *>()) {
+
+    // Allow reading the result of a function call inside a post contract.
+    // FIXME(EricWF): There's more validation that needs to be done here.
+    if (auto *RND = dyn_cast<ResultNameDecl>(D); RND) {
+      assert(RND == RND->getCanonicalResultName());
+
+      APValue *Val = Frame->getTemporary(RND, LVal.Base.getVersion());
+
+      if (!Val) {
+        Info.CCEDiag(RND->getLocation(), diag::err_ericwf_fixme)
+            << "Failing to find completed object";
+        return CompleteObject();
+      }
+      return CompleteObject(LVal.Base, Val, RND->getType());
+    }
     // Allow reading from a GUID declaration.
     if (auto *GD = dyn_cast<MSGuidDecl>(D)) {
       if (isModification(AK)) {
@@ -6005,6 +6026,30 @@ static bool CheckLocalVariableDeclaration(EvalInfo &Info, const VarDecl *VD) {
   return true;
 }
 
+static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info) {
+  using CES = ContractEvaluationSemantic;
+  auto &Ctx = Info.Ctx;
+
+  if (!Info.EvaluateContracts)
+    return true;
+
+  CES Sem = S->getSemantic(Ctx);
+  if (Sem == CES::Ignore)
+    return true;
+
+  const Expr *E = S->getCond();
+  bool Result;
+  if (!EvaluateCond(Info,nullptr, E, Result))
+    return false;
+  if (!Result) {
+    Info.CCEDiag(E, Sem == CES::Observe ? diag::warn_constexpr_contract_failure
+                                        : diag::err_constexpr_contract_failure)
+        << E->getSourceRange();
+    return Sem == CES::Observe;
+  }
+  return true;
+}
+
 // Evaluate a statement.
 static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
                                    const Stmt *S, const SwitchCase *Case) {
@@ -6186,12 +6231,14 @@ static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
 
   case Stmt::ReturnStmtClass: {
     const Expr *RetExpr = cast<ReturnStmt>(S)->getRetValue();
+
     FullExpressionRAII Scope(Info);
     if (RetExpr && RetExpr->isValueDependent()) {
       EvaluateDependentExpr(RetExpr, Info);
       // We know we returned, but we don't know what the value is.
       return ESR_Failed;
     }
+
     if (RetExpr &&
         !(Result.Slot
               ? EvaluateInPlace(Result.Value, Info, *Result.Slot, RetExpr)
@@ -6253,7 +6300,11 @@ static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
     }
     return Scope.destroy() ? ESR_Succeeded : ESR_Failed;
   }
-
+  case Stmt::ContractStmtClass: {
+    if (EvaluateContract(cast<ContractStmt>(S), Info))
+      return ESR_Succeeded;
+    return ESR_Failed;
+  }
   case Stmt::WhileStmtClass: {
     const WhileStmt *WS = cast<WhileStmt>(S);
     while (true) {
@@ -7282,6 +7333,69 @@ static void TryInstantiateFunctionBeforeCall(const FunctionDecl *FD,
     SProxy->instantiateFunctionDefinition(Loc, const_cast<FunctionDecl *>(FD));
 }
 
+static bool EvaluatePreContracts(EvalInfo &Info, const FunctionDecl *Callee,
+                                 CallStackFrame *Frame) {
+  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  if (!Contracts)
+    return true;
+  for (auto *S : Contracts->preconditions()) {
+    if (!EvaluateContract(S, Frame->Info)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
+                                  APValue &ResultValue,
+                                  const LValue *ResultSlot) {
+  if (Info.checkingPotentialConstantExpression())
+    return false;
+
+  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  if (!Contracts)
+    return true;
+  BlockScopeRAII Scope(Info);
+  const ResultNameDecl *CanonicalResultName =
+      Contracts->getCanonicalResultName();
+
+  bool NeedsResultSlot =
+      (!ResultSlot || !ResultSlot->getLValueBase()) && CanonicalResultName;
+
+  APValue *LastValue = nullptr;
+  LValue LV;
+  if (NeedsResultSlot) {
+    auto *RND = CanonicalResultName;
+    assert(RND->getType().isTriviallyCopyableType(Info.Ctx));
+
+    APValue &V = Info.CurrentCall->createTemporary(
+        CanonicalResultName, CanonicalResultName->getType(), ScopeKind::Block,
+        LV);
+
+    // Perform the trivial copy of the result of the function into the
+    // temporary.
+    V = ResultValue;
+    Info.CurrentCall->ResultSlot = nullptr;
+    LastValue = &V;
+  } else {
+    Info.CurrentCall->ResultSlot = ResultSlot;
+    Info.CurrentCall->ResultValue = &ResultValue;
+  }
+  ((void)LastValue);
+
+  for (auto *S : Contracts->postconditions()) {
+    if (!EvaluateContract(S, Info))
+      return false;
+  }
+  // If we used a different result slot, the return value needs to be copied
+  // back.
+  if (NeedsResultSlot) {
+    assert(LastValue);
+    ResultValue = *LastValue;
+  }
+  return true;
+}
+
 /// Evaluate a function call.
 static bool HandleFunctionCall(SourceLocation CallLoc,
                                const FunctionDecl *Callee,
@@ -7338,14 +7452,20 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
                                         Frame.LambdaThisCaptureField);
   }
 
+  if (!EvaluatePreContracts(Info, Callee, &Frame))
+    return false;
+
   StmtResult Ret = {Result, ResultSlot};
   EvalStmtResult ESR = EvaluateStmt(Ret, Info, Body);
+
   if (ESR == ESR_Succeeded) {
     if (Callee->getReturnType()->isVoidType())
-      return true;
+      return EvaluatePostContracts(Info, Callee, Result, ResultSlot);
     Info.FFDiag(Callee->getEndLoc(), diag::note_constexpr_no_return);
   }
-  return ESR == ESR_Returned;
+  if (ESR == ESR_Returned)
+    return EvaluatePostContracts(Info, Callee, Result, ResultSlot);
+  return false;
 }
 
 static bool HandleConstructorCall(const Expr *E, const LValue &This,
@@ -9035,7 +9155,8 @@ public:
 
   bool VisitCallExpr(const CallExpr *E) {
     APValue Result;
-    if (!handleCallExpr(E, Result, nullptr))
+    LValue ResultSlot;
+    if (!handleCallExpr(E, Result, &ResultSlot))
       return false;
     return DerivedSuccess(Result, E);
   }
@@ -9636,6 +9757,7 @@ public:
 
   bool VisitCallExpr(const CallExpr *E);
   bool VisitDeclRefExpr(const DeclRefExpr *E);
+  bool VisitResultNameDecl(const DeclRefExpr *DE, const ResultNameDecl *E);
   bool VisitPredefinedExpr(const PredefinedExpr *E) { return Success(E); }
   bool VisitMaterializeTemporaryExpr(const MaterializeTemporaryExpr *E);
   bool VisitCompoundLiteralExpr(const CompoundLiteralExpr *E);
@@ -9746,7 +9868,8 @@ static bool EvaluateLValue(const Expr *E, LValue &Result, EvalInfo &Info,
                            bool InvalidBaseOK) {
   assert(!E->isValueDependent());
   assert(E->isGLValue() || E->getType()->isFunctionType() ||
-         E->getType()->isVoidType() || isa<ObjCSelectorExpr>(E->IgnoreParens()));
+         E->getType()->isVoidType() ||
+         isa<ObjCSelectorExpr>(E->IgnoreParens()));
   return LValueExprEvaluator(Info, Result, InvalidBaseOK).Visit(E);
 }
 
@@ -9776,6 +9899,11 @@ bool LValueExprEvaluator::VisitDeclRefExpr(const DeclRefExpr *E) {
   if (isa<FunctionDecl, MSGuidDecl, TemplateParamObjectDecl,
           UnnamedGlobalConstantDecl>(D))
     return Success(cast<ValueDecl>(D));
+
+  if (const ResultNameDecl *RND = dyn_cast<ResultNameDecl>(D)) {
+    return VisitResultNameDecl(E, RND);
+  }
+
   if (const VarDecl *VD = dyn_cast<VarDecl>(D))
     return VisitVarDecl(E, VD);
   if (const BindingDecl *BD = dyn_cast<BindingDecl>(D))
@@ -9837,6 +9965,28 @@ bool LValueExprEvaluator::VisitVarDecl(const Expr *E, const VarDecl *VD) {
   }
 
   return Success(*V, E);
+}
+
+bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
+                                              const ResultNameDecl *VD) {
+
+  auto *Frame = Info.CurrentCall;
+  // We don't always have a result value when we're doing this kind of
+  // evaluation?
+  if (Info.checkingPotentialConstantExpression())
+    return false;
+
+  assert(Frame);
+  if (Frame->ResultSlot) {
+    return Success(Frame->ResultSlot->getLValueBase());
+
+    // return Success(Frame->ResultSlot;
+  } else {
+    APValue::LValueBase Base(
+        VD->getCanonicalResultName(), Frame->Index,
+        Frame->getCurrentTemporaryVersion(VD->getCanonicalResultName()));
+    return Success(Base);
+  }
 }
 
 bool LValueExprEvaluator::VisitCallExpr(const CallExpr *E) {
@@ -16472,6 +16622,8 @@ static bool EvaluateIntegerOrLValue(const Expr *E, APValue &Result,
 }
 
 static bool EvaluateInteger(const Expr *E, APSInt &Result, EvalInfo &Info) {
+  if (E->isValueDependent())
+    E->dumpColor();
   assert(!E->isValueDependent());
   APValue Val;
   if (!EvaluateIntegerOrLValue(E, Val, Info))
@@ -22719,7 +22871,8 @@ bool Expr::EvaluateAsMandatedConstantExpr(EvalResult &Result,
 static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
                                   const VarDecl *VD, const Expr *E,
                                   Expr::EvalResult &EStatus,
-                                  bool IsConstantInitialization) {
+                                  bool IsConstantInitialization,
+                                  bool EvaluateContracts) {
   assert(!E->isValueDependent() &&
          "Expression evaluator can't be called on a dependent expression.");
   assert(VD && "Need a valid VarDecl");
@@ -22743,6 +22896,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   EvalInfo Info(Ctx, SProxy, EStatus, EvalMode);
   Info.setEvaluatingDecl(VD, EStatus.Val);
   Info.InConstantContext = IsConstantInitialization;
+  Info.EvaluateContracts = EvaluateContracts;
 
   LValue LVal;
   LVal.set(VD);
@@ -22774,7 +22928,8 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
 
 bool Expr::EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
                                  Expr::EvalResult &EStatus,
-                                 bool IsConstantInitialization) const {
+                                 bool IsConstantInitialization,
+                                 bool EvaluateContracts) const {
   llvm::TimeTraceScope TimeScope("EvaluateAsInitializer", [&] {
     std::string Name;
     llvm::raw_string_ostream OS(Name);
@@ -22783,13 +22938,14 @@ bool Expr::EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
   });
 
   return ::doEvaluateInitializer(Ctx, /*SProxy=*/nullptr, VD, this, EStatus,
-                                 IsConstantInitialization);
+                                 IsConstantInitialization, EvaluateContracts);
 }
 
 bool Expr::EvaluateAsMandatedConstantInitializer(EvalResult &EStatus,
                                                  const ASTContext &Ctx,
                                                  SemaProxy &SProxy,
-                                                 const VarDecl *VD) const {
+                                                 const VarDecl *VD,
+                                                 bool EvaluateContracts) const {
   llvm::TimeTraceScope TimeScope("EvaluateAsMandatedConstantInitializer", [&] {
     std::string Name;
     llvm::raw_string_ostream OS(Name);
@@ -22798,7 +22954,8 @@ bool Expr::EvaluateAsMandatedConstantInitializer(EvalResult &EStatus,
   });
 
   return ::doEvaluateInitializer(Ctx, &SProxy, VD, this, EStatus,
-                                 /*IsConstantInitialization=*/true);
+                                 /*IsConstantInitialization=*/true,
+                                 EvaluateContracts);
 }
 
 static bool doEvaluateDestruction(const VarDecl *VD, SemaProxy *SProxy,
