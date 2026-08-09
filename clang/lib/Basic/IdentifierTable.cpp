@@ -844,7 +844,7 @@ IdentifierTable::getFutureCompatDiagKind(const IdentifierInfo &II,
                                          const LangOptions &LangOpts) {
   assert(II.isFutureCompatKeyword() && "diagnostic should not be needed");
 
-  constexpr llvm::EnumStringDef<uint32_t> FlagsDefs[] = {
+  constexpr llvm::EnumStringDef<uint64_t> FlagsDefs[] = {
 #define KEYWORD(NAME, FLAGS) {{#NAME}, FLAGS},
 #include "clang/Basic/TokenKinds.def"
 #undef KEYWORD
@@ -852,7 +852,7 @@ IdentifierTable::getFutureCompatDiagKind(const IdentifierInfo &II,
   static constexpr auto FlagsData = BUILD_ENUM_STRINGS(FlagsDefs);
   const auto *Entry = llvm::EnumStrings(FlagsData).fromString(II.getName());
   assert(Entry && "future compat keyword should be in keyword list");
-  uint32_t Flags = Entry->value();
+  uint64_t Flags = Entry->value();
 
   if (LangOpts.CPlusPlus) {
     if ((Flags & KEYCXX11) == KEYCXX11)
