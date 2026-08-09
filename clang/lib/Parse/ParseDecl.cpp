@@ -2483,10 +2483,6 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       if (Tok.is(tok::kw_requires))
         ParseTrailingRequiresClauseWithScope(D);
       ThisDecl = ParseDeclarationAfterDeclarator(D, TemplateInfo);
-
-      // FIXME(EricWF): Remove this
-      //ThisDecl->dumpColor();
-
     }
     if (LateParsedAttrs.size() > 0)
       ParseLexedAttributeList(LateParsedAttrs, ThisDecl, true, false);
