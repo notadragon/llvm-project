@@ -272,7 +272,6 @@ private:
   /// available for this variable in the current scope.
   llvm::SmallPtrSet<VarDecl *, 8> ReturnSlots;
 
-
   /// If this scope belongs to a loop or switch statement, the labels that
   /// directly precede it, if any.
   llvm::SmallVector<LabelDecl *, 2> PrecedingLabels;
@@ -330,12 +329,9 @@ public:
   void setIsConditionVarScope(bool InConditionVarScope) {
     Flags = (Flags & ~ConditionVarScope) |
             (InConditionVarScope ? ConditionVarScope : NoScope);
-
   }
 
-  bool isConditionVarScope() const {
-    return Flags & ConditionVarScope;
-  }
+  bool isConditionVarScope() const { return Flags & ConditionVarScope; }
 
   void setIsContractScope(bool InContractScope) {
     Flags = (Flags & ~ContractAssertScope) |
