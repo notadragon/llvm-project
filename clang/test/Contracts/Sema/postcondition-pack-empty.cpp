@@ -71,6 +71,22 @@ int both_sides(const T x, A... a, const U y) post(r : r > x + y) {
   return x + y + 1;
 }
 
+// --- The same shapes written as an abbreviated function template, where the
+//     pack is invented from `auto...' rather than declared.  This is the
+//     spelling GCC's ICE keeps being reported in (most recently PR127343);
+//     nothing here distinguishes an invented template parameter pack from a
+//     written one, but both compilers are pinned to it. ---
+void abbrev_pre(auto... a) pre(true) {}
+
+int abbrev_front_const(const auto x, auto... a) post(r : r > x) {
+  return x + 1;
+}
+
+int abbrev_front_nonconst(auto x, auto... a) // expected-note {{parameter of type 'int' is declared here}}
+    post(r : r > x) {                        // expected-error {{parameter 'x' referenced in contract postcondition must be declared const}}
+  return x + 1;
+}
+
 // --- A member of a class template, whose contracts are parsed later. ---
 template <class T> struct holder {
   template <class... A>
@@ -94,6 +110,8 @@ void g() {
   front_const(1);
   both_sides<int>(1, 2);
   declared_first<>(1);
+  abbrev_pre();
+  abbrev_front_const(1);
 
   // Packs expanding to one element: the lists are the same length, but a tail
   // parameter is still displaced by the pack.
@@ -104,6 +122,8 @@ void g() {
   front_const(1, 2);
   both_sides<int, int>(1, 2, 3);
   declared_first<int>(1, 2);
+  abbrev_pre(1);
+  abbrev_front_const(1, 2);
 
   // Packs expanding to more than one element.
   pre_empty(1, 2, 3);
@@ -113,6 +133,8 @@ void g() {
   front_const(1, 2, 3);
   both_sides<int, int, int>(1, 2, 3, 4);
   declared_first<int, int>(1, 2, 3);
+  abbrev_pre(1, 2);
+  abbrev_front_const(1, 2, 3);
 
   holder<int>().f(1);
   holder<int>().f(1, 2);
@@ -124,4 +146,6 @@ void g() {
   // expected-note@-1 {{in instantiation of function template specialization 'tail_nonconst_empty<int>' requested here}}
   front_nonconst(1, 2);
   // expected-note@-1 {{in instantiation of function template specialization 'front_nonconst<int, int>' requested here}}
+  abbrev_front_nonconst(1, 2);
+  // expected-note@-1 {{in instantiation of function template specialization 'abbrev_front_nonconst<int, int>' requested here}}
 }
