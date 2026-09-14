@@ -7,14 +7,37 @@ fixes: []
 ---
 
 ## Rationale
+Control flowing off the end of a value-returning function --
+`stmt.return.flow.off` -- as an implicit contract assertion.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+`EmitImplicitFlowOffReaction` returns a bool, and that signature is the
+design: it reports whether it emitted a non-`assume` reaction, because if
+it did the caller must **not** also emit its own missing-return handling.
+Emitting both produces either two reports or unreachable code after a
+terminating call.
+
+The reaction differs by semantic in a way the other checks do not need:
+a terminating semantic leaves the insertion point cleared, while a
+continuing one emits a *defined* return value and branches to the epilogue
+-- so `observe` here does not merely report and carry on, it supplies the
+value the language declined to.  `assume` returns false and leaves today's
+undefined behaviour exactly as it was.
+
+32 test files, which is the largest per-check set in the band, because the
+return types that need a defined value (scalar, class, reference, void
+specialisations of templates) each produce a different epilogue.
 
 ## Compile gap
+Needs `6000-p3100-core` for the reaction path; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+`6320-p3100-check-coroutine-flow-off` is the coroutine form of the same
+UB and deliberately does *not* share this function -- see that entry for
+why.
+
+**Behaviour trap:** if the caller's missing-return handling is not
+suppressed when this returns true, the failure is not a wrong answer but a
+malformed function -- two terminators, or code after a `noreturn` call.
+The IR verifier catches it; the contracts suite would not.
 
 ## Contents
 

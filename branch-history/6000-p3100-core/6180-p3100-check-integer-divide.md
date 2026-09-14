@@ -7,14 +7,29 @@ fixes: []
 ---
 
 ## Rationale
+P3100 coverage for UBSan's `integer-divide-by-zero` check.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+**The contrast with `6170-p3100-check-shift` is the point.**  Division by
+zero has no defined fallback -- there is no result to continue with -- so
+even `noexcept_observe` runs the handler exactly once and then the
+violation terminates or faults.  `observe` does not mean "continue" here;
+it means "report before dying", and the test's `not %t` is what records
+that.
+
+25 files, because the operand shapes that reach this check differ (signed,
+unsigned, the `INT_MIN / -1` case, constant and non-constant divisors) and
+they do not share a code path in the runtime.
 
 ## Compile gap
+Needs `6000-p3100-core` for the routing framework and
+``6030-p3100-ubsan-runtime`` for the report path; both precede it.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+Nothing to stub -- this commit is coverage, not mechanism.
+
+**Behaviour trap:** the routed and unrouted forms of this check are
+distinguishable only by *where the text appears*.  A test that merely
+asserts the program died passes with routing broken, which is why these
+check the handler's own markers.
 
 ## Contents
 

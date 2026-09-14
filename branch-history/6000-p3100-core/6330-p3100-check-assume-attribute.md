@@ -7,14 +7,44 @@ fixes: []
 ---
 
 ## Rationale
+`[[assume]]` under P3100: the attribute becomes a contract assertion whose
+semantic is configurable, so an assumption can be *checked* rather than
+believed.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+This is the band's most consequential entry and the only one with a flag of
+its own.  `-fcontracts-allow-assume` (default **off**) is what permits a
+resolved `assume` semantic to be used at all; without it a resolved
+`assume` is treated as `ignore`.  The distinction matters because `assume`
+is the one semantic that lets the optimiser act on an unverified claim, and
+the default is that we do not.
+
+`EmitCXXAssumeCheck` is the checking form and `EmitCXXAssumeAttr` the
+replacement for the attribute's ordinary emission; `CGStmt.cpp` is where
+the two are selected between.  `StmtCXX.cpp`'s addition is the AST side of
+carrying the resolved semantic on the statement.
+
+`__clang_contracts_allow_assume` is predefined when the flag is on -- a
+vendor macro rather than a standard feature-test macro, because there is no
+paper that defines one.
+
+**The settled position on the interaction with contract predicates**: an
+implicit or routed contract assertion may use `assume`; the
+`-fcontracts-allow-assume` gate is for *hand-written* contracts opting in.
+That was raised as a defect once and is not one.
 
 ## Compile gap
+Needs `6000-p3100-core` for semantic resolution and
+`1100-p2900-base-codegen` for the emission path; both precede it.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap, and it is the worst in the band.**  With the flag off, a
+contract configured to `assume` silently becomes `ignore` -- the predicate
+is not evaluated and the optimiser is told nothing.  That is the safe
+direction.  The unsafe direction is the same misconfiguration with the flag
+*on* and the predicate false: the optimiser proceeds from a false premise,
+and there is no diagnostic at any point.  Which is the whole reason the
+default is off.
 
 ## Contents
 

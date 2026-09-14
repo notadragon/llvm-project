@@ -7,14 +7,27 @@ fixes: []
 ---
 
 ## Rationale
+An array subscript outside the array's bounds as an implicit contract
+assertion.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+`EmitImplicitArrayBoundsGuard` is emitted where the bound is statically
+known, which is the same restriction UBSan's own `bounds` check operates
+under -- neither can say anything about a pointer whose provenance is lost.
+
+Seventeen test files: the shapes that carry a known bound (a declared
+array, a `std::array`, a member array, a multidimensional one, a VLA with a
+computed bound) reach the guard differently, and the guard has to produce
+the same answer for all of them.
 
 ## Compile gap
+Needs `6000-p3100-core`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap:** the guard is emitted only where a bound is known, so a
+test that indexes through a decayed pointer silently exercises nothing.
+That is a property of the check rather than of this commit, but it is the
+reason the test list enumerates shapes rather than operations.
 
 ## Contents
 

@@ -7,14 +7,49 @@ fixes: []
 ---
 
 ## Rationale
+Dereferencing a null pointer (`ub:expr.unary.dereference.nullptr`) and
+accessing through a misaligned one, as implicit contract assertions.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+**Two checks in one commit because they are one code path.**  Both guards
+are emitted at the same place in `CGExpr.cpp` -- wherever a pointer is
+about to be accessed through -- and both answer the same structural
+question about the access.  Splitting them would mean two commits editing
+the same twenty call sites.
+
+The shape of each guard is worth reading once, because the rest of the
+implicit-check band follows it:
+
+* **`assume` and `ignore` return `false` and emit nothing**, leaving the
+  raw access byte-identical to a build without P3100.  That is not an
+  optimisation; it is the definition of those semantics.
+* **The reaction is a void statement, not a value substitution.**  `*p` is
+  an lvalue and there is no defined substitute for it, so unlike
+  `6230-p3100-check-flow-off` -- which can supply a return value -- there
+  is nothing to continue *with*.  Under `observe` the handler runs and then
+  execution proceeds into the real, still-null dereference.
+
+That last point is the one to be sure of before reading the tests:
+`observe` here reports and then does the undefined thing anyway.  It buys a
+diagnostic, not safety.
+
+39 files, the largest per-check set after `6230`, because the access shapes
+that reach these guards -- member access, array subscript, reference
+binding, a `this` that is null, an access through a cast -- each arrive at
+`CGExpr.cpp` by a different route.
 
 ## Compile gap
+Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
+`emitImplicitGuardReaction`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+`CodeGenFunction.h`'s two-line change is the declarations.
+
+None outward.
+
+**Behaviour trap:** both guards return a bool saying whether they emitted
+anything, and the caller uses it to decide whether to also emit the
+sanitizer's own check.  Ignoring the return value gives two reports for one
+access under `-fsanitize=null`, which looks like a runtime bug and is a
+CodeGen one.
 
 ## Contents
 

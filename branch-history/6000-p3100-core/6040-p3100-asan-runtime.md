@@ -7,14 +7,30 @@ fixes: []
 ---
 
 ## Rationale
+The ASan side of P3100 routing: `asan_report.cpp` consults the wire byte
+and reports through the contract-violation handler.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+ASan differs from UBSan in a way worth knowing: its reports describe a
+memory state -- a shadow byte, an allocation, a stack trace -- rather than
+an expression, so the populator has more to render and the routed report is
+correspondingly larger.  `CodeGenModule.h` grows a declaration here because
+ASan's wire symbols are emitted from more than one place.
+
+Sixteen files, of which thirteen are tests: the error classes ASan can
+report are numerous and each needs to be shown routing correctly, since
+they go through different report paths inside the runtime.
 
 ## Compile gap
+Needs `6000-p3100-core`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+Note that **libasan links libubsan**, which is what made the duplicated
+`extern "C"` prototype in the pre-core arrangement a real hazard rather
+than a stylistic one.  With the shared header from `6000-p3100-core` in
+place the two runtimes agree by construction, and this commit and
+`6030-p3100-ubsan-runtime` may land in either order.
+
+**Behaviour trap:** the same one as UBSan's -- an unread wire byte is
+indistinguishable from routing being off.
 
 ## Contents
 

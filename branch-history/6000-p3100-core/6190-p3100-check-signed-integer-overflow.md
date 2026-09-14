@@ -7,14 +7,30 @@ fixes: []
 ---
 
 ## Rationale
+Signed integer overflow as an **implicit contract assertion**:
+`ub:expr.expr.eval.signed.integer`.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+Unlike the routing-only commits in this band, this one emits a check where
+no sanitizer is enabled.  `EmitImplicitSignedOverflowOp` is the guard, and
+`CGExprScalar.cpp` (in `6000-p3100-core`) calls it at each arithmetic site.
+
+**The precedence rule is the thing to read.**  The implicit assertion takes
+precedence over the existing overflow-behaviour and sanitizer handling, but
+only when `-fsanitize=signed-integer-overflow` is *not* on -- if it is, the
+sanitizer's own routed path handles it and emitting both would report
+twice.  The condition at each call site says exactly that, and it is the
+pattern every implicit guard in this band follows.
 
 ## Compile gap
+Needs `6000-p3100-core` for the guard-reaction path and the call sites that
+invoke it; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap:** with the guard absent, signed overflow behaves as it
+always has -- wrapping, trapping or being optimised away according to
+`-fwrapv` and friends -- and nothing indicates that the implicit assertion
+was requested and not emitted.
 
 ## Contents
 

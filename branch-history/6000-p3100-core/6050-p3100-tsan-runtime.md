@@ -7,14 +7,22 @@ fixes: []
 ---
 
 ## Rationale
+The TSan side of P3100 routing: `tsan_rtl_report.cpp` consults the wire
+byte and reports a data race through the contract-violation handler.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+The smallest of the four runtimes, because TSan has essentially one report
+shape.  The interesting property is not in the code: a TSan report is
+produced from a *different thread's* perspective than the one that
+triggered it, and the handler is called on the reporting thread, so a
+handler that is not itself thread-safe is a program bug rather than a
+routing one.  Nothing here can enforce that.
 
 ## Compile gap
+Needs `6000-p3100-core`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap:** the same unread-wire-byte case as the other runtimes.
 
 ## Contents
 

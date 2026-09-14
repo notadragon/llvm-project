@@ -7,14 +7,29 @@ fixes: []
 ---
 
 ## Rationale
+P3100 coverage for UBSan's `float-cast-overflow` check -- converting a
+floating-point value to an integer type that cannot represent it.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+Routing-only in this commit, but with a wrinkle worth naming: the
+*predicate* it depends on, `EmitFloatCastInRangePredicate`, is in
+`6000-p3100-core` rather than here, because the UBSan check and the P3100
+implicit guard share one definition of "in range".  Factoring it there was
+deliberate -- two definitions of that predicate would be two chances to
+disagree about the boundary case.
+
+Under `noexcept_observe` the handler runs and the program continues: a
+float-to-integer conversion has a machine result to carry on with.
 
 ## Compile gap
+Needs `6000-p3100-core` for the routing framework and
+``6030-p3100-ubsan-runtime`` for the report path; both precede it.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+Nothing to stub -- this commit is coverage, not mechanism.
+
+**Behaviour trap:** the routed and unrouted forms of this check are
+distinguishable only by *where the text appears*.  A test that merely
+asserts the program died passes with routing broken, which is why these
+check the handler's own markers.
 
 ## Contents
 

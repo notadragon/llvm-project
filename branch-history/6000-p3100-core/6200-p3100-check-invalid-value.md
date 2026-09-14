@@ -7,14 +7,31 @@ fixes: []
 ---
 
 ## Rationale
+Loading a value with an invalid representation -- a `bool` that is neither
+`0` nor `1`, an enumeration outside its range -- as an implicit contract
+assertion.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+`EmitImplicitInvalidValueGuard` is emitted at the load, which is the only
+place the question can be asked: by the time the value is used it has
+already been assumed valid by whatever consumed it.
+
+Fourteen test files, because "invalid representation" covers several
+unrelated type categories and each reaches the guard from a different
+conversion path.
 
 ## Compile gap
+Needs `6000-p3100-core`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+Related to `6310-p3100-check-enum-cast`, which is the *cast* form of the
+same question -- this one is about loading a value that is already wrong,
+that one about producing one.  They are separate checks in UBSan's taxonomy
+and separately configurable, so they are separate commits.
+
+**Behaviour trap:** an unguarded invalid load is not merely unreported --
+the optimiser is entitled to use the value's declared range, so the
+observable behaviour can differ arbitrarily from what the source says.
+Omitting this commit does not leave the program unchanged; it leaves it
+undefined, as before.
 
 ## Contents
 

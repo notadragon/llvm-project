@@ -7,14 +7,25 @@ fixes: []
 ---
 
 ## Rationale
+The MSan side of P3100 routing: `msan.cpp` consults the wire byte and
+reports a use of uninitialized memory through the contract-violation
+handler.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+**This commit has no GCC counterpart** -- GCC has no MemorySanitizer at
+all, which is why this band number exists on Clang and not there.  It is
+one of the two places where the two mappings deliberately diverge rather
+than mirroring each other.
 
 ## Compile gap
+Needs `6000-p3100-core`; it precedes this commit.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap:** the same unread-wire-byte case.  Additionally, MSan
+requires the whole program including libc++ to be instrumented, so a routed
+MSan report that never fires may mean the routing is broken *or* that the
+build was not fully instrumented.  The tests here build their own
+dependencies for that reason.
 
 ## Contents
 
