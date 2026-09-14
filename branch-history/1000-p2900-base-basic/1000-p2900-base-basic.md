@@ -23,14 +23,13 @@ point in the series.  They are masks over the base enumeration, and the
 comment says explicitly that the gates are applied elsewhere.
 
 ## Compile gap
-`clang/test/CXX/temp/temp.deduct.guide/p1.cpp` is claimed here, and it is
-a workaround rather than a feature: it adds `-fno-contracts` to an upstream
-test that contains no contract syntax.  It is needed because
-`LANGOPT(Contracts, 1, 1, ...)` defaults contracts ON, and nothing clears
-the option for a pre-C++26 standard, so a bare `-cc1 -std=c++1z` has
-contracts enabled.  **That default is wrong and the workaround is the
-visible end of it**; fixing the default is what lets the workaround come
-out.
+`LANGOPT(Contracts, ...)` defaults to 0, and must: the driver gates on the
+language standard and passes `-fno-contracts` below C++26, but a direct
+`-cc1` invocation -- which is most of the test suite -- gets no such help.
+Defaulting it on enables contracts for every `-cc1` compilation whatever the
+standard, and the symptom is an upstream test with no contract syntax in it
+suddenly needing `-fno-contracts` on its RUN line.  What turns the option on
+is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
 - clang/include/clang/Basic/Builtins.td : *
@@ -46,5 +45,4 @@ out.
 - clang/lib/Basic/IdentifierTable.cpp : #0:0, #1, #2, #3, #4, #5
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:0
 - clang/lib/Lex/Preprocessor.cpp : *
-- clang/test/CXX/temp/temp.deduct.guide/p1.cpp : *
 - clang/test/Contracts/lit.local.cfg : *

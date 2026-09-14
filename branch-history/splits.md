@@ -178,3 +178,29 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP4298\)$/
 - +/^  if \(LangOpts\.ContractsP4301\)$/
 - +/^  if \(LangOpts\.ContractOpts\.AllowAssume\)$/
+
+## clang/lib/AST/ExprConstant.cpp#13
+
+`HandleFunctionCall`'s prologue runs the preconditions and then opens the
+P3098 capture scope.  The two are adjacent and in one segment, but only the
+first belongs to the base facility: binding a postcondition capture in the
+call frame is P3098's, and so is the `CallScopeRAII` that keeps it alive
+past the body's own block scopes.
+
+Cut at the P3098 comment, so `4000-p3098` carries its own entry sequencing
+and `1090-p2900-base-sema-constexpr` keeps only the precondition call.
+
+- +/^  \/\/ P3098: postcondition captures must be destroyed/
+
+## clang/lib/AST/ExprConstant.cpp#16
+
+The same division at the other end of the function: tearing the capture
+scope down is P3098's, returning the contract result is the base's.
+
+The removed line goes with piece 1, which is what the `-` spec is for.
+Upstream's `return ESR == ESR_Returned;` is replaced by the base's
+`return ContractsOK;`, so the deletion has to travel with the line that
+replaces it -- left on piece 0 the base commit would carry both returns,
+with upstream's unreachable below the new one.
+
+- +/^  return ContractsOK;$/ -/^  return ESR == ESR_Returned;$/

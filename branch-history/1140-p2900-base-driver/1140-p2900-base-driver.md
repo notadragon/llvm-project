@@ -35,10 +35,11 @@ than features -- `-fcontract-exceptions`, `-fcontract-constification` and
 turn off a rule while measuring its cost, and each has a `-fno-` spelling
 that reaches `-cc1`.
 
-The `HaveCxx26` local extracted in `Clang.cpp` is used only inside
-`HaveCxx20`'s own expression, where every value it tests is already listed;
-the extraction is behaviour-neutral and the variable earns nothing.  It is
-a leftover, noted so a reviewer does not go looking for the use.
+`Driver/ToolChains/Clang.cpp` is untouched by this commit.  The gate lives
+in `CommonArgs.cpp`, which does its own standard matching, so nothing in
+`ConstructJob` has to change to get `-fcontracts` forwarded; the one block
+this branch does add there forwards the per-paper flags and belongs to
+`6900-cross-paper-options`.
 
 ## Compile gap
 Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the three
@@ -66,7 +67,6 @@ without contracts rather than failing.
 ## Contents
 - clang/include/clang/Driver/CommonArgs.h : *
 - clang/include/clang/Options/Options.td : @contracts, @exceptions, @constification, @restrictions
-- clang/lib/Driver/ToolChains/Clang.cpp : #0, #1
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : *
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *

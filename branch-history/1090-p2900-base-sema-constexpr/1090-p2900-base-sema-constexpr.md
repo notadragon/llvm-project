@@ -37,15 +37,14 @@ the call frame's temporary for it, and `EvalInfo` grows a `ResultSlot` /
 `ResultValue` pair to carry it.  The `FIXME` there is honest: the
 validation on that path is thinner than the rest.
 
-**The P3098 capture binding is here rather than in `4000-p3098`.**
-`EvaluatePostconditionCaptures` binds each capture in the call frame at
-entry, with `ScopeKind::Call` so the value survives the body's own block
-scopes closing -- the constant-evaluation mirror of what the codegen
-prologue does.  It interleaves with the base call sequencing in
-`HandleFunctionCall` -- the capture scope has to open between the
-precondition evaluation and the body -- so it cannot be lifted into
-`4000-p3098` without cutting that function apart.  The consequence is that
-`4000-p3098` is not quite self-contained.
+`HandleFunctionCall` is shared with `4000-p3098`, which opens a capture
+scope inside it.  The base sequencing here is the precondition call and the
+contract-result return; P3098's capture binding and teardown sit between
+them and are declared as cuts of the two segments concerned, so each
+commit carries only its own lines.  The teardown was given a statement of
+its own for exactly that reason -- written as
+`return ContractsOK && CaptureScope.destroy();` the two features share a
+line and no cut can divide them.
 
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
@@ -74,7 +73,7 @@ the same function runs.
 
 ## Contents
 - clang/lib/AST/ByteCode/State.h : *
-- clang/lib/AST/ExprConstant.cpp : @namespace, @public, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @EvaluatePostconditionCaptures, @HandleFunctionCall, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
+- clang/lib/AST/ExprConstant.cpp : @namespace, @public, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #13:0, #16:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr.cpp : *
 - clang/test/Contracts/contract-constexpr-multi-observe.cpp : *
