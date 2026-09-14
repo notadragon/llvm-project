@@ -48,13 +48,14 @@ So the label tokens are cached whether or not the flag is on, including
 the `>>` split and the balanced-group handling a label expression needs.
 Only the *caching* is here; parsing a label is `4200-p3400-core`'s.
 
-**`Scope::ScopeFlags` is carried through the Parser as `unsigned long`.**
-`1070-p2900-base-sema-predicate-scope` widens `Scope::ScopeFlags` itself to
-`uint64_t`, because `ContractAssertScope` is bit 32; the Parser-side
-widening here went to `unsigned long` instead, which is 64 bits where we
-build and 32 bits on Windows, so the flag is dropped on the way in.
-**That is a defect, tracked separately**, and it is noted here because the
-lines a fix would touch are this commit's.
+**`Scope::ScopeFlags` is carried through the Parser as `unsigned long`,
+and it should be `uint64_t`.**  `1070-p2900-base-sema-predicate-scope`
+gives `Scope::ScopeFlags` a `uint64_t` underlying type because
+`ContractAssertScope` is bit 32.  The Parser-side carriers here are
+`unsigned long`, which is 64 bits on LP64 and **32 on LLP64**, so on
+Windows the flag is truncated on the way in and every
+`isContractAssertScope()` below it answers false.  The lines are this
+commit's, so this is where that is fixed.
 
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and `ContractSpecifierDecl`,

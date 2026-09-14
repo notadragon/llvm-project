@@ -52,11 +52,6 @@ needs each `OPT_fcontracts_pNNNN` and `OPT_fcontracts_p3850` declared in
 `Options.td`; each of those commits then replaces its stub with the real
 option definition and its `LangOpts<>` binding.
 
-The umbrella is the tenth for a reason worth recording: it used to sit at
-band 0900, ahead of this commit, so it alone in that list was real rather
-than stubbed.  Moving it to `2900-umbrella-option` -- after the facility it
-extends -- made the ten uniform.
-
 The alternative -- deferring `wantsCxxContracts` to the end with the rest
 of the driver reconciliation in `6900-cross-paper-options` -- was not taken
 because `-fcontracts` itself would then not work until the last commit in

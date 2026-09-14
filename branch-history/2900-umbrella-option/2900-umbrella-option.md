@@ -38,11 +38,6 @@ stub it.  Clang has no such coupling -- its per-paper options never name
 the umbrella -- but the band number is a shared contract between the two
 mappings, so it matches.
 
-*(Until 2026-09-14 this was band 0900, which put it inside the
-"fewer bugs than master" milestone and ahead of everything it umbrellas.
-That predated the cut mechanism being robust enough to make the placement a
-free choice.)*
-
 ## Compile gap
 None.  `LangOpts<"ContractsP3850">` is declared by
 `1000-p2900-base-basic`'s `LangOptions.def`, which now precedes this

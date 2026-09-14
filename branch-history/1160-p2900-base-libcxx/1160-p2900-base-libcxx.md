@@ -17,12 +17,12 @@ real libc++ header.
 header that is not registered in `include/CMakeLists.txt`, the
 `module.modulemap.in`, the `std` module's source list, the transitive-include
 CSVs and the generated-test scripts is a header the suite silently does not
-test.  Both of those happened on this branch before being fixed:
-`contracts.inc` was missing from the module sources, so `import std;`
-exported no contracts entities at all, and `assert.h` was a header we add
-that nothing had registered, which is what eight header-hygiene failures
-turned out to be.  The registration changes here are the fix, and they are
-the reason the file list is long.
+test, and the failure is silence rather than an error.  Two of them are
+easy to miss and both are load-bearing here: `contracts.inc` must be in
+`LIBCXX_MODULE_STD_SOURCES` or `import std;` exports no contracts entities
+at all, and `assert.h` is a header this commit ADDS, so it needs the same
+registration every other libc++ header has.  That is why the file list is
+long.
 
 Three things worth a reviewer's attention:
 

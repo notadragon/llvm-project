@@ -19,12 +19,13 @@ separate commit because they need the whole facility -- a parser, Sema,
 CodeGen and a runtime to call -- so there is no earlier commit they could
 travel with.
 
-They are also the tests that have historically found things.  A predicate
-on a lambda inside a template was silently never evaluated, with no
-diagnostic and no crash; a postcondition's result binding named a copy so a
-mutation through it was lost; a coroutine's postcondition read a destroyed
-frame.  None of those is visible to a `-verify` test, and all three were
-found by a runnable one counting what the handler saw.
+They are also the only tests that can catch a whole class of failure: a
+contract that is silently not evaluated.  A predicate on a lambda inside a
+template that never runs, a result binding that names a copy so a mutation
+through it is lost, a coroutine postcondition that reads a destroyed frame
+-- each produces no diagnostic and no crash, and each is invisible to a
+`-verify` test.  Only counting what the handler saw distinguishes them from
+correct behaviour.
 
 The shape to know before reading them: four shared headers do the work.
 `contracts.h` and `contracts-runtime.h` give a test a violation handler
@@ -33,8 +34,8 @@ that records rather than terminates, `event_sequence.h` makes evaluation
 reports.  A test that only asserted "the program aborted" would pass for
 the wrong reason most of the time, which is why so few of them do that.
 
-Three clusters are worth a reviewer's attention, because each exists
-because something was wrong:
+Three clusters are worth a reviewer's attention, each covering a question
+whose answer is not obvious from the code:
 
 * **result bindings** -- identity, scalar mutation, class mutation and a
   reference return.  The question each answers is whether the name in the
@@ -57,9 +58,10 @@ is what these link against, and with a stub they all fail, because
 observing the handler is the entire point of the commit.
 
 This is the one place in the base series where "independently buildable"
-and "independently *passing*" come apart.  Recorded rather than fixed by
-reordering: moving `2200-libcontracts` earlier would put the runtime
-before the feature that needs it, which reads worse.
+and "independently *passing*" come apart, and the ordering is deliberate:
+putting `2200-libcontracts` ahead of this commit would place the runtime
+before the feature that needs it, which reads worse than a test commit
+waiting one commit for its runtime.
 
 ## Contents
 - clang/test/Contracts/Runnable/breathing-test.cpp : *

@@ -28,8 +28,9 @@ a workaround rather than a feature: it adds `-fno-contracts` to an upstream
 test that contains no contract syntax.  It is needed because
 `LANGOPT(Contracts, 1, 1, ...)` defaults contracts ON, and nothing clears
 the option for a pre-C++26 standard, so a bare `-cc1 -std=c++1z` has
-contracts enabled.  **That default is a defect, tracked separately.**  When
-it is fixed the workaround comes out and this commit loses a claimed path.
+contracts enabled.  **That default is wrong and the workaround is the
+visible end of it**; fixing the default is what lets the workaround come
+out.
 
 ## Contents
 - clang/include/clang/Basic/Builtins.td : *

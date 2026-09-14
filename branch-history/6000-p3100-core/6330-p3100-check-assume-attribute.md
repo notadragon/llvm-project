@@ -27,10 +27,10 @@ carrying the resolved semantic on the statement.
 vendor macro rather than a standard feature-test macro, because there is no
 paper that defines one.
 
-**The settled position on the interaction with contract predicates**: an
-implicit or routed contract assertion may use `assume`; the
-`-fcontracts-allow-assume` gate is for *hand-written* contracts opting in.
-That was raised as a defect once and is not one.
+**The gate applies to hand-written contracts only.**  An implicit or
+routed contract assertion may use `assume` without it: the flag exists so
+that a human writing `assume` in source has to opt in, not to second-guess
+a check the compiler emitted itself.
 
 ## Compile gap
 Needs `6000-p3100-core` for semantic resolution and

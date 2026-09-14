@@ -41,10 +41,11 @@ validation on that path is thinner than the rest.
 `EvaluatePostconditionCaptures` binds each capture in the call frame at
 entry, with `ScopeKind::Call` so the value survives the body's own block
 scopes closing -- the constant-evaluation mirror of what the codegen
-prologue does.  It is interleaved with the base call sequencing in
-`HandleFunctionCall`, which is why it did not separate out; the
-consequence, that `4000-p3098` is not quite self-contained, is recorded as
-a deferred item rather than papered over here.
+prologue does.  It interleaves with the base call sequencing in
+`HandleFunctionCall` -- the capture scope has to open between the
+precondition evaluation and the body -- so it cannot be lifted into
+`4000-p3098` without cutting that function apart.  The consequence is that
+`4000-p3098` is not quite self-contained.
 
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
