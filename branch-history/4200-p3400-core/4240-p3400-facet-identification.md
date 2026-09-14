@@ -7,14 +7,35 @@ fixes: []
 ---
 
 ## Rationale
+P3400's identification facets: a label can name the groups its contracts
+belong to, which is what `-fcontract-group-evaluation-semantic=` and
+P3595's `group` matching then act on.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+`extractGroupNames` reads the label's `group_names` member.  The
+significant decision is in the comment beside it: the label expression is
+**constant-evaluated as a whole** to get its value, rather than the member
+being read through a pointer at run time.  A run-time read would imply a
+label's group membership can change during execution and have an effect,
+which it cannot -- group membership is a compile-time property, and P3400's
+own example spells it that way.
+
+That is not a theoretical preference.  The recorded consequence of getting
+it wrong is that a label's group-based configuration is never applied at
+all: `-fcontract-group-evaluation-semantic=safety:observe` leaves a
+`safety`-labelled contract at its default.
+
+Same two lookup rules as the other facets -- `const`-qualified, and an
+inaccessible member is not a facet rather than an error.
 
 ## Compile gap
+Needs `4200-p3400-core` for the facet engine, and `2400-p3595` for the
+group matching that consumes the names; both precede it.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None outward.
+
+**Behaviour trap:** exactly the one above.  Missing group names are
+indistinguishable from a label that declares none, so the contract is
+configured as if unlabelled and nothing says so.
 
 ## Contents
 
