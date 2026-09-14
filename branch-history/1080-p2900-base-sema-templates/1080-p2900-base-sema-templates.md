@@ -4,6 +4,7 @@ subject: '[clang][contracts] instantiate contracts in templates and lambdas'
 depends: []
 regenerates: []
 fixes: []
+coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale

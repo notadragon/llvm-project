@@ -4,6 +4,7 @@ subject: '[clang][contracts] attach and validate a contract specifier'
 depends: []
 regenerates: []
 fixes: []
+coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale

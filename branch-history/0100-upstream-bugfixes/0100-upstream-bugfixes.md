@@ -34,5 +34,6 @@ None.  Both are self-contained fixes to existing upstream code, and neither
 references anything this branch adds.
 
 ## Contents
+- clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
 - clang/test/SemaCXX/constexpr-vbase-lifetime.cpp : *

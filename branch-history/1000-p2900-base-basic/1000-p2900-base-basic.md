@@ -4,6 +4,7 @@ subject: '[clang][contracts] contract options, tokens and diagnostics'
 depends: []
 regenerates: []
 fixes: []
+coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale
@@ -15,16 +16,11 @@ Nothing here does anything on its own, which is the point -- it is the
 header layer that lets the AST, parser, Sema and CodeGen commits that follow
 refer to the same types.
 
-Two things in here are worth a reviewer's attention.  The
+One thing in here is worth a reviewer's attention: the
 `AllContractSemanticsMask*` constants name P3100's `assume` and P4298's
 noexcept-terminating semantics even though neither paper has landed at this
-point in the series; they are masks over the base enumeration, and the
-comment says explicitly that the gates are applied elsewhere.  And
-`Scope::ScopeFlags` is widened from `unsigned long` to `uint64_t` because
-`ContractAssertScope` is bit 32, which is not representable in a 32-bit
-underlying type -- on LLP64 the enumerator was not representable in its own
-type and Clang did not build on Windows at all.  The `static_assert` beside
-it now checks the width, not just the signedness it was checking before.
+point in the series.  They are masks over the base enumeration, and the
+comment says explicitly that the gates are applied elsewhere.
 
 ## Compile gap
 `clang/test/CXX/temp/temp.deduct.guide/p1.cpp` is claimed here, and it is
