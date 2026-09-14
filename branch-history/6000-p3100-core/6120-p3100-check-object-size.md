@@ -1,7 +1,7 @@
 ---
-id: 2600-refactoring-after-libcontracts
-subject: '[clang][contracts] restructuring that depends on libcontracts'
-depends: []
+id: 6120-p3100-check-object-size
+subject: '[clang][contracts] implicit check: object size'
+depends: [6000-p3100-core]
 regenerates: []
 fixes: []
 ---
@@ -18,4 +18,5 @@ semantic trap that identifiers cannot show.
 
 ## Contents
 
-
+- clang/test/Contracts/Runnable/p3100-object-size-route-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-object-size-route-observe.cpp : *

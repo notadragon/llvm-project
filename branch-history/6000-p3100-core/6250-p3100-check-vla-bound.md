@@ -1,7 +1,7 @@
 ---
-id: 2000-refactoring
-subject: '[clang][contracts] behaviour-neutral restructuring'
-depends: []
+id: 6250-p3100-check-vla-bound
+subject: '[clang][contracts] implicit check: VLA bound'
+depends: [6000-p3100-core]
 regenerates: []
 fixes: []
 ---
@@ -18,4 +18,4 @@ semantic trap that identifiers cannot show.
 
 ## Contents
 
-
+- clang/test/Contracts/Runnable/p3100-vla-bound-route-observe.cpp : *
