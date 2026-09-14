@@ -23,7 +23,7 @@ continuing one emits a *defined* return value and branches to the epilogue
 value the language declined to.  `assume` returns false and leaves today's
 undefined behaviour exactly as it was.
 
-32 test files, which is the largest per-check set in the band, because the
+32 files, second only to `6110`, because the
 return types that need a defined value (scalar, class, reference, void
 specialisations of templates) each produce a different epilogue.
 

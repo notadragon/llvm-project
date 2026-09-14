@@ -32,7 +32,7 @@ That last point is the one to be sure of before reading the tests:
 `observe` here reports and then does the undefined thing anyway.  It buys a
 diagnostic, not safety.
 
-39 files, the largest per-check set after `6230`, because the access shapes
+39 files, the largest per-check set in the band, because the access shapes
 that reach these guards -- member access, array subscript, reference
 binding, a `this` that is null, an access through a cast -- each arrive at
 `CGExpr.cpp` by a different route.

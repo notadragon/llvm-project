@@ -14,7 +14,7 @@ assertion.
 known, which is the same restriction UBSan's own `bounds` check operates
 under -- neither can say anything about a pointer whose provenance is lost.
 
-Seventeen test files: the shapes that carry a known bound (a declared
+Seventeen files: the shapes that carry a known bound (a declared
 array, a `std::array`, a member array, a multidimensional one, a VLA with a
 computed bound) reach the guard differently, and the guard has to produce
 the same answer for all of them.

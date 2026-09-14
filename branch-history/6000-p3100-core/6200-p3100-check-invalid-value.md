@@ -15,7 +15,7 @@ assertion.
 place the question can be asked: by the time the value is used it has
 already been assumed valid by whatever consumed it.
 
-Fourteen test files, because "invalid representation" covers several
+Fourteen files, because "invalid representation" covers several
 unrelated type categories and each reaches the guard from a different
 conversion path.
 
