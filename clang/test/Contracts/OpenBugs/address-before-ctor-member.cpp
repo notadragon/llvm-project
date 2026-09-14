@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 // XFAIL: *
 
-// OPEN BUG (CLANG-9 in this fork's bug-reports/, GCC-2 in the gnu_gcc fork).
+// OPEN BUG (CLANG-9 in this fork's bug-reports/).  GCC has it too.
 //
 // Forming the address of a direct member with a non-trivial constructor,
 // before that constructor has begun, is accepted in a constant expression.

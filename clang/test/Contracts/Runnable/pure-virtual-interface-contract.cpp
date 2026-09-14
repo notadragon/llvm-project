@@ -11,12 +11,13 @@
 // emitted, compiles exactly as quietly as a correct one.  Compiling is
 // therefore not evidence; a violation count is.
 //
-// GCC could not compile this at all until GCC-34 was fixed on 2026-09-05, and
-// once it could, nothing yet proved the checks it had gained actually ran.
-// This file is that proof, on both compilers.
+// A compiler that substitutes contracts only when it instantiates a
+// definition cannot compile this at all, and one that has just gained
+// on-odr-use substitution still needs to be shown that the checks it gained
+// actually run.  This file is that proof, on both compilers.
 //
 // The predicate is deliberately non-constant but NOT value-dependent: a
-// dependent one hits CLANG-14 in CodeGen (see
+// dependent one reaches CodeGen still dependent and asserts there (see
 // OpenBugs/pure-virtual-dependent-predicate-codegen.cpp).
 //
 // GCC mirror: g++.dg/contracts/cpp26/pure-virtual-interface-contract-run.C.

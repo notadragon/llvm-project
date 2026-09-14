@@ -1,8 +1,8 @@
 // RUN: %clang_cc1 -std=c++23 -fsyntax-only -verify %s
 // XFAIL: *
 
-// OPEN BUG (CLANG-8 in this fork's bug-reports/, GCC-17 in the gnu_gcc fork):
-// `this` is accepted in the TRAILING RETURN TYPE of an explicit object member
+// OPEN BUG (CLANG-8 in this fork's bug-reports/; GCC has it too): `this` is
+// accepted in the TRAILING RETURN TYPE of an explicit object member
 // function.
 //
 // [expr.prim.this]/3, as amended by P0847R7: `this` "shall not appear within

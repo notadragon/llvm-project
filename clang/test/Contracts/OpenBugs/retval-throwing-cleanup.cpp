@@ -17,8 +17,9 @@
 // to "clean up the return value if a local destructor throws". Same test
 // content, opposite expectation.
 //
-// No contracts involved; plain C++17, found as the no-contract control while
-// fixing GCC-5.
+// No contracts involved; plain C++17.  It is the no-contract control for the
+// contracts-side version of the same bug: if the plain-C++ case is also wrong,
+// the defect is not in the contract machinery.
 
 int live = 0;
 

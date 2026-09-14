@@ -90,9 +90,8 @@ int use_override() {
 //
 // The GCC mirror does NOT carry this case: GCC substitutes contracts only when
 // it instantiates a definition, which for a pure virtual never happens, so its
-// P3097 wrapper ICEs on the dependent predicate.  That is GCC-34, tracked in
-// the gnu_gcc fork's open-issues/ and xfailed there as
-// open-bug-gcc34-pure-virtual-wrapper.C.  Clang is fine precisely because
+// P3097 wrapper ICEs on the dependent predicate and the mirror is xfailed
+// there.  Clang is fine precisely because
 // InstantiateFunctionContractsOnUse exists -- the same hook that produced the
 // re-entrancy defect this whole file is about.
 //===----------------------------------------------------------------------===//

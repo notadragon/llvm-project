@@ -11,10 +11,10 @@ int f(const int x) __pre(x) __post(x > 0) {
   return x;
 }
 
-// The cases below reach contract handling by other paths, and had no coverage
-// until the audit of 2026-09-05.  GCC's equivalent gap hid an ICE in its own
-// alias handling (GCC-29 in the gnu_gcc fork's bug-reports/), which is what
-// prompted covering the same ground here.
+// The cases below reach contract handling by other paths.  They are worth
+// covering because the equivalent gap on GCC hid an ICE in its own handling
+// of these spellings: recognising the keyword is not the same as routing it
+// through the contract machinery correctly.
 
 // In a template, where the contracts are handled once for the pattern and
 // again for each instantiation.
@@ -55,9 +55,9 @@ void in_predicate_lambda_no_capture(const int x)
 }
 
 // Inside a lambda written in a contract predicate, the most indirect route.
-// The lambda captures, and the nested assert names the capture: GCC ICEd on
-// exactly this shape until the second layer of GCC-31 was fixed there, so
-// pinning that Clang handles it is worth a row of its own.
+// The lambda captures, and the nested assert names the capture -- a shape
+// that has ICEd GCC, so pinning that Clang handles it is worth a row of its
+// own.
 void in_predicate_lambda(const int x)
     __pre([x] { __contract_assert(x >= 0); return x > 0; }()) {}
 

@@ -8,8 +8,8 @@
 // Clang gets THIS shape right, and this test pins that it keeps doing so.
 // Its mirror in the gnu_gcc fork --
 // gcc/testsuite/g++.dg/contracts/cpp26/open-bug-address-before-ctor.C -- is
-// xfailed for the same shape, because GCC accepts it (GCC-2 there).  Same
-// content, per-compiler expectation.
+// xfailed for the same shape, because GCC accepts it.  Same content,
+// per-compiler expectation.
 //
 // See also address-before-ctor-member.cpp in this directory, the shape both
 // compilers get wrong.

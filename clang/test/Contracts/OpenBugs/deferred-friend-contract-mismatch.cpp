@@ -1,8 +1,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 // XFAIL: *
 
-// OPEN BUG (CLANG-12 in this fork's open-issues/, GCC-27 in the gnu_gcc
-// fork): two friend declarations of the same function whose contracts
+// OPEN BUG (CLANG-12 in this fork's open-issues/; GCC has it too): two
+// friend declarations of the same function whose contracts
 // DISAGREE are accepted silently, where every other redeclaration path
 // diagnoses the mismatch.
 //
