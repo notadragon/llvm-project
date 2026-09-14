@@ -7,14 +7,28 @@ fixes: []
 ---
 
 ## Rationale
+Instantiating a contract into a template specialization, and carrying one
+onto a lambda's call operator.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+`TransformContractStmt` is the bulk of it: substituting the predicate, the
+result name, the captures, the label and the attributes, and rebuilding the
+statement.  The lambda half is smaller and was a real defect -- a
+`pre` or `post` on a lambda inside a template was silently dropped, because
+`TransformLambdaExpr` builds a fresh call operator and nothing copied the
+contract specifier onto it.  No diagnostic, no violation, no crash: the
+contract simply was not checked.
 
 ## Compile gap
+`TransformContractStmt` is claimed here in two pieces with P4283's
+requires-clause handling cut out between them, because that handling is
+self-contained.  **The second piece calls `RebuildContractStmt` passing
+`RequiresClause`, which the P4283 piece declares**, so this commit standing
+alone needs that argument stubbed as `nullptr`.  4600-p4283 overwrites the
+stub.
 
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+The same function's P3400 label transform is NOT cut out and remains here.
+It is inert without P3400 -- there is no label expression to transform -- so
+it is imprecision in the mapping rather than a compile or behaviour gap.
 
 ## Contents
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : *

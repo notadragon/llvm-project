@@ -7,14 +7,20 @@ fixes: []
 ---
 
 ## Rationale
+Watch tests for defects that are still open on this branch, kept together so
+that dropping them is one decision rather than six.
 
-WRITE ME.  Why this commit exists as a unit, and what a reviewer should be
-looking at.  Becomes the commit message body.
+Each is an `XFAIL` pinning behaviour we know to be wrong: it fails today,
+and the day it starts passing the suite says so.  They are deliberately not
+filed against the features they touch, because they do not describe those
+features -- they describe what is broken.  `open-issues/` carries the
+writeups.
+
+They come after `1180-p2900-base-tests` because several exercise the base
+facility end to end and need the same harness.
 
 ## Compile gap
-
-WRITE ME.  The forward references this commit would need stubbed, and any
-semantic trap that identifiers cannot show.
+None.  Every one is a test file; nothing in the compiler depends on them.
 
 ## Contents
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
