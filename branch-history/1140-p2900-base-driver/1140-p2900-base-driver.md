@@ -44,13 +44,18 @@ a leftover, noted so a reviewer does not go looking for the use.
 Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the three
 behaviour LangOpts; it precedes this commit.
 
-**`wantsCxxContracts` names all ten per-paper options**, and every one of
-them is introduced by its own paper's commit, all of which come later --
-`-fcontracts-p3097` at `3000-p3097` through `-fcontracts-p4301` at
-`5200-p4301`, plus `-fcontracts-p3850` from `0900-umbrella-option`, which
-does precede it.  Standing alone this needs each missing `OPT_fcontracts_pNNNN`
-declared in `Options.td`; each paper's commit then replaces its stub with
-the real option definition and its `LangOpts<>` binding.
+**`wantsCxxContracts` names ten options that do not exist yet** -- the nine
+per-paper flags, each introduced by its own paper's commit from
+`3000-p3097` through `5200-p4301`, and the umbrella `-fcontracts-p3850`
+from `2900-umbrella-option`.  All ten come later.  Standing alone this
+needs each `OPT_fcontracts_pNNNN` and `OPT_fcontracts_p3850` declared in
+`Options.td`; each of those commits then replaces its stub with the real
+option definition and its `LangOpts<>` binding.
+
+The umbrella is the tenth for a reason worth recording: it used to sit at
+band 0900, ahead of this commit, so it alone in that list was real rather
+than stubbed.  Moving it to `2900-umbrella-option` -- after the facility it
+extends -- made the ten uniform.
 
 The alternative -- deferring `wantsCxxContracts` to the end with the rest
 of the driver reconciliation in `6900-cross-paper-options` -- was not taken

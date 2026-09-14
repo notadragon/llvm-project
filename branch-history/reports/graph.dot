@@ -2,7 +2,6 @@ digraph branch_history {
   rankdir=LR;
   node [shape=box, fontname="monospace"];
   "0100-upstream-bugfixes";
-  "0900-umbrella-option";
   "1000-p2900-base-basic";
   "1020-p2900-base-ast";
   "1040-p2900-base-parse";
@@ -18,6 +17,7 @@ digraph branch_history {
   "1190-base-open-bug-watch";
   "2200-libcontracts";
   "2400-p3595";
+  "2900-umbrella-option";
   "3000-p3097";
   "3300-p3290";
   "3600-p3099";
@@ -101,4 +101,15 @@ digraph branch_history {
   "6000-p3100-core" -> "6310-p3100-check-enum-cast";
   "6000-p3100-core" -> "6320-p3100-check-coroutine-flow-off";
   "6000-p3100-core" -> "6330-p3100-check-assume-attribute";
+  "2900-umbrella-option" -> "6900-cross-paper-options";
+  "3000-p3097" -> "6900-cross-paper-options";
+  "3300-p3290" -> "6900-cross-paper-options";
+  "3600-p3099" -> "6900-cross-paper-options";
+  "4000-p3098" -> "6900-cross-paper-options";
+  "4200-p3400-core" -> "6900-cross-paper-options";
+  "4600-p4283" -> "6900-cross-paper-options";
+  "4800-p4298" -> "6900-cross-paper-options";
+  "5000-p4299" -> "6900-cross-paper-options";
+  "5200-p4301" -> "6900-cross-paper-options";
+  "6000-p3100-core" -> "6900-cross-paper-options";
 }

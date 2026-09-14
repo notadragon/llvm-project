@@ -1,7 +1,18 @@
 ---
 id: 6900-cross-paper-options
 subject: '[clang][contracts] option-registry residue'
-depends: []
+depends:
+  - 2900-umbrella-option
+  - 3000-p3097
+  - 3300-p3290
+  - 3600-p3099
+  - 4000-p3098
+  - 4200-p3400-core
+  - 4600-p4283
+  - 4800-p4298
+  - 5000-p4299
+  - 5200-p4301
+  - 6000-p3100-core
 regenerates: []
 fixes: []
 ---
@@ -23,9 +34,11 @@ GCC's residue survived because `.opt`'s format resisted cutting, Clang's
 because the logic is genuinely cross-cutting.
 
 ## Compile gap
-Every per-paper flag this block forwards is introduced by that paper's own
-commit, so ordering it last means it needs no stubs.  Ordering it earlier
-would need each flag stubbed in turn, which is why it is last.
+Every flag this block forwards -- the nine per-paper ones and the umbrella
+from `2900-umbrella-option` -- is introduced by an earlier commit, so
+ordering it last means it needs no stubs.  Ordering it earlier would need
+each stubbed in turn, which is why it is last.  Those eleven commits are
+its `depends`, matching what GCC's `6900` records.
 
 ## Contents
 - clang/lib/Driver/ToolChains/Clang.cpp : #2
