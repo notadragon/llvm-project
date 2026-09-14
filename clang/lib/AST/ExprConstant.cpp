@@ -7546,7 +7546,9 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
   } else if (ESR == ESR_Returned) {
     ContractsOK = EvaluatePostContracts(Info, Callee, Result, ResultSlot);
   }
-  return ContractsOK && CaptureScope.destroy();
+  if (ContractsOK && !CaptureScope.destroy())
+    ContractsOK = false;
+  return ContractsOK;
 }
 
 static bool HandleConstructorCall(const Expr *E, const LValue &This,
