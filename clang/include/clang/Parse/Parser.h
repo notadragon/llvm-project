@@ -508,7 +508,7 @@ public:
     // ParseScope - Construct a new object to manage a scope in the
     // parser Self where the new Scope is created with the flags
     // ScopeFlags, but only when we aren't about to enter a compound statement.
-    ParseScope(Parser *Self, unsigned long ScopeFlags, bool EnteredScope = true,
+    ParseScope(Parser *Self, uint64_t ScopeFlags, bool EnteredScope = true,
                bool BeforeCompoundStmt = false)
         : Self(Self) {
       if (EnteredScope && !BeforeCompoundStmt)
@@ -543,7 +543,7 @@ public:
 
   public:
     MultiParseScope(Parser &Self) : Self(Self) {}
-    void Enter(unsigned long ScopeFlags) {
+    void Enter(uint64_t ScopeFlags) {
       Self.EnterScope(ScopeFlags);
       ++NumScopes;
     }
@@ -557,7 +557,13 @@ public:
   };
 
   /// EnterScope - Start a new scope.
-  void EnterScope(unsigned long ScopeFlags);
+  ///
+  /// \p ScopeFlags is a set of Scope::ScopeFlags.  It must be spelled with
+  /// the same width Scope uses: ContractAssertScope is bit 32, so any
+  /// narrower carrier drops it silently.  Parser.h cannot include Scope.h,
+  /// so the two widths are tied together by a static_assert beside the
+  /// definition in Parser.cpp.
+  void EnterScope(uint64_t ScopeFlags);
 
   /// ExitScope - Pop a scope off the scope stack.
   void ExitScope();
@@ -949,14 +955,14 @@ private:
   /// RAII object used to modify the scope flags for the current scope.
   class ParseScopeFlags {
     Scope *CurScope;
-    unsigned long OldFlags = 0;
+    uint64_t OldFlags = 0;
     ParseScopeFlags(const ParseScopeFlags &) = delete;
     void operator=(const ParseScopeFlags &) = delete;
 
   public:
     /// Set the flags for the current scope to ScopeFlags. If ManageFlags is
     /// false, this object does nothing.
-    ParseScopeFlags(Parser *Self, unsigned long ScopeFlags,
+    ParseScopeFlags(Parser *Self, uint64_t ScopeFlags,
                     bool ManageFlags = true);
 
     /// Restore the flags for the current scope to what they were before this
@@ -7528,7 +7534,7 @@ public:
   /// [GNU]   '__label__' identifier-list ';'
   /// \endverbatim
   ///
-  StmtResult ParseCompoundStatement(bool isStmtExpr, unsigned long ScopeFlags,
+  StmtResult ParseCompoundStatement(bool isStmtExpr, uint64_t ScopeFlags,
                                     bool *StmtExprHasResult = nullptr);
 
   /// Parse any pragmas at the start of the compound expression. We handle these

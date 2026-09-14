@@ -1028,8 +1028,7 @@ StmtResult Parser::ParseCompoundStatement(bool isStmtExpr,
                                 StmtExprHasResult);
 }
 
-StmtResult Parser::ParseCompoundStatement(bool isStmtExpr,
-                                          unsigned long ScopeFlags,
+StmtResult Parser::ParseCompoundStatement(bool isStmtExpr, uint64_t ScopeFlags,
                                           bool *StmtExprHasResult) {
   assert(Tok.is(tok::l_brace) && "Not a compound stmt!");
 
@@ -1744,7 +1743,7 @@ Parser::ParseSwitchStatement(SourceLocation *TrailingElseLoc,
   // while, for, and switch statements are local to the if, while, for, or
   // switch statement (including the controlled statement).
   //
-  unsigned long ScopeFlags = Scope::SwitchScope;
+  uint64_t ScopeFlags = Scope::SwitchScope;
   if (C99orCXX)
     ScopeFlags |= Scope::DeclScope | Scope::ControlScope;
   ParseScope SwitchScope(this, ScopeFlags);

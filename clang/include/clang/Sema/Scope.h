@@ -180,10 +180,10 @@ public:
   using UT = std::underlying_type_t<ScopeFlags>;
   static_assert(std::is_unsigned_v<UT>, "ScopeFlags must be an unsigned type");
   // ContractAssertScope is bit 32, so the underlying type must be wider than
-  // 32 bits.  This was `unsigned long`, which is 32 bits on LLP64 -- the
-  // enumerator was then not representable in the enum's own fixed underlying
-  // type and Clang would not build on Windows.  Assert the width, not just the
-  // signedness: signedness was already asserted here and did not catch it.
+  // 32 bits.  Assert the width and not merely the signedness: `unsigned long`
+  // satisfies the signedness assertion and is still 32 bits on LLP64, which
+  // leaves the enumerator unrepresentable in the enum's own fixed underlying
+  // type and Clang unbuildable on Windows.
   static_assert(sizeof(UT) * 8 > 32,
                 "ScopeFlags needs an underlying type wider than 32 bits");
   static_assert(ContractAssertScope == (UT{1} << 32),

@@ -435,7 +435,17 @@ bool Parser::SkipUntil(ArrayRef<tok::TokenKind> Toks, SkipUntilFlags Flags) {
 // Scope manipulation
 //===----------------------------------------------------------------------===//
 
-void Parser::EnterScope(unsigned long ScopeFlags) {
+// Every Parser-side carrier of a scope-flag set must be at least as wide as
+// Scope's own underlying type.  Scope::ContractAssertScope is bit 32, so a
+// 32-bit carrier -- or `unsigned long`, which is 32 bits on LLP64 -- drops it
+// on the way in and every isContractAssertScope() query below then answers
+// false.  Scope.h asserts its own type is wide enough; this asserts that the
+// parameter carrying a value into it did not narrow first.
+static_assert(sizeof(uint64_t) >=
+                  sizeof(std::underlying_type_t<Scope::ScopeFlags>),
+              "Parser's scope-flag carrier is narrower than Scope::ScopeFlags");
+
+void Parser::EnterScope(uint64_t ScopeFlags) {
   if (NumCachedScopes) {
     Scope *N = ScopeCache[--NumCachedScopes];
     N->Init(getCurScope(), ScopeFlags);
@@ -461,7 +471,7 @@ void Parser::ExitScope() {
     ScopeCache[NumCachedScopes++] = OldScope;
 }
 
-Parser::ParseScopeFlags::ParseScopeFlags(Parser *Self, unsigned long ScopeFlags,
+Parser::ParseScopeFlags::ParseScopeFlags(Parser *Self, uint64_t ScopeFlags,
                                          bool ManageFlags)
     : CurScope(ManageFlags ? Self->getCurScope() : nullptr) {
   if (CurScope) {
