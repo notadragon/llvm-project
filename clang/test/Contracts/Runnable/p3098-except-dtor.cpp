@@ -5,13 +5,12 @@
 // P3098: an exception thrown by a capture's destructor propagates after the
 // predicate has been evaluated.  (GCC mirror: p3098-except-dtor.C)
 //
-// Clang, fixed: the destructor exception used to occur BEFORE the
-// predicate was evaluated -- the predicate never ran (predicate_count == 0)
-// though the throw (e == 1) was caught.  GCC evaluates the predicate first
-// (predicate_count == 1), per the P3098 "all predicates, then destroy in
-// reverse" model; Clang now matches via a prologue cleanup that runs
-// postcondition evaluation ahead of capture destructor cleanups.  See wg21
-// testing-gap-catalogue.md section 10.
+// The predicate must be evaluated first (predicate_count == 1), per the P3098
+// "all predicates, then destroy in reverse" model.  Ordering the destructor
+// exception ahead of the predicate leaves predicate_count == 0 even though
+// the throw (e == 1) is caught; the ordering is achieved by a prologue
+// cleanup that runs postcondition evaluation ahead of capture destructor
+// cleanups.  GCC agrees.
 
 #include <contracts>
 #include <cstdio>

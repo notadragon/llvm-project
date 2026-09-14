@@ -3,9 +3,8 @@
 // P3400: redeclaration sameness checking for assertion-control labels.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-label-redecl.C)
 //
-// (Previously: Clang did not diagnose a mismatched assertion-control
-// label across redeclarations.  Label sameness is now part of the
-// contract-specifier-sequence comparison.)
+// Label sameness is part of the contract-specifier-sequence comparison;
+// without it a mismatched label across redeclarations goes undiagnosed.
 
 struct label_a_t { using assertion_control_object = label_a_t; };
 struct label_b_t { using assertion_control_object = label_b_t; };

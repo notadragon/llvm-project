@@ -555,11 +555,12 @@ namespace {
         // parameter pointing at its coroutine-frame copy for the rest of the
         // function, which is the opposite of what this RAII exists to undo.
         //
-        // Nothing upstream reads a parameter after the body, so this was
-        // invisible.  A postcondition does: it is emitted from the epilogue,
-        // and it was naming the frame copy while the precondition -- emitted
-        // before addCopy ran -- named the parameter, so one name meant two
-        // objects on one declaration.
+        // Nothing outside contracts reads a parameter after the body, so a
+        // failure to undo the redirection is invisible there.  A
+        // postcondition does read one: it is emitted from the epilogue, so
+        // it would name the frame copy while the precondition -- emitted
+        // before addCopy runs -- names the parameter, making one name mean
+        // two objects on one declaration.
         // (Address is not default-constructible, so not operator[].)
         auto it = LocalDeclMap.find(SavedLocal.first);
         if (it != LocalDeclMap.end())

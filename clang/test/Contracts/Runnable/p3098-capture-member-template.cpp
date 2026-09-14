@@ -6,9 +6,9 @@
 // expression -- e.g. a member access on a dependent function parameter,
 // [c = x.val] -- must not crash.  The initializer's type is unknown at parse
 // time, so the capture's type is deduced at instantiation from the substituted
-// initializer.  Regression: this previously asserted in CodeGen ("Unknown
-// builtin type" -- the dependent placeholder reached getTypeInfoImpl) whenever
-// the enclosing function was a template.
+// initializer.  If the dependent placeholder survives to CodeGen it reaches
+// getTypeInfoImpl and asserts with "Unknown builtin type", which is what a
+// template enclosing the function exposes.
 // (GCC mirror: g++.dg/contracts/cpp26/p3098-capture-member-template.C.)
 
 #include <contracts>

@@ -7,12 +7,11 @@
 // with correct call-time captures on both polymorphic dispatch and a qualified
 // call to the pure-virtual's own definition.
 //
-// (Previously: the capturing postcondition on a pure virtual with an
-// out-of-line definition read 'old' as uninitialized storage, producing a
-// spurious violation on the qualified call.  The real cause was general to any
-// declaration/definition split: RebuildContractSpecifierForDecl copied the
-// capture to the definition without its initializer.  Fixed by rebuilding the
-// capture initializer against the definition's parameters.)
+// The hazard is general to any declaration/definition split: if
+// RebuildContractSpecifierForDecl copies the capture to the definition
+// without its initializer, the postcondition reads 'old' as uninitialized
+// storage and a spurious violation fires on the qualified call.  The capture
+// initializer has to be rebuilt against the definition's parameters.
 
 #include <contracts>
 #include <cstdio>

@@ -15,8 +15,8 @@ constexpr int anchor = do_test(); // expected-error {{must be initialized}}
 
 // Constified, like every other variable named in a predicate: the rule in
 // [expr.prim.id.unqual]/3+d is "a variable declared outside of C", with no
-// storage-duration restriction (P2900R9 removed one).  This was commented
-// "not constified" while only automatic-storage variables were constified.
+// storage-duration restriction (P2900R9 removed one), so constifying only
+// automatic-storage variables would leave this one writable.
 //
 // The assignment below is a poor witness either way, because it is ill-formed
 // for a second, independent reason -- inside a predicate `&x` is a

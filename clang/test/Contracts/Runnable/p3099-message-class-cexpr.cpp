@@ -6,9 +6,9 @@
 // postcondition/precondition is delivered to the handler.
 // (GCC mirror: g++.dg/contracts/cpp26/p3099-message-class-cexpr.C.)
 //
-// (Previously: a non-string-literal message crashed the parser / was
-// delivered empty; now parsed in a constant-evaluated context and its
-// .size()/.data() extracted like a static_assert message.)
+// The message is parsed in a constant-evaluated context and its
+// .size()/.data() extracted like a static_assert message's; a
+// non-string-literal message must neither crash the parser nor arrive empty.
 
 #include <contracts>
 #include <cstring>

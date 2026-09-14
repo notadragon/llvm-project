@@ -1,21 +1,20 @@
 // A postcondition with a result-name-introducer on a function returning a
 // REFERENCE compiles, and the binding names the referred-to object.
 //
-// This used to crash in codegen:
+// Two distinct things have to be right, and only the first announces itself:
 //
 //   Expr.h: Assertion `(t.isNull() || !t->isReferenceType()) &&
 //                      "Expressions can't have reference type"' failed.
 //
-// Two things were wrong, and the assertion only exposed the first.
-// EmitPostContracts built an OpaqueValueExpr of the result name's type, which
-// for a reference-returning function is a reference -- and an Expr may not
-// have one.  Behind that, EmitDeclRefLValue mapped the result name straight
-// onto the return slot, but for a reference return that slot holds the
-// reference itself, a pointer; reinterpreting it as the referred-to object
-// gave mismatched IR types.  Load the slot instead.
+// EmitPostContracts must not build an OpaqueValueExpr of the result name's
+// type, which for a reference-returning function is a reference -- and an
+// Expr may not have one.  Behind that, EmitDeclRefLValue must not map the
+// result name straight onto the return slot: for a reference return that slot
+// holds the reference itself, a pointer, and reinterpreting it as the
+// referred-to object gives mismatched IR types.  The slot is loaded instead.
 //
-// Both needed CODEGEN: -fsyntax-only was always clean, which is how this
-// survived.  GCC compiles and runs the same program correctly.
+// Both are CODEGEN properties -- -fsyntax-only is clean either way, so this
+// must be a runtime test.  GCC compiles and runs the same program correctly.
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 

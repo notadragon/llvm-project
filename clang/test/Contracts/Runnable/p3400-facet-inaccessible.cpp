@@ -12,14 +12,13 @@
 // facet's name -- tag-dispatch overloads, say -- and those must not break the
 // program.
 //
-// Previously every one of these was a hard error, reported against the
-// contract.  The cause was subtle: contracts are parsed as part of a
-// declarator, where Clang *delays* access checking so it can be redone once
-// the declaration's context is known.  Detection ran its probe inside an
-// SFINAE trap and saw no access failure at all -- the check was not skipped,
-// it was parked, and it fired later, after the trap was gone.  Detection now
-// drops inaccessible candidates before probing, so no such check is ever
-// queued.
+// Getting this wrong turns every case below into a hard error reported
+// against the contract, for a subtle reason: contracts are parsed as part of
+// a declarator, where Clang *delays* access checking so it can be redone once
+// the declaration's context is known.  A probe run inside an SFINAE trap
+// therefore sees no access failure at all -- the check is not skipped, it is
+// parked, and it fires later, after the trap is gone.  Detection drops
+// inaccessible candidates before probing, so no such check is ever queued.
 //
 // Each case is pinned twice: the concept's own answer via static_assert, and
 // the observed behaviour, so the two cannot drift apart.  A private

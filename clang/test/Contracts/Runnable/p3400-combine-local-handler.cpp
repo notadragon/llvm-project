@@ -8,11 +8,12 @@
 // handler returning "handled" claims it, which short-circuits both the
 // remaining components and the global handler.
 //
-// Regression: __combined_label::handle_contract_violation declared
-// `auto __r = _M_lhs.handle_contract_violation(__v);' and only then asked
-// whether decltype(__r) was void -- too late, since deducing void for a
-// variable is already ill-formed.  Combining any void-returning handler failed
-// to compile with "variable has incomplete type 'void'".
+// __combined_label::handle_contract_violation must ask whether the component
+// returns void BEFORE it names the result.  Writing
+// `auto __r = _M_lhs.handle_contract_violation(__v);' and testing
+// decltype(__r) afterwards is too late -- deducing void for a variable is
+// already ill-formed, so combining any void-returning handler fails to
+// compile with "variable has incomplete type 'void'".
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-combine-local-handler.C)
 
 #include <contracts>

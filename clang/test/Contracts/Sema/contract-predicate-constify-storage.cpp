@@ -8,17 +8,12 @@
 // the paragraph's own example opens with a namespace-scope `int n` and
 // `pre(++n) // error: attempting to modify const lvalue`.
 //
-// Clang used to constify only variables of AUTOMATIC storage duration, leaving
-// a
+// Constifying only variables of AUTOMATIC storage duration leaves a
 // namespace-scope variable, a function-local static, a thread_local and a
-// static data member writable inside a predicate.  The rule was encoded twice:
-// once in getContractConstification's storage-duration test, and again in
-// isUsageAcrossContract, which returned false outright for any non-local
-// variable.  Both are gone.
-//
-// Contracts/constification.cpp pinned the contrary behaviour -- its
-// `int *y = nullptr;` was commented "not constified" -- and is updated with
-// this change.
+// static data member writable inside a predicate.  There are two places to
+// encode that restriction by accident -- getContractConstification's
+// storage-duration test, and isUsageAcrossContract returning false outright
+// for any non-local variable -- and neither may.
 //
 // GCC mirror: g++.dg/contracts/cpp26/contract-predicate-constify-storage.C
 

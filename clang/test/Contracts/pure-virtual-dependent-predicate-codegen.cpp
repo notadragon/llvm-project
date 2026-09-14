@@ -2,9 +2,8 @@
 // expected-no-diagnostics
 
 // A pure virtual in a class template whose contract predicate is
-// value-dependent when parsed.  This was CLANG-14 until 2026-09-06: the
-// predicate reached CodeGen still dependent and the constant evaluator
-// asserted on `!isValueDependent()`.
+// value-dependent when parsed.  Such a predicate must not reach CodeGen still
+// dependent: the constant evaluator asserts there on `!isValueDependent()`.
 //
 // The cause was the trigger, not the substitution.  A pure virtual called by
 // unqualified virtual dispatch is deliberately NOT odr-used --

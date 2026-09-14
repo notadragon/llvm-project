@@ -6,10 +6,10 @@
 // compute_comment).
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-group-with-facets.C)
 //
-// (Previously: operator|-combined labels did not propagate group_names,
-// so the "safety" group config never applied to these combined labels.
-// extractGroupNames now reads group_names from the __combined_identification_label
-// base subobject, including nested combinations.)
+// extractGroupNames must read group_names from the
+// __combined_identification_label base subobject, including nested
+// combinations; otherwise a combined label does not propagate group_names and
+// the "safety" group config never applies to it.
 
 #include <contracts>
 #include <cstring>

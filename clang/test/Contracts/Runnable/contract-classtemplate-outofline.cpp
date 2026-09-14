@@ -3,20 +3,20 @@
 // RUN: %t
 
 // A contract declared in-class on a member of a CLASS TEMPLATE, where that
-// member is DEFINED OUT-OF-LINE, used to crash CodeGen.
+// member is DEFINED OUT-OF-LINE.
 //
 // Two contract specifiers exist on the pattern's redeclaration chain: the
 // in-class declaration's, which class-template instantiation installs on the
 // instantiated member as a placeholder, and the out-of-line definition's own
 // re-pointed copy, which is what InstantiateFunctionDefinition substitutes
-// from.  InstantiateContractSpecifier's idempotence guard compared the
-// placeholder against only the latter, concluded it had already been
-// substituted, and returned -- leaving the instantiation holding a dependent
-// predicate that references the *pattern's* ParmVarDecls.  CodeGen then hit
-// whichever assertion the predicate's contents reached first: a parameter
-// reference gave EmitDeclRefLValue's "Should not use decl without marking it
-// used", `sizeof(T)` gave CodeGenTypes' placeholder-type unreachable, a
-// member call gave "Call must have function pointer type", and so on.  One
+// from.  InstantiateContractSpecifier's idempotence guard must consider both:
+// comparing the placeholder against only the latter concludes it has already
+// been substituted and returns, leaving the instantiation holding a dependent
+// predicate that references the *pattern's* ParmVarDecls.  CodeGen then hits
+// whichever assertion the predicate's contents reach first -- a parameter
+// reference gives EmitDeclRefLValue's "Should not use decl without marking it
+// used", `sizeof(T)` gives CodeGenTypes' placeholder-type unreachable, a
+// member call gives "Call must have function pointer type", and so on.  One
 // bug, several faces; the shapes below cover them.
 //
 // The test is a RUNTIME one on purpose.  Compiling is not the property worth

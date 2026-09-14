@@ -7,10 +7,8 @@
 // evaluation_exception contract violation; under observe the handler runs and
 // execution continues (the function returns normally).
 //
-// Clang, P3097 x P3098, fixed: the capture-init exception used to
-// propagate as a raw exception and terminate (uncaught) instead of being
-// converted to a contract violation.  See wg21 testing-gap-catalogue.md
-// section 10.
+// The exception must be converted to a contract violation: left to propagate
+// as a raw exception it is uncaught and terminates.
 
 #include <contracts>
 #include <cstdio>

@@ -237,9 +237,9 @@ static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
 /// No concept can ask whether a member is constexpr, so per D3400R5 a type
 /// with the right member *does* participate in the facet, and the error
 /// arrives when the result is consumed during translation -- which is here.
-/// This used to evaluate silently and return "absent" on failure, which is the
-/// quietest way to get this wrong: the label looked applied and the comment or
-/// semantic was simply unchanged, with no diagnostic at all.
+/// Failure must not be reported as "absent", which is the quietest way to get
+/// this wrong: the label would look applied and the comment or semantic would
+/// simply be unchanged, with no diagnostic at all.
 ///
 /// The diagnostic is NoSFINAE so the surrounding probe trap, which is there to
 /// keep a wrong-shaped member from being reported, does not swallow a genuine
@@ -1356,10 +1356,11 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
   // type is dependent and no config resolution is meaningful yet -- so it is
   // guarded on a non-dependent context.  It then runs exactly once per
   // non-dependent ContractStmt: once on the primary parse of a non-template
-  // contract, and once per instantiation of a templated one.  Previously this
-  // lived only in ActOnContractAssert, so instantiated contracts silently
-  // skipped it: setDynamicInfo was never called, isDynamic() stayed false, and
-  // codegen fell back to the static/eager semantic (no dynamic dispatch).
+  // contract, and once per instantiation of a templated one.  It must not be
+  // narrowed to ActOnContractAssert alone: instantiated contracts would then
+  // silently skip it -- setDynamicInfo never called, isDynamic() left false,
+  // and codegen falling back to the static/eager semantic with no dynamic
+  // dispatch.
   //
   // Skip population when the contract is going to be rejected as ill-formed.
   // P4283 rejects a requires-clause on a non-templated function: the caller
@@ -2903,15 +2904,15 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // The intervening-scope walk below exists to decide the case those exclude:
   // a variable an intervening lambda may have COPY-CAPTURED, where which
   // object is named depends on the captures in between.  A local static is
-  // never captured, so putting it through that walk asked a question with no
-  // answer and got none -- which is why it was constified when named directly
-  // in a predicate (the fast path above) and not when named from inside a
-  // lambda there.
+  // never captured, so putting it through that walk would ask a question with
+  // no answer: it would be constified when named directly in a predicate (the
+  // fast path above) and not when named from inside a lambda there.
   //
-  // The non-local half of this used to return false, which is the pre-R9 rule
-  // ("only variables with automatic storage duration") in its second hiding
-  // place: it left namespace-scope variables, thread_locals and static data
-  // members unconstified no matter what getContractConstification decided.
+  // The non-local half must answer true as well.  Answering false here is
+  // P2900's pre-R9 rule ("only variables with automatic storage duration") in
+  // its second hiding place, and would leave namespace-scope variables,
+  // thread_locals and static data members unconstified no matter what
+  // getContractConstification decided.
   if (const auto *Var = dyn_cast<VarDecl>(VD))
     if (!Var->isLocalVarDeclOrParm() ||
         Var->getStorageDuration() == SD_Static ||
@@ -2931,8 +2932,8 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // Reaching here at all requires an unevaluated operand in the predicate: the
   // isContractAssertionContext() fast path above answers every use that is
   // directly in the predicate.  A requires-expression is the case that gets
-  // this far, and it used to walk off the bottom of the scope stack and fail
-  // ScopeWalker::nextFuncScope's assertion.
+  // this far, and without this guard it walks off the bottom of the scope
+  // stack and fails ScopeWalker::nextFuncScope's assertion.
   if (FunctionScopes.empty())
     return true;
 

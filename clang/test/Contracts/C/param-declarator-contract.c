@@ -1,12 +1,12 @@
 // A contract written on a parameter's own function declarator has nothing
-// to attach to.  It used to reach Declarator::clear() unconsumed and trip
-// its "Late-parsed contracts unhandled" assertion -- a compiler crash on
-// one line of C.  It is now diagnosed and dropped.
+// to attach to, so it must be diagnosed and dropped.  Left unconsumed it
+// reaches Declarator::clear() and trips its "Late-parsed contracts
+// unhandled" assertion -- a compiler crash on one line of C.
 //
-// GCC had the same construct silently mis-attach the parameter's contract
-// to the *enclosing* function, so `_Pre (0)` fired against a function that
-// had no precondition at all .  Both compilers now
-// ignore it and say so.
+// The other way to get this wrong is to mis-attach the parameter's contract
+// to the *enclosing* function, so that `_Pre (0)` fires against a function
+// that has no precondition at all.  Both compilers ignore the contract and
+// say so.
 
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe -Xclang -verify %libcxx_flags %s -o %t && %t
 

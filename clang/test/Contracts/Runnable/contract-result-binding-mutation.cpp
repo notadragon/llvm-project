@@ -1,19 +1,19 @@
 // A mutation performed through a postcondition's result binding is observable
 // by the caller.
 //
-// This branch's position (2026-09-02): a predicate we evaluate is evaluated
+// The position taken here: a predicate that is evaluated is evaluated
 // faithfully, so its effects stand.  [basic.contract.eval] permits *not
 // evaluating* a predicate -- "an alternative evaluation that produces the same
 // value ... but has no side effects" may be substituted -- but that is
 // all-or-nothing.  It does not permit evaluating a predicate and then
 // discarding what it did.
 //
-// Clang used to discard it.  EmitPostContracts stores the return value into
+// The write is easy to lose.  EmitPostContracts stores the return value into
 // the return slot and binds the result name there, so the predicate's write
-// landed in the slot correctly -- but the epilogue had already materialised
-// the value it was about to return, and returned that stale copy.  The fix is
-// to re-read the slot after the postconditions have run.  GCC makes the same
-// mutations observable (as GCC does).
+// lands in the slot correctly -- but the epilogue has already materialised
+// the value it is about to return, and returning that copy discards the
+// write.  The slot must be re-read after the postconditions have run.  GCC
+// makes the same mutations observable.
 //
 // This file covers results returned directly.  A CLASS-typed result is still
 // bound to a copy and its mutations are still lost; that gap is pinned

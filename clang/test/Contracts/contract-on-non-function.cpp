@@ -1,18 +1,16 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3850 -fsyntax-only -verify %s
 
 // A contract specifier written on something that is not a function
-// declaration used to crash the compiler rather than being diagnosed:
-// ParseContractSpecifierSequence went straight for the declarator's function
-// chunk to bring the parameters into scope, and tripped
-// getFunctionTypeInfo()'s "Not a function declarator!" assertion when there
-// was none.  A data member with a stray `pre` -- one line, no other error --
-// was enough.
+// declaration must be diagnosed rather than crash the compiler.  If
+// ParseContractSpecifierSequence goes straight for the declarator's function
+// chunk to bring the parameters into scope, it trips getFunctionTypeInfo()'s
+// "Not a function declarator!" assertion when there is none -- a data member
+// with a stray `pre`, one line and no other error, is enough.
 //
 // The sibling failure is a contract that WAS cached for late parsing and then
-// had no declaration to be replayed against, because the declaration itself
-// turned out to be ill-formed.  Those tokens reached Declarator::clear() and
-// tripped its "Late-parsed contracts unhandled" assertion.  Both are now
-// errors.
+// has no declaration to be replayed against, because the declaration itself
+// turned out to be ill-formed.  Those tokens reach Declarator::clear() and
+// trip its "Late-parsed contracts unhandled" assertion.  Both are errors.
 
 // ---------------------------------------------------------------------------
 // Not a function declaration: diagnosed where it is written.

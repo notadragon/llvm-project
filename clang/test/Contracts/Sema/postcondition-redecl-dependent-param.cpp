@@ -15,7 +15,8 @@
 // fixed there).
 
 // The report's own case: the contract is on the non-const declaration, the
-// definition is const.  Accepted before this was fixed.
+// definition is const.  This is the shape that is accepted if the check reads
+// only the surviving merged parameters.
 namespace Reported {
 template <typename T>
 void f(T a)  // expected-note {{parameter of type 'int' is declared here}}

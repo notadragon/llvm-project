@@ -5,12 +5,11 @@
 // P3097 x templates: contracts on a virtual member function of a class template,
 // checked across dispatch for each instantiation.  (GCC mirror: p3097-template.C)
 //
-// (Previously: a contract on a VIRTUAL member of a class template ICEd
-// during codegen because the interface contract was never instantiated -- an
-// inline virtual member that is only ever called polymorphically never has its
-// definition instantiated, so its contract stayed the dependent pattern copy
-// that the P3097 contract wrapper then tried to emit.  Clang now instantiates a
-// virtual function's contracts on odr-use, independent of its definition.)
+// This requires that a virtual function's contracts be instantiated on
+// odr-use, independent of its definition.  An inline virtual member that is
+// only ever called polymorphically never has its definition instantiated, so
+// without that its contract stays the dependent pattern copy, and the P3097
+// contract wrapper ICEs trying to emit it.
 
 #include <contracts>
 #include <cstdio>

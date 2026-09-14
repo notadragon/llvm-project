@@ -2,9 +2,9 @@
 
 // A contract condition is a full-expression: like any other, it must not
 // contain an unexpanded parameter pack.  This has to be diagnosed at
-// template-definition time.  Previously such a condition slipped through to
-// instantiation and tripped an assertion in DiagnoseUnexpandedParameterPack
-// (a compiler crash); it must instead be rejected with a diagnostic.
+// template-definition time: a condition that slips through to instantiation
+// trips an assertion in DiagnoseUnexpandedParameterPack -- a compiler crash --
+// instead of being rejected with a diagnostic.
 
 // Subscripting an unexpanded pack (note: this is NOT pack indexing, which
 // would be `args...[0]`).

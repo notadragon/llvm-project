@@ -4,11 +4,11 @@
 // it, the parameter is not odr-usable ([basic.def.odr]), so referring to it is
 // ill-formed.
 //
-// This must be a diagnostic. Clang previously accepted the free-function case
-// silently -- -fsyntax-only exited 0 with no diagnostic at all -- and then hit
-// "UNREACHABLE executed at CGExpr.cpp" in CodeGen, because Sema had recorded no
-// capture for the DeclRefExpr. The member-function case below always
-// diagnosed correctly and is kept as the control.
+// This must be a diagnostic.  Accepting the free-function case silently --
+// -fsyntax-only exiting 0 with no diagnostic at all -- leaves Sema with no
+// capture recorded for the DeclRefExpr, and CodeGen then hits "UNREACHABLE
+// executed at CGExpr.cpp".  The member-function case below is diagnosed
+// through a different path and is kept as the control.
 //
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 

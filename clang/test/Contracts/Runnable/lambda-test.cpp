@@ -11,10 +11,10 @@
 // predicate names, whatever its storage duration, so `fz = &z` inside the
 // predicate is ill-formed -- see the paper's own example, whose `++n` on a
 // namespace-scope variable inside a predicate lambda is marked an error.
-// (These assignments used to compile because Clang constified automatic
-// storage alone; see Sema/contract-predicate-constify-storage.cpp.)  The
-// static locals BELOW are declared inside the predicate, so they are not
-// constified and `z = x` stays fine.
+// (Constifying automatic storage alone would let these assignments compile;
+// see Sema/contract-predicate-constify-storage.cpp.)  The static locals BELOW
+// are declared inside the predicate, so they are not constified and `z = x`
+// stays fine.
 const int *fz = nullptr;
 static bool note_f(const int *p) { fz = p; return true; }
 

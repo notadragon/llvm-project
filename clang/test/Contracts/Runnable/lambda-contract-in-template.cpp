@@ -9,8 +9,7 @@
 // came out of that one defect, one of which needed two instantiations of the
 // same template to show up.
 //
-// Clang has never had it -- every shape below was measured clean before the
-// GCC fix -- so this is a regression pin, not a fix.
+// Clang has never had it, so this is a regression pin, not a fix.
 //
 // Compiling is not the property under test: a predicate wired to the wrong
 // parameter can still compile and simply read the wrong object.  Every check

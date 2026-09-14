@@ -7,12 +7,12 @@
 // violation handler is dispatched to, it can claim the violation and so
 // suppress the global handler, and query_control_object still answers.
 //
-// Regression: CodeGen passed the *basic* global data block to the _ex entry
-// point while building the extended block -- the one carrying the local
-// handler and query pointers -- only on the predicate-false path.  So for a
-// throwing predicate the local handler was never called and
-// query_control_object silently answered null, for every assertion kind.  GCC
-// has always passed one shared block to both entry points.
+// CodeGen must pass one shared global data block to both entry points, as GCC
+// does.  Building the extended block -- the one carrying the local handler and
+// query pointers -- only on the predicate-false path, and passing the *basic*
+// block to the _ex entry point, means a throwing predicate never calls the
+// local handler and query_control_object silently answers null, for every
+// assertion kind.
 //
 // Every handler here returns rather than rethrowing, so the EH region is
 // always present to be exercised regardless of any later shortcut over it.

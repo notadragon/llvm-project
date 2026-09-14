@@ -4,8 +4,8 @@
 
 // D4298: contract_violation::is_terminating() must report true for
 // noexcept_enforce -- it aborts on a normally-returning handler exactly like
-// enforce.  Regression: is_terminating() checked only enforce/quick_enforce and
-// returned false for noexcept_enforce.
+// enforce.  An is_terminating() that checks only enforce/quick_enforce answers
+// false for noexcept_enforce.
 // (GCC mirror: g++.dg/contracts/cpp26/p4298-is-terminating.C.)
 
 #include <contracts>

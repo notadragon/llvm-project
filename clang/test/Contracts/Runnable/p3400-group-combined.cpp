@@ -7,11 +7,10 @@
 // label should inherit group_names from both sides.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-group-combined.C)
 //
-// (Previously: operator|-combined labels did not propagate group_names --
-// extractGroupNames only looked for the group_names member as a direct field, but
-// a combined label carries it in the __combined_identification_label base, so the
-// safety/audit groups resolved to the default.  extractGroupNames now reads
-// group_names from the owning base subobject.)
+// extractGroupNames must read group_names from the owning base subobject.  A
+// combined label carries it in the __combined_identification_label base, so
+// looking only for a direct field finds nothing and the safety/audit groups
+// resolve to the default.
 
 #include <contracts>
 

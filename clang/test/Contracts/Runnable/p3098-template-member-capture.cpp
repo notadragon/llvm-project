@@ -6,12 +6,11 @@
 // function of a CLASS TEMPLATE.  This is valid and works for free function
 // templates and members of non-template classes, so it must work here too.
 //
-// (Previously: Clang mishandled the capture for class-template members --
-// during instantiation the predicate's capture reference was not remapped to the
-// instantiated capture (it stayed the dependent pattern capture), so codegen hit
-// "DeclRefExpr for Decl not entered in LocalDeclMap?".  FindInstantiatedDecl now
-// treats a PostconditionCaptureDecl as a local decl and remaps it via the
-// instantiation scope, like ResultNameDecl.)
+// This requires FindInstantiatedDecl to treat a PostconditionCaptureDecl as a
+// local decl and remap it through the instantiation scope, the way it does a
+// ResultNameDecl.  Without that the predicate's capture reference stays the
+// dependent pattern capture and codegen hits "DeclRefExpr for Decl not
+// entered in LocalDeclMap?".
 
 #include <contracts>
 #include <cstdio>

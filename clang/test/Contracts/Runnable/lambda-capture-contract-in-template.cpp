@@ -1,7 +1,7 @@
 // Mirror of g++.dg/contracts/cpp26/lambda-capture-contract-in-template.C.
 //
 // A contract predicate naming a CAPTURE, on a lambda inside a template,
-// segfaulted GCC (16.2.0, trunk, and our branch).  Two defects there: nothing
+// segfaulted GCC (16.2.0 and trunk).  Two defects there: nothing
 // mapped the pattern lambda's capture proxy to the instantiation's, and even
 // once it resolved, the outer-variable check rejected it because its
 // carve-out covered a contract condition naming a parameter but not one

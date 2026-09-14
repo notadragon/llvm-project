@@ -22,8 +22,8 @@ bool postcondition_evaluated = false;
 // Recorded through a call, not by assigning to `postcondition_evaluated`
 // directly: [expr.prim.id.unqual]/3+d const-qualifies every variable a
 // predicate names, whatever its storage duration, so the assignment would be
-// ill-formed.  (It used to compile only because Clang constified automatic
-// storage alone -- see Sema/contract-predicate-constify-storage.cpp.)
+// ill-formed.  (Constifying automatic storage alone would let it compile --
+// see Sema/contract-predicate-constify-storage.cpp.)
 static bool note_evaluated() {
   postcondition_evaluated = true;
   return true;

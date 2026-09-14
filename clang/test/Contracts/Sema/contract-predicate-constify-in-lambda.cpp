@@ -4,25 +4,23 @@
 // predicate: the paragraph's own example marks `++n`, on a namespace-scope
 // `int n`, an error inside `pre([=,&i,*this] mutable {...})`.
 //
-// Clang gets the variable cases right as a consequence of llvm 31b784c4d29f,
-// which removed the automatic-storage restriction from
-// getContractConstification.  GCC needed a dedicated fix for the lambda case
-// , because its gate asked whether the INNERMOST binding
-// level was the contract scope, which stops being true the moment a lambda
-// pushes its own.  So most of this file is a regression pin on the Clang side
-// of a bug that was real on the other.
+// The variable cases follow from getContractConstification carrying no
+// automatic-storage restriction.  GCC needs a dedicated fix for the lambda
+// case, because its gate asks whether the INNERMOST binding level is the
+// contract scope, which stops being true the moment a lambda pushes its own;
+// Clang's does not ask that, so most of this file is a regression pin here
+// for a bug that is real on the other compiler.
 //
-// Two shapes here were wrong in opposite directions until the fixes this file
-// accompanies, and both are lambda-specific:
+// Two lambda-specific shapes can go wrong in opposite directions:
 //
-//   * a member reached through a CAPTURED `*this` was over-constified, though
-//     /3+e marks `++this->z` and `++z` "OK, captured *this" -- the rule
+//   * a member reached through a CAPTURED `*this` must not be constified,
+//     since /3+e marks `++this->z` and `++z` "OK, captured *this" -- the rule
 //     constifies a VARIABLE declared outside the assertion, and a non-static
 //     data member of the captured object is not one; and
-//   * a FUNCTION-LOCAL STATIC was under-constified, though it is "a variable
-//     declared outside of C" like any other.  Naming it DIRECTLY in a
-//     predicate always worked, which is the control kept below: that is what
-//     made it a lambda gap rather than a storage-duration one.
+//   * a FUNCTION-LOCAL STATIC must be constified, being "a variable declared
+//     outside of C" like any other.  Naming it DIRECTLY in a predicate is the
+//     control kept below, which is what separates a lambda gap from a
+//     storage-duration one.
 //
 // GCC mirror: g++.dg/contracts/cpp26/contract-predicate-constify-lambda.C
 

@@ -7,10 +7,10 @@
 //
 // No concept can ask whether a member is constexpr, so per D3400R5 a type with
 // the right member *does* participate in the facet, and the error arrives when
-// the result is evaluated during translation.  Previously the evaluation was
-// attempted with diagnostics discarded and the facet quietly did nothing --
-// the label looked applied, and the comment or semantic was simply unchanged.
-// That is the quietest way to get a label wrong: no diagnostic, no effect.
+// the result is evaluated during translation.  Attempting that evaluation
+// with diagnostics discarded makes the facet quietly do nothing -- the label
+// looks applied, and the comment or semantic is simply unchanged.  That is
+// the quietest way to get a label wrong: no diagnostic, no effect.
 //
 // compute_semantic, compute_comment and compute_message are the
 // translation-time facets.  handle_contract_violation and query run at run time

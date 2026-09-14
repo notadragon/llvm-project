@@ -1,7 +1,7 @@
 // RUN: %clang -fcontracts -std=c++26 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t
 // RUN: %t
-// (Previously XFAIL for missing __cxa_contract_violation_*_observe_pf link
-// symbols; now resolved: -fcontracts auto-links libcontracts.)
+// Links only because -fcontracts auto-links libcontracts, which is where the
+// __cxa_contract_violation_*_observe_pf symbols live.
 
 #include "contracts.h"
 #include "contracts-runtime.h"

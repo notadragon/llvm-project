@@ -3,12 +3,12 @@
 // predicate is type-dependent and holds a temporary with a non-trivial
 // destructor must still be a plain ContractStmt in the specifier.
 //
-// It used to come back from ActOnFinishFullStmt wrapped in a GNU statement-
-// expression -- the printer showed `[[({ pre(...) })]]` -- because the
-// enclosing cleanup state was still dirty, and the wrapper was then stored as
-// a bogus ContractStmt by ActionResult::getAs's static_cast.  Printing the
-// specifier's source range crashed outright, so this test also pins that
-// -ast-print gets through the file at all.
+// A dirty enclosing cleanup state makes ActOnFinishFullStmt hand it back
+// wrapped in a GNU statement-expression -- the printer then shows
+// `[[({ pre(...) })]]` -- and ActionResult::getAs's static_cast stores that
+// wrapper as a bogus ContractStmt.  Printing the specifier's source range
+// then crashes outright, so this test also pins that -ast-print gets through
+// the file at all.
 //
 // RUN: %clang_cc1 -std=c++26 -fcontracts -ast-print %s | FileCheck %s
 

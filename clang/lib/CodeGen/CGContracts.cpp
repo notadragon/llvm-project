@@ -539,11 +539,12 @@ static const CXXMethodDecl *findDirectMethod(const CXXRecordDecl *RD,
 /// The method named Name that lookup finds on LabelRD, searching base classes.
 ///
 /// Sema decides whether a facet is present using ordinary name lookup, which
-/// sees inherited members; CodeGen used to scan direct members only, so an
-/// inherited handler or query was detected and then no trampoline was ever
-/// built for it -- the facet silently did nothing.  This mirrors what lookup
-/// does: a direct member hides an inherited one, and a name found along two
-/// independent base paths is ambiguous and so is not found at all.
+/// sees inherited members, so CodeGen must agree with it: a facet reachable
+/// only through a base has to be found here too, or Sema detects the handler
+/// or query and no trampoline is ever built for it and the facet silently
+/// does nothing.  This mirrors what lookup does: a direct member hides an
+/// inherited one, and a name found along two independent base paths is
+/// ambiguous and so is not found at all.
 ///
 /// A facet reachable only through a virtual base is treated as absent.  Its
 /// offset is not a constant the trampoline could apply, and emitting a wrong

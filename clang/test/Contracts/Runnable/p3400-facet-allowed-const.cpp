@@ -10,12 +10,10 @@
 // anyway narrows the semantic set for a label the library says has no
 // allowed_semantics facet, so the bare label and its combined form disagree.
 //
-// The rule was implemented on both compilers without a negative test.  Its
-// sibling for group_names got one (Runnable/p3400-facet-group-const.cpp);
-// this one was only mentioned in a comment.  So nothing pinned the case that
-// actually changed behaviour: a non-const allowed_semantics used to be
-// honoured and is silently ignored now -- silently, because the near-miss
-// warning deliberately does not probe the data-member facets.
+// This is the negative case, and it needs pinning because it is silent: a
+// non-const allowed_semantics is ignored without a diagnostic, the near-miss
+// warning deliberately not probing the data-member facets.  Its sibling for
+// group_names is pinned in Runnable/p3400-facet-group-const.cpp.
 //
 // GCC mirror: g++.dg/contracts/cpp26/p3400-facet-allowed-const.C.
 
@@ -102,7 +100,7 @@ int main() {
   f_const(-1);
   check("const allowed_semantics restricts to ignore", 0);
 
-  // The case with no test before this one.
+  // The silent case, and the reason this file exists.
   f_mutable(-1);
   check("non-const allowed_semantics is not a facet", 1);
 

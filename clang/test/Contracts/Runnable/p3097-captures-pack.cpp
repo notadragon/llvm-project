@@ -7,11 +7,10 @@
 // function template).  The captured pack in the interface postcondition holds
 // call-time values across dispatch.
 //
-// (Previously: a pack capture on a virtual member of a class template ICEd
-// during codegen ("should not see dependent types here") because the interface
-// contract was never instantiated -- the wrapper tried to emit the dependent
-// pattern copy of the pack capture.  Fixed at the same time: Clang now
-// instantiates a virtual function's contracts on odr-use.)
+// This requires that a virtual function's contracts be instantiated on
+// odr-use.  Without that the interface contract is never instantiated, the
+// wrapper emits the dependent pattern copy of the pack capture, and codegen
+// ICEs with "should not see dependent types here".
 
 #include <contracts>
 #include <cstdio>

@@ -1,15 +1,17 @@
 // A D4299 contract written on something that is not a function declaration
-// used to crash the compiler.  Two different assertions, depending on whether
-// the declarator carried a function chunk at all:
+// must be diagnosed rather than crash the compiler.  Two distinct assertions
+// are reachable, depending on whether the declarator carries a function chunk
+// at all:
 //
 //   int x _Pre(1);              -> getFunctionTypeInfo()'s "Not a function
-//                                  declarator!", from the eager parse reaching
+//                                  declarator!", if the eager parse reaches
 //                                  for parameters that do not exist;
 //   int (*p)(void) _Pre(1);     -> Declarator::clear()'s "Late-parsed
-//   typedef int F(void) _Pre(1);   contracts unhandled", from tokens cached on
-//                                  the strength of the function chunk and then
-//                                  never replayed, because what the declarator
-//                                  declares is a variable or a typedef.
+//   typedef int F(void) _Pre(1);   contracts unhandled", if tokens are cached
+//                                  on the strength of the function chunk and
+//                                  then never replayed, because what the
+//                                  declarator declares is a variable or a
+//                                  typedef.
 //
 // (A struct member takes neither path -- C parses struct declarators
 // elsewhere and already rejects a contract there as a plain syntax error.)

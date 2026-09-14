@@ -1,9 +1,8 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-configuration-file=%S/p3595-config-line-range.json %libcxx_flags -o %t && %t
 
-// P3595 x config: a comma-separated location line list mixing a single line and
-// a multi-line range.  Only a single contiguous range was previously covered.
-// The config sets one single line and one range of this file to ignore, and
-// everything else to observe.
+// P3595 x config: a comma-separated location line list mixing a single line
+// and a multi-line range.  The config sets one single line and one range of
+// this file to ignore, and everything else to observe.
 // (GCC mirror: g++.dg/contracts/cpp26/p3595-config-line-range.C)
 
 #include <contracts>

@@ -6077,9 +6077,10 @@ void Sema::InstantiateFunctionContractsOnUse(
   // declaration on the pattern's redeclaration chain, not necessarily
   // PatternDecl, hence holdsPatternContractSpecifier.  A function template
   // specialization formed by deduction, on the other hand, simply has NO
-  // contracts until its definition is instantiated; requiring the placeholder
-  // here is what previously made this a no-op for a declaration-only function
-  // template, which is the [dcl.contract.func]/9 case above.
+  // contracts until its definition is instantiated, so the placeholder must
+  // not be required here: requiring it makes this a no-op for a
+  // declaration-only function template, which is the [dcl.contract.func]/9
+  // case above.
   const FunctionDecl *PatternDecl = Function->getTemplateInstantiationPattern();
   if (!PatternDecl || !PatternDecl->hasContracts())
     return;

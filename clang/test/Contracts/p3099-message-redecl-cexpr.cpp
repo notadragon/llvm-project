@@ -7,9 +7,8 @@
 // identical text must be accepted.
 // (GCC mirror: g++.dg/contracts/cpp26/p3099-message-redecl-cexpr.C)
 //
-// (Previously custom-type messages were blocked, then a further defect blocked
-// redeclaration message-sameness.  Both are now fixed; sameness compares the
-// extracted text.)
+// Two separate things have to work for this: custom-type messages at all, and
+// sameness comparison over their extracted text rather than their structure.
 
 #include <source_location>
 

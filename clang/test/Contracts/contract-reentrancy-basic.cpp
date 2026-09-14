@@ -7,11 +7,10 @@
 //
 // InstantiateFunctionContractsOnUse runs from MarkFunctionReferenced for every
 // odr-use, and a predicate performs odr-uses, so this nesting is reachable
-// from ordinary code.  It used to assert in Sema::PushContractScope, which
-// records its state on getCurFunction(): the nested pass borrowed the
-// enclosing function's scope, which was already marked as being in a contract.
-// The two functions are unrelated and each now substitutes in a scope of its
-// own.
+// from ordinary code.  Sema::PushContractScope records its state on
+// getCurFunction(), so a nested pass that borrows the enclosing function's
+// scope finds it already marked as being in a contract and asserts.  The two
+// functions are unrelated, and each substitutes in a scope of its own.
 //
 // This file covers the shapes that need only plain -fcontracts.  The paper
 // extensions get their own files, since each needs its own flag:

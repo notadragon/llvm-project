@@ -1,19 +1,18 @@
 // A contract whose predicate is type-dependent but nonetheless holds a
-// temporary with a non-trivial destructor used to leave the enclosing cleanup
-// state dirty: ActOnContractAssertCondition returns early for a dependent
-// predicate and so never runs the ActOnFinishFullExpr that would reset it.
-// ActOnContractAssert then finished the statement with ActOnFinishFullStmt,
-// which in that state wraps its argument in CompoundStmt -> StmtExpr ->
-// ExprWithCleanups.  The result is no longer a ContractStmt, and every
-// collection site stored it with ActionResult::getAs<ContractStmt>() -- a
-// static_cast, not a dyn_cast -- so the wrapper was filed into the
-// ContractSpecifierDecl as a bogus ContractStmt.  Every later walk of the
-// contract list then read garbage: printing its source range crashed, and
-// rebuilding it for an out-of-line definition segfaulted in
-// TransformContractStmt.
+// temporary with a non-trivial destructor leaves the enclosing cleanup state
+// dirty: ActOnContractAssertCondition returns early for a dependent predicate
+// and so never runs the ActOnFinishFullExpr that would reset it.  Finishing
+// the statement with ActOnFinishFullStmt in that state wraps its argument in
+// CompoundStmt -> StmtExpr -> ExprWithCleanups.  The result is no longer a
+// ContractStmt, and every collection site stores it with
+// ActionResult::getAs<ContractStmt>() -- a static_cast, not a dyn_cast -- so
+// the wrapper is filed into the ContractSpecifierDecl as a bogus
+// ContractStmt.  Every later walk of the contract list then reads garbage:
+// printing its source range crashes, and rebuilding it for an out-of-line
+// definition segfaults in TransformContractStmt.
 //
-// Found by a contracts-enabled build of BDE (bdlmt_eventscheduler.h), where
-// the shape is an ordinary one: a member function template declared in class
+// The shape is an ordinary one, and turns up in a contracts-enabled build of
+// BDE (bdlmt_eventscheduler.h): a member function template declared in class
 // with a precondition over a chrono duration, defined out of line.
 //
 // This is a RUNTIME test on purpose.  A fix that merely stops the crash but

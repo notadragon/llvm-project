@@ -10,13 +10,14 @@
 // C++ contract-violation handler: the wire values the compiler writes, the
 // populator the handler calls back through, and the handler entry point.
 //
-// This exists because each of asan, ubsan, tsan and msan previously spelled all
-// three for itself.  The enum was written out four times, the populator struct
-// four times under four names with identical layout, and -- worst -- the one
-// `extern "C"` entry point was declared with four different prototypes, one per
-// sanitizer's own populator type.  Being extern "C" the names do not mangle, so
-// nothing diagnosed it, and libasan links libubsan, which put two of those
-// declarations in a single shared object.
+// This exists so that asan, ubsan, tsan and msan do not each spell all three
+// for themselves.  Spelled per-sanitizer, the enum is written out four times,
+// the populator struct four times under four names with identical layout,
+// and -- worst -- the one `extern "C"` entry point is declared with four
+// different prototypes, one per sanitizer's own populator type.  Being
+// extern "C" the names do not mangle, so nothing diagnoses that, and libasan
+// links libubsan, which would put two of those declarations in a single
+// shared object.
 //
 // Keeping it in one header also means an upstream compiler-rt sync sees this
 // change in one file it does not itself touch, rather than in four it does.

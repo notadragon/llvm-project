@@ -5,21 +5,20 @@
 // it.  Naming `this` -- explicitly, or implicitly by naming a non-static data
 // member unqualified, which means (*this).m -- must be rejected.
 //
-// All of it used to be accepted, and CodeGen then asserted:
+// Accepting any of it reaches CodeGen and asserts:
 //
 //   CodeGenFunction.h: LoadCXXThis():
 //   Assertion `CXXThisValue && "no 'this' value for this function"' failed.
 //
-// Sema::CheckCXXThisType already handled the explicit-object case correctly,
-// but it only fires when the `this` type is null, and parsing a contract
-// pushed a CXXThisScopeRAII for any member declarator -- the shared helper's
-// notion of "member function" predates P0847 -- so that branch was
-// unreachable.  The contract parser no longer pushes the scope for an explicit
-// object member function.
+// Sema::CheckCXXThisType handles the explicit-object case correctly, but it
+// only fires when the `this` type is null, so the contract parser must not
+// push a CXXThisScopeRAII for an explicit object member function: pushing one
+// for any member declarator -- as the shared helper does, its notion of
+// "member function" predating P0847 -- makes that branch unreachable.
 //
-// The control at the bottom is what made this contracts-specific rather than a
-// general deducing-this hole: the identical use of `this` in the function BODY
-// was rejected correctly all along.  Only the predicate was unguarded.
+// The control at the bottom is what makes this contracts-specific rather than
+// a general deducing-this hole: the identical use of `this` in the function
+// BODY is rejected correctly.  Only the predicate needs the guard.
 //
 // GCC mirror: g++.dg/contracts/cpp26/deducing-this-no-this-in-predicate.C
 

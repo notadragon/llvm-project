@@ -4,11 +4,10 @@
 // type at all) must be rejected.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-label-bad-type.C)
 //
-// (Previously: Clang did not validate the assertion-control label type --
-// a struct without assertion_control_object, a struct with a non-type member of
-// that name, and an integer literal were all accepted as labels.  Clang now
-// requires the label to be a class type with an 'assertion_control_object'
-// member type.)
+// The label must be a class type with an 'assertion_control_object' member
+// type.  Without that check a struct lacking the member, a struct with a
+// non-type member of that name, and an integer literal are all accepted as
+// labels.
 
 struct not_a_label {};
 constexpr not_a_label bad_label;

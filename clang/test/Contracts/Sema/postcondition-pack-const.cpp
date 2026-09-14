@@ -3,8 +3,9 @@
 // [dcl.contract.func]: a non-reference value parameter odr-used in a
 // postcondition must be declared const.  When the parameter is reached through
 // pack indexing (args...[i]), only the *selected* element is odr-used, so the
-// requirement applies to that element -- it must not be skipped (Clang used to
-// silently accept these) and it must not be applied to the whole pack.
+// requirement applies to that element: it must not be skipped, which silently
+// accepts a non-const element, and it must not be applied to the whole pack,
+// which rejects a valid one.
 
 // --- Selected element is non-const -> error. ---
 template <typename... Ts>

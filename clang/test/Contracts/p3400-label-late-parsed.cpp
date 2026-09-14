@@ -72,7 +72,7 @@ void handle_contract_violation(const contract_violation &v) {
 
 // Every contract below is on a member function, so every one is late-parsed.
 struct S {
-  // Control: a bare named label, the only form that used to survive.
+  // Control: a bare named label, the only form a naive token replay survives.
   static void bare(int x) pre<named>(x > 0) {}
 
   // Braces, parens, string literals, nested template-ids.

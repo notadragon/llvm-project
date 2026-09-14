@@ -13,11 +13,11 @@
 // parameter in one is not an odr-use.
 //
 // Mirror of gcc/testsuite/g++.dg/contracts/cpp26/postcondition-unevaluated-operand.C,
-// where the same family was wrongly rejected.  Clang got the decltype cases
-// right already; the requires-expression cases used to crash it instead
-// (ScopeWalker::nextFuncScope, because nothing pushes a FunctionScopeInfo for
-// a free function's eagerly-parsed contracts, and only an unevaluated operand
-// gets far enough to walk the scope stack).
+// where the same family was wrongly rejected.  The requires-expression cases
+// are the delicate ones here: nothing pushes a FunctionScopeInfo for a free
+// function's eagerly-parsed contracts, and only an unevaluated operand gets
+// far enough to walk the scope stack, so an unguarded walk crashes in
+// ScopeWalker::nextFuncScope.
 
 template <typename T> bool g();
 

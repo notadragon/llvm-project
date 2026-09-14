@@ -3,8 +3,8 @@
 // assert contracts is emitted through a per-function shared enforce block; if
 // that block hardcodes the kind, a failing 'pre' would be reported as 'assert'.
 //
-// -fno-exceptions forces the shared-enforce-block codegen path (the path that
-// previously hardcoded assertion_kind::assert).  The handler validates the kind
+// -fno-exceptions forces the shared-enforce-block codegen path, which is the
+// one that can hardcode assertion_kind::assert.  The handler validates the kind
 // and exits 0 on success (before the noreturn terminate); any mismatch exits
 // with a distinct non-zero status.
 //

@@ -9,13 +9,14 @@
 //
 // Every function below is DECLARED but not DEFINED, which is the whole point.
 // Contract assertions are needed "when the function is odr-used
-// ([basic.def.odr]) or the function is defined" ([dcl.contract.func]/9), and
-// Clang used to instantiate a contract specifier only along the second of
-// those paths.  A declaration-only template that was merely called therefore
-// kept a dependent predicate forever, and /7 -- which correctly declines to
-// judge a dependent parameter type -- never got a concrete one to judge.  The
-// same templates WITH bodies were diagnosed correctly all along, which is what
-// made this look like a missing check rather than a missing instantiation.
+// ([basic.def.odr]) or the function is defined" ([dcl.contract.func]/9), so a
+// contract specifier must be instantiated along BOTH paths.  Instantiating
+// only on definition leaves a declaration-only template that is merely called
+// holding a dependent predicate forever, and /7 -- which correctly declines
+// to judge a dependent parameter type -- never gets a concrete one to judge.
+// The same templates WITH bodies are diagnosed correctly either way, which is
+// what makes the gap look like a missing check rather than a missing
+// instantiation.
 //
 // This is not specific to deducing this: deduced_ordinary and InClassTemplate
 // below have no explicit object parameter at all.

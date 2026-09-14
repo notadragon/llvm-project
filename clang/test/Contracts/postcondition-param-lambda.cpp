@@ -40,8 +40,8 @@ auto in_pre = [](int b) pre(b > 0) { return b; };
 
 namespace generic {
 
-// Already diagnosed before this change, via the instantiation path.  Kept so
-// the two paths cannot diverge.
+// This one is diagnosed via the instantiation path rather than the
+// primary-parse path.  Kept so the two cannot diverge.
 auto non_const = [](auto b)        // expected-note {{parameter of type 'int' is declared here}}
     post(b > 0) { return b; };     // expected-error {{parameter 'b' referenced in contract postcondition must be declared const}}
 

@@ -1,5 +1,5 @@
-// Exercise the contract_violation accessor return values that were previously
-// unverified in-tree: semantic, detection_mode, is_terminating, function, line.
+// Exercise the contract_violation accessor return values reachable from C:
+// semantic, detection_mode, is_terminating, function, line.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
 // (GCC mirror: gcc.dg/contracts/contracts-accessors.c.)
 

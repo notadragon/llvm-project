@@ -1,9 +1,8 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-configuration-file=%S/p3595-config-kind.json %libcxx_flags -o %t && %t
 
-// P3595 x config: "kind" matching selects semantics per contract kind.  Only
-// kind:"pre" was previously covered; this exercises kind:"post" and
-// kind:"contract_assert".  The config sends post and assert to ignore and lets
-// pre fall through to the observe catch-all.
+// P3595 x config: "kind" matching selects semantics per contract kind.  This
+// exercises kind:"post" and kind:"contract_assert"; the config sends post and
+// assert to ignore and lets pre fall through to the observe catch-all.
 // (GCC mirror: g++.dg/contracts/cpp26/p3595-config-kind.C)
 
 #include <contracts>

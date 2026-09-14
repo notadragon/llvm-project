@@ -4,8 +4,8 @@
 // A type-dependent init-capture in a postcondition on an in-class member of a
 // class template must not crash.  This is the late-parsed sibling of
 // p3098-capture-member-template.cpp: the capture's type is deduced from the
-// substituted initializer at class-template instantiation.  Regression: the
-// dependent placeholder previously reached CodeGen and asserted.
+// substituted initializer at class-template instantiation.  A dependent
+// placeholder that reaches CodeGen asserts there.
 // (GCC mirror: g++.dg/contracts/cpp26/p3098-capture-member-late.C.)
 
 #include <contracts>

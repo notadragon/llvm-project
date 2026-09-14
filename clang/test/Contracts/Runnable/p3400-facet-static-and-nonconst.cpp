@@ -6,24 +6,25 @@
 //
 // Facets are invoked on a constexpr -- therefore const -- assertion-control
 // object, so a concept accepts the call when the member is const or static,
-// and rejects a non-const one.  Two bugs sat on opposite sides of that:
+// and rejects a non-const one.  There is a way to get each side wrong:
 //
-//   - A static `query' crashed the compiler.  Detection called
+//   - A static `query' crashes the compiler if detection calls
 //     BuildCallToMemberFunction, which asserts that its callee has
 //     bound-member or overload type; the member reference for a static member
-//     is an ordinary function lvalue, so the assertion fired.  Detection now
-//     goes through BuildCallExpr, which dispatches on the callee's real form.
+//     is an ordinary function lvalue, so the assertion fires.  Detection goes
+//     through BuildCallExpr, which dispatches on the callee's real form.
 //
-//   - A non-const `handle_contract_violation' was accepted as a facet, and the
-//     concept says it is not one.  Detection only formed a member reference,
-//     which succeeds for a member of any signature and, on a const object,
-//     succeeds even for a non-const member: the constness of the implicit
-//     object argument is not checked until a call is built.  Detection now
-//     builds the call the concept describes.
+//   - A non-const `handle_contract_violation' is accepted as a facet if
+//     detection only forms a member reference, which succeeds for a member of
+//     any signature and, on a const object, succeeds even for a non-const
+//     member: the constness of the implicit object argument is not checked
+//     until a call is built.  The concept says such a member is not a facet,
+//     so detection builds the call the concept describes.
 //
-// Combining a label made both louder, since __combined_label dispatches on the
-// concepts: the bare label and the combined one disagreed about the same type.
-// The last section pins that they agree.
+// Combining a label makes both louder, since __combined_label dispatches on
+// the concepts: a disagreement shows up as the bare label and the combined
+// one answering differently for the same type.  The last section pins that
+// they agree.
 
 #include <contracts>
 #include <cstddef>
@@ -54,7 +55,8 @@ struct static_handler_t {
   }
 };
 
-// This one used to crash the compiler outright.
+// This is the shape that crashes the compiler outright if detection builds
+// the call as a member call.
 struct static_query_t {
   using assertion_control_object = static_query_t;
   static void *query(const void *k, std::size_t) {

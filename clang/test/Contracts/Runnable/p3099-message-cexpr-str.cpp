@@ -6,10 +6,10 @@
 // custom type with .size()/.data() members reaches the handler as text.
 // (GCC mirror: g++.dg/contracts/cpp26/p3099-message-cexpr-str.C)
 //
-// (Previously: a non-string-literal message crashed the parser and, once
-// that was fixed, was delivered empty.  Now the message is parsed in a
-// constant-evaluated context and its .size()/.data() are extracted like a
-// static_assert message.)
+// The message is parsed in a constant-evaluated context and its
+// .size()/.data() are extracted the way a static_assert message's are.  Two
+// ways to get it wrong: crash the parser on a non-string-literal, or accept
+// it and deliver the text empty.
 
 #include <contracts>
 #include <cstring>

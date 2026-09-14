@@ -6,17 +6,17 @@
 // its definition is instantiated.
 //
 // This is what InstantiateFunctionContractsOnUse is for, and Clang has always
-// got it right; the file exists because GCC did not.  GCC deferred contract
-// substitution to instantiate_body, so a function that is never defined never
-// had its contracts substituted at all, and its P3097 interface wrapper walked
-// the still-dependent predicate into an ICE.  That was GCC-34, fixed
-// 2026-09-05 by giving GCC the same on-odr-use instantiation.  This side
-// pins the behaviour so the two suites ask the same question.
+// got it right; the file exists because GCC did not.  Deferring contract
+// substitution to instantiate_body, as GCC did, leaves a function that is
+// never defined with its contracts never substituted at all, and its P3097
+// interface wrapper walks the still-dependent predicate into an ICE.  GCC now
+// instantiates on odr-use too; this side pins the behaviour so the two suites
+// ask the same question.
 //
 // `pre(true)` would not be a regression test for it: a predicate that is
-// already a constant needs no substitution to be usable, which is why the
-// defect hid for as long as it did.  Every predicate below contains something
-// substitution has to rewrite.
+// already a constant needs no substitution to be usable, which is how such a
+// defect stays hidden.  Every predicate below contains something substitution
+// has to rewrite.
 //
 // GCC mirror: g++.dg/contracts/cpp26/contract-instantiate-on-use.C.  That file
 // carries two further cases this one cannot: P3595 caller-side checking of a

@@ -1,8 +1,7 @@
 // A contract on a non-defining declaration (a prototype, as in a header) must
-// not leak into an *unrelated* contract-free definition (D4299).  Regression:
-// Clang previously asserted (assert(false) in ParseDeclGroup) on any contract
-// attached to a prototype; now the prototype's contract is parsed and applies
-// only to its own function.
+// not leak into an *unrelated* contract-free definition (D4299).  A contract
+// attached to a prototype must be parsed and applied only to its own
+// function, and must not reach ParseDeclGroup's assert(false).
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
 // (GCC mirror: gcc.dg/contracts/contracts-proto-leak.c.)
 //

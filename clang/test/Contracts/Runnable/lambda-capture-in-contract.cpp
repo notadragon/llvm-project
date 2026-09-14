@@ -5,11 +5,11 @@
 // function's parameters.
 //
 // Every case is checked BY THE VALUE THE PREDICATE SAW, not by whether it
-// compiles: before this was fixed Clang accepted three of these forms with no
-// capture recorded at all and then crashed in CodeGen
-// ("DeclRefExpr for Decl not entered in LocalDeclMap?"), so "it compiles" was
-// never evidence of anything. A contract predicate cannot assign to a variable
-// it names, so the value is recorded through a called function.
+// compiles: several of these forms can be accepted with no capture recorded
+// at all and then crash in CodeGen ("DeclRefExpr for Decl not entered in
+// LocalDeclMap?"), so "it compiles" is never evidence of anything.  A
+// contract predicate cannot assign to a variable it names, so the value is
+// recorded through a called function.
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 

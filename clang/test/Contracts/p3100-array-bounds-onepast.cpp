@@ -19,6 +19,6 @@ int main() {
   if (ign_ns::endp() != g + 4) std::abort();        // NOT redirected
   if (ign_ns::at(opaque(5)) != g + 0) std::abort();  // out -> &g[0]
   // A dereference at exactly one-past (index == bound) is redirected to index 0
-  // (regression: Clang previously missed index == bound for a dereference).
+  // (index == bound is easy to miss on the dereference path specifically).
   if (ign_ns::rd(opaque(3)) != h[0]) std::abort();   // deref -> h[0]
 }
