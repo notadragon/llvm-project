@@ -105,6 +105,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/lib/Parse/Parser.cpp : *
 - clang/test/Contracts/alternative-keywords.cpp : *
 - clang/test/Contracts/contract-complete-class-late-parse.cpp : *
+- clang/test/Contracts/contract-declarator-positions.cpp : *
 - clang/test/Contracts/contract-group-attr.cpp : *
 - clang/test/Contracts/contract-on-non-function.cpp : *
 - clang/test/Contracts/parse-contract-basics.cpp : *

@@ -19,7 +19,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-15
+**Next ID:** CLANG-18
 
 ## Layout
 
@@ -60,3 +60,6 @@ fix looks hard or invasive.
 | CLANG-8 | `this` is accepted in the declaration of an explicit-object member function, where it is ill-formed | deferred | None found (searched 2026-09-05) | [../bug-reports/clang-08-this-in-xobj-declaration.md](../bug-reports/clang-08/clang-08-this-in-xobj-declaration.md) |
 | CLANG-9 | Constant evaluation accepts forming a member's or non-virtual base's address before its constructor begins | deferred | [#211286](https://github.com/llvm/llvm-project/issues/211286) (partial) | [../bug-reports/clang-09-member-address-before-ctor.md](../bug-reports/clang-09/clang-09-member-address-before-ctor.md) |
 | CLANG-12 | Two friend declarations of one function with contradictory contracts are accepted silently | deferred | -- | [clang-12-deferred-friend-contract-mismatch.md](clang-12/clang-12-deferred-friend-contract-mismatch.md) |
+| CLANG-15 | `this` in a contract on an out-of-line member definition is rejected as "invalid use of 'this'", then trips an assertion in `CheckEquivalentContractSequence` -- valid code, and GCC accepts it | defect | -- | [clang-15-this-in-out-of-line-member-contract.md](clang-15/clang-15-this-in-out-of-line-member-contract.md) |
+| CLANG-16 | `override` or `final` written after a contract specifier is accepted, where [class.mem.general]p11.4.1 forbids it | defect | -- | [clang-16-contract-before-virt-specifier.md](clang-16/clang-16-contract-before-virt-specifier.md) |
+| CLANG-17 | A contract specifier in a typedef declaration is accepted and silently dropped -- no diagnostic, and no check at any call | defect | -- | [clang-17-contract-on-typedef-declaration.md](clang-17/clang-17-contract-on-typedef-declaration.md) |
