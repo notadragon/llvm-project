@@ -434,7 +434,24 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   // reading a chunk that is not there.  Caching the tokens is how the
   // specifier's true extent is known: it may carry a label, a requires-clause,
   // attributes and captures ahead of the predicate.
-  if (!DeclarationInfo.isFunctionDeclarator()) {
+  //
+  // isFunctionDeclarator() asks only about the declarator's CHUNKS, so it is
+  // true for `typedef int F(int)` -- that declarator really does have a
+  // function chunk.  What makes it not a function declaration is the storage
+  // class, which lives on the leading DeclSpec and is not a chunk at all.
+  // Without the second test the contract parses, is Sema-checked, is stored
+  // on the declarator, and is then dropped on the floor when
+  // ActOnTypedefDeclarator takes the declaration instead of
+  // CreateNewFunctionDecl: no diagnostic, and no check at any call.
+  //
+  // Test SCS_typedef narrowly rather than reaching for
+  // isFunctionDeclarationContext(), which folds in the same test but returns
+  // false for DeclaratorContext::LambdaExpr -- and a lambda's contracts come
+  // through this very function, so that would reject every
+  // `[](int x) pre(x > 0) {}`.
+  if (!DeclarationInfo.isFunctionDeclarator() ||
+      DeclarationInfo.getDeclSpec().getStorageClassSpec() ==
+          DeclSpec::SCS_typedef) {
     // Name the keyword as it was written -- `pre`, `__pre` or C's `_Pre`.
     Diag(Tok, diag::err_contract_on_non_function) << PP.getSpelling(Tok);
     CachedTokens Discarded;
@@ -489,9 +506,24 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   // InitCXXThisScopeForDeclaratorIfRelevant: that helper is shared with the
   // trailing-return-type path, whose handling of explicit object member
   // functions is a separate question from contracts.
-  if (!DeclarationInfo.isExplicitObjectMemberFunction())
-    InitCXXThisScopeForDeclaratorIfRelevant(
-        DeclarationInfo, DeclarationInfo.getDeclSpec(), ThisScope);
+  //
+  // The DeclSpec handed over is the function chunk's MethodQualifiers, not
+  // the declarator's leading one.  The cv-qualifiers that decide the type of
+  // `this` are the TRAILING ones -- the `const` of `int S::f(int) const` --
+  // and those live on the chunk; the leading DeclSpec holds `int`.  Passing
+  // the leading one gives the predicate `S *` where the same function's
+  // in-class declaration got `const S *`, which is a constness divergence
+  // between two declarations of one function and would quietly defeat
+  // P2900 const-ification.  The trailing-return-type caller in
+  // ParseFunctionDeclarator passes the chunk's DeclSpec for this reason.
+  if (!DeclarationInfo.isExplicitObjectMemberFunction()) {
+    const DeclSpec *QualifierDS = &DeclarationInfo.getDeclSpec();
+    if (DeclarationInfo.isFunctionDeclarator() &&
+        DeclarationInfo.getFunctionTypeInfo().MethodQualifiers)
+      QualifierDS = DeclarationInfo.getFunctionTypeInfo().MethodQualifiers;
+    InitCXXThisScopeForDeclaratorIfRelevant(DeclarationInfo, *QualifierDS,
+                                            ThisScope);
+  }
   bool IsInvalid = false;
   SourceLocation StartLoc = Tok.getLocation();
 

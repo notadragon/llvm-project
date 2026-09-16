@@ -26,6 +26,17 @@ distinguishable neighbours, or by reordering the file so the anonymous
 namespaces are not interchangeable.  Neither is worth doing before a
 reviewer has said whether the split is wanted.
 
+One file here is not contracts code at all.  This commit widens the upstream
+diagnostic `err_disallowed_duplicate_attribute` with a
+`%select{declaration|contract specifier}1`, so that a duplicate attribute on
+a contract specifier can say so -- and widening a shared diagnostic obliges
+every caller to pass the new argument.  `SemaHLSL.cpp`'s
+`handleRootSignatureAttr` is one of them.  It travels here rather than with
+the contracts code because a commit that changes the format string without
+its callers aborts in `Diagnostic::getArgKind` on any translation unit that
+reaches them, and the HLSL one is reached by an ordinary repeated
+`[[RootSignature]]`.
+
 ## Compile gap
 None outward: this commit depends on the AST nodes of 1020 and the parser of
 1040, both of which precede it.
@@ -43,6 +54,7 @@ call sites are in the later commits, not stubbed here.
 - clang/lib/Sema/SemaContract.cpp : /SemaContract\.cpp - Semantic Analysis/, @clang, @SemaContractHelper, @namespace, @private, @ValueRAII, @public, @RebuildAutoResultName, @ActOnContractAssertCondition, @getContractViolationType, @BuildContractStmt, @ActOnContractAssert, @ActOnResultNameDeclarator, @ContractScopeRecord, @ScopeEntry, @ScopeWalker, @getScopeEntries, @getInterveningScopeEntries, @getInterveningContractEntry, @CheckEquivalentContractSequence, @ParamReferenceChecker, @diagnoseRedeclParamConst, @diagnoseParamTypes, @CoroutineParamUseFinder, @diagnoseCoroutinePostconditionParams, @CheckFunctionContracts, @holdsPatternContractSpecifier, @InstantiateContractSpecifier, @ContractSpecifierDecl, @ActOnContractsOnFinishFunctionDecl, @RebuildFunctionContracts, @RebuildContractsWithPlaceholderReturnType, @ActOnContractsOnFinishFunctionBody, @isUsageAcrossContract, @getContractConstification, @DeclContext, @adjustCXXThisTypeForContracts, @CaptureUsage, @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, @getFunctionScopeIndexForDeclaration, @isContractAssertionContext, @getAllContractScopes, @getContractScopes, @FunctionScopeInfo, @getCurrentContractEntry, @WalkUpContractScopesTest, @ContractScopeRAII, @PushContractScope, @PopContractScope, @SourceLocation
 - clang/lib/Sema/SemaDecl.cpp : *
 - clang/lib/Sema/SemaDeclAttr.cpp : *
+- clang/lib/Sema/SemaHLSL.cpp : *
 - clang/lib/Sema/SemaDeclCXX.cpp : *
 - clang/lib/Sema/SemaExceptionSpec.cpp : *
 - clang/lib/Sema/SemaExprMember.cpp : *
@@ -53,6 +65,7 @@ call sites are in the later commits, not stubbed here.
 - clang/test/Contracts/Sema/decl.contract.res.cpp : *
 - clang/test/Contracts/constructor-contracts.cpp : *
 - clang/test/Contracts/contract-friend-deferred-mismatch.cpp : *
+- clang/test/Contracts/contract-invalid-predicate-redecl.cpp : *
 - clang/test/Contracts/contract-redecl-mismatch-diagnostics.cpp : *
 - clang/test/Contracts/contract-sequence.cpp : *
 - clang/test/Contracts/deduce-return-type.cpp : *

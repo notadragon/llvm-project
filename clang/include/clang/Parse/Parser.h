@@ -3027,6 +3027,20 @@ private:
 
   /// Parse a requires-clause as part of a function declaration.
   void ParseTrailingRequiresClauseWithScope(Declarator &D);
+
+  /// Parse a function-contract-specifier-seq with the declarator's scope
+  /// entered, so that an out-of-line member definition's predicate can name
+  /// the class's members and `this`.  The counterpart of
+  /// ParseTrailingRequiresClauseWithScope.
+  void ParseContractSpecifierSequenceWithScope(Declarator &D);
+
+  /// Diagnose a virt-specifier or requires-clause written after a
+  /// function-contract-specifier-seq, which [class.mem.general]p11.4.1
+  /// requires to precede it.  \p Loc and \p Spelling name the offending
+  /// specifier.  Returns true if a diagnostic was emitted, which happens
+  /// exactly when \p D has already taken a contract.
+  bool DiagnoseSpecifierAfterContract(const Declarator &D, SourceLocation Loc,
+                                      StringRef Spelling);
   void ParseTrailingRequiresClause(Declarator &D);
 
   void ParseMicrosoftIfExistsClassDeclaration(DeclSpec::TST TagType,

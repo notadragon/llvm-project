@@ -1788,4 +1788,10 @@ def err_contract_on_non_function : Error<
 def err_contract_on_invalid_declaration : Error<
   "'%0' ignored on an invalid declaration">;
 
+def err_specifier_after_contract : Error<
+  "'%0' must appear before the function contract specifiers">;
+
+def note_contract_specifier_here : Note<
+  "function contract specifier written here">;
+
 } // end of Parser diagnostics

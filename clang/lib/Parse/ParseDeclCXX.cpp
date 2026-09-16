@@ -2681,6 +2681,13 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
     if (BitfieldSize.isInvalid())
       SkipUntil(tok::comma, StopAtSemi | StopBeforeMatch);
   } else if (Tok.is(tok::kw_requires)) {
+    // A requires-clause here follows the declarator, and the contract -- if
+    // there was one -- was already taken by ParseFunctionDeclarator, so
+    // reaching this with a contract in hand means the two were written in the
+    // wrong order.  Diagnose, then parse the clause anyway: it is what the
+    // user meant, and attaching it keeps the rest of the declaration sane.
+    DiagnoseSpecifierAfterContract(DeclaratorInfo, Tok.getLocation(),
+                                   "requires");
     TemplateParameterDepthRAII CurTemplateDepthTracker(TemplateParameterDepth);
     // With abbreviated function templates - we need to explicitly add depth to
     // account for the implicit template parameter list induced by the template.
@@ -2692,9 +2699,13 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
     ParseOptionalCXX11VirtSpecifierSeq(
         VS, getCurrentClass().IsInterface,
         DeclaratorInfo.getDeclSpec().getFriendSpecLoc());
-    if (!VS.isUnset())
+    if (!VS.isUnset()) {
+      DiagnoseSpecifierAfterContract(
+          DeclaratorInfo, VS.getFirstLocation(),
+          VirtSpecifiers::getSpecifierName(VS.getLastSpecifier()));
       MaybeParseAndDiagnoseDeclSpecAfterCXX11VirtSpecifierSeq(DeclaratorInfo,
                                                               VS);
+    }
   }
 
   // Anything reaching here has a virt-specifier-seq or a trailing
@@ -2734,6 +2745,13 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
         VS, getCurrentClass().IsInterface,
         DeclaratorInfo.getDeclSpec().getFriendSpecLoc());
     if (!VS.isUnset()) {
+      // Same ordering rule as above; this is the GCC-compat route to a
+      // virt-specifier, so `void f() pre(true) [[x]] override;` arrives here
+      // rather than at the first ParseOptionalCXX11VirtSpecifierSeq.
+      DiagnoseSpecifierAfterContract(
+          DeclaratorInfo, VS.getFirstLocation(),
+          VirtSpecifiers::getSpecifierName(VS.getLastSpecifier()));
+
       // If we saw any GNU-style attributes that are known to GCC followed by a
       // virt-specifier, issue a GCC-compat warning.
       for (const ParsedAttr &AL : DeclaratorInfo.getAttributes())
@@ -4309,6 +4327,66 @@ void Parser::ParseTrailingRequiresClauseWithScope(Declarator &D) {
                                   Scope::FunctionPrototypeScope);
 
   ParseTrailingRequiresClause(D);
+}
+
+bool Parser::DiagnoseSpecifierAfterContract(const Declarator &D,
+                                            SourceLocation Loc,
+                                            StringRef Spelling) {
+  // [class.mem.general]p11.4.1:
+  //
+  //   member-declarator:
+  //     declarator virt-specifier-seq[opt]
+  //         function-contract-specifier-seq[opt] pure-specifier[opt]
+  //     declarator requires-clause function-contract-specifier-seq[opt]
+  //
+  // so a function-contract-specifier-seq is the last thing before an optional
+  // pure-specifier: no virt-specifier and no requires-clause may follow it.
+  //
+  // The discriminator is whether a contract was actually SEEN, which is the
+  // late-parsed token list or the built sequence -- never
+  // areContractsLateParsed(), which ParseFunctionDeclarator sets for every
+  // member function declarator whether or not one was written, and which
+  // would therefore reject a plain `void f() override;`.
+  SourceLocation ContractLoc;
+  if (!D.getLateParsedContracts().empty())
+    ContractLoc = D.getLateParsedContracts().front().getLocation();
+  else if (D.getContracts())
+    ContractLoc = D.getContracts()->getBeginLoc();
+  else
+    return false;
+
+  Diag(Loc, diag::err_specifier_after_contract) << Spelling;
+  if (ContractLoc.isValid())
+    Diag(ContractLoc, diag::note_contract_specifier_here);
+  return true;
+}
+
+void Parser::ParseContractSpecifierSequenceWithScope(Declarator &D) {
+  assert(isFunctionContractKeyword(Tok) && "expected a contract specifier");
+
+  // A contract specifier is part of the declarator, so for an out-of-line
+  // definition it is inside the class's scope:
+  //
+  //   int S::f(int i) const pre(this->limit >= 0 && i > 0);
+  //
+  // Without entering the declarator scope the predicate is parsed with
+  // CurContext still at the enclosing namespace, so `limit` is an undeclared
+  // identifier and `this` has no type -- InitCXXThisScopeForDeclaratorIfRelevant
+  // asks whether CurContext is a record and gives up when it is not.  The
+  // DeclaratorScopeObj that ParseDirectDeclarator used has long since
+  // destructed by the time the caller reaches the contract.
+  //
+  // This mirrors ParseTrailingRequiresClauseWithScope above, which exists for
+  // exactly the same reason; see the wording citations there.  It
+  // deliberately does NOT open a ParseScope, because
+  // ParseContractSpecifierSequence opens its own prototype scope and
+  // re-enters the parameters into it.
+  CXXScopeSpec &SS = D.getCXXScopeSpec();
+  DeclaratorScopeObj DeclScopeObj(*this, SS);
+  if (SS.isValid() && Actions.ShouldEnterDeclaratorScope(getCurScope(), SS))
+    DeclScopeObj.EnterDeclaratorScope();
+
+  ParseContractSpecifierSequence(D, /*EnterScope=*/true);
 }
 
 void Parser::ParseTrailingRequiresClause(Declarator &D) {

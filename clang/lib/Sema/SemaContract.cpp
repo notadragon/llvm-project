@@ -1839,7 +1839,23 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     OrigDecl = OldDecl->getCanonicalDecl();
   }
 
-  assert(!NewDecl->getContracts()->isInvalidDecl());
+  // A predicate that failed to build leaves the whole sequence invalid, and
+  // there is then nothing to compare: the contracts it should hold were never
+  // formed.  The error has already been reported, so stop here.
+  //
+  // This must not be an assertion.  It is reachable with no `this`, no
+  // member function and no contract on the other declaration at all --
+  //
+  //   void f();
+  //   void f() pre(nonesuch) { }
+  //
+  // -- because ParseContractSpecifierSequence stores the sequence on the
+  // declarator whether or not the predicate built, so an invalid one reaches
+  // declaration merging like any other.
+  if (NewDecl->getContracts()->isInvalidDecl()) {
+    NewDecl->setInvalidDecl(true);
+    return true;
+  }
   if (OrigDecl->hasContracts() && OrigDecl->getContracts()->isInvalidDecl()) {
     NewDecl->getContracts()->setInvalidDecl(true);
     NewDecl->setInvalidDecl(true);
@@ -1852,12 +1868,6 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     OrigContracts = OrigContractSpec->contracts();
 
   NewContracts = NewContractSpec->contracts();
-
-  if (OrigContractSpec && OrigContractSpec->isInvalidDecl()) {
-    NewContractSpec->setInvalidDecl(true);
-    NewDecl->setInvalidDecl(true);
-    return true;
-  }
 
   enum DifferenceKind {
     DK_None = -1,

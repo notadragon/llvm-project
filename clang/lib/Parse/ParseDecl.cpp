@@ -2227,8 +2227,18 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
     ParseTrailingRequiresClauseWithScope(D);
   }
 
-  if (isFunctionContractKeyword(Tok))
-    ParseContractSpecifierSequence(D, /*EnterScope=*/true);
+  if (isFunctionContractKeyword(Tok)) {
+    ParseContractSpecifierSequenceWithScope(D);
+
+    // [dcl.decl]: a requires-clause precedes the contracts.  The clause is
+    // looked for above, before the contract, so the only way to be sitting on
+    // one now is that they were written in the wrong order.  Without this it
+    // falls off the grammar into a bare "expected function body after
+    // function declarator", which names neither of the two things involved.
+    if (Tok.is(tok::kw_requires) &&
+        DiagnoseSpecifierAfterContract(D, Tok.getLocation(), "requires"))
+      ParseTrailingRequiresClauseWithScope(D);
+  }
 
   if (D.isFunctionDeclarator()) {
     MaybeParseGNUAttributes(D, &LateParsedAttrs);
@@ -2505,6 +2515,20 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
 
       if (Tok.is(tok::kw_requires))
         ParseTrailingRequiresClauseWithScope(D);
+
+      // ... and, for the same reason, a contract specifier.  Only the FIRST
+      // declarator of a group used to be offered one, so a contract on a
+      // later declarator -- `int a, f() pre(true);` -- reached nothing that
+      // knew what it was and died on a bare "expected ';'".  Whether it is
+      // well-formed here is ParseContractSpecifierSequence's question, not
+      // this one's; what matters is that it is asked at all.
+      if (isFunctionContractKeyword(Tok)) {
+        ParseContractSpecifierSequenceWithScope(D);
+        if (Tok.is(tok::kw_requires) &&
+            DiagnoseSpecifierAfterContract(D, Tok.getLocation(), "requires"))
+          ParseTrailingRequiresClauseWithScope(D);
+      }
+
       ThisDecl = ParseDeclarationAfterDeclarator(D, TemplateInfo);
     }
     if (LateParsedAttrs.size() > 0)
