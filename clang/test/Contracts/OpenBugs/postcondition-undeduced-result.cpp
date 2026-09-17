@@ -1,8 +1,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Watch test for a bug that is OPEN ON GCC and correct here: a postcondition
-// with a result name, on a function whose return type deduction never
-// completes, aborts g++ instead of reporting the error and stopping.
+// Watch test for a bug that is OPEN ON UPSTREAM GCC and correct here: a
+// postcondition with a result name, on a function whose return type deduction
+// never completes, aborts g++ instead of reporting the error and stopping.
 //
 //   internal compiler error: in check_noexcept_r, at cp/except.cc:1063
 //
@@ -14,12 +14,13 @@
 // this file is NOT xfailed: it pins that it keeps doing so.
 //
 // The MIRROR is
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-postcondition-undeduced-result.C,
+// gcc/testsuite/g++.dg/contracts/cpp26/postcondition-undeduced-result.C,
 // tracked as GCC-49 in that fork's bug-reports/ and upstream as PR127450.
-// It carries only the first shape below, because the abort ends the
-// translation unit and nothing after it would be compiled.  Same test
-// content otherwise, opposite expectation -- which is the point of mirroring
-// it.
+// That fork has now FIXED it -- its version of this file is an ordinary
+// regression test rather than an xfail, and carries six further shapes that
+// could not be written while the abort was still ending the translation unit
+// at the first one.  Upstream GCC still aborts, which is why the row survives
+// in its bug-reports/ and why this comment still describes a live defect.
 
 bool check(bool b) { return b; }
 
