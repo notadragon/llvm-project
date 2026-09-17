@@ -1,6 +1,6 @@
 # CLANG-18: The AST matchers this branch adds are missing from the generated reference
 
-**Kind:** defect
+**Kind:** deferred
 **Status:** Open
 **Affects:** `clang/test/AST/ast_matchers_updated.test`, which fails on this
 branch in any configuration

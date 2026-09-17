@@ -1,6 +1,6 @@
 # CLANG-19: The contract attributes are undocumented, and the undocumented-list test says so
 
-**Kind:** defect
+**Kind:** deferred
 **Status:** Open
 **Affects:** `clang/test/AST/undocumented-attrs.cpp`, which fails on this
 branch in any configuration
