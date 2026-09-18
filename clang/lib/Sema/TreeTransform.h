@@ -14071,10 +14071,19 @@ TreeTransform<Derived>::TransformDeclRefExpr(DeclRefExpr *E) {
 
   ExprResult NewRef = getDerived().RebuildDeclRefExpr(
       QualifierLoc, ND, NameInfo, Found, TemplateArgs);
-  if (E->isInContractContext())
-    NewRef.getAs<DeclRefExpr>()->setIsInContractContext(true);
-  if (E->isConstified())
-    NewRef.getAs<DeclRefExpr>()->setIsConstified(true);
+  if (NewRef.isInvalid())
+    return ExprError();
+
+  // Carry the contract bits across, but only onto a node that can hold them.
+  // RebuildDeclRefExpr does not always hand back a DeclRefExpr -- a rebuilt
+  // member name becomes a MemberExpr and a failed rebuild a recovery
+  // expression -- and ActionResult::getAs is a static_cast, so it neither
+  // checks the kind nor returns null: reaching through it unconditionally
+  // writes the bits into whatever node happens to be there.
+  if (auto *NewDRE = dyn_cast_or_null<DeclRefExpr>(NewRef.get())) {
+    NewDRE->setIsInContractContext(E->isInContractContext());
+    NewDRE->setIsConstified(E->isConstified());
+  }
 
   return NewRef;
 }
