@@ -4737,6 +4737,41 @@ enum class ContractInstantiation {
 ///   int foo(const int x) pre(x) post(r : x < r);
 ///
 /// This declaration also stores whether any of the contracts are invalid.
+///
+/// \par Why this is a Decl and not just a list of ContractStmts.
+///
+/// The individual assertions are statements, but the *sequence* is a
+/// declaration, because everything that acts on a contract sequence is
+/// declaration machinery:
+///
+/// \li It is attached to a FunctionDecl (through DeclaratorDecl::ExtInfo) and
+///     has to travel with it. As a Decl it gets its own serialization record
+///     (DECL_CONTRACT_SPECIFIER) and is therefore lazily deserialized and
+///     given a stable ID across modules, it is handled by ASTImporter, and it
+///     is rebuilt during template instantiation like any other declaration
+///     (TreeTransform::RebuildContractSpecifierDecl). None of that exists for
+///     a bare array of statements, and all of it would have to be
+///     reimplemented on FunctionDecl.
+/// \li It owns declarations. A postcondition's result name (ResultNameDecl)
+///     and P3098's postcondition captures (PostconditionCaptureDecl) are
+///     declared while parsing the specifier and outlive the individual
+///     statement: which result name is canonical is a property of the whole
+///     sequence, established in setContracts() once every postcondition is
+///     known, and it is the key used for the return value during constant
+///     evaluation and codegen.
+/// \li It has declaration state of its own: invalidity (setInvalidDecl),
+///     whether it is still uninstantiated, and a source range -- and it is
+///     the unit that must compare equal across redeclarations
+///     ([dcl.contract.func]), which needs one node to name in the diagnostic
+///     rather than a list to walk.
+///
+/// The extensions built on top of this reinforce the split rather than
+/// challenge it: a message (P3099), a label (P3400), a requires-clause
+/// (P4283) and captures (P3098) are all per-assertion and live on
+/// ContractStmt, while matching, instantiation and serialization stay
+/// sequence-level and live here. What this node is *not*, yet, is a
+/// DeclContext -- see the FIXME on ResultNameDecl::CanonicalResultName for
+/// the lookup that would simplify if it became one.
 class ContractSpecifierDecl final
     : public Decl,
       private llvm::TrailingObjects<ContractSpecifierDecl, ContractStmt *> {
