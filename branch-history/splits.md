@@ -88,7 +88,7 @@ One hunk declares three features' keywords in a row: the base facility's
 - +/^CONTRACTS_P3400_KEYWORD\(contract_control\)$/
 - +/^\/\/ C contracts keywords \(D4299\)$/
 
-## clang/include/clang/Basic/TokenKinds.def#4
+## clang/include/clang/Basic/TokenKinds.def#3
 
 The matching `#undef`s, in the reverse order of the definitions: P3400's
 first, then the base facility's.

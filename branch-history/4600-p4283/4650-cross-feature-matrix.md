@@ -1,7 +1,7 @@
 ---
 id: 4650-cross-feature-matrix
 subject: '[clang][contracts] cross-product matrices and reentrancy tests'
-depends: [3000-p3097, 4000-p3098, 4200-p3400-core, 4600-p4283]
+depends: [3000-p3097, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283]
 regenerates: []
 fixes: []
 ---
@@ -27,6 +27,12 @@ collection:
   readers, each crossed with the papers that change the answer.
   `matrix-readers-p3097` and its `-codegen` twin are the largest at 50
   segments each.
+
+And one file that is not a cross-product but lands here for the same
+reason: `contract-ast-print.cpp` round-trips `-ast-print` output back
+through the compiler, and a contract specifier's printed form has to cover
+the message, the attribute, the captures and the requires-clause to be worth
+pinning -- so it names four papers and can sit at none of them.
 
 The `-codegen` variants are not duplicates.  Each pairs a `-fsyntax-only`
 run with one that actually emits and runs, because several of these
@@ -55,6 +61,7 @@ explicitly for that reason; do not "simplify" them onto the umbrella.
 ## Contents
 
 - clang/test/Contracts/Runnable/contract-reentrancy.cpp : *
+- clang/test/Contracts/contract-ast-print.cpp : *
 - clang/test/Contracts/contract-reentrancy-basic.cpp : *
 - clang/test/Contracts/contract-reentrancy-p3097-p3098.cpp : *
 - clang/test/Contracts/contract-reentrancy-p3097.cpp : *
