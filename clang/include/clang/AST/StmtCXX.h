@@ -1461,7 +1461,6 @@ public:
 public:
   // Convert the contract semantic to a string for use in diagnostics.
   static StringRef SemanticAsString(ContractEvaluationSemantic Semantic);
-  static ContractEvaluationSemantic *StringAsSemantic(StringRef Str);
 
   // Convert the contract kind (pre, post, or contract_assert) to a string
   static StringRef ContractKindAsString(ContractKind Kind);

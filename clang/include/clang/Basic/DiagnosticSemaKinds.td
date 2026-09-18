@@ -13378,16 +13378,6 @@ def err_contract_group_attribute_invalid_group : Error<
 
 
 
-def err_contract_violation : Error<"contract %select{precondition|postcondition|assertion}0 failed%select{: %2|}1">;
-def warn_contract_violation : Warning<"contract %select{precondition|postcondition|assertion}0 failed%select{: %2|}1">,
-    InGroup<ContractViolation>;
-
-def err_contract_requirement_failed : Error<
-  "%select{precondition|postcondition|contract assertion}0 failed due to requirement '%1'%select{: %3|}2">;
-def warn_contract_requirement_failed : Warning<
-  "%select{precondition|postcondition|contract assertion}0 failed due to requirement '%1'%select{: %3|}2">,
-  InGroup<ContractViolation>;
-
 def err_constexpr_contract_failure : Error<
   "contract failed during execution of constexpr function%select{|: %1}0">;
 def warn_constexpr_contract_failure : Warning<
