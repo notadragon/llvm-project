@@ -853,14 +853,17 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
           Out, nullptr, SubPolicy, Indentation, "\n", &Context);
     }
 
-    const ContractSpecifierDecl *Contracts = D->getContracts();
-    if (Contracts) {
-      Out << " [[";
+    // A function-contract-specifier-seq is written bare after the declarator
+    // and any trailing requires-clause -- `void f() pre(x) post(r : r > 0)`
+    // ([dcl.fct], [dcl.contract.func]) -- so print the specifiers separated by
+    // a space and with no enclosing brackets.  Wrapping them in `[[...]]`, as
+    // this once did, produced output that does not parse back.
+    if (const ContractSpecifierDecl *Contracts = D->getContracts()) {
       for (const auto *Contract : Contracts->contracts()) {
+        Out << " ";
         Contract->printPretty(Out, nullptr, SubPolicy, Indentation, "\n",
                               &Context);
       }
-      Out << "]]";
     }
   } else {
     Ty.print(Out, Policy, Proto);

@@ -2964,6 +2964,12 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     OS << ">";
   }
 
+  // Then the P4283 requires-clause (if present)...
+  if (Expr *RC = Node->getRequiresClause()) {
+    OS << " requires ";
+    PrintExpr(RC);
+  }
+
   // Then any attributes...
   // FIXME: We assume any attributes appear in this position rather than at the
   // start of the statement.
@@ -2974,7 +2980,42 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     if (Attr == Attrs.back())
       OS << " ";
   }
+
+  // Then the P3098 postcondition captures (if present).  A capture of a
+  // parameter prints as just its name -- it carries a synthesized copy-init
+  // from that parameter, and printing that too would produce `[n = n]`.
+  if (DeclStmt *Captures = Node->getCapturesDeclStmt()) {
+    OS << " [";
+    bool First = true;
+    for (Decl *D : Captures->decls()) {
+      auto *Cap = dyn_cast<PostconditionCaptureDecl>(D);
+      if (!Cap)
+        continue;
+      if (!First)
+        OS << ", ";
+      First = false;
+      if (Cap->isParameterCapture()) {
+        OS << Cap->getName();
+        if (Cap->isPackExpansion())
+          OS << "...";
+        continue;
+      }
+      if (Cap->isPackExpansion())
+        OS << "...";
+      OS << Cap->getName();
+      if (Expr *Init = Cap->getInit()) {
+        OS << " = ";
+        PrintExpr(Init);
+      }
+    }
+    OS << "]";
+  }
+
   OS << "(";
+  // A postcondition's result-name introducer is part of the syntax and the
+  // predicate does not parse without it.
+  if (Node->hasResultName())
+    OS << Node->getResultName()->getName() << " : ";
   PrintExpr(Node->getCond());
   if (Node->hasMessage()) {
     OS << ", ";
