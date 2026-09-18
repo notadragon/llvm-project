@@ -208,15 +208,6 @@ enum class ContractDetectionMode {
   Unspecified = 3
 };
 
-/// The code generation style for the contract. Inline
-enum class ContractEmissionStyle {
-  /// Emit the contract at every call site, in the caller.
-  InCaller,
-
-  /// Emit the contract with the function definition.
-  InDefinition,
-};
-
 /// Indicates whether the contract-scope information was pushed before the
 /// function's declaration context was available (and so needs special handling
 /// when adjusting the context).

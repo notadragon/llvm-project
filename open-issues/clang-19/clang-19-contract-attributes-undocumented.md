@@ -10,28 +10,30 @@ branch in any configuration
 
 `undocumented-attrs.cpp` asks clang-tblgen for the list of attributes with no
 `Documentation` in `Attr.td` and FileCheck's it against an expected list in
-strict `CHECK-NEXT` order.  This branch adds four attributes with no
+strict `CHECK-NEXT` order.  This branch adds three attributes with no
 documentation, so they appear at the head of the generated list and every
-subsequent `CHECK-NEXT` is off by four:
+subsequent `CHECK-NEXT` is off by three:
 
 ```
-ContractEmission
 ContractGroup
 ContractMessage
 ContractSemantic
 FormatArg        <-- the first line the test expects to see here
 ```
 
+It was four until `ContractEmission` was removed as unimplemented: the
+attribute was parsed and validated and its value never read.
+
 ## Why it matters
 
 Upstream treats an undocumented attribute as an omission to be fixed, not a
 choice: the list in the test is a deliberately curated set of legacy
-exceptions, and additions are expected to carry documentation.  Four
+exceptions, and additions are expected to carry documentation.  Three
 undocumented attributes would be raised on the first review of any patch
 series that adds them.
 
 The fix is to write `Documentation` entries in
-`clang/include/clang/Basic/AttrDocs.td` for the four, which is prose work
+`clang/include/clang/Basic/AttrDocs.td` for the three, which is prose work
 about what each attribute means -- worth doing when their semantics are
 settled rather than now.
 

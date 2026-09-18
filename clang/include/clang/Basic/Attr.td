@@ -3904,19 +3904,6 @@ def ContractSemantic : StmtAttr {
 }
 
 
-def ContractEmission : StmtAttr {
-  let Spellings = [CXX11<"clang", "contract_emission">];
-  let Args = [
-    EnumArgument<"Emission", "ContractEmissionStyle", /*is_string=*/true,
-        ["in_caller", "in_definition"],
-        ["InCaller", "InDefinition"],
-        /*opt=*/0, /*fake=*/0, /*isExternalType=*/1, /*isCovered=*/1>
-  ];
-  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
-  let Documentation = [Undocumented];
-}
-
-
 def ContractMessage : StmtAttr {
     let Spellings = [CXX11<"clang", "contract_message">];
     let Args = [ StringArgument<"Message">, DefaultBoolArgument<"IncludeSourceText", 1, /*fake*/ 0> ];
