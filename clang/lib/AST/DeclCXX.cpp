@@ -4077,6 +4077,11 @@ SourceRange ContractSpecifierDecl::getSourceRange() const {
 ContractSpecifierDecl *ContractSpecifierDecl::Create(
     ASTContext &C, DeclContext *DC, SourceLocation Loc,
     ArrayRef<ContractStmt *> Contracts, bool IsInvalid) {
+  // A sequence with no contracts is reachable only from an invalid parse --
+  // the parser saw the specifier sequence and could not build any contract
+  // from it.  Nothing well-formed produces one, a pack expansion included:
+  // the expansion happens before the sequence is created.  Every site that
+  // builds a sequence asserts this same pair.
   assert((Contracts.size() > 0 || IsInvalid) &&
          "ContractSpecifierDecl must have at least one contract");
   size_t Extra = additionalSizeToAlloc<ContractStmt *>(Contracts.size());

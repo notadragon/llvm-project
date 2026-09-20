@@ -6056,6 +6056,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
 
   const Expr *E = S->getCond();
   bool Result;
+  // EvaluateCond, not Expr::EvaluateAsBooleanCondition: the latter is the
+  // external entry point and starts an evaluation of its own, which is not
+  // available from inside one.  EvaluateCond is what if, while and for use
+  // here for the same reason.
   if (!EvaluateCond(Info, nullptr, E, Result))
     return false;
   if (!Result) {
@@ -7419,6 +7423,17 @@ static bool EvaluatePostconditionCaptures(EvalInfo &Info,
 static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
                                   APValue &ResultValue,
                                   const LValue *ResultSlot) {
+  // When checking whether a constexpr function could ever be constant --
+  // Expr::isPotentialConstantExpr -- the body ran with unknown arguments and
+  // there is no real return value, so a postcondition naming the result would
+  // bind garbage.  isPotentialConstantExpr reports on collected diagnostics
+  // rather than on this return value, so bailing out here is a silent skip
+  // and not a failure.
+  //
+  // This is wider than the concern that motivates it: it skips postconditions
+  // that never mention the result name too, while EvaluatePreContracts has no
+  // such guard and so preconditions ARE checked in that mode.  That asymmetry
+  // is tracked as CLANG-22; do not narrow the guard without reading it.
   if (Info.checkingPotentialConstantExpression())
     return false;
 

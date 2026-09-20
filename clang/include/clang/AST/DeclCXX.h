@@ -4784,6 +4784,10 @@ class ContractSpecifierDecl final
   /// The number of contracts in this sequence.
   unsigned NumContracts;
 
+  // Named functions rather than lambdas at the one use site each: they are
+  // the predicates handed to llvm::make_filter_range in preconditions() and
+  // postconditions(), and a lambda's closure type is unnameable, so the
+  // returned range types could not be spelled in those signatures.
   static bool IsPreconditionPred(const ContractStmt *);
   static bool IsPostconditionPred(const ContractStmt *);
   static ResultNameDecl *ExtractResultName(const ContractStmt *);
