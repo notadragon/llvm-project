@@ -7219,7 +7219,6 @@ public:
 
     /// Whether we're currently evaluating the predicate of a contract assertion
     bool InContractAssertion = false;
-    bool IsContainedWithinContract = false;
 
     /// Whether evaluating an expression for a switch case label.
     bool IsCaseExpr = false;
@@ -7297,8 +7296,6 @@ public:
     }
 
     bool isContractAssertionContext() const { return InContractAssertion; }
-
-    bool isContainedWithinContract() const { return IsContainedWithinContract; }
   };
 
   const ExpressionEvaluationContextRecord &currentEvaluationContext() const {

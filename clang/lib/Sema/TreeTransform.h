@@ -9290,7 +9290,11 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
   for (auto *A : S->getAttrs())
     NewAttrs.push_back(getDerived().TransformAttr(A));
 
-  EnterExpressionEvaluationContext Unevaluated(
+  // Not unevaluated: a contract predicate is potentially evaluated.  The
+  // context is entered only for pre/post, whose predicate is transformed
+  // outside any enclosing function body scope; contract_assert is already
+  // inside one.
+  EnterExpressionEvaluationContext PredicateContext(
       SemaRef, Sema::ExpressionEvaluationContext::PotentiallyEvaluated, nullptr,
       Sema::ExpressionEvaluationContextRecord::EK_Other,
       /*ShouldEnter=*/S->getContractKind() != ContractKind::Assert);
@@ -16998,15 +17002,11 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
     getSema().handleLambdaNumbering(Class, NewCallOperator, Numbering);
   }
 
-  bool WasInContract =
-      getSema().currentEvaluationContext().isContractAssertionContext();
   // FIXME: Sema's lambda-building mechanism expects us to push an expression
   // evaluation context even if we're not transforming the function body.
   getSema().PushExpressionEvaluationContextForFunction(
       Sema::ExpressionEvaluationContext::PotentiallyEvaluated,
       E->getCallOperator());
-  getSema().currentEvaluationContext().IsContainedWithinContract =
-      WasInContract;
 
   StmtResult Body;
   {
