@@ -15500,7 +15500,7 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
         // FIXME: This diagnostic is bad. What do we say here? Normally
         // this error would have been eaten.
         Diag(DiagLoc,
-             diag::err_initialization_of_constant_initialized_variable_failed)
+             diag::err_contract_constant_initialization_failed)
             << var;
         Diag(DiagLoc, diag::note_initialization_changed_contract_semantic);
         for (unsigned I = 0, N = Notes.size(); I != N; ++I)

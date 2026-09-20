@@ -33,7 +33,7 @@ bool check(bool b) { return b; }
 // accounted for, not because the cascade is required behaviour.
 class S {
   // expected-error@+2 {{use of undeclared identifier 'e'}}
-  // expected-error@+1 {{result name 'r' cannot be used with a void return type}}
+  // expected-error@+1 {{result name 'r' cannot appear in a postcondition for a function with a void return type}}
   auto f() post(r: check(r)) { return e; }
 };
 

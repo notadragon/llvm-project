@@ -16,7 +16,7 @@ int f(int &p) post(p >= 0)   // OK
 auto g(auto &p) post(p >= 0) // OK
     post(r : r >= 0);        // OK
 auto h(int &p) post(p >= 0)  // expected-note {{function return type declared here}}
-    post(r : r >= 0);        // expected-error {{postcondition with result name 'r' cannot appear on a function declaration with deduced return type unless it is a definition}}
+    post(r : r >= 0);        // expected-error {{result name 'r' cannot appear in a postcondition for a function declaration with a deduced return type unless it is a definition}}
 auto i(int &p) post(p >= 0)  // OK
     post(r : r >= 0)         // OK
 {

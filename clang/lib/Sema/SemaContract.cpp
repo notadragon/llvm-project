@@ -1258,7 +1258,7 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
     LookupName(R, S);
     auto *PVD = R.getAsSingle<ParmVarDecl>();
     if (!PVD) {
-      Diag(IdLoc, diag::err_postcondition_capture_not_parameter);
+      Diag(IdLoc, diag::err_contract_postcondition_capture_not_parameter);
       return nullptr;
     }
 
@@ -1567,7 +1567,7 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
   // of the return-type reasoning below could run.  Substitute a placeholder
   // type so we can still build a node and keep parsing the predicate.
   if (CK != ContractKind::Post) {
-    Diag(IDLoc, diag::err_result_name_not_allowed) << II;
+    Diag(IDLoc, diag::err_contract_result_name_not_allowed) << II;
     IsInvalid = true;
     if (RetType.isNull())
       RetType = Context.IntTy;
@@ -1575,7 +1575,7 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
     // Adjust the type of the result name to be int so we can actually produce a
     // node.
     RetType = Context.IntTy;
-    Diag(IDLoc, diag::err_void_result_name) << II;
+    Diag(IDLoc, diag::err_contract_result_name_void_return) << II;
     IsInvalid = true;
   }
 
@@ -1613,7 +1613,7 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
       // NOTE: PrevDecl is deliberately cleared above for a shadowed template
       // parameter, so this must tolerate null.
       if (auto *PVD = dyn_cast_if_present<ParmVarDecl>(PrevDecl)) {
-        Diag(IDLoc, diag::err_result_name_shadows_param) << II;
+        Diag(IDLoc, diag::err_contract_result_name_shadows_param) << II;
         Diag(PVD->getLocation(), diag::note_previous_declaration);
         New->setInvalidDecl(true);
       }
@@ -2630,10 +2630,10 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
       !FD->isTemplated()) {
     if (!IsDefinition && !FD->isThisDeclarationADefinition()) {
       Diag(CSD->getCanonicalResultName()->getLocation(),
-           diag::err_auto_result_name_on_non_def_decl)
+           diag::err_contract_result_name_deduced_non_definition)
           << CSD->getCanonicalResultName();
       Diag(FD->getReturnTypeSourceRange().getBegin(),
-           diag::note_function_return_type)
+           diag::note_contract_function_return_type)
           << FD->getReturnTypeSourceRange();
       for (auto *RND : CSD->result_names())
         RND->setInvalidDecl(true);
@@ -3156,11 +3156,11 @@ private:
       bool CapturesThis = Bad.Capture.capturesThis();
       auto *ND = cast_or_null<NamedDecl>(Var);
       Actions.Diag(CurLambda->getCaptureDefaultLoc(),
-                   diag::err_lambda_implicit_capture_in_contracts_only)
+                   diag::err_contract_lambda_implicit_capture_only)
           << (int)CapturesThis << ND;
       SourceLocation UsageLoc = Bad.UsageLoc;
       Actions.Diag(UsageLoc,
-                   diag::note_lambda_implicit_capture_in_contract_usage)
+                   diag::note_contract_lambda_implicit_capture_usage)
           << (int)CapturesThis << ND;
       if (Bad.UsedInContract)
         Actions.Diag(Bad.UsedInContract->getBeginLoc(),
@@ -3172,7 +3172,7 @@ private:
       std::string Insertion = CapturesThis ? std::string(", this")
                                            : (", " + ND->getNameAsString());
       Actions.Diag(CurLambda->getIntroducerRange().getEnd(),
-                   diag::note_lambda_implicit_capture_in_contracts_only)
+                   diag::note_contract_lambda_implicit_capture_explicit)
           << (int)CapturesThis << ND
           << FixItHint::CreateInsertion(CurLambda->getIntroducerRange().getEnd(),
                                         Insertion);

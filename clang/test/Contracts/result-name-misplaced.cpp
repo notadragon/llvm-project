@@ -15,7 +15,7 @@ void g(int x) {
 
 // A result name on a void-returning function is separately diagnosed.
 void h() post(r: r > 0) {}
-// expected-error@-1 {{result name 'r' cannot be used with a void return type}}
+// expected-error@-1 {{result name 'r' cannot appear in a postcondition for a function with a void return type}}
 
 // The valid case still works.
 int ok(int x) post(r: r > 0) { return x; }

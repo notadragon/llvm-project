@@ -793,7 +793,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
 
     // Reject = (default by-copy)
     if (Tok.is(tok::equal)) {
-      Diag(Loc, diag::err_postcondition_capture_default);
+      Diag(Loc, diag::err_contract_postcondition_capture_default);
       SkipUntil(tok::r_square, StopBeforeMatch);
       ConsumeBracket();
       return false;
@@ -802,18 +802,18 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
     // Reject & as default or capture-by-reference
     if (Tok.is(tok::amp)) {
       if (NextToken().is(tok::r_square) || NextToken().is(tok::comma)) {
-        Diag(Loc, diag::err_postcondition_capture_default);
+        Diag(Loc, diag::err_contract_postcondition_capture_default);
         SkipUntil(tok::r_square, StopBeforeMatch);
         ConsumeBracket();
         return false;
       }
-      Diag(Loc, diag::err_postcondition_capture_by_reference);
+      Diag(Loc, diag::err_contract_postcondition_capture_by_reference);
       ConsumeToken(); // skip & and try to recover
     }
 
     // Reject this / *this
     if (Tok.is(tok::kw_this)) {
-      Diag(Loc, diag::err_postcondition_capture_this);
+      Diag(Loc, diag::err_contract_postcondition_capture_this);
       ConsumeToken();
       if (Tok.is(tok::comma)) {
         ConsumeToken();
@@ -822,7 +822,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       break;
     }
     if (Tok.is(tok::star) && NextToken().is(tok::kw_this)) {
-      Diag(Loc, diag::err_postcondition_capture_this);
+      Diag(Loc, diag::err_contract_postcondition_capture_this);
       ConsumeToken(); // *
       ConsumeToken(); // this
       if (Tok.is(tok::comma)) {

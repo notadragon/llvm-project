@@ -13356,11 +13356,12 @@ def err_contract_violation_handler_invalid : Error<
   "parameter of '::handle_contract_violation' shall be of type "
   "'const std::contracts::contract_violation&'}0">;
 
-def err_result_name_shadows_param : Error<
+def err_contract_result_name_shadows_param : Error<
   "declaration of result name %0 shadows parameter">;
-def err_void_result_name : Error<
-  "result name %0 cannot be used with a void return type">;
-def err_result_name_not_allowed : Error<
+def err_contract_result_name_void_return : Error<
+  "result name %0 cannot appear in a postcondition for a function with a "
+  "void return type">;
+def err_contract_result_name_not_allowed : Error<
   "result name %0 not allowed outside of post condition specifier">;
 
 // Diagnose clang::contract_group attribute strings
@@ -13382,7 +13383,7 @@ def warn_constexpr_contract_failure : Warning<
     "contract failed during execution of constexpr function%select{|: %1}0">,
     InGroup<ContractViolation>;
 
-def err_initialization_of_constant_initialized_variable_failed : Error<
+def err_contract_constant_initialization_failed : Error<
     "initialization of constant-initialized variable failed">;
 def note_initialization_changed_contract_semantic : Note<
     "initializer is constant when evaluated with 'ignore' contract evaluation semantic">;
@@ -13424,23 +13425,21 @@ def note_contract_coroutine_postcondition_param : Note<
     "a coroutine copies its parameters at the beginning of the replacement "
     "body, so a postcondition cannot name one; consider a reference "
     "parameter">;
-def note_parameter_with_name : Note<
-  "parameter %0 is declared here">;
 
-def err_lambda_implicit_capture_in_contracts_only : Error<
+def err_contract_lambda_implicit_capture_only : Error<
   "%select{local entity %1|'this'}0 is used only in contract assertions and "
   "must be captured explicitly">;
 
-def note_lambda_implicit_capture_in_contract_usage : Note<"capture of %select{local entity %1|'this'}0 is "
+def note_contract_lambda_implicit_capture_usage : Note<"capture of %select{local entity %1|'this'}0 is "
   "required here">;
 
-def note_lambda_implicit_capture_in_contracts_only : Note<
+def note_contract_lambda_implicit_capture_explicit : Note<
   "add %select{%1|'this'}0 to the capture list">;
 
-def err_auto_result_name_on_non_def_decl : Error<
-   "postcondition with result name %0 cannot appear on a function declaration with deduced return type unless it is a definition">;
-   // "result name '%0' cannot appear in postcondition for a non-template function declaration with a deduced return type">;
-def note_function_return_type : Note<
+def err_contract_result_name_deduced_non_definition : Error<
+  "result name %0 cannot appear in a postcondition for a function "
+  "declaration with a deduced return type unless it is a definition">;
+def note_contract_function_return_type : Note<
     "function return type declared here">;
 
 def note_contract_context : Note<
@@ -13451,7 +13450,7 @@ def err_keyword_not_allowed_in_contract : Error<
     "'%0' cannot be used inside a contract">;
 
 
-def err_lambda_decl_ref_not_modifiable_lvalue_contract : Error<
+def err_contract_lambda_decl_ref_not_modifiable_lvalue : Error<
   "cannot assign to a variable captured by reference which was captured as const because it is inside a contract">;
 def err_contract_message_and_attribute : Error<
   "cannot use both a syntactic diagnostic message and "
@@ -13485,18 +13484,18 @@ def err_contract_member_access_without_object : Error<
   "because no object is within its lifetime there">;
 
 // P3098 postcondition capture diagnostics
-def err_postcondition_capture_by_reference : Error<
+def err_contract_postcondition_capture_by_reference : Error<
   "capture-by-reference not allowed in postcondition captures">;
-def err_postcondition_capture_default : Error<
+def err_contract_postcondition_capture_default : Error<
   "default capture not allowed in postcondition captures">;
-def err_postcondition_capture_this : Error<
+def err_contract_postcondition_capture_this : Error<
   "cannot capture 'this' in postcondition captures">;
-def err_postcondition_capture_not_parameter : Error<
+def err_contract_postcondition_capture_not_parameter : Error<
   "only function parameters can be captured by copy in postcondition captures; "
   "use an init-capture instead">;
-def err_postcondition_capture_noncopyable : Error<
+def err_contract_postcondition_capture_noncopyable : Error<
   "postcondition capture type %0 is not copyable">;
-def err_postcondition_capture_nondestructible : Error<
+def err_contract_postcondition_capture_nondestructible : Error<
   "postcondition capture type %0 is not destructible">;
 
 } // end of contracts issues

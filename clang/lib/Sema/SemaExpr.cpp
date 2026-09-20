@@ -14944,7 +14944,7 @@ static bool CheckForModifiableLvalue(Expr *E, SourceLocation Loc, Sema &S) {
       if (NCCK == NCCK_Block)
         DiagID = diag::err_block_decl_ref_not_modifiable_lvalue;
       else if (NCCK == NCCK_Contract)
-        DiagID = diag::err_lambda_decl_ref_not_modifiable_lvalue_contract;
+        DiagID = diag::err_contract_lambda_decl_ref_not_modifiable_lvalue;
       else
         DiagID = diag::err_lambda_decl_ref_not_modifiable_lvalue;
       break;
