@@ -19,7 +19,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-22
+**Next ID:** CLANG-23
 
 ## Layout
 
@@ -63,3 +63,4 @@ fix looks hard or invasive.
 | CLANG-18 | The `contractSpecifierDecl` and `resultNameDecl` matchers are missing from the generated `LibASTMatchersReference.html`, so `ast_matchers_updated.test` fails | deferred | -- | [clang-18-astmatchers-reference-not-regenerated.md](clang-18/clang-18-astmatchers-reference-not-regenerated.md) |
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
 | CLANG-21 | A postcondition capture of a type with an inaccessible or deleted destructor is accepted silently; the non-copyable half of the same rule is diagnosed, and both GCC and Clang's own lambda captures diagnose both | defect | -- | [clang-21-postcondition-capture-nondestructible.md](clang-21/clang-21-postcondition-capture-nondestructible.md) |
+| CLANG-22 | A `constexpr` function whose postcondition can never be constant-evaluated is not diagnosed by potential-constant-expression checking, though the identical predicate as a precondition is | defect | -- | [clang-22-postcondition-skipped-in-potential-constant-check.md](clang-22/clang-22-postcondition-skipped-in-potential-constant-check.md) |
