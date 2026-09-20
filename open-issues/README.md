@@ -19,7 +19,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-20
+**Next ID:** CLANG-21
 
 ## Layout
 
@@ -62,3 +62,4 @@ fix looks hard or invasive.
 | CLANG-12 | Two friend declarations of one function with contradictory contracts are accepted silently | deferred | -- | [clang-12-deferred-friend-contract-mismatch.md](clang-12/clang-12-deferred-friend-contract-mismatch.md) |
 | CLANG-18 | The `contractSpecifierDecl` and `resultNameDecl` matchers are missing from the generated `LibASTMatchersReference.html`, so `ast_matchers_updated.test` fails | deferred | -- | [clang-18-astmatchers-reference-not-regenerated.md](clang-18/clang-18-astmatchers-reference-not-regenerated.md) |
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
+| CLANG-20 | All seven `__cpp_lib_*` contracts macros are undefined below C++26, though the facility works there: libc++'s entries gate on the language macros but sit inside `#if _LIBCPP_STD_VER >= 26` | defect | -- | [clang-20-contracts-ftm-absent-below-cxx26.md](clang-20/clang-20-contracts-ftm-absent-below-cxx26.md) |
