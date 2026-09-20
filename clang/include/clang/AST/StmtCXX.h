@@ -1110,9 +1110,25 @@ class ContractStmt final
     : public Stmt,
       private llvm::TrailingObjects<ContractStmt, Stmt *, const Attr *> {
 
+  friend class ASTStmtReader;
+  friend TrailingObjects;
+  friend class SemaContractHelper;
+
   // A Note on attributes:
-  // Contracts allow attributes to appear in two places:
-  //   [[#1]] pre [[#2]] ( ... )
+  //
+  // Where an attribute-specifier-seq may appear depends on the contract kind,
+  // and the two kinds do not agree.
+  //
+  // A precondition-specifier and a postcondition-specifier admit exactly one
+  // position, after the keyword ([dcl.contract.func]):
+  //
+  //   pre [[#2]] ( ... )
+  //
+  // An assertion-statement is a statement ([stmt.contract.assert]), and a
+  // statement admits a leading attribute-specifier-seq, so contract_assert
+  // admits both:
+  //
+  //   [[#1]] contract_assert [[#2]] ( ... )
   //
   // Unlike most statements, contracts will have meaningful attributes. For
   // example, one which overrides the message in diagnostics.
@@ -1124,10 +1140,8 @@ class ContractStmt final
   // access its attributes.
   //
   // NOTE: We should consider only storing attributes of the form [[#2]] here.
-
-  friend class ASTStmtReader;
-  friend TrailingObjects;
-  friend class SemaContractHelper;
+  // That is the only form pre and post have, and it is the form that
+  // pertains to the contract rather than to the statement carrying it.
 
   unsigned numTrailingObjects(OverloadToken<Stmt *>) const {
     return ContractAssertBits.HasResultName + 1 +

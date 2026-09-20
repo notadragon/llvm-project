@@ -293,21 +293,6 @@ SourceLocation CXXExpansionStmtInstantiation::getEndLoc() const {
   return Parent->getExpansionPattern()->getEndLoc();
 }
 
-ContractStmt *ContractStmt::CreateEmpty(const ASTContext &C, ContractKind Kind,
-                                        bool HasResultName, bool HasMessage,
-                                        bool HasLabel, bool HasCaptures,
-                                        bool HasRequiresClause,
-                                        unsigned NumAttrs) {
-  void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
-                             1 + HasResultName + HasMessage + HasLabel +
-                                 HasCaptures + HasRequiresClause,
-                             NumAttrs),
-                         alignof(ContractStmt));
-  return new (Mem)
-      ContractStmt(EmptyShell(), Kind, HasResultName, HasMessage, HasLabel,
-                   HasCaptures, HasRequiresClause, NumAttrs);
-}
-
 ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
                                    SourceLocation KeywordLoc, Expr *Condition,
                                    DeclStmt *ResultNameDecl, Expr *Message,
@@ -329,6 +314,21 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
   if (RequiresClause)
     CS->setRequiresClause(RequiresClause);
   return CS;
+}
+
+ContractStmt *ContractStmt::CreateEmpty(const ASTContext &C, ContractKind Kind,
+                                        bool HasResultName, bool HasMessage,
+                                        bool HasLabel, bool HasCaptures,
+                                        bool HasRequiresClause,
+                                        unsigned NumAttrs) {
+  void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
+                             1 + HasResultName + HasMessage + HasLabel +
+                                 HasCaptures + HasRequiresClause,
+                             NumAttrs),
+                         alignof(ContractStmt));
+  return new (Mem)
+      ContractStmt(EmptyShell(), Kind, HasResultName, HasMessage, HasLabel,
+                   HasCaptures, HasRequiresClause, NumAttrs);
 }
 
 ResultNameDecl *ContractStmt::getResultName() const {

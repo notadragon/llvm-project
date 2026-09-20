@@ -79,6 +79,15 @@ enum class ContractKind {
   Implicit
 };
 
+/// Width of the packed ContractKind field in a serialized ContractStmt.
+///
+/// The reader and the writer must agree on this, and they are in different
+/// files, so neither may spell it as a literal.
+inline constexpr unsigned NumContractKindBits = 2;
+static_assert(static_cast<unsigned>(ContractKind::Implicit) <
+                  (1u << NumContractKindBits),
+              "NumContractKindBits is too narrow for ContractKind");
+
 /// std::contracts::assertion_kind
 enum class ContractAssertionKind {
   Pre = 1,
@@ -135,6 +144,16 @@ inline constexpr unsigned AllContractSemanticsMaskWithExtensions =
     AllContractSemanticsMaskWithAssume |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptEnforce)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptObserve));
+
+/// Width of the packed allowed-semantics mask in a serialized ContractStmt.
+///
+/// As with NumContractKindBits, the reader and the writer live in different
+/// files and must agree, so neither may spell it as a literal.
+inline constexpr unsigned NumContractAllowedMaskBits = 8;
+static_assert(AllContractSemanticsMaskWithExtensions <
+                  (1u << NumContractAllowedMaskBits),
+              "NumContractAllowedMaskBits is too narrow for the semantics "
+              "mask");
 
 /// The gated base set: the four standard semantics, plus "assume" only when
 /// -fcontracts-allow-assume is in effect.  The (flag-independent) label

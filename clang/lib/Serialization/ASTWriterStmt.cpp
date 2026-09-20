@@ -506,12 +506,12 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
 
   CurrentPackingBits.updateBits();
   CurrentPackingBits.addBits(S->ContractAssertBits.ContractKind,
-                             /*BitsWidth=*/2);
+                             /*BitsWidth=*/NumContractKindBits);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasResultName);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasMessage);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasLabel);
   CurrentPackingBits.addBits(S->ContractAssertBits.AllowedMask,
-                             /*BitsWidth=*/8);
+                             /*BitsWidth=*/NumContractAllowedMaskBits);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasLocalHandler);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasQuery);
   CurrentPackingBits.addBit(S->ContractAssertBits.HasCaptures);

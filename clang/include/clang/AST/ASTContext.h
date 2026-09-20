@@ -1444,7 +1444,7 @@ public:
 
   // Decl used to define the data structure for the contract violation object
   // used for C++ contracts
-  mutable Decl *BuiltinContractViolationRecordDecl = nullptr;
+  mutable RecordDecl *BuiltinContractViolationRecordDecl = nullptr;
 
   // Implicitly-declared type 'struct _GUID'.
   mutable TagDecl *MSGuidTagDecl = nullptr;
@@ -2646,11 +2646,10 @@ public:
   }
 
   CanQualType getBuiltinContractViolationRecordType() const {
-    return getCanonicalTagType(
-        cast<RecordDecl>(getBuiltinContractViolationRecordDecl()));
+    return getCanonicalTagType(getBuiltinContractViolationRecordDecl());
   }
 
-  Decl *getBuiltinContractViolationRecordDecl() const;
+  RecordDecl *getBuiltinContractViolationRecordDecl() const;
   UnnamedGlobalConstantDecl *
   BuildViolationObject(const ContractStmt *CS,
                        const FunctionDecl *CurDecl = nullptr);

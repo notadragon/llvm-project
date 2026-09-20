@@ -10635,8 +10635,7 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
                    /*OnePastTheEnd=*/false);
   };
 
-  const RecordDecl *ImplDecl =
-      dyn_cast_or_null<RecordDecl>(getBuiltinContractViolationRecordDecl());
+  const RecordDecl *ImplDecl = getBuiltinContractViolationRecordDecl();
   assert(ImplDecl);
 
   // Data block has 8 fields: descriptor, next, file, function, line, column,
@@ -10813,7 +10812,7 @@ TypedefDecl *ASTContext::getBuiltinVaListDecl() const {
   return BuiltinVaListDecl;
 }
 
-Decl *ASTContext::getBuiltinContractViolationRecordDecl() const {
+RecordDecl *ASTContext::getBuiltinContractViolationRecordDecl() const {
   if (!BuiltinContractViolationRecordDecl) {
     BuiltinContractViolationRecordDecl =
         CreateBuiltinContractViolationRecordDecl(this);

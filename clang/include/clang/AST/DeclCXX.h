@@ -4655,7 +4655,7 @@ class ResultNameDecl : public ValueDecl {
   /// return types if that function declaration is also a definition.
   bool HasInventedPlaceholderType = false;
 
-  enum : unsigned { InvalidFunctionScopeDepth = ~0U };
+  static constexpr unsigned InvalidFunctionScopeDepth = ~0U;
 
   /// Needed for checking for structural equivalence.
   unsigned FunctionScopeDepth = InvalidFunctionScopeDepth;

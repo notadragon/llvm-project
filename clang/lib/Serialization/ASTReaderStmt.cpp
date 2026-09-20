@@ -515,6 +515,9 @@ void ASTStmtReader::VisitDependentCoawaitExpr(DependentCoawaitExpr *E) {
 
 void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   VisitStmt(S);
+  // Skip the packed bit field.  ReadStmtFromStream has already unpacked it,
+  // because CreateEmpty needs the sizing bits (the kind, and which optional
+  // trailing objects are present) before the object exists to visit.
   Record.skipInts(1);
   unsigned NumAttrs = Record.readInt();
 
@@ -534,7 +537,7 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   Record.readAttributes(Attrs);
   assert(Attrs.size() == NumAttrs);
   ((void)NumAttrs);
-  std::copy(Attrs.begin(), Attrs.end(), S->getAttrPtr());
+  S->copyAttrs(Attrs);
 
   std::string TC = Record.readString();
   if (!TC.empty())
@@ -4676,11 +4679,13 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
 
     case STMT_CXX_CONTRACT: {
       BitsUnpacker ContractBits(Record[ASTStmtReader::NumStmtFields]);
-      ContractKind CK = static_cast<ContractKind>(ContractBits.getNextBits(2));
+      ContractKind CK = static_cast<ContractKind>(
+          ContractBits.getNextBits(NumContractKindBits));
       bool HasResultName = ContractBits.getNextBit();
       bool HasMessage = ContractBits.getNextBit();
       bool HasLabel = ContractBits.getNextBit();
-      unsigned AllowedMask = ContractBits.getNextBits(8);
+      unsigned AllowedMask =
+          ContractBits.getNextBits(NumContractAllowedMaskBits);
       bool HasLocalHandler = ContractBits.getNextBit();
       bool HasQuery = ContractBits.getNextBit();
       bool HasCaptures = ContractBits.getNextBit();

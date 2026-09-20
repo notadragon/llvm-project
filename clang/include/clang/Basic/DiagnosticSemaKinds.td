@@ -13360,8 +13360,6 @@ def err_result_name_shadows_param : Error<
   "declaration of result name %0 shadows parameter">;
 def err_void_result_name : Error<
   "result name %0 cannot be used with a void return type">;
-def err_deduced_auto_result_name_without_body : Error<
-  "result name on function with deduced return type requires a body">;
 def err_result_name_not_allowed : Error<
   "result name %0 not allowed outside of post condition specifier">;
 
@@ -13428,13 +13426,11 @@ def note_contract_coroutine_postcondition_param : Note<
     "parameter">;
 def note_parameter_with_name : Note<
   "parameter %0 is declared here">;
-def note_parameter_with_name_and_type : Note<
-  "parameter %0 declared with type %1 here">;
 
 def err_lambda_implicit_capture_in_contracts_only : Error<
          "implicit capture of %select{local entity %1|'this'}0 is not allowed when used exclusively in contract assertions">;
 
-def  note_lambda_implicit_capture_in_contract_usage : Note<"capture of %select{local entity %1|'this'}0 is "
+def note_lambda_implicit_capture_in_contract_usage : Note<"capture of %select{local entity %1|'this'}0 is "
   "required here">;
 
 def note_lambda_implicit_capture_in_contracts_only : Note<

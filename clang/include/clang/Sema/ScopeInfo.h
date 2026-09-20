@@ -632,7 +632,7 @@ class Capture {
   unsigned NonODRUsed : 1;
 
   /// Whether the capture is of a variable declared outside of a contract
-  /// context, but was captured formed by a region enclosed within that same
+  /// context, but was captured by a region enclosed within that same
   /// contract context.
   LLVM_PREFERRED_TYPE(bool)
   unsigned CapturedAcrossContract : 1;

@@ -4329,8 +4329,8 @@ Decl *ASTReader::ReadDeclRecord(GlobalDeclID ID) {
     D = PostconditionCaptureDecl::CreateDeserialized(Context, ID);
     break;
   case DECL_CONTRACT_SPECIFIER:
-    D = ContractSpecifierDecl::CreateDeserialized(Context, ID,
-                                                  Record.readInt());
+    D = ContractSpecifierDecl::CreateDeserialized(
+        Context, ID, /*NumContracts=*/Record.readInt());
     break;
   case DECL_TOP_LEVEL_STMT_DECL:
     D = TopLevelStmtDecl::CreateDeserialized(Context, ID);

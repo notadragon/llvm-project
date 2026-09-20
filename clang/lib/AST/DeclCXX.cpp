@@ -4125,7 +4125,8 @@ void ContractSpecifierDecl::setContracts(ArrayRef<ContractStmt *> Contracts) {
   assert((Contracts.size() > 0 || isInvalidDecl()) &&
          "ContractSpecifierDecl must have at least one contract");
   assert(Contracts.size() == NumContracts &&
-         "ContractSpecifierDecl must have at least one contract");
+         "ContractSpecifierDecl was allocated for a different number of "
+         "contracts than it is being given");
 
   std::copy(Contracts.begin(), Contracts.end(), getTrailingObjects());
   auto *DC = getDeclContext();
