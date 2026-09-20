@@ -35,7 +35,7 @@ int test_function(int (*func)()) // expected-note {{parameter of type 'int (*)()
 // Test 5: Lambda with implicit capture in precondition (should fail)
 void test_lambda_implicit_capture() {
     int i = 1;
-    auto f = [=] // expected-error  {{implicit capture of local entity 'i' is not allowed when used exclusively in contract assertions}}
+    auto f = [=] // expected-error {{local entity 'i' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'i' to the capture list}}
         pre( // expected-note {{within contract context introduced here}}
             i > 0 // expected-note {{capture of local entity 'i' is required here}}
         )
@@ -51,7 +51,7 @@ void test_lambda_explicit_capture() {
 // Test 7: Lambda with implicit capture in contract_assert (should fail)
 void test_lambda_implicit_capture_assert() {
     int i = 1;
-    auto f = [=] { // expected-error {{implicit capture of local entity 'i'}}
+    auto f = [=] { // expected-error {{local entity 'i' is used only in contract assertions}} expected-note {{add 'i' to the capture list}}
         contract_assert(  // expected-note {{within contract context introduced here}}
           i > 0 // expected-note {{capture of local entity 'i'}}
           );

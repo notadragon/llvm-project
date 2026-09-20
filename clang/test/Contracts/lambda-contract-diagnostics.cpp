@@ -23,7 +23,7 @@ constexpr void f() {
 namespace test_two {
   void odr_use(const void*);
   void f(int x) {
-    (void)[&]() // expected-error {{'x' is not allowed}}
+    (void)[&]() // expected-error {{'x' is used only in contract assertions}} expected-note {{add 'x' to the capture list}}
       pre( // expected-note {{contract}}
       x // expected-note {{required here}}
       ) { };
@@ -151,7 +151,7 @@ void f(bool b) {
     }();
   }());
 
-  [&]() { // expected-error {{'b' is not allowed}}
+  [&]() { // expected-error {{'b' is used only in contract assertions}} expected-note {{add 'b' to the capture list}}
     contract_assert([&]() { // expected-note {{within contract}}
       return b; // expected-note {{required here}}
     }());
@@ -159,7 +159,7 @@ void f(bool b) {
 }
 }
 namespace CrashTest {
-void bar(bool b) { [&]() {  // expected-error {{'b' is not allowed}}
+void bar(bool b) { [&]() {  // expected-error {{'b' is used only in contract assertions}} expected-note {{add 'b' to the capture list}}
   contract_assert(b); // expected-note {{required here}} expected-note {{within contract}}
 }(); }
 } // namespace CrashTest
@@ -170,7 +170,7 @@ namespace DoubleDeep {
   void foo(int a) {
     [&](int y) {
       ++y;
-      [&] (int x) { // expected-error {{'a' is not allowed}}
+      [&] (int x) { // expected-error {{'a' is used only in contract assertions}} expected-note {{add 'a' to the capture list}}
         ++y;
         ++x;
         contract_assert( // expected-note {{contract}}

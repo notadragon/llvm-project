@@ -9,7 +9,7 @@ void foo(int a) {
   [&](int y) {
     ++y;
     int z2 = z1;
-    [&] (int x) { // expected-error {{'a' is not allowed}}
+    [&] (int x) { // expected-error {{'a' is used only in contract assertions}} expected-note {{add 'a' to the capture list}}
       ++y;
       ++x;
       ++z1;

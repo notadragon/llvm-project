@@ -6,13 +6,13 @@ void test() {
   auto f1 = [=] pre(i > 0) { // OK, no local entities are captured.
   };
   int i = 1;
-  auto f2 = [=] // expected-error {{capture of local entity 'i'}}
+  auto f2 = [=] // expected-error {{local entity 'i' is used only in contract assertions}} expected-note {{add 'i' to the capture list}}
       pre( // expected-note {{contract context introduced here}}
           i > 0) { // expected-note {{required here}}
   };
   auto f3 = [i] pre(i > 0) { // OK, i is captured explicitly.
   };
-  auto f4 = [=] { // expected-error {{capture of local entity 'i'}}
+  auto f4 = [=] { // expected-error {{local entity 'i' is used only in contract assertions}} expected-note {{add 'i' to the capture list}}
     contract_assert(i > 0); // expected-note {{required here}}
     // expected-note@-1 {{contract context introduced here}}
   };

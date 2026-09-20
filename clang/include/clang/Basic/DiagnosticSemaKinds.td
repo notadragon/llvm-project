@@ -13428,13 +13428,14 @@ def note_parameter_with_name : Note<
   "parameter %0 is declared here">;
 
 def err_lambda_implicit_capture_in_contracts_only : Error<
-         "implicit capture of %select{local entity %1|'this'}0 is not allowed when used exclusively in contract assertions">;
+  "%select{local entity %1|'this'}0 is used only in contract assertions and "
+  "must be captured explicitly">;
 
 def note_lambda_implicit_capture_in_contract_usage : Note<"capture of %select{local entity %1|'this'}0 is "
   "required here">;
 
 def note_lambda_implicit_capture_in_contracts_only : Note<
-  "use explicit capture list to capture %select{%1|'this'}0">;
+  "add %select{%1|'this'}0 to the capture list">;
 
 def err_auto_result_name_on_non_def_decl : Error<
    "postcondition with result name %0 cannot appear on a function declaration with deduced return type unless it is a definition">;

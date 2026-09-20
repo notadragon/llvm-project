@@ -744,12 +744,6 @@ public:
   /// CaptureMap - A map of captured variables to (index+1) into Captures.
   llvm::DenseMap<ValueDecl *, unsigned> CaptureMap;
 
-  /// NonContractCaptureMap - A map of captured variables to (index+1) into
-  /// Captures that are not captured across a contract.
-  llvm::DenseMap<ValueDecl *, unsigned> ContractCaptureMap;
-
-  SmallVector<Capture, 4> ContractCaptures;
-
   /// CXXThisCaptureIndex - The (index+1) of the capture of 'this';
   /// zero if 'this' is not captured.
   unsigned CXXThisCaptureIndex = 0;
@@ -801,9 +795,6 @@ public:
 
   /// Determine whether the given variable has been captured.
   bool isCaptured(ValueDecl *Var) const { return CaptureMap.count(Var) != 0; }
-  bool isCapturedInContract(ValueDecl *Var) const {
-    return ContractCaptureMap.count(Var) != 0;
-  }
   /// Determine whether the given variable-array type has been captured.
   bool isVLATypeCaptured(const VariableArrayType *VAT) const;
 
@@ -824,24 +815,6 @@ public:
     Iter Known = CaptureMap.find(Var);
     assert(Known != CaptureMap.end() && "Variable has not been captured");
     return Captures[Known->second - 1];
-  }
-
-  const Capture &getContractCapture(ValueDecl *Var) const {
-    using Iter = llvm::DenseMap<ValueDecl *, unsigned>::const_iterator;
-
-    Iter Known = ContractCaptureMap.find(Var);
-    assert(Known != ContractCaptureMap.end() &&
-           "Variable has not been captured");
-    return ContractCaptures[Known->second - 1];
-  }
-
-  Capture &getContractCapture(ValueDecl *Var) {
-    using Iter = llvm::DenseMap<ValueDecl *, unsigned>::const_iterator;
-
-    Iter Known = ContractCaptureMap.find(Var);
-    assert(Known != ContractCaptureMap.end() &&
-           "Variable has not been captured");
-    return ContractCaptures[Known->second - 1];
   }
 
   static bool classof(const FunctionScopeInfo *FSI) {
@@ -926,33 +899,6 @@ public:
   static bool classof(const FunctionScopeInfo *FSI) {
     return FSI->Kind == SK_CapturedRegion;
   }
-};
-
-/// Information about where the expressions that caused a variable to be
-/// captured in a lambda occurred. Specifically, if they occured across a
-/// contract.
-struct ContractCaptureInfo {
-  ContractCaptureInfo(SourceLocation ContractLocation, const Expr *E,
-                      SourceLocation RefLoc = SourceLocation())
-      : ContractLoc(ContractLocation), CapturingExpr(E),
-        ReferenceLoc(RefLoc.isInvalid() ? E->getExprLoc() : RefLoc) {}
-
-  void setReferencedOutsideContract() {
-    CapturingExpr = nullptr;
-    ContractLoc = SourceLocation();
-    ReferenceLoc = SourceLocation();
-  }
-
-  bool isReferencedOutsideContract() const { return CapturingExpr == nullptr; }
-
-  const Expr *getCapturingExpr() const { return CapturingExpr; }
-  SourceLocation getReferenceLoc() const { return ReferenceLoc; }
-  SourceLocation getContractLoc() const { return ContractLoc; }
-
-private:
-  SourceLocation ContractLoc;
-  const Expr *CapturingExpr;
-  SourceLocation ReferenceLoc;
 };
 
 class LambdaScopeInfo final :

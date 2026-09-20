@@ -49,7 +49,7 @@ namespace GlobalScope {
       ((void)local);
     }(p);
 
-    [&]() // expected-error {{ 'local' is not allowed }}
+    [&]() // expected-error {{'local' is used only in contract assertions}} expected-note {{add 'local' to the capture list}}
       pre(local)    // expected-note {{required here}} expected-note {{contract context}}
       post(local)
     {}();
@@ -78,8 +78,8 @@ namespace ClassScope {
           contract_assert([&](int p2) { return p2 && p && local && global; }(p));
           contract_assert([=](int p2) { return p2 && p && local && global; }(p));
 
-          [&](int p2) { // expected-error {{ 'local' is not allowed }}
-                        // expected-error@-1 {{ 'p' is not allowed }}
+          [&](int p2) { // expected-error {{'local' is used only in contract assertions}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+                        // expected-error@-1 {{'p' is used only in contract assertions}}
               contract_assert(   // expected-note 2 {{contract context}}
                 p2
                 && p // expected-note {{required here}}
@@ -93,7 +93,7 @@ namespace ClassScope {
 
           }(p);
 
-          [=](int p2) { // expected-error {{ 'local' is not allowed }} expected-error {{'p'}}
+          [=](int p2) { // expected-error {{'local' is used only in contract assertions}} expected-error {{'p'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
               contract_assert( // expected-note 2 {{contract context}}
                 p2 && p // expected-note {{here}}
                 && local && global ); // expected-note {{here}}
@@ -121,7 +121,7 @@ inline constexpr LambdaT lambda = +[](int p, int pppp) { // expected-note {{whil
   );
   contract_assert([=](int p2) { return p2 || p || local;   }(p));
 
-  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert( // expected-note 2 {{contract context}}
       p2
       &&
@@ -131,7 +131,7 @@ inline constexpr LambdaT lambda = +[](int p, int pppp) { // expected-note {{whil
 
   }(p);
 
-  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert( // expected-note 2 {{contract context}}
       p2 && p && local );  // expected-note 2 {{here}}
   }(p);
@@ -158,12 +158,12 @@ auto lambda = +[](int p) {
   }(p));
   contract_assert([=](int p2) { return p2 && p && local;   }(p));
 
-    [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+    [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
       contract_assert(p2 && p && local); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
 
     }(p);
 
-    [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+    [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
       contract_assert(p2 && p && local ); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
     }(p);
     return 0;
@@ -184,12 +184,12 @@ auto tmpl_lambda = [](auto p) {
       }(p));
   contract_assert([=](int p2) { return p2 || p || local;   }(p));
 
-  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert(p2 || p || local); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
 
   }(p);
 
-  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}}
+  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert(p2 || p || local ); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
   }(p);
   return 1;

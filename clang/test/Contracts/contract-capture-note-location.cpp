@@ -22,9 +22,10 @@
 void one_level() {
   int x = 1;
   auto l = [&]() { contract_assert(x > 0); };
-  // expected-error@-1 {{implicit capture of local entity 'x' is not allowed when used exclusively in contract assertions}}
+  // expected-error@-1 {{local entity 'x' is used only in contract assertions and must be captured explicitly}}
   // expected-note@-2 {{capture of local entity 'x' is required here}}
   // expected-note@-3 {{within contract context introduced here}}
+  // expected-note@-4 {{add 'x' to the capture list}}
   l();
 }
 
@@ -32,9 +33,10 @@ void two_levels() {
   int x = 1;
   auto outer = [&]() {
     auto inner = [&]() { contract_assert(x > 0); };
-    // expected-error@-1 {{implicit capture of local entity 'x' is not allowed when used exclusively in contract assertions}}
+    // expected-error@-1 {{local entity 'x' is used only in contract assertions and must be captured explicitly}}
     // expected-note@-2 {{capture of local entity 'x' is required here}}
     // expected-note@-3 {{within contract context introduced here}}
+    // expected-note@-4 {{add 'x' to the capture list}}
     inner();
   };
   outer();
@@ -45,9 +47,10 @@ void three_levels() {
   auto a = [&]() {
     auto b = [&]() {
       auto c = [&]() { contract_assert(x > 0); };
-      // expected-error@-1 {{implicit capture of local entity 'x' is not allowed when used exclusively in contract assertions}}
+      // expected-error@-1 {{local entity 'x' is used only in contract assertions and must be captured explicitly}}
       // expected-note@-2 {{capture of local entity 'x' is required here}}
       // expected-note@-3 {{within contract context introduced here}}
+      // expected-note@-4 {{add 'x' to the capture list}}
       c();
     };
     b();

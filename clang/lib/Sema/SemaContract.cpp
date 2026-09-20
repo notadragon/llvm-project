@@ -2821,11 +2821,6 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   return NewCSD;
 }
 
-struct ContractCapturePair {
-  SmallVector<const Capture *> InContract;
-  SmallVector<const Capture *> OutOfContract;
-};
-
 // ActOnContractsOnFinishFunctionBody
 //
 // This function ensures there is a usable version of the
@@ -2868,29 +2863,6 @@ void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
       Def->setContracts(NewCSD);
       if (NewCSD->isInvalidDecl())
         Def->setInvalidDecl(true);
-    }
-  }
-
-  if (const LambdaScopeInfo *LSI =
-          dyn_cast<LambdaScopeInfo>(getCurFunction())) {
-    llvm::DenseMap<const ValueDecl *, ContractCapturePair> CheckedCaptures;
-    for (auto &KV : LSI->ContractCaptureMap) {
-      assert(false);
-      if (LSI->CaptureMap.contains(KV.first))
-        continue;
-      const Capture &C = LSI->ContractCaptures[KV.second - 1];
-      assert(C.isVariableCapture());
-
-      const ValueDecl *VD = C.getVariable();
-      assert(VD && isa<NamedDecl>(VD));
-      auto *ND = cast<NamedDecl>(KV.first);
-      Diag(C.getLocation(), diag::err_lambda_implicit_capture_in_contracts_only)
-          << ND;
-      Diag(LSI->CaptureDefaultLoc,
-           diag::note_lambda_implicit_capture_in_contracts_only)
-          << ND;
-      Diag(C.getContractLoc(), diag::note_contract_context);
-      Def->setInvalidDecl();
     }
   }
 }
@@ -3175,22 +3147,35 @@ private:
     TraverseStmt(CurLambda->getBody());
 
     // Finally, diagnose any captures that still remain, since they do not have
-    // any non-contrac usages.
+    // any non-contract usages.
     for (auto &[Var, Bad] : Captures) {
       // We likely didn't see the usage because there was a intervening lambda
       // that captured by copy.
       if (Bad.UsedInContract == nullptr)
         continue;
+      bool CapturesThis = Bad.Capture.capturesThis();
+      auto *ND = cast_or_null<NamedDecl>(Var);
       Actions.Diag(CurLambda->getCaptureDefaultLoc(),
                    diag::err_lambda_implicit_capture_in_contracts_only)
-          << (int)Bad.Capture.capturesThis() << cast_or_null<NamedDecl>(Var);
+          << (int)CapturesThis << ND;
       SourceLocation UsageLoc = Bad.UsageLoc;
       Actions.Diag(UsageLoc,
                    diag::note_lambda_implicit_capture_in_contract_usage)
-          << (int)Bad.Capture.capturesThis() << cast_or_null<NamedDecl>(Var);
+          << (int)CapturesThis << ND;
       if (Bad.UsedInContract)
         Actions.Diag(Bad.UsedInContract->getBeginLoc(),
                      diag::note_contract_context);
+
+      // Reaching here means the lambda has a capture-default (the capture is
+      // implicit), so its introducer is never empty and the entity can always
+      // be appended to the list as ", x" just inside the ']'.
+      std::string Insertion = CapturesThis ? std::string(", this")
+                                           : (", " + ND->getNameAsString());
+      Actions.Diag(CurLambda->getIntroducerRange().getEnd(),
+                   diag::note_lambda_implicit_capture_in_contracts_only)
+          << (int)CapturesThis << ND
+          << FixItHint::CreateInsertion(CurLambda->getIntroducerRange().getEnd(),
+                                        Insertion);
     }
   }
 
