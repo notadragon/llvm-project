@@ -74,6 +74,7 @@ program silently does not.
 
 ## Contents
 - clang/test/Contracts/Runnable/library-compiler-interface.cpp : *
+- clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *
 - clang/test/Contracts/default-handler-noexcept.cpp : *
 - libcxx/include/CMakeLists.txt : *
 - libcxx/include/assert.h : *

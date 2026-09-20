@@ -33,7 +33,7 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
 - clang/include/clang/Basic/Builtins.td : *
-- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @Yes, @No, @ContractKind, @ContractAssertionKind, @ContractEvaluationSema*, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions
+- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @Yes, @No, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, @ContractEvaluationSema*, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions
 - clang/include/clang/Basic/DiagnosticGroups.td : #0:0
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.def : *
