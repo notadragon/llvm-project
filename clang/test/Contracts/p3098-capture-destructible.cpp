@@ -61,6 +61,20 @@ void param_noncopyable(NoCopy p)
     post [p] (ok(p.v)) // expected-error {{call to deleted constructor of 'NoCopy'}}
 {}
 
+// -- explicit-only copy constructor ----------------------------------------
+// A capture is COPY-initialized, not direct-initialized, so an explicit copy
+// constructor is not a candidate.  This is the row that tells the two apart.
+
+struct ExplicitCopy {
+  int v = 1;
+  ExplicitCopy() = default; // expected-note {{candidate constructor not viable: requires 0 arguments, but 1 was provided}}
+  explicit ExplicitCopy(const ExplicitCopy &) = default; // expected-note {{explicit constructor is not a candidate}}
+};
+
+void param_explicit_copy(ExplicitCopy p)
+    post [p] (ok(p.v)) // expected-error {{no matching constructor for initialization of 'ExplicitCopy'}}
+{}
+
 // -- Destructible and copyable: no diagnostic ------------------------------
 
 struct Fine {
