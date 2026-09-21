@@ -80,5 +80,6 @@ the same function runs.
 - clang/test/Contracts/contract-constexpr-multi-observe.cpp : *
 - clang/test/Contracts/contract-constexpr-observe-cap.cpp : *
 - clang/test/Contracts/contract-constexpr-repeat-call.cpp : *
+- clang/test/Contracts/contract-constexpr-repeat-call-shapes.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect.cpp : *
 - clang/test/Contracts/contract-postcondition-constexpr.cpp : *
