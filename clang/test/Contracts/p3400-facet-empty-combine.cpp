@@ -7,5 +7,5 @@
 
 void f(int x) pre<empty_label | empty_label>(x > 0) {}
 
-// Triple chain of empties — still no compute_semantic
+// Triple chain of empties -- still no compute_semantic
 void g(int x) pre<empty_label | empty_label | empty_label>(x > 0) {}

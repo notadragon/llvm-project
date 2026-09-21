@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3400 -fsyntax-only -verify %s
 
 // Names from contract_control using-directives are NOT visible
-// in regular code — only in assertion-control expressions.
+// in regular code -- only in assertion-control expressions.
 
 namespace my_labels {
   struct my_label_t {

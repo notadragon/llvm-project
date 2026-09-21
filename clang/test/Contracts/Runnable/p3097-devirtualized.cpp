@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
-// P3097: Devirtualized call (static == dynamic type) — contracts checked once.
+// P3097: Devirtualized call (static == dynamic type) -- contracts checked once.
 
 #include <contracts>
 #include <cstdio>
@@ -24,13 +24,13 @@ struct Derived : Base {
 int main() {
   Derived d;
 
-  // Direct call on derived — static == dynamic type.
+  // Direct call on derived -- static == dynamic type.
   // Only Derived's callee-side contracts checked (once).
   violation_count = 0;
   d.f(-1);
   if (violation_count != 1) __builtin_abort();
 
-  // Valid call — no violations.
+  // Valid call -- no violations.
   violation_count = 0;
   d.f(5);
   if (violation_count != 0) __builtin_abort();

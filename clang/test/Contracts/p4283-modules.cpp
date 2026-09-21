@@ -29,10 +29,10 @@ T identity(const T x)
 // expected-no-diagnostics
 import mod;
 
-// Instantiate with int — constraint satisfied, contracts kept.
+// Instantiate with int -- constraint satisfied, contracts kept.
 template int safe_divide<int>(int, int);
 template int identity<int>(int);
 
-// Instantiate with double — constraint not satisfied, contracts discarded.
+// Instantiate with double -- constraint not satisfied, contracts discarded.
 template double safe_divide<double>(double, double);
 template double identity<double>(double);

@@ -25,7 +25,7 @@ void handle_contract_violation(const contract_violation& v) {
   }
 }
 
-// In group "safety" → observe semantic → violation continues execution
+// In group "safety" -> observe semantic -> violation continues execution
 // CHECK: observe:
 void checked(int x) pre<"safety"group>(x > 0) {}
 

@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fsyntax-only -verify %s
 
 // P3097: Redeclaration of same virtual function must still match contracts.
-// Override (different function) is independent — no contract inheritance.
+// Override (different function) is independent -- no contract inheritance.
 
 struct Base {
   virtual int f(int x) pre(x > 0) post(r: r > 0);

@@ -1253,7 +1253,7 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
   StorageClass CaptureSC = InClassContext ? SC_Auto : SC_None;
 
   if (!Init) {
-    // Plain capture [i] — look up in function parameter scope.
+    // Plain capture [i] -- look up in function parameter scope.
     LookupResult R(*this, Id, IdLoc, LookupOrdinaryName);
     LookupName(R, S);
     auto *PVD = R.getAsSingle<ParmVarDecl>();
@@ -1311,7 +1311,7 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
     return nullptr;
   }
 
-  // Init-capture [old = expr] — deduce type from initializer.
+  // Init-capture [old = expr] -- deduce type from initializer.
   QualType DeducedType = Init->getType();
   if (DeducedType.isNull() || DeducedType->isDependentType()) {
     // In dependent context, just use the expression type as-is.
@@ -3002,14 +3002,14 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   //  ([basic.contract]) and the entity is
   // ...
 
-  // — the result object of (possibly deduced, see [dcl.spec.auto]) type T of a
+  // -- the result object of (possibly deduced, see [dcl.spec.auto]) type T of a
   // function
   //  call and the unqualified-id is the result name ([dcl.contract.res]) in a
   //  postcondition assertion,
   if (isa<ResultNameDecl>(VD))
     return CC_ApplyConst;
 
-  // — a structured binding of type T whose corresponding variable is declared
+  // -- a structured binding of type T whose corresponding variable is declared
   //  outside of C, or
   //
   // "Declared outside of C" is what the checks above already established, so
@@ -3025,7 +3025,7 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   if (isa<PostconditionCaptureDecl>(VD))
     return CC_None;
 
-  // — a variable declared outside of C ...
+  // -- a variable declared outside of C ...
   //
   // Any storage duration: a namespace-scope variable, a function-local static,
   // a thread_local and a static data member are all "a variable declared

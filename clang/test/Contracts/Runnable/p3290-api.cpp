@@ -39,7 +39,7 @@ void handle_contract_violation(const contract_violation& v) {
 }
 
 int main() {
-  // Test 1: observe — handler called, returns normally
+  // Test 1: observe -- handler called, returns normally
   expected_kind = assertion_kind::manual;
   expected_semantic = evaluation_semantic::observe;
   expected_mode = detection_mode::unspecified;

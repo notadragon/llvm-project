@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4283 -fsyntax-only -verify %s
 // expected-no-diagnostics
 
-// P4283: requires clause on pre/post/contract_assert — parsing.
+// P4283: requires clause on pre/post/contract_assert -- parsing.
 
 template<typename T>
 concept Integral = __is_integral(T);

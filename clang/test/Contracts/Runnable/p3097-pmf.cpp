@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
-// P3097: Pointer-to-member-function — only implementation contracts checked.
+// P3097: Pointer-to-member-function -- only implementation contracts checked.
 
 #include <contracts>
 #include <cstdio>

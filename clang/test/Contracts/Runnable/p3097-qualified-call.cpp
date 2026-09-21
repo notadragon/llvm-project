@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
-// P3097: Qualified call bypasses virtual dispatch — no wrapper.
+// P3097: Qualified call bypasses virtual dispatch -- no wrapper.
 
 #include <contracts>
 #include <cstdio>

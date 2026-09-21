@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=ignore %libcxx_flags -o %t
 // RUN: %t
 
-// P3097: Ignore semantic — no wrapper, no contract checks.
+// P3097: Ignore semantic -- no wrapper, no contract checks.
 
 #include <cstdio>
 #include <cassert>

@@ -15,7 +15,7 @@ struct observe_only_t {
 };
 constexpr observe_only_t observe_only{};
 
-// enforce is not in allowed set → adjusted to observe
+// enforce is not in allowed set -> adjusted to observe
 void f(int x) pre<observe_only>(x > 0) {}
 
 // Combined with empty: allowed_semantics propagated from observe_only side

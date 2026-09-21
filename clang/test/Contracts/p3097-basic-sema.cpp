@@ -11,7 +11,7 @@ struct Base {
 };
 
 struct Derived : Base {
-  // Override with different contracts — OK, no contract inheritance
+  // Override with different contracts -- OK, no contract inheritance
   int f(int x) override
     pre(x > -100)
     post(r: r > -100);

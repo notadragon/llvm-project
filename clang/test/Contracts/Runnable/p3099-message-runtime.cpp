@@ -45,17 +45,17 @@ void with_assert(int x) {
 }
 
 int main() {
-  // Test 1: no message — comment is source text, message is null
+  // Test 1: no message -- comment is source text, message is null
   expected_comment = "x > 0";
   expected_message = nullptr;
   no_message(-1);
 
-  // Test 2: syntactic message — comment is source text, message is user text
+  // Test 2: syntactic message -- comment is source text, message is user text
   expected_comment = "x > 0";
   expected_message = "x must be positive";
   with_message(-1);
 
-  // Test 3: postcondition with message — comment includes result name
+  // Test 3: postcondition with message -- comment includes result name
   expected_comment = "r: r >= 0";
   expected_message = "non-negative result";
   with_post(-1);

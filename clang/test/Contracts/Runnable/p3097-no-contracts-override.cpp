@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
-// P3097: Override with no contracts — interface contracts still checked.
+// P3097: Override with no contracts -- interface contracts still checked.
 
 #include <contracts>
 #include <cstdio>

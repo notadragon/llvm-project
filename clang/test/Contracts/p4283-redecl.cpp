@@ -8,13 +8,13 @@ concept Integral = __is_integral(T);
 template<typename T>
 concept Signed = __is_signed(T);
 
-// Same requires clause — OK.
+// Same requires clause -- OK.
 template<typename T>
 T f(T x) pre requires(Integral<T>) (x > 0);
 template<typename T>
 T f(T x) pre requires(Integral<T>) (x > 0) { return x; }
 
-// Different requires clause — error.
+// Different requires clause -- error.
 template<typename T>
 T g(T x) pre requires(Integral<T>) (x > 0); // expected-note {{contract previously specified with a non-equivalent requires clause}}
 template<typename T>

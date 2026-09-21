@@ -48,7 +48,7 @@ int main() {
   expected_message = "must be positive";
   attr_message(-1);
 
-  // Test 2: no attribute — message is null, comment is source text
+  // Test 2: no attribute -- message is null, comment is source text
   expected_comment = "x > 0";
   expected_message = nullptr;
   no_attr(-1);

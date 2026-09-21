@@ -8,7 +8,7 @@ int side_effect_counter = 0;
 
 int get_and_inc() { return side_effect_counter++; }
 
-// Init-capture from expression — capture holds call-time value
+// Init-capture from expression -- capture holds call-time value
 int f1(int x) post [old = x] (old >= 0) { return x + 1; }
 
 // By-copy parameter capture
@@ -26,7 +26,7 @@ int f4(int a, int b) post [a, b] (a + b > 0) { return a + b; }
 // Init-capture from literal
 int f5() post [x = 42] (x == 42) { return 100; }
 
-// Capture does not constify — verified at sema level (not runtime testable with ++)
+// Capture does not constify -- verified at sema level (not runtime testable)
 // int f6(int x) post [old = x] (old++ >= 0) { return x; }
 
 int main() {
