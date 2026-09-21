@@ -76,6 +76,7 @@ the same function runs.
 - clang/lib/AST/ExprConstant.cpp : @namespace, @public, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #13:0, #16:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr.cpp : *
+- clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
 - clang/test/Contracts/contract-constexpr-multi-observe.cpp : *
 - clang/test/Contracts/contract-constexpr-observe-cap.cpp : *
 - clang/test/Contracts/contract-constexpr-repeat-call.cpp : *
