@@ -7423,29 +7423,31 @@ static bool EvaluatePostconditionCaptures(EvalInfo &Info,
 static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
                                   APValue &ResultValue,
                                   const LValue *ResultSlot) {
-  // When checking whether a constexpr function could ever be constant --
-  // Expr::isPotentialConstantExpr -- the body ran with unknown arguments and
-  // there is no real return value, so a postcondition naming the result would
-  // bind garbage.  isPotentialConstantExpr reports on collected diagnostics
-  // rather than on this return value, so bailing out here is a silent skip
-  // and not a failure.
-  //
-  // This is wider than the concern that motivates it: it skips postconditions
-  // that never mention the result name too, while EvaluatePreContracts has no
-  // such guard and so preconditions ARE checked in that mode.  That asymmetry
-  // is tracked as CLANG-22; do not narrow the guard without reading it.
-  if (Info.checkingPotentialConstantExpression())
-    return false;
-
   ContractSpecifierDecl *Contracts = Callee->getContracts();
   if (!Contracts)
     return true;
+
+  // Expr::isPotentialConstantExpr -- "could this constexpr function ever be
+  // constant?" -- runs the body with unknown arguments, so there is no real
+  // return value here and a postcondition that binds the result name would
+  // read an unset APValue.  Skip exactly those; the rest are evaluated, which
+  // is what EvaluatePreContracts already does for every precondition.
+  //
+  // Until 2026-09-20 this function returned false for the whole sequence in
+  // that mode, so a constexpr function whose postcondition could never be
+  // constant went undiagnosed while the identical predicate written as a
+  // precondition was caught (CLANG-22).  hasResultName() over-skips a
+  // postcondition that introduces a result name without using it; that errs
+  // toward checking less, which is the safe direction for a lint.
+  const bool CheckingPotential = Info.checkingPotentialConstantExpression();
+
   BlockScopeRAII Scope(Info);
   const ResultNameDecl *CanonicalResultName =
       Contracts->getCanonicalResultName();
 
-  bool NeedsResultSlot =
-      (!ResultSlot || !ResultSlot->getLValueBase()) && CanonicalResultName;
+  bool NeedsResultSlot = !CheckingPotential &&
+                         (!ResultSlot || !ResultSlot->getLValueBase()) &&
+                         CanonicalResultName;
 
   APValue *LastValue = nullptr;
   LValue LV;
@@ -7469,6 +7471,8 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   ((void)LastValue);
 
   for (auto *S : Contracts->postconditions()) {
+    if (CheckingPotential && S->hasResultName())
+      continue;
     if (!EvaluateContract(S, Info, Callee))
       return false;
   }
