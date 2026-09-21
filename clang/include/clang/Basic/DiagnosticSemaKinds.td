@@ -13493,10 +13493,6 @@ def err_contract_postcondition_capture_this : Error<
 def err_contract_postcondition_capture_not_parameter : Error<
   "only function parameters can be captured by copy in postcondition captures; "
   "use an init-capture instead">;
-def err_contract_postcondition_capture_noncopyable : Error<
-  "postcondition capture type %0 is not copyable">;
-def err_contract_postcondition_capture_nondestructible : Error<
-  "postcondition capture type %0 is not destructible">;
 
 } // end of contracts issues
 let CategoryName = "Documentation Issue" in {

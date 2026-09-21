@@ -1287,8 +1287,17 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
       } else {
         ExprResult InitExpr = PerformCopyInitialization(
             InitializedEntity::InitializeVariable(Cap), IdLoc, CopyInit.get());
-        if (!InitExpr.isInvalid())
+        if (!InitExpr.isInvalid()) {
           Cap->setInit(InitExpr.get());
+          // A capture is an object with automatic storage duration: CodeGen
+          // destroys it when the call ends, and Runnable/p3098-dtor.cpp pins
+          // the order.  PerformCopyInitialization above only establishes
+          // that it can be constructed, so check the destructor too --
+          // otherwise an inaccessible or deleted one is accepted here and
+          // then called.
+          if (auto *RD = T->getAsCXXRecordDecl())
+            FinalizeVarWithDestructor(Cap, RD);
+        }
       }
     }
 
@@ -1325,8 +1334,13 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
   } else {
     ExprResult InitExpr = PerformCopyInitialization(
         InitializedEntity::InitializeVariable(Cap), IdLoc, Init);
-    if (!InitExpr.isInvalid())
+    if (!InitExpr.isInvalid()) {
       Cap->setInit(InitExpr.get());
+      // As in the parameter-capture path above: an init-capture is destroyed
+      // when the call ends, so it has to be destructible here.
+      if (auto *RD = DeducedType->getAsCXXRecordDecl())
+        FinalizeVarWithDestructor(Cap, RD);
+    }
   }
 
   return Cap;
