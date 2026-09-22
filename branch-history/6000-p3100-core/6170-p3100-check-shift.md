@@ -1,6 +1,6 @@
 ---
 id: 6170-p3100-check-shift
-subject: '[clang][contracts] implicit check: shift'
+subject: '[clang][contracts][P3100] implicit check: shift'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

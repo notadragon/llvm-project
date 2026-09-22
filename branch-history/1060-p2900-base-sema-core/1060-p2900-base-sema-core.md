@@ -1,6 +1,6 @@
 ---
 id: 1060-p2900-base-sema-core
-subject: '[clang][contracts] attach and validate a contract specifier'
+subject: '[clang][contracts][P2900] attach and validate a contract specifier'
 depends: []
 regenerates: []
 fixes: []

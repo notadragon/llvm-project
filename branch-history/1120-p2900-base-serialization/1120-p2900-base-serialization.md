@@ -1,6 +1,6 @@
 ---
 id: 1120-p2900-base-serialization
-subject: '[clang][contracts] serialize contracts for modules and PCH'
+subject: '[clang][contracts][P2900] serialize contracts for modules and PCH'
 depends: []
 regenerates: []
 fixes: []

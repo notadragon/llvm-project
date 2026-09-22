@@ -1,6 +1,6 @@
 ---
 id: 4280-p3400-facet-queryable
-subject: '[clang][contracts] the queryable_label facet'
+subject: '[clang][contracts][P3400] the queryable_label facet'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []

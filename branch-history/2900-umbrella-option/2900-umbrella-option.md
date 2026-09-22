@@ -1,6 +1,6 @@
 ---
 id: 2900-umbrella-option
-subject: '[clang][contracts] add the -fcontracts-p3850 umbrella option'
+subject: '[clang][contracts][P3850] add the -fcontracts-p3850 umbrella option'
 depends: []
 regenerates: []
 fixes: []

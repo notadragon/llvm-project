@@ -1,6 +1,6 @@
 ---
 id: 6230-p3100-check-flow-off
-subject: '[clang][contracts] implicit check: flowing off the end'
+subject: '[clang][contracts][P3100] implicit check: flowing off the end'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

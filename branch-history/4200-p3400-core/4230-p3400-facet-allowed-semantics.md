@@ -1,6 +1,6 @@
 ---
 id: 4230-p3400-facet-allowed-semantics
-subject: '[clang][contracts] the allowed_semantics facet'
+subject: '[clang][contracts][P3400] the allowed_semantics facet'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []

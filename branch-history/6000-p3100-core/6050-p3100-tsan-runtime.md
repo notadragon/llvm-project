@@ -1,6 +1,6 @@
 ---
 id: 6050-p3100-tsan-runtime
-subject: '[clang][contracts] route TSan reports to the contract handler'
+subject: '[clang][contracts][P3100] route TSan reports to the contract handler'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

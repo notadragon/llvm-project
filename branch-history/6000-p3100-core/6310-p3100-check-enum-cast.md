@@ -1,6 +1,6 @@
 ---
 id: 6310-p3100-check-enum-cast
-subject: '[clang][contracts] implicit check: out-of-range enum cast'
+subject: '[clang][contracts][P3100] implicit check: out-of-range enum cast'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

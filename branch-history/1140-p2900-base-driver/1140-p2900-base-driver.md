@@ -1,6 +1,6 @@
 ---
 id: 1140-p2900-base-driver
-subject: '[clang][contracts] driver and frontend plumbing for -fcontracts'
+subject: '[clang][contracts][P2900] driver and frontend plumbing for -fcontracts'
 depends: []
 regenerates: []
 fixes: []

@@ -1,6 +1,6 @@
 ---
 id: 6240-p3100-check-unreachable
-subject: '[clang][contracts] implicit check: unreachable'
+subject: '[clang][contracts][P3100] implicit check: unreachable'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

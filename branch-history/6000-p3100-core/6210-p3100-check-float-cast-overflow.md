@@ -1,6 +1,6 @@
 ---
 id: 6210-p3100-check-float-cast-overflow
-subject: '[clang][contracts] implicit check: float cast overflow'
+subject: '[clang][contracts][P3100] implicit check: float cast overflow'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

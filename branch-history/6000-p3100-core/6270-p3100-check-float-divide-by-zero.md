@@ -1,6 +1,6 @@
 ---
 id: 6270-p3100-check-float-divide-by-zero
-subject: '[clang][contracts] implicit check: float divide by zero'
+subject: '[clang][contracts][P3100] implicit check: float divide by zero'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

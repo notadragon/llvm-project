@@ -1,6 +1,6 @@
 ---
 id: 4250-p3400-facet-string-transforms
-subject: '[clang][contracts] the comment and message facets'
+subject: '[clang][contracts][P3400] the comment and message facets'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []

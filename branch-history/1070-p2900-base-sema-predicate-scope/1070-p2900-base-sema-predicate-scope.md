@@ -1,6 +1,6 @@
 ---
 id: 1070-p2900-base-sema-predicate-scope
-subject: '[clang][contracts] predicate scope: constification, odr-use and result names'
+subject: '[clang][contracts][P2900] predicate scope: constification, odr-use and result names'
 depends: []
 regenerates: []
 fixes: []

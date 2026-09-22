@@ -1,6 +1,6 @@
 ---
 id: 1180-p2900-base-tests
-subject: '[clang][contracts] base-facility tests spanning several components'
+subject: '[clang][contracts][P2900] base-facility tests spanning several components'
 depends: []
 regenerates: []
 fixes: []

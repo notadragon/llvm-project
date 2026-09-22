@@ -1,6 +1,6 @@
 ---
 id: 6040-p3100-asan-runtime
-subject: '[clang][contracts] route ASan reports to the contract handler'
+subject: '[clang][contracts][P3100] route ASan reports to the contract handler'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

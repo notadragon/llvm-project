@@ -1,6 +1,6 @@
 ---
 id: 1160-p2900-base-libcxx
-subject: '[libc++][contracts] <contracts> and std::contracts::contract_violation'
+subject: '[libc++][contracts][P2900] <contracts> and std::contracts::contract_violation'
 depends: []
 regenerates: []
 fixes: []

@@ -1,6 +1,6 @@
 ---
 id: 6130-p3100-check-nonnull-attribute
-subject: '[clang][contracts] implicit check: nonnull attribute'
+subject: '[clang][contracts][P3100] implicit check: nonnull attribute'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

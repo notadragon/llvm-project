@@ -1,6 +1,6 @@
 ---
 id: 6110-p3100-check-null-and-alignment
-subject: '[clang][contracts] implicit checks: null dereference and misalignment'
+subject: '[clang][contracts][P3100] implicit checks: null dereference and misalignment'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

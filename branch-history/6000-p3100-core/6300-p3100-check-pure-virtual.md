@@ -1,6 +1,6 @@
 ---
 id: 6300-p3100-check-pure-virtual
-subject: '[clang][contracts] implicit check: pure virtual call'
+subject: '[clang][contracts][P3100] implicit check: pure virtual call'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

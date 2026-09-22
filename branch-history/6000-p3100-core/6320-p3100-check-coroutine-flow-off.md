@@ -1,6 +1,6 @@
 ---
 id: 6320-p3100-check-coroutine-flow-off
-subject: '[clang][contracts] implicit check: flowing off a coroutine'
+subject: '[clang][contracts][P3100] implicit check: flowing off a coroutine'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

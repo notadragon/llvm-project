@@ -1,6 +1,6 @@
 ---
 id: 6330-p3100-check-assume-attribute
-subject: '[clang][contracts] implicit check: the [[assume]] attribute'
+subject: '[clang][contracts][P3100] implicit check: the [[assume]] attribute'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

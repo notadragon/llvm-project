@@ -1,6 +1,6 @@
 ---
 id: 1090-p2900-base-sema-constexpr
-subject: '[clang][contracts] evaluate contracts during constant evaluation'
+subject: '[clang][contracts][P2900] evaluate contracts during constant evaluation'
 depends: []
 regenerates: []
 fixes: []

@@ -1,6 +1,6 @@
 ---
 id: 6200-p3100-check-invalid-value
-subject: '[clang][contracts] implicit check: invalid value'
+subject: '[clang][contracts][P3100] implicit check: invalid value'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

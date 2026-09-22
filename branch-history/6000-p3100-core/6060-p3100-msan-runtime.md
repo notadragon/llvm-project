@@ -1,6 +1,6 @@
 ---
 id: 6060-p3100-msan-runtime
-subject: '[clang][contracts] route MSan reports to the contract handler'
+subject: '[clang][contracts][P3100] route MSan reports to the contract handler'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

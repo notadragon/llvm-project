@@ -1,6 +1,6 @@
 ---
 id: 6260-p3100-check-builtin
-subject: '[clang][contracts] implicit check: builtin precondition'
+subject: '[clang][contracts][P3100] implicit check: builtin precondition'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

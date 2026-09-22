@@ -1,6 +1,6 @@
 ---
 id: 6190-p3100-check-signed-integer-overflow
-subject: '[clang][contracts] implicit check: signed integer overflow'
+subject: '[clang][contracts][P3100] implicit check: signed integer overflow'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

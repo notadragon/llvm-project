@@ -1,6 +1,6 @@
 ---
 id: 4270-p3400-bypass-rethrowing-local-handler
-subject: '[clang][contracts] bypass the checkpoint for an always-rethrowing local handler'
+subject: '[clang][contracts][P3400] bypass the checkpoint for an always-rethrowing local handler'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []

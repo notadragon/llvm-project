@@ -1,6 +1,6 @@
 ---
 id: 6120-p3100-check-object-size
-subject: '[clang][contracts] implicit check: object size'
+subject: '[clang][contracts][P3100] implicit check: object size'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

@@ -1,6 +1,6 @@
 ---
 id: 1040-p2900-base-parse
-subject: '[clang][contracts] parse contract specifiers and assertions'
+subject: '[clang][contracts][P2900] parse contract specifiers and assertions'
 depends: []
 regenerates: []
 fixes: []

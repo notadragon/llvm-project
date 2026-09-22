@@ -1,6 +1,6 @@
 ---
 id: 6250-p3100-check-vla-bound
-subject: '[clang][contracts] implicit check: VLA bound'
+subject: '[clang][contracts][P3100] implicit check: VLA bound'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

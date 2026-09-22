@@ -1,6 +1,6 @@
 ---
 id: 1000-p2900-base-basic
-subject: '[clang][contracts] contract options, tokens and diagnostics'
+subject: '[clang][contracts][P2900] contract options, tokens and diagnostics'
 depends: []
 regenerates: []
 fixes: []

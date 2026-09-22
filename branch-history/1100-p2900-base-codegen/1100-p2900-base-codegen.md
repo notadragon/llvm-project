@@ -1,6 +1,6 @@
 ---
 id: 1100-p2900-base-codegen
-subject: '[clang][contracts] emit contract checks'
+subject: '[clang][contracts][P2900] emit contract checks'
 depends: []
 regenerates: []
 fixes: []

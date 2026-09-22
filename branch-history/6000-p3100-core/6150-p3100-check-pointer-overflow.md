@@ -1,6 +1,6 @@
 ---
 id: 6150-p3100-check-pointer-overflow
-subject: '[clang][contracts] implicit check: pointer overflow'
+subject: '[clang][contracts][P3100] implicit check: pointer overflow'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

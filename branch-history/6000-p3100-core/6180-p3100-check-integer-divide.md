@@ -1,6 +1,6 @@
 ---
 id: 6180-p3100-check-integer-divide
-subject: '[clang][contracts] implicit check: integer divide'
+subject: '[clang][contracts][P3100] implicit check: integer divide'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

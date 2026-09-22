@@ -1,6 +1,6 @@
 ---
 id: 6030-p3100-ubsan-runtime
-subject: '[clang][contracts] route UBSan reports to the contract handler'
+subject: '[clang][contracts][P3100] route UBSan reports to the contract handler'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

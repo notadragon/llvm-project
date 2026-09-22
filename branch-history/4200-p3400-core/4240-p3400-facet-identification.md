@@ -1,6 +1,6 @@
 ---
 id: 4240-p3400-facet-identification
-subject: '[clang][contracts] the identification facet and group names'
+subject: '[clang][contracts][P3400] the identification facet and group names'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []

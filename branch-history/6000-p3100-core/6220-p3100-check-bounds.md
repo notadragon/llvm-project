@@ -1,6 +1,6 @@
 ---
 id: 6220-p3100-check-bounds
-subject: '[clang][contracts] implicit check: array bounds'
+subject: '[clang][contracts][P3100] implicit check: array bounds'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

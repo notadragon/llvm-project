@@ -1,6 +1,6 @@
 ---
 id: 6100-p3100-check-vptr
-subject: '[clang][contracts] implicit check: vptr'
+subject: '[clang][contracts][P3100] implicit check: vptr'
 depends: [6000-p3100-core]
 regenerates: []
 fixes: []

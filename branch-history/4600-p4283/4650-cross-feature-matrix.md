@@ -1,6 +1,6 @@
 ---
 id: 4650-cross-feature-matrix
-subject: '[clang][contracts] cross-product matrices and reentrancy tests'
+subject: '[clang][contracts][P3097][P3098][P3099][P3400][P4283] cross-product matrices and reentrancy tests'
 depends: [3000-p3097, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283]
 regenerates: []
 fixes: []

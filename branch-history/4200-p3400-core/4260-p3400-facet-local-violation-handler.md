@@ -1,6 +1,6 @@
 ---
 id: 4260-p3400-facet-local-violation-handler
-subject: '[clang][contracts] the local_violation_label facet and its trampoline'
+subject: '[clang][contracts][P3400] the local_violation_label facet and its trampoline'
 depends: [4200-p3400-core]
 regenerates: []
 fixes: []
