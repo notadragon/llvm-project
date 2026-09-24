@@ -46,6 +46,23 @@ whose answer is not obvious from the code:
 * **lambdas and templates**, which is where the base facility's
   instantiation paths were thinnest.
 
+`contract-declarator-positions.cpp` is the fourth, and the clearest example
+of why these tests run rather than compile.  A
+function-contract-specifier-seq follows the *complete* declarator, so it
+belongs to the function that declarator declares however complicated the
+declarator is -- including when the return type contains a parameter list of
+its own, as in `int (*b1(int i))(int) pre(i > 0)` and its trailing-return
+spellings.  Two distinct things can go wrong there and a compile-only test
+cannot tell them apart: the contract can bind to an abstract declarator that
+never becomes a function and be discarded in silence, or it can reach the
+right function while its predicate is parsed in the return type's parameter
+scope, so a name in it resolves to a parameter that has no instance at the
+call.  The `d1`/`d2` pair separates them -- the function and its return type
+each declare a parameter spelled `i`, of different types, and the two rows
+invert the same predicate, so a wrong binding fails both and a dropped
+contract fails `d2` alone.  Clang is correct on all of it; the file is the
+pin.
+
 ## Compile gap
 Depends on the whole of `1000`-`1160`.  Nothing to stub: these are test
 files, and nothing in the compiler refers to them.
@@ -67,6 +84,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/breathing-test.cpp : *
 - clang/test/Contracts/Runnable/contract-assert-handler-throw-catchable.cpp : *
 - clang/test/Contracts/Runnable/contract-classtemplate-outofline.cpp : *
+- clang/test/Contracts/Runnable/contract-declarator-positions.cpp : *
 - clang/test/Contracts/Runnable/contract-dependent-predicate-temporary.cpp : *
 - clang/test/Contracts/Runnable/contract-exceptions.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-identity.cpp : *
