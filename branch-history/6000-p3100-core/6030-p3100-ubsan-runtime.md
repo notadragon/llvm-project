@@ -45,3 +45,4 @@ it is easy to miss.
 - clang/lib/CodeGen/CodeGenModule.cpp : @emitUbsanContractSemanticDescriptor
 - compiler-rt/lib/ubsan/ubsan_diag.cpp : *
 - compiler-rt/lib/ubsan/ubsan_diag.h : *
+- clang/test/Contracts/OpenBugs/death-callback-guardrail-ubsan.cpp : *

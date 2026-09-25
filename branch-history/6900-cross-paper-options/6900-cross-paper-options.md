@@ -42,3 +42,4 @@ its `depends`, matching what GCC's `6900` records.
 
 ## Contents
 - clang/lib/Driver/ToolChains/Clang.cpp : #0
+- clang/test/Contracts/OpenBugs/fno-contracts-subflag-driver.cpp : *
