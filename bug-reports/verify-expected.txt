@@ -6,9 +6,9 @@
 # moved in the BRANCH column with stock unchanged is a regression
 # here, or a fix here, and the README Status column should follow.
 #
-# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git dbac421efa19a5901f2511958040e18e8188b112)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git a4554317bb3589635bac3286f9a4e526661eb3b7)
-# dated:  2026-09-16
+# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 761561a0b41fb35e6d52b3498e8ca20073753b18)
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 3d965d147e489bfe36c54468e3d5f5b15b352633)
+# dated:  2026-09-25
 #
 # id | stock | branch
 CLANG-1|clean|error[11:c4a48c7e]
@@ -28,3 +28,4 @@ CLANG-8-9|clean|clean
 CLANG-8-10|clean|clean
 CLANG-8-11|error[1:3a66dce8]|error[1:3a66dce8]
 CLANG-9|clean[1:0bf35b81]|clean[1:0bf35b81]
+CLANG-39|clean|clean

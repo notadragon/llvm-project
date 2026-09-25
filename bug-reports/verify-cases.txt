@@ -38,3 +38,4 @@ CLANG-8-9 | clang-08/clang-08-this-in-xobj-declaration.cpp        | syntax | -st
 CLANG-8-10| clang-08/clang-08-this-in-xobj-declaration.cpp        | syntax | -std=c++23 -DCASE=10
 CLANG-8-11| clang-08/clang-08-this-in-xobj-declaration.cpp        | syntax | -std=c++23 -DCASE=11
 CLANG-9   | clang-09/clang-09-member-address-before-ctor.cpp      | syntax | -std=c++26
+CLANG-39 | clang-39/clang-39-typedef-requires-clause.cpp | syntax | -std=c++20
