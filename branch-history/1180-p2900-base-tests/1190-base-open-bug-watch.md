@@ -59,3 +59,4 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/result-name-decl-printed-twice.cpp : *
 - clang/test/Contracts/OpenBugs/std-module-contracts-names.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
+- clang/test/Contracts/OpenBugs/contract-assert-vla-implicit-capture.cpp : *
