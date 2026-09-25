@@ -1,0 +1,4 @@
+[
+  {"match": {}, "output": {"semantic": "enforce",
+   "dynamic": {"linkage": "C++", "name": "open_bug_late_include_sel", "provideweak": true}}}
+]
