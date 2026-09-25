@@ -1,19 +1,20 @@
 // RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // XFAIL: *
-// expected-no-diagnostics
 
-// Mirror of an open GCC bug (GCC-58 in that fork): a deleted
-// ::handle_contract_violation crashes GCC.  Clang rejects it today, but only
-// because libc++'s <contracts> declares the handler first ("deleted
-// definition must be first declaration") -- that is CLANG-30 in this fork's
-// open-issues/, which is why this is xfailed.  With CLANG-30 fixed this
-// passes, unless CLANG-29 (should a deleted handler be diagnosed?) decides
-// otherwise, in which case change the expectation.
+// Watch test for an open bug, CLANG-29 in this repository's open-issues/: a
+// deleted ::handle_contract_violation must be rejected (treated as if
+// [dcl.fct.def.replace] said the handler shall not be deleted), with an error
+// naming the handler.  Today Clang errors for the wrong reason: libc++'s
+// <contracts> declares the handler first, so the definition gets "deleted
+// definition must be first declaration" (CLANG-30).  Once CLANG-30 is fixed
+// that error goes away and the declaration is accepted silently, so this
+// stays XFAIL until CLANG-29 itself is fixed.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-deleted-violation-handler.C
 
 #include <contracts>
 
 void handle_contract_violation(const std::contracts::contract_violation &) = delete;
+// expected-error@-1 {{handle_contract_violation}}
 
 int main() {}

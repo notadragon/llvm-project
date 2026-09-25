@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-478
+**Next ID:** CLANG-484
 
 ## Layout
 
@@ -85,6 +85,7 @@ fix looks hard or invasive.
 | CLANG-26 | An `allowed_semantics` facet holding a single `evaluation_semantic` is ignored | defect | -- | [clang-26-scalar-allowed-semantics-ignored.md](clang-26/clang-26-scalar-allowed-semantics-ignored.md) |
 | CLANG-27 | Two P3400 label errors are reported through `err_typecheck_bool_condition` and print as nonsense | defect | -- | [clang-27-facet-errors-use-wrong-diagnostic.md](clang-27/clang-27-facet-errors-use-wrong-diagnostic.md) |
 | CLANG-28 | A substitution failure in a P4283 requires-clause is a hard error instead of "not satisfied" | defect | -- | [clang-28-p4283-substitution-failure-hard-error.md](clang-28/clang-28-p4283-substitution-failure-hard-error.md) |
+| CLANG-29 | A deleted `::handle_contract_violation` is accepted; it must be rejected (user ruling 2026-09-25, DECISIONS.md A1: treat [dcl.fct.def.replace] as saying "shall not be deleted") | defect | -- | [clang-29-deleted-violation-handler-accepted.md](clang-29/clang-29-deleted-violation-handler-accepted.md) |
 | CLANG-30 | libc++'s `<contracts>` declares `::handle_contract_violation`, so a `noexcept` handler (explicitly permitted) is rejected | defect | -- | [clang-30-libcxx-declares-violation-handler.md](clang-30/clang-30-libcxx-declares-violation-handler.md) |
 | CLANG-31 | A deducing-this template `compute_semantic` (inherited or declared directly) is silently ignored | defect | -- | [clang-31-compute-semantic-inherited-deducing-this.md](clang-31/clang-31-compute-semantic-inherited-deducing-this.md) |
 | CLANG-32 | Under `-fcontracts-p4298` a P3595 dynamic selector returning `noexcept_observe`/`noexcept_enforce` becomes an enforced violation | defect | -- | [clang-32-dynamic-selector-noexcept-semantics.md](clang-32/clang-32-dynamic-selector-noexcept-semantics.md) |
@@ -113,21 +114,14 @@ fix looks hard or invasive.
 | CLANG-56 | A bare semantic in `-fcontract-group-evaluation-semantic=` overrides `-fcontract-evaluation-semantic=` in either order (GCC rejects the bare form) | defect | -- | [clang-56-bare-group-semantic-overrides-default.md](clang-56/clang-56-bare-group-semantic-overrides-default.md) |
 | CLANG-57 | The libc++ `std` module omits public `std::contracts` names | defect | -- | [clang-57-std-module-omits-contracts-names.md](clang-57/clang-57-std-module-omits-contracts-names.md) |
 | CLANG-58 | libc++'s libcontracts FATAL_ERROR guard sits inside `if (LIBCXX_SUPPORTS_SHARED_LIBRARY)`, so a build without shared-library support is unguarded (no watch test) | defect | -- | [clang-58-libcxx-libcontracts-guard-shared-only.md](clang-58/clang-58-libcxx-libcontracts-guard-shared-only.md) |
-| CLANG-59 | A postcondition's `comment()` includes the result-name introducer (`r: r > 5`) on Clang, not on GCC (`r > 5`) | divergence | -- | `clang/test/Contracts/Runnable/violation-comment-kind.cpp` |
-| CLANG-60 | A malformed `location` line range in a P3595 configuration: GCC diagnoses it and skips the entry, Clang silently coerces it | divergence | -- | `clang/test/Contracts/p3595-config-location-error.cpp` |
-| CLANG-61 | A contract failing during constant evaluation is reported with different wording and location (GCC "contract predicate is false in constant expression" at the contract; Clang "contract failed during execution of constexpr function") | divergence | -- | -- |
-| CLANG-62 | Observe violations during constant evaluation: GCC reports the first 8 and summarises the rest, Clang reports all | divergence | -- | `clang/test/Contracts/contract-constexpr-observe-cap.cpp` |
-| CLANG-63 | C: the default handler's function name is `f` on GCC and the C++-style signature `int f(int)` on Clang | divergence | -- | `clang/test/Contracts/C/contracts-accessors.c` |
-| CLANG-64 | The default violation handler prints the assertion kind and evaluation semantic on GCC; Clang's prints neither | divergence | -- | -- |
-| CLANG-65 | The `__pre`/`__post` extension spellings exist on Clang only | divergence | -- | -- |
-| CLANG-66 | A postcondition parameter of array or function type is rejected with the const-rule reason on GCC; Clang names the array or function rule (see also CLANG-38 in the Clang fork for Clang's own function-pointer confusion) | divergence | -- | -- |
-| CLANG-67 | `-fcontracts-p4299` in a C++ compile: Clang accepts it and makes `_Pre`/`_Post`/`_ContractAssert` keywords; GCC warns and ignores it | divergence | -- | -- |
-| CLANG-68 | `std::contracts::assertion_kind` and `detection_mode` have different underlying types in the two libraries (libc++ `unsigned char`, libstdc++ 16-bit) -- an ABI question; needs a decision | divergence | -- | -- |
-| CLANG-69 | libc++ gates `assertion_kind::{manual, cassert, post_capture}` on feature macros; libstdc++ declares them unconditionally | divergence | -- | -- |
-| CLANG-70 | GCC has `-Wcontract-constexpr-side-effect`; Clang has no equivalent warning | divergence | -- | -- |
+| CLANG-60 | A malformed P3595 `location` line range is silently coerced (`10x` becomes line 0, `5-` becomes 5); it must be diagnosed as GCC does (DECISIONS.md C2) | defect | -- | [clang-60-malformed-location-range-silent.md](clang-60/clang-60-malformed-location-range-silent.md) |
 | CLANG-71 | Route libc++ hardening assertions through contracts (keep the mode cascade and messages, no GNU statement expression, re-point `check_assertion.h`). Requested by the user 2026-08-12, design approved, implementation parked by the user 2026-08-13 | deferred | -- | `libcxx/include/__assert`, `libcxx/test/support/check_assertion.h` |
 | CLANG-72 | Extension: an additional caller-side check when calling through a virtual function's interface. Deferred by the paper author as a possible future extension | deferred | -- | -- |
-| CLANG-477 | A noexcept_* semantic in C fails to link (codegen calls a C++-ABI noexcept entry point no library defines) | defect | -- | [clang-477-c-noexcept-semantic-link.md](clang-477/clang-477-c-noexcept-semantic-link.md) |
+| CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
+| CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
+| CLANG-477 | A noexcept_* semantic in C fails to link; the ruling is to support the D4298 semantics in C as an extension (DECISIONS.md A5) | defect | -- | [clang-477-c-noexcept-semantic-link.md](clang-477/clang-477-c-noexcept-semantic-link.md) |
+| CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
+| CLANG-481 | `-fcontracts-allow-assume` is ignored in C ("argument unused"); it must be honoured (DECISIONS.md A4) | defect | -- | [clang-481-c-allow-assume-ignored.md](clang-481/clang-481-c-allow-assume-ignored.md) |
 
 ## Tasks
 
@@ -137,8 +131,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-29 | Decide what a deleted `::handle_contract_violation` should do: Clang accepts it (GCC crashes, GCC-58 in that fork); diagnosing it is probably the most useful answer -- user decision | task | `clang/lib/Sema` (handler validation) |
-| CLANG-73 | P3595 caller-side checking is not implemented; caller-side configuration is accepted and only warned about (GCC implements it). Implement it, or decide it stays out | task | `clang/lib/Basic/ContractOptions.cpp` (`warn_contract_config_caller_unimplemented`) |
 | CLANG-74 | Route LeakSanitizer reports through the contract-violation handler (assume/enforce), as ASan/UBSan/TSan/MSan are | task | -- |
 | CLANG-75 | Sweep the remaining `-fsanitize=` checks (beyond ASan/UBSan/TSan/MSan) for contract routing | task | -- |
 | CLANG-76 | Diagnose a meta-group that restricts to an empty member set ("no members of <group> support <semantic> yet"); construct the trigger first | task | `gcc/opts.cc`, `Driver/DiagnosticDriverKinds.td` |
@@ -146,11 +138,8 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-78 | A dynamic/label-selected semantic that can only yield nonthrowing results should make the contract not potentially-throwing | task | `gcc/cp/contracts.cc:422-447` |
 | CLANG-79 | Make the success branch of a contract check "likely" (`__builtin_expect`-equivalent) in both compilers | task | `gcc/cp/contracts.cc`, `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-80 | Explore adding `pre` macros (pre/body idiom, as in BDE) to libc++/libstdc++ headers | task | -- |
-| CLANG-81 | Confirm or refute: Clang has no `-fcontract-checks-outlined` equivalent, so the GCC outlined P3098 tests have no mirror; needs a user decision on whether Clang should get it | task | -- |
 | CLANG-82 | Mirror `p3098-except-init-enforce.C` and `p3098-except-init-quick.C` | task | `p3098-except-init.cpp`, `p3098-except-init-enforce.C` |
 | CLANG-83 | Mirror `p3400-label-template.C` (a function template with a variable-template label, run) | task | `p3400-label-rshift.cpp`, `p3400-label-template.C` |
-| CLANG-84 | No mirror, because it needs `-freflection`; decide whether to mirror once Clang has reflection | task | -- |
-| CLANG-85 | Decide the long-term shape of the nine per-paper flags plus umbrella for upstreaming | task | -- |
 | CLANG-86 | P3595: add function-level and module-name match criteria to configuration entries | task | `contracts-config.cc:357`, `contracts-config.cc:593-632` |
 | CLANG-87 | Real codegen for the `assume` semantic on explicit contracts (it still lowers as `ignore`) | task | `contracts.cc:400-408`, `contracts.cc:9897` |
 | CLANG-88 | The remaining P3100 UB categories (Group C whole-program cases and the ~35 with no locally checkable site) | task | -- |
@@ -161,7 +150,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-93 | The near-miss warning misses a two-dimension miss (inaccessible and non-const) and does not probe the data-member facets (`allowed_semantics`, `group_names`) | task | -- |
 | CLANG-94 | The rethrow-bypass analysis models no `switch` on `detection_mode()`, and bails on a handler defined out of line later in the TU | task | `contracts.cc:8103-8575` |
 | CLANG-95 | Consolidate consecutive location/namespace config entries into a map instead of a linear scan (performance, low priority) | task | `ContractOptions.cpp:737,765`, `contracts.cc:877,1189` |
-| CLANG-96 | P3595: decide whether a configurable fallback order (stored in the config) is still wanted | task | `contracts-config.cc:357`, `contracts-config.cc:276-393` |
 | CLANG-97 | Add the PCH/module regression test for the `AllowedMask` serialization width, now unblocked | task | -- |
 | CLANG-98 | Measure, and maybe improve, a plain-semantic check inside a `noexcept` function using the ABI's localized terminate instead of unwind termination | task | -- |
 | CLANG-99 | Clang mirrors of the requires-declarator concepts tests (D1-D3) | task | `bugfix-added-tests.md` |
@@ -169,14 +157,10 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-101 | Missing tests: P3290 x P3400 (manual violation bypasses label facets); dynamic x captures; callee-side dynamic x virtual; dynamic `"observe"` in constexpr; virtual operator overloads, default args through the wrapper, violation location interface vs impl; captures on ctor/copy/dtor; P3099 empty-vs-nullptr across redeclaration; P3099 pack-expanded message; P4283 partial specialization and consteval+requires; P3098 pack captures at CE; Clang consteval `compute_*` facets | task | `vdef.cpp`, `ctorcap.cpp` |
 | CLANG-102 | Mirror the GCC-only P4283 tests: `p4283-constrained-predicate`, `-redecl-def`, `-requires-constexpr`, `-template`, `p3098-requires-capture`; plus `p3595-dynamic-nodefault` | task | `cp.cpp` |
 | CLANG-103 | CRTP and specialization-overriding virtual contracts; dependent return type in a virtual post; deferred capture parse in class-template bodies; P3100 per-instantiation allowed set; P3290 template-dependent label query; P3400 facets per instantiation in class templates; P3595 header-template vs TU semantics; P4283 nested templates; P3097 enforce-at-CE vs runtime; P3099 message not evaluated in observe-CE | task | -- |
-| CLANG-104 | Left untested by agents' judgement ("unspecified", "not constexpr-relevant"); needs a user decision on whether they are owed | task | -- |
+| CLANG-104 | Left untested by agents' judgement ("unspecified", "not constexpr-relevant"); fill them (decided 2026-09-25, `p3850impl/DECISIONS.md` B7: fill them all) | task | -- |
 | CLANG-105 | Clang extension tests with no GCC counterpart, called expected asymmetry | task | -- |
-| CLANG-106 | Scope decision owed on the P3400 `dimensions`/`dimensioned_label` facet: implement it, or have the paper defer it | task | -- |
-| CLANG-107 | Scope decision owed on the P3097 `interface`/`implementation` decorators | task | -- |
-| CLANG-108 | Scope decision owed: implement P3595 per-module configuration stored in the CMI (callee uses its module config, caller the TU config), or scope it out | task | `bug-reports/OTHER.md` |
-| CLANG-109 | User to confirm: the test holes a review classified "not a hole" (open-bugs E7 and six "redundant permutations") -- fill them or record the decision | task | -- |
+| CLANG-109 | Fill the test holes a review classified "not a hole" (open-bugs E7 and six "redundant permutations") (decided 2026-09-25, `p3850impl/DECISIONS.md` B7: fill them all) | task | -- |
 | CLANG-110 | Confirm or refute: Clang's default violation handler prints no semantic name; GCC's does | task | -- |
-| CLANG-111 | The P3100 `assume` semantic emits no check or hint on either compiler. Lowering it to an optimiser hint needs a design decision. Not user-deferred on record | task | `contracts.cc:405`, `CGContracts.cpp` |
 | CLANG-112 | Confirm or refute: No `-Wcontract-constexpr-side-effect` in Clang. "Explicitly deferred" -- by whom is not recorded | task | -- |
 | CLANG-113 | Clang regression pin (mirror) for PR125574: the address of the result binding for a register-returned empty class, plus Example 2 | task | -- |
 | CLANG-114 | Clang pin for an explicitly captured entity in a lambda's precondition | task | `c1.cpp` |
@@ -189,7 +173,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-121 | Mirrors of `p3100-div-by-zero-location.C`, `p3100-float-cast-location.C`, `p3100-flow-off-location.C` (per-line config for front-end P3100 checks) | task | `p3100-div-by-zero-location.C`, `p3100-float-cast-location.C` |
 | CLANG-122 | Clang concepts mirrors (D1/D2/D3) for the requires-clause-position family | task | -- |
 | CLANG-123 | `__cxa_pure_virtual_*` and `__cxa_contract_violation_*` exports absent from `libcxx/lib/abi/*.abilist` (ABI-list CI will fail on upstreaming) | task | -- |
-| CLANG-124 | Intermediate commits are not individually buildable; closing each entry's Compile gap is "later work" | task | `phase2-design.md:52-53` |
 | CLANG-125 | Clang Phase 3-4 not run in the 2026-09-22 rebase (Clang base still 2026-09-20; its build selects `gnu_gcc-install`, which was replaced) | task | `rebase-log.md:41` |
 | CLANG-126 | No static_assert/test cross-checks the two libcontracts ABI headers vs libstdc++ `bits/contracts_abi.h` (and LLVM copy, libc++ `__contracts/abi.h`); descriptor `data[]` alignment algorithm written twice | task | `contracts-abi.h`, `bits/contracts_abi.h` |
 | CLANG-127 | Tests only CHECK a substring so the nonsense rendering is invisible; tighten to full line with the new diagnostics | task | `test/Contracts/p3400-facet-allowed-error.cpp:22,36`, `p3100-compute-assume-error.cpp:18` |
@@ -202,8 +185,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-134 | Bare `assert(false)` in `tryCaptureVariable` in front of upstream's surviving `return true` (non-contract default-argument capture path): aborts an assertions build on a path upstream tolerates | task | `clang/lib/Sema/SemaExpr.cpp:20327-20331` |
 | CLANG-135 | Confirm or refute: Non-contract lambda default-argument capture should hit the CF-1 `assert(false)` in an assertions build | task | `SemaExpr.cpp:20330` |
 | CLANG-136 | Confirm or refute: `VisitResultNameDecl` falls back to the unsubstituted type when `SubstType` fails | task | `SemaTemplateInstantiateDecl.cpp:4832-4835` |
-| CLANG-137 | C handler diagnostic says "must", C++ handler diagnostics say "shall" (verbatim GCC match); decide one wording for both compilers | task | `DiagnosticFrontendKinds.td:565`, `DiagnosticSemaKinds.td:13089` |
-| CLANG-138 | `__contract_assert` is a keyword in every C++11+ compile, with or without contracts | task | `TokenKinds.def:448` |
+| CLANG-137 | Word the violation-handler signature diagnostics consistently with Clang's other diagnostics (decided 2026-09-25, `p3850impl/DECISIONS.md` A10) | task | `DiagnosticFrontendKinds.td`, `DiagnosticSemaKinds.td` |
 | CLANG-139 | Confirm or refute: `-fsanitize-semantic-print` may print twice under `-round-trip-args` (assert builds) because printing lives in `ParseCodeGenArgs` | task | `CompilerInvocation.cpp:2341-2350` |
 | CLANG-140 | `-lcontracts` only added on the GNU toolchain path (not Darwin/MinGW/MSVC/BareMetal) | task | `Gnu.cpp:527`, `g++spec.cc` |
 | CLANG-141 | Confirm or refute: ASan per-PC dedup and the guardrail read the address-check wire byte, not the pointer-compare/subtract byte | task | `compiler-rt/lib/asan/asan_report.cpp:770` |
@@ -226,16 +208,11 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-158 | `Sema/basic.contract.eval.cpp` has neither `-verify` nor FileCheck | task | `Sema/basic.contract.eval.cpp` |
 | CLANG-159 | `ranges.swap_ranges.pass.cpp`: seven `vector<bool>` cases now run only at compile time | task | `ranges.swap_ranges.pass.cpp` |
 | CLANG-160 | Confirm or refute: `const` added to upstream `lifetimebound.verify.cpp` comparator suggests constification leaks into algorithm comparators | task | `lifetimebound.verify.cpp` |
-| CLANG-161 | Record the P3098 postcondition-capture-of-VLA limitation as a documented limitation (tracker/mirror ledger), whatever is decided about the code | task | `clang/lib/Sema/SemaContract.cpp:3236` |
-| CLANG-162 | User decision owed: "start with just `contract_assert`" vs Phase 2's per-component split | task | -- |
-| CLANG-163 | User decision owed: separate "everything lambda related" (P3098 captures, capture machinery) into its own PR(s) | task | -- |
-| CLANG-164 | User decision owed: take AST matchers out of the initial PR (series ordering) | task | `include/clang/ASTMatchers/ASTMatchers.h:2917,2927` |
-| CLANG-165 | User decision owed: forgo `-fcontracts` (and the per-paper flags) in the first PR | task | `LangOptions.def:119-133` |
-| CLANG-166 | User decision owed: move `-fcontract-group-evaluation-semantic=` / `-fcontract-exceptions` to a later PR (Eric agreed, never done) | task | `include/clang/Options/Options.td:1836,1848` |
-| CLANG-167 | User decision owed: whether caller-side contract emission is ever implemented (source: "stays an open design question") | task | -- |
-| CLANG-168 | User decision owed: keep `ContractStmt::getAttrAs` (not `getAttr`) | task | `include/clang/AST/StmtCXX.h:1533,1554` |
-| CLANG-169 | User decision owed: keep the `CONTRACTS_KEYWORD` macro | task | `include/clang/Basic/TokenKinds.def:43-47` |
-| CLANG-170 | User decision owed: keep `__contract_assert` vendor alias | task | `include/clang/Basic/TokenKinds.def:448`, `test/Contracts/alternative-keywords.cpp` |
-| CLANG-171 | User decision owed: keep `[[clang::contract_group]]` (and siblings) in the first PR | task | `include/clang/Basic/Attr.td:3811` |
-| CLANG-172 | User decision owed: keep parsing a result name in `pre` for recovery | task | `lib/Parse/ParseContracts.cpp:690-712`, `lib/Sema/SemaContract.cpp:1584` |
+| CLANG-161 | Resolve the `// FIXME: Figure out how to deal with VLA captures here` in the contract lambda-capture checker, with a test: VLA captures should be handled like any other (decided 2026-09-25, `p3850impl/DECISIONS.md` A12/G3: support VLAs) | task | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker::TraverseLambdaExpr`) |
+| CLANG-163 | Upstreaming: split everything lambda-related (P3098 captures, capture machinery) into its own PR(s) in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D2) | task | `branch-history/` |
+| CLANG-166 | Upstreaming: move `-fcontract-group-evaluation-semantic=` and `-fcontract-exceptions` to a later PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D5) | task | `branch-history/`, `include/clang/Options/Options.td` |
+| CLANG-170 | Drop the `__contract_assert` vendor keyword, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D8/G6; this also retires the old CLANG-138, "keyword in every C++11 compile"); keep `__pre`/`__post` | task | `include/clang/Basic/TokenKinds.def`, `test/Contracts/alternative-keywords.cpp` |
+| CLANG-171 | Upstreaming: move `[[clang::contract_group]]` and its sibling attributes out of the first PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D9) | task | `branch-history/`, `include/clang/Basic/Attr.td` |
 | CLANG-173 | `test/Parser/cxx-contracts.cpp` is still the 18-line original; source: "If that file ships in the series as-is, expect the comment again" | task | `test/Parser/cxx-contracts.cpp` |
+| CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
+| CLANG-480 | First refresh of the private feature-test-macro dates to 202609, per the list in `notadragon_wg21` `p3850impl/private-ftm-dates.md` (decided 2026-09-25, DECISIONS.md A9) | task | `clang/lib/Frontend/InitPreprocessor.cpp`, libc++ feature-test-macro generator |

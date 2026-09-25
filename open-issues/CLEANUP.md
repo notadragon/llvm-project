@@ -28,7 +28,6 @@ observation still holds; check before acting.
 | CLANG-184 | Clang tests cite CLANG-21 (no dir) and cross-fork GCC-3/GCC-45 | `Contracts/p3098-capture-destructible.cpp:8`, `Contracts/contract-constexpr-repeat-call-shapes.cpp:9` |
 | CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
 | CLANG-186 | Misalignment predicate restates the sanitizer's bit-test; reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
-| CLANG-187 | Project-internal paper tags ("P3100:", P3595, P4298) in implementation comments; systemic, needs one branch-wide decision rather than isolated fixes | `gcc/cp/contracts.cc:400,778`, `contracts.cc` |
 | CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
@@ -304,18 +303,21 @@ observation still holds; check before acting.
 | CLANG-460 | `P3100 Task N.N (CL2)` labels in CodeGen source (outside 10g/10h; likely 10c's area) | `clang/lib/CodeGen/CodeGenFunction.cpp:884`, `CodeGenModule.cpp:1339` |
 | CLANG-461 | Remove the now-unneeded `-Wno-gcc-install-dir-libstdcxx` workarounds (re-verified removable 2026-08-24; wants a full suite run) | `clang/test/Contracts/lit.local.c`, `notadragon_wg21/bin/clang/run.sh:107` |
 | CLANG-462 | Test-file whitespace nits "absorbed by the A8 clang-format pass" were not absorbed | `clang/test/Contracts/Runnable/source-location.h:53`, `Runnable/contract-exceptions.cpp` |
-| CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (decision first) | `lib/AST/DeclCXX.cpp:4047-4053` |
-| CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (decision first) | `lib/AST/DeclCXX.cpp:4068-4086` |
-| CLANG-465 | Canonicalize result names at the postcondition level; drop `CanonicalResultName` (decision first) | `include/clang/AST/DeclCXX.h:4608-4612` |
-| CLANG-466 | Make contract sub-expressions ordinary children for dumping (decision first) | `include/clang/AST/ASTNodeTraverser.h:163` |
-| CLANG-467 | Replace `DeclRefExpr` `IsConstified`/`IsInContractContext` bits with an evaluation context (decision first) | `include/clang/AST/Stmt.h:457,460` |
-| CLANG-468 | Drop `Capture::ContractLoc`, rebuild on diagnostic from scope/context (decision first) | `include/clang/Sema/ScopeInfo.h:598,641` |
+| CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
+| CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
+| CLANG-465 | Canonicalize result names at the postcondition level; drop `CanonicalResultName` (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/DeclCXX.h:4608-4612` |
+| CLANG-466 | Make contract sub-expressions ordinary children for dumping (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/ASTNodeTraverser.h:163` |
+| CLANG-467 | Replace `DeclRefExpr` `IsConstified`/`IsInContractContext` bits with an evaluation context (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/Stmt.h:457,460` |
+| CLANG-468 | Drop `Capture::ContractLoc`, rebuild on diagnostic from scope/context (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/Sema/ScopeInfo.h:598,641` |
 | CLANG-469 | `ContractTag` is a bool with four aliases; replace with distinct enums | `include/clang/Basic/ContractOptions.h:43-48`, `lib/Sema/SemaExpr.cpp:20205,20523` |
-| CLANG-470 | Rename `ResultNameDecl` with a `Contract` prefix, or keep the standard's term (decision first) | `include/clang/AST/DeclCXX.h:4598` |
 | CLANG-471 | Re-evaluating a constant initializer with contracts enabled is expensive; track "contract evaluated/failed" in `EvalStatus` instead (perf) | `lib/Sema/SemaDecl.cpp:15399,15412`, `include/clang/AST/Expr.h:630` |
-| CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (decision first) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
-| CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (decision first) | `lib/Parse/ParseContracts.cpp:397-401` |
+| CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
+| CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
 | CLANG-474 | Rename to `ParseContractAfterKeyword`, pass kind + keyword loc | `lib/Parse/ParseContracts.cpp:577,581` |
 | CLANG-475 | `err_contract_result_name_not_allowed` still says "post condition specifier" (two words), inconsistent with CR-27's "postcondition" | `include/clang/Basic/DiagnosticSemaKinds.td:13107-13108` |
 | CLANG-476 | CLANG-19 tracker row says "four contract attributes"; only three remain after CR-18 | `open-issues/README.md`, `Attr.td:3811-3837` |
 | CLANG-49 | `StmtProfiler::VisitContractStmt` omits the contract kind (and AllowedMask, attributes); no observable effect found, since redeclaration checks compare the kind directly | `clang/lib/AST/StmtProfile.cpp` (`VisitContractStmt`) |
+| CLANG-168 | Rename `ContractStmt::getAttrAs<T>()` to `getAttr<T>()`, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D6/G6) | `include/clang/AST/StmtCXX.h` |
+| CLANG-169 | Replace the `CONTRACTS_KEYWORD` macro with ordinary `KEYWORD(..., flags)` entries, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D7/G6) | `include/clang/Basic/TokenKinds.def` |
+| CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
+| CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |

@@ -1,20 +1,17 @@
-// RUN: %clang -fcontracts-p4299 -fcontracts-allow-assume -fsyntax-only %s 2>&1 | FileCheck %s
+// RUN: %clang -fcontracts-p4299 -fcontracts-allow-assume -Werror=unused-command-line-argument -fsyntax-only %s
+// XFAIL: *
 
-// Mirror of an open GCC bug (GCC-75 in that fork): GCC accepts
-// -fcontracts-allow-assume for C but neither defines its vendor macro nor lets
-// the C contract queries resolve to assume, so the flag is silently inert.
-// Clang does not take the flag in C at all and says so, and this pins that
-// (and that no __clang_contracts_allow_assume leaks into C).
+// OPEN BUG (CLANG-481 in this fork's open-issues/; GCC has it too):
+// -fcontracts-allow-assume is to be honoured in C (user ruling 2026-09-25),
+// but Clang reports it as unused in a C compile and defines no
+// __clang_contracts_allow_assume.
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/open-bug-c-allow-assume-macro.c
 
-// CHECK: argument unused during compilation: '-fcontracts-allow-assume'
-// CHECK-NOT: error
-
 #include <contracts.h>
 
-#ifdef __clang_contracts_allow_assume
-#error "__clang_contracts_allow_assume defined for C"
+#ifndef __clang_contracts_allow_assume
+#error "__clang_contracts_allow_assume not defined for C"
 #endif
 
 int f(int x) _Pre(x > 0) { return x; }
