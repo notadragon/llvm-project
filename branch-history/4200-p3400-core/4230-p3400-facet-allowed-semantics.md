@@ -51,3 +51,4 @@ there is no error to check for.
 - clang/test/Contracts/p3400-facet-allowed-noexcept.cpp : *
 - clang/test/Contracts/p3400-facet-allowed.cpp : *
 - clang/test/Contracts/p3400-label-stateful-allowed.cpp : *
+- clang/test/Contracts/OpenBugs/scalar-allowed-semantics.cpp : *

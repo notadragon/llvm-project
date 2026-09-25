@@ -58,3 +58,5 @@ check the handler's own markers.
 - clang/test/Contracts/p3100-mod-by-zero-enforce.cpp : *
 - clang/test/Contracts/p3100-mod-by-zero-quick.cpp : *
 - clang/test/Contracts/p3100-mod-by-zero-throw.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-outside-function-body.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-outside-function-body.json : *

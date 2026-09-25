@@ -37,3 +37,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *
+- clang/test/Contracts/OpenBugs/deleted-violation-handler.cpp : *
+- clang/test/Contracts/OpenBugs/noexcept-violation-handler.cpp : *
+- clang/test/Contracts/OpenBugs/violation-handler-cv-param.cpp : *
