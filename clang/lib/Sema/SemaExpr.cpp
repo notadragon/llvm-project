@@ -20099,10 +20099,21 @@ static void diagnoseUncapturableValueReferenceOrBinding(Sema &S,
 
   //  If the parameter still belongs to the translation unit, then
   //  we're actually just using one parameter in the declaration of
-  //  the next.
-  if (isa<ParmVarDecl>(var) &&
-      isa<TranslationUnitDecl>(VarDC))
-    return;
+  //  the next -- unless the use is from a local class's member function in a
+  //  contract assertion, which is parsed off the declarator before the
+  //  parameters are reparented: that use is as ill-formed as anywhere.
+  if (isa<ParmVarDecl>(var) && isa<TranslationUnitDecl>(VarDC)) {
+    bool FromLocalClass = false;
+    if (S.getFirstEnclosingContractScopeForContext(S.CurContext))
+      for (const DeclContext *DC = S.CurContext; DC; DC = DC->getParent())
+        if (const auto *RD = dyn_cast<CXXRecordDecl>(DC);
+            RD && !RD->isLambda() && RD->isLocalClass()) {
+          FromLocalClass = true;
+          break;
+        }
+    if (!FromLocalClass)
+      return;
+  }
 
   // For C code, don't diagnose about capture if we're not actually in code
   // right now; it's impossible to write a non-constant expression outside of

@@ -1729,11 +1729,14 @@ struct ScopeWalker {
         break;
     }
 
+    // The walk stops early at a class: a use in a local class's member
+    // function, at any depth of lambdas and contracts, sees nothing of the
+    // enclosing functions' scopes.
+    const bool StoppedAtClass = CurCtx && CurCtx->isRecord();
     assert((Scopes.size() <= FunctionScopes.size() &&
             Scopes.size() >= S.getFunctionScopes().size()) ||
-           (Scopes.size() == FunctionScopes.size() - 1 && CurCtx &&
-            CurCtx->isRecord()));
-    assert(Scopes.size() >= ContractScopes.size());
+           (Scopes.size() < FunctionScopes.size() && StoppedAtClass));
+    assert(Scopes.size() >= ContractScopes.size() || StoppedAtClass);
     SmallVector<ScopeEntry> Result{Scopes.rbegin(), Scopes.rend()};
     Scopes = std::move(Result);
     return Result;
@@ -1774,9 +1777,14 @@ SmallVector<ScopeEntry> getInterveningScopeEntries(const Sema &S,
   const DeclContext *VarCtx = VD->getDeclContext();
   assert(VarCtx && VarCtx->isFunctionOrMethod());
 
+  // A use from a local class's member function does not reach the variable's
+  // scope at all (the walk stops at the class).  Such a use is ill-formed,
+  // and diagnosed when the capture is attempted; nothing intervenes.
+  if (std::none_of(Result.begin(), Result.end(),
+                   [&](ScopeEntry Ent) { return Ent.Ctx->Equals(VarCtx); }))
+    return {};
+
   ArrayRef ScopeEntries = Result;
-  assert(std::any_of(Result.begin(), Result.end(),
-                     [&](ScopeEntry Ent) { return Ent.Ctx->Equals(VarCtx); }));
 
   while (!ScopeEntries.empty() && !VarCtx->Equals(ScopeEntries.front().Ctx)) {
     ScopeEntries = ScopeEntries.drop_front(1);

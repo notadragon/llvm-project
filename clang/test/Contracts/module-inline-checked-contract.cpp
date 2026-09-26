@@ -7,12 +7,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce \
 // RUN:   -fprebuilt-module-path=%t %t/use.cpp -emit-llvm -o - | FileCheck %s
 
-// Expected pass, mirroring GCC's open bug (GCC-547 in that fork's
-// open-issues/): an exported inline function with a checked contract.  GCC
-// crashes while writing the CMI.  Clang writes the module interface, and the
-// importer's copy of the function is still checked.
+// An exported inline function with a checked contract: the module interface
+// is written, and the importer's copy of the function is still checked.
 //
-// Mirror: gcc/testsuite/g++.dg/modules/open-bug-inline-checked-contract-cmi.C
+// GCC: gcc/testsuite/g++.dg/modules/contract-inline-checked_a.C and _b.C
 
 //--- mod.cppm
 export module mod;

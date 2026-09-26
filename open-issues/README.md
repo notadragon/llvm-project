@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-601
+**Next ID:** CLANG-602
 
 ## Layout
 
@@ -191,7 +191,6 @@ fix looks hard or invasive.
 | CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
 | CLANG-552 | Float -> non-fixed enum cast: range UB not checked | defect | -- | [clang-552-p3100-enum-from-float-not-checked.md](clang-552/clang-552-p3100-enum-from-float-not-checked.md) |
 | CLANG-553 | An explicit specialization declared with a contract and defined without one loses the contract | defect | -- | [clang-553-explicit-spec-contract-dropped.md](clang-553/clang-553-explicit-spec-contract-dropped.md) |
-| CLANG-554 | A local class in a predicate lambda naming a parameter -> accepted, then a crash | defect | -- | [clang-554-local-class-in-predicate-lambda.md](clang-554/clang-554-local-class-in-predicate-lambda.md) |
 | CLANG-555 | `-fcontract-group-evaluation-semantic=` cannot name a P3100 group | defect | -- | [clang-555-group-semantic-colon.md](clang-555/clang-555-group-semantic-colon.md) |
 | CLANG-556 | A configuration entry with an unsupported key applies to every contract | defect | -- | [clang-556-unsupported-criterion.md](clang-556/clang-556-unsupported-criterion.md) |
 | CLANG-557 | `"location": "file:line:column"` silently never matches | defect | -- | [clang-557-location-line-column.md](clang-557/clang-557-location-line-column.md) |
