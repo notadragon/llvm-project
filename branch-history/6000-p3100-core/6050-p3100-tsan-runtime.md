@@ -34,3 +34,5 @@ None outward.
 - clang/test/Contracts/p3100-tsan-sanitize-semantic.cpp : *
 - compiler-rt/lib/tsan/rtl/tsan_rtl_report.cpp : *
 - clang/test/Contracts/OpenBugs/death-callback-guardrail-tsan.cpp : *
+- clang/test/Contracts/OpenBugs/tsan-handler-creates-thread.cpp : *
+- clang/test/Contracts/OpenBugs/tsan-lock-order-routed.cpp : *
