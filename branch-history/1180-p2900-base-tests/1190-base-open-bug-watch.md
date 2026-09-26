@@ -59,7 +59,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/result-name-decl-printed-twice.cpp : *
 - clang/test/Contracts/OpenBugs/std-module-contracts-names.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
-- clang/test/Contracts/OpenBugs/contract-assert-vla-implicit-capture.cpp : *
+- clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/ast-print-contract-after-virt-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/ast-print-contract-assert-layout.cpp : *
 - clang/test/Contracts/OpenBugs/block-scope-decl-then-def-contract.cpp : *
@@ -82,7 +82,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/ctor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-member-in-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-static-overload.cpp : *
-- clang/test/Contracts/OpenBugs/decl-contract-lambda-default-arg.cpp : *
+- clang/test/Contracts/decl-contract-lambda-default-arg.cpp : *
 - clang/test/Contracts/default-outofline-contract.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-contracts-deleting-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-contracts-no-ctor-aliases.cpp : *
@@ -91,13 +91,13 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/explicit-spec-contract-mismatch.cpp : *
 - clang/test/Contracts/OpenBugs/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/extension-pre-without-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/hidden-friend-template-pre.cpp : *
+- clang/test/Contracts/hidden-friend-template-pre.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-contract-only-capture.cpp : *
 - clang/test/Contracts/local-class-in-contract-lambda.cpp : *
 - clang/test/Contracts/module-inline-checked-contract.cpp : *
 - clang/test/Contracts/OpenBugs/module-template-contract-export.cpp : *
 - clang/test/Contracts/OpenBugs/nested-assert-in-stmt-expr.cpp : *
-- clang/test/Contracts/OpenBugs/nsdmi-lambda-contract-this.cpp : *
+- clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
 - clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/OpenBugs/pch-contract-semantic.cpp : *
@@ -123,7 +123,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/retval-leak-throwing-post-capture.cpp : *
 - clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-constified.cpp : *
-- clang/test/Contracts/OpenBugs/template-decl-contract-lambda.cpp : *
+- clang/test/Contracts/template-decl-contract-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/ce-assume-false-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/ce-assume-nonconstant-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/contract-copy-capture-constify.cpp : *

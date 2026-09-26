@@ -3,14 +3,16 @@
 // Expected pass, mirroring GCC's open bug (GCC-503 in that fork's
 // bug-reports/): a local entity implicitly captured by a lambda only because
 // it is named in contract assertions makes the program ill-formed
-// ([expr.prim.lambda.capture]).  GCC misses `this' and a capture made on
-// behalf of a lambda inside the predicate (the standard's example f7), and
-// crashes after the error for a generic lambda.  Clang diagnoses every shape;
-// for the generic lambda it uses the generic "reference to local variable"
-// wording rather than the contract-capture one, which this accepts.
+// ([expr.prim.lambda.capture]).  GCC now diagnoses `this' and the generic
+// lambda, but still misses a capture made on behalf of a lambda inside the
+// predicate (the standard's example f7; its fix waits on DECISIONS.md K2).
+// Clang diagnoses every shape; for the generic lambda it uses the generic
+// "reference to local variable" wording rather than the contract-capture
+// one, which this accepts.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-lambda-contract-only-capture.C
-// and open-bug-lambda-contract-only-capture-generic.C.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-lambda-contract-only-capture.C;
+// the fixed shapes are in lambda-contract-only-capture.C and
+// lambda-contract-only-capture-generic.C.
 
 struct S {
   int m;

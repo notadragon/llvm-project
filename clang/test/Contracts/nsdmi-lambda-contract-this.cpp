@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// Expected pass, mirroring GCC's open bug (GCC-506 in that fork's
-// bug-reports/): a this-capturing lambda whose precondition names a member,
-// in a default member initializer of a class template.  GCC's branch ICEs
-// and stock GCC rejects it; Clang instantiates it and the precondition reads
-// the member of the object being initialized.  This pins that.
+// A this-capturing lambda whose precondition names a member, in a default
+// member initializer of a class template: the precondition reads the member
+// of the object being initialized.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-nsdmi-lambda-contract-this.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/nsdmi-lambda-contract-this.C
 
 #include <contracts>
 

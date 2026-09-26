@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// Expected pass, mirroring GCC's open bug (GCC-504 in that fork's
-// bug-reports/): a hidden friend defined in a class template with a
-// precondition.  GCC crashes (predicate naming a member through a parameter)
-// or rejects the unsubstituted predicate (parameter only) when the friend is
-// instantiated.  Clang instantiates and checks both; this pins that.
+// A hidden friend defined in a class template with a precondition naming a
+// member through a parameter, or a parameter only: instantiated and checked.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-hidden-friend-template-pre.C
-// and open-bug-hidden-friend-template-pre-param.C.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/hidden-friend-template-pre.C
+// and hidden-friend-template-pre-param.C.
 
 #include <contracts>
 
