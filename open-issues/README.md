@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-484
+**Next ID:** CLANG-600
 
 ## Layout
 
@@ -122,6 +122,98 @@ fix looks hard or invasive.
 | CLANG-477 | A noexcept_* semantic in C fails to link; the ruling is to support the D4298 semantics in C as an extension (DECISIONS.md A5) | defect | -- | [clang-477-c-noexcept-semantic-link.md](clang-477/clang-477-c-noexcept-semantic-link.md) |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-481 | `-fcontracts-allow-assume` is ignored in C ("argument unused"); it must be honoured (DECISIONS.md A4) | defect | -- | [clang-481-c-allow-assume-ignored.md](clang-481/clang-481-c-allow-assume-ignored.md) |
+| CLANG-484 | Destructor (and, without aliases, constructor) contracts are evaluated once per variant | defect | -- | [clang-484-cdtor-contracts-evaluated-per-variant.md](clang-484/clang-484-cdtor-contracts-evaluated-per-variant.md) |
+| CLANG-485 | A throwing predicate escapes instead of becoming an evaluation_exception violation | defect | -- | [clang-485-predicate-throw-not-detected.md](clang-485/clang-485-predicate-throw-not-detected.md) |
+| CLANG-486 | A P3595 enforced violation unwinds to the first site's landing pad | defect | -- | [clang-486-dyn-enforced-shared-block-eh.md](clang-486/clang-486-dyn-enforced-shared-block-eh.md) |
+| CLANG-487 | The local-handler and query trampolines assert or skip for facet shapes the label concepts admit | defect | -- | [clang-487-facet-trampoline-shapes.md](clang-487/clang-487-facet-trampoline-shapes.md) |
+| CLANG-488 | The rethrowing-local-handler bypass follows a virtual call to its static callee | defect | -- | [clang-488-rethrow-bypass-virtual-callee.md](clang-488/clang-488-rethrow-bypass-virtual-callee.md) |
+| CLANG-489 | The rethrowing-local-handler bypass ignores the contracts of the handler and of the callees it follows | defect | -- | [clang-489-rethrow-bypass-ignores-contracts.md](clang-489/clang-489-rethrow-bypass-ignores-contracts.md) |
+| CLANG-490 | The rethrowing-local-handler bypass treats a volatile read as pure | defect | -- | [clang-490-rethrow-bypass-volatile-read.md](clang-490/clang-490-rethrow-bypass-volatile-read.md) |
+| CLANG-491 | The rethrowing-local-handler bypass looks through a statement attribute with run-time effect | defect | -- | [clang-491-rethrow-bypass-attributed-stmt.md](clang-491/clang-491-rethrow-bypass-attributed-stmt.md) |
+| CLANG-492 | The rethrowing-local-handler bypass trusts the body of a weak callee | defect | -- | [clang-492-rethrow-bypass-weak-callee.md](clang-492/clang-492-rethrow-bypass-weak-callee.md) |
+| CLANG-493 | A capturing postcondition reports post_capture for a failing or throwing predicate | defect | -- | [clang-493-post-capture-kind-on-predicate.md](clang-493/clang-493-post-capture-kind-on-predicate.md) |
+| CLANG-494 | Returned object not destroyed when a postcondition handler throws, on the capture and P3097 wrapper paths | defect | -- | [clang-494-retval-leak-throwing-post.md](clang-494/clang-494-retval-leak-throwing-post.md) |
+| CLANG-495 | P3100 array bounds: `a[N]++` and `++a[N]` (index equal to the bound) are not reported | defect | -- | [clang-495-p3100-oob-incdec.md](clang-495/clang-495-p3100-oob-incdec.md) |
+| CLANG-496 | The P3100 function-try-block path drops the body's profile counter and MC/DC bitmap | defect | -- | [clang-496-p3100-fn-try-block-profile.md](clang-496/clang-496-p3100-fn-try-block-profile.md) |
+| CLANG-497 | A replacement violation handler defined inside `extern "C++" { }` is not installed | defect | -- | [clang-497-handler-in-linkage-spec.md](clang-497/clang-497-handler-in-linkage-spec.md) |
+| CLANG-498 | A P3595 selector name with a leading `::` mangles to a nonexistent symbol | defect | -- | [clang-498-dyn-selector-leading-scope.md](clang-498/clang-498-dyn-selector-leading-scope.md) |
+| CLANG-499 | A contract_assert nested in a statement expression inside a predicate fails an assertion | defect | -- | [clang-499-nested-assert-in-stmt-expr.md](clang-499/clang-499-nested-assert-in-stmt-expr.md) |
+| CLANG-500 | Structured bindings and reference template parameters are not constified in a predicate | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |
+| CLANG-501 | Inside a requires-expression in a template's predicate, parameters are not constified | defect | -- | [clang-501-constify-requires-expr.md](clang-501/clang-501-constify-requires-expr.md) |
+| CLANG-502 | A constructor-precondition / destructor-postcondition call that selects a static overload is rejected | defect | -- | [clang-502-ctor-pre-static-overload.md](clang-502/clang-502-ctor-pre-static-overload.md) |
+| CLANG-503 | `contract_assert` is a keyword in C, and in C / C++98 the statement fails an assertion | defect | -- | [clang-503-contract-assert-keyword-in-c.md](clang-503/clang-503-contract-assert-keyword-in-c.md) |
+| CLANG-504 | `__pre` / `__post` / `__contract_assert` with contracts off fail an assertion | defect | -- | [clang-504-extension-spelling-without-contracts.md](clang-504/clang-504-extension-spelling-without-contracts.md) |
+| CLANG-505 | A `using contract_control namespace` directive leaks into qualified lookup | defect | -- | [clang-505-contract-control-qualified-lookup.md](clang-505/clang-505-contract-control-qualified-lookup.md) |
+| CLANG-506 | A result binding named in a lambda in a postcondition is not captured (wrong code) | defect | -- | [clang-506-result-binding-in-lambda.md](clang-506/clang-506-result-binding-in-lambda.md) |
+| CLANG-507 | A labelled contract after a trailing return type ending in `&` / `*` is rejected | defect | -- | [clang-507-trailing-return-ptr-operator-label.md](clang-507/clang-507-trailing-return-ptr-operator-label.md) |
+| CLANG-508 | A dependent condition in `[[clang::contract_semantic]]` / `[[clang::contract_message]]` is rejected | defect | -- | [clang-508-contract-attr-dependent-condition.md](clang-508/clang-508-contract-attr-dependent-condition.md) |
+| CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
+| CLANG-510 | "contracts on virtual functions require -fcontracts-p3097" is issued twice in a class template | defect | -- | [clang-510-virtual-flag-error-twice.md](clang-510/clang-510-virtual-flag-error-twice.md) |
+| CLANG-511 | Under observe, the unused-variable check's speculative evaluation reports a contract violation | defect | -- | [clang-511-observe-warning-unused-var-eval.md](clang-511/clang-511-observe-warning-unused-var-eval.md) |
+| CLANG-512 | Contracts on constexpr constructors and destructors are not checked in constant evaluation | defect | -- | [clang-512-constexpr-cdtor-contracts-skipped.md](clang-512/clang-512-constexpr-cdtor-contracts-skipped.md) |
+| CLANG-513 | Under observe, a non-constant predicate in a manifestly constant-evaluated context is a hard error | defect | -- | [clang-513-observe-nonconstant-predicate-hard-error.md](clang-513/clang-513-observe-nonconstant-predicate-hard-error.md) |
+| CLANG-514 | Observe violations are folded outside constant evaluation, so run-time checks disappear | defect | -- | [clang-514-observe-fold-drops-runtime-check.md](clang-514/clang-514-observe-fold-drops-runtime-check.md) |
+| CLANG-515 | P3097 interface (static-type) contracts are skipped in constant evaluation | defect | -- | [clang-515-constexpr-virtual-interface-contracts-skipped.md](clang-515/clang-515-constexpr-virtual-interface-contracts-skipped.md) |
+| CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
+| CLANG-517 | A postcondition on a reference-returning function fails an assertion in constant evaluation | defect | -- | [clang-517-constexpr-post-reference-result-assert.md](clang-517/clang-517-constexpr-post-reference-result-assert.md) |
+| CLANG-518 | A result name used from a lambda is rejected in constant evaluation, and cannot be captured explicitly | defect | -- | [clang-518-result-name-in-lambda.md](clang-518/clang-518-result-name-in-lambda.md) |
+| CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
+| CLANG-520 | libclang (ASTUnit) hits an assertion in ContractOptions::initConfig | defect | -- | [clang-520-libclang-initconfig-assert.md](clang-520/clang-520-libclang-initconfig-assert.md) |
+| CLANG-521 | -fcontracts-p3850 -fno-contracts-pNNNN leaves the sub-feature on | defect | -- | [clang-521-umbrella-overrides-fno-subflag.md](clang-521/clang-521-umbrella-overrides-fno-subflag.md) |
+| CLANG-522 | The contract configuration file is missing from the -MD dependency file | defect | -- | [clang-522-config-file-not-in-depfile.md](clang-522/clang-522-config-file-not-in-depfile.md) |
+| CLANG-523 | -fcontracts-p4299 in a C++ compile forwards the contract configuration twice | defect | -- | [clang-523-p4299-cxx-duplicate-config.md](clang-523/clang-523-p4299-cxx-duplicate-config.md) |
+| CLANG-524 | clang-cl /std:c++latest does not enable contracts; the -std check is a hand-written spelling list | defect | -- | [clang-524-clang-cl-std-latest-no-contracts.md](clang-524/clang-524-clang-cl-std-latest-no-contracts.md) |
+| CLANG-525 | -fcontract-group-evaluation-semantic= diagnostics: an invalid semantic is called an invalid group name, and an empty argument is accepted | defect | -- | [clang-525-group-semantic-diagnostics.md](clang-525/clang-525-group-semantic-diagnostics.md) |
+| CLANG-526 | -ast-print puts contract specifiers before override/final, and prints contract_assert without indent or newline | defect | -- | [clang-526-ast-print-contract-layout.md](clang-526/clang-526-ast-print-contract-layout.md) |
+| CLANG-527 | libc++ nothrow enforced manual violation returns from a `[[noreturn]]` function under P4298 | defect | -- | [clang-527-p4298-nothrow-enforce-returns.md](clang-527/clang-527-p4298-nothrow-enforce-returns.md) |
+| CLANG-528 | The libc++ default handler says "exited via exception" for every violation that is not predicate_false | defect | -- | [clang-528-default-handler-detection-mode.md](clang-528/clang-528-default-handler-detection-mode.md) |
+| CLANG-529 | ASan observe routing continues after fatal reports (deadly-signal loop, OOM and calloc overflow return memory) | defect | -- | [clang-529-asan-observe-fatal-reports.md](clang-529/clang-529-asan-observe-fatal-reports.md) |
+| CLANG-530 | A routed sanitizer runs the violation handler under its locks, so a handler that starts a thread deadlocks | defect | -- | [clang-530-sanitizer-handler-under-locks.md](clang-530/clang-530-sanitizer-handler-under-locks.md) |
+| CLANG-531 | MSan observe routing terminates under `halt_on_error=1`, and interceptor reports print stock text first | defect | -- | [clang-531-msan-observe-halt-on-error.md](clang-531/clang-531-msan-observe-halt-on-error.md) |
+| CLANG-532 | With libc++ linked statically, the default violation handler silently becomes libcontracts' fallback printer | defect | -- | [clang-532-static-libcxx-default-handler.md](clang-532/clang-532-static-libcxx-default-handler.md) |
+| CLANG-533 | A combined label rejects `compute_semantic` results that `semantic_computation_label` admits | defect | -- | [clang-533-combined-label-cast-semantic.md](clang-533/clang-533-combined-label-cast-semantic.md) |
+| CLANG-534 | libc++ advertises `__cpp_lib_assert_can_use_contracts` below C++26 but does not integrate `assert` | defect | -- | [clang-534-cassert-integration-below-cxx26.md](clang-534/clang-534-cassert-integration-below-cxx26.md) |
+| CLANG-535 | The contract-integrated `assert` accepts a comma expression | defect | -- | [clang-535-cassert-comma-expression.md](clang-535/clang-535-cassert-comma-expression.md) |
+| CLANG-536 | libc++ does not define `__cpp_lib_replaceable_contract_violation_handler` | defect | -- | [clang-536-ftm-replaceable-handler.md](clang-536/clang-536-ftm-replaceable-handler.md) |
+| CLANG-537 | `std::contracts::contract_violation` has a public constructor | defect | -- | [clang-537-contract-violation-public-ctor.md](clang-537/clang-537-contract-violation-public-ctor.md) |
+| CLANG-538 | libc++ `<contracts>` is a hard error below C++20 | defect | -- | [clang-538-libcxx-contracts-below-cxx20.md](clang-538/clang-538-libcxx-contracts-below-cxx20.md) |
+| CLANG-539 | libc++ depends on libcontracts.so.1 only transitively, so a non-contracts libc++ program does not load | defect | -- | [clang-539-libcxx-transitive-libcontracts.md](clang-539/clang-539-libcxx-transitive-libcontracts.md) |
+| CLANG-540 | `group_names` held as a pointer array or a `std::array` is silently ignored | defect | -- | [clang-540-group-names-pointer-array-ignored.md](clang-540/clang-540-group-names-pointer-array-ignored.md) |
+| CLANG-541 | A postcondition result name that conflicts with a lambda capture is accepted | defect | -- | [clang-541-result-name-shadows-lambda-capture.md](clang-541/clang-541-result-name-shadows-lambda-capture.md) |
+| CLANG-543 | A postcondition's odr-used parameter is not required to be const on non-first declarations | defect | -- | [clang-543-redecl-post-param-const.md](clang-543/clang-543-redecl-post-param-const.md) |
+| CLANG-544 | Contracts added or changed on an out-of-line destructor redeclaration are accepted | defect | -- | [clang-544-dtor-redecl-contracts-not-compared.md](clang-544/clang-544-dtor-redecl-contracts-not-compared.md) |
+| CLANG-545 | A private facet is honoured when the contract is written inside a friend | defect | -- | [clang-545-facet-access-from-friend.md](clang-545/clang-545-facet-access-from-friend.md) |
+| CLANG-546 | The P3097 virtual-call wrapper drops the arguments of a C-variadic function | defect | -- | [clang-546-p3097-variadic-wrapper-drops-arguments.md](clang-546/clang-546-p3097-variadic-wrapper-drops-arguments.md) |
+| CLANG-547 | Implicit `this` in a constructor's postcondition capture initializer is accepted | defect | -- | [clang-547-ctor-capture-implicit-this-accepted.md](clang-547/clang-547-ctor-capture-implicit-this-accepted.md) |
+| CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
+| CLANG-549 | compute_comment / compute_message results that are not a whole string literal are ignored | defect | -- | [clang-549-facet-string-result-shapes.md](clang-549/clang-549-facet-string-result-shapes.md) |
+| CLANG-550 | A prvalue label's non-const member functions are honoured as facets | defect | -- | [clang-550-prvalue-label-nonconst-facet.md](clang-550/clang-550-prvalue-label-nonconst-facet.md) |
+| CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
+| CLANG-552 | Float -> non-fixed enum cast: range UB not checked | defect | -- | [clang-552-p3100-enum-from-float-not-checked.md](clang-552/clang-552-p3100-enum-from-float-not-checked.md) |
+| CLANG-553 | An explicit specialization declared with a contract and defined without one loses the contract | defect | -- | [clang-553-explicit-spec-contract-dropped.md](clang-553/clang-553-explicit-spec-contract-dropped.md) |
+| CLANG-554 | A local class in a predicate lambda naming a parameter -> accepted, then a crash | defect | -- | [clang-554-local-class-in-predicate-lambda.md](clang-554/clang-554-local-class-in-predicate-lambda.md) |
+| CLANG-555 | `-fcontract-group-evaluation-semantic=` cannot name a P3100 group | defect | -- | [clang-555-group-semantic-colon.md](clang-555/clang-555-group-semantic-colon.md) |
+| CLANG-556 | A configuration entry with an unsupported key applies to every contract | defect | -- | [clang-556-unsupported-criterion.md](clang-556/clang-556-unsupported-criterion.md) |
+| CLANG-557 | `"location": "file:line:column"` silently never matches | defect | -- | [clang-557-location-line-column.md](clang-557/clang-557-location-line-column.md) |
+| CLANG-558 | C -- a handler with a `const volatile contract_violation_t *` parameter is accepted | defect | -- | [clang-558-c-violation-handler-cv-param.md](clang-558/clang-558-c-violation-handler-cv-param.md) |
+| CLANG-560 | `noexcept_enforce` / `noexcept_observe` without `-fcontracts-p4298` are silently downgraded | defect | -- | [clang-560-noexcept-semantic-silent-clamp.md](clang-560/clang-560-noexcept-semantic-silent-clamp.md) |
+| CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
+| CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
+| CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
+| CLANG-564 | `labels::review` passes `noexcept_enforce` through, so a review-labelled assertion still terminates | defect | -- | [clang-564-review-label-noexcept-enforce.md](clang-564/clang-564-review-label-noexcept-enforce.md) |
+| CLANG-565 | The P3100 null-dereference check misses member access, subscripts, virtual calls and (at -O2) member calls | defect | -- | [clang-565-p3100-null-deref-spellings-missed.md](clang-565/clang-565-p3100-null-deref-spellings-missed.md) |
+| CLANG-566 | unevaluated member names in a constructor precondition (the standard's example) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-567 | a by-copy capture of a mutable lambda, named in a contract_assert in its body -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-568 | `_Pre`/`_Post`/`_ContractAssert` are keywords in every C++ -fcontracts compile -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-569 | comma-separated -fcontract-group-evaluation-semantic= diverges, and ContractOptions.h documents "specificity" matching -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-570 | the assume semantic in constant evaluation evaluates the predicate (Clang) vs ignore (GCC) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-571 | Clang against libstdc++ loses the P3290 API, the assert integration and `contracts_implicit` -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-572 | `using contract_control namespace` and qualified lookup -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-573 | `contract_control (e)` is a prvalue of e, not an lvalue of a constexpr object -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-574 | C predicate grammar -- *expression* (GCC) vs conditional-expression (Clang) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-575 | `"namespace": ""` means different things -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-576 | sanitizer-vs-contract precedence differs by check -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-596 | A P3595 dynamic selector reached through an inline namespace (or with an `abi_tag`) is mangled by hand from the string: the link fails, or with `provideweak` the weak default silently replaces the user's selector | defect | -- | [clang-596-dyn-selector-inline-namespace.md](clang-596/clang-596-dyn-selector-inline-namespace.md) |
 
 ## Tasks
 
@@ -215,3 +307,14 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-173 | `test/Parser/cxx-contracts.cpp` is still the 18-line original; source: "If that file ships in the series as-is, expect the comment again" | task | `test/Parser/cxx-contracts.cpp` |
 | CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
 | CLANG-480 | First refresh of the private feature-test-macro dates to 202609, per the list in `notadragon_wg21` `p3850impl/private-ftm-dates.md` (decided 2026-09-25, DECISIONS.md A9) | task | `clang/lib/Frontend/InitPreprocessor.cpp`, libc++ feature-test-macro generator |
+| CLANG-577 | 16 P3100 `not --crash` tests pass with P3100 switched off | task | -- |
+| CLANG-578 | `Runnable/postcondition-throw-noexcept-terminate.cpp` cannot tell terminate from a caught exception | task | -- |
+| CLANG-579 | `p3099-message-runtime.cpp` / `p3099-message-attribute.cpp` pass with no handler call | task | -- |
+| CLANG-580 | `C/contracts-trigger-enforced.c` does not check that the handler is invoked | task | `contracts-trigger-observed.c` |
+| CLANG-581 | positive-only runtime tests: every case holds, so they pass with no contract evaluated | task | `library-compiler-interface.cpp` |
+| CLANG-582 | tests whose claim needs contract evaluation do not pin the semantic | task | -- |
+| CLANG-583 | two P3290 assert tests check claims with an assert that cannot fail | task | -- |
+| CLANG-584 | CE-vs-runtime split tests check only the constant-evaluation half | task | -- |
+| CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
+| CLANG-586 | The contract diagnostic for modifying a by-copy lambda capture says "captured by reference" (`err_contract_lambda_decl_ref_not_modifiable_lvalue`); fix the wording whatever DECISIONS I2 rules | task | `DiagnosticSemaKinds.td`, `SemaExpr.cpp` |
+| CLANG-599 | Check in the Space build tree whether CLANG-539 (libc++ needs libcontracts only transitively) makes `OpenBugs/retval-throwing-cleanup.cpp` fail at load time rather than on CLANG-5; if so the CLANG-5 watch test cannot XPASS -- give it `-fcontracts` or an rpath | task | `clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp` |

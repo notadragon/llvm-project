@@ -321,3 +321,14 @@ observation still holds; check before acting.
 | CLANG-169 | Replace the `CONTRACTS_KEYWORD` macro with ordinary `KEYWORD(..., flags)` entries, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D7/G6) | `include/clang/Basic/TokenKinds.def` |
 | CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
 | CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |
+| CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
+| CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
+| CLANG-589 | RethrowAnalysis is a permissive allow-list interpreter | -- |
+| CLANG-590 | mislabelled argument comment | -- |
+| CLANG-591 | P3099 message lookahead duplicates ParseStaticAssertDeclaration | -- |
+| CLANG-592 | contract_control directive filtering is spread over three lookup sites | -- |
+| CLANG-593 | dead diagnostics and duplicated semantic tables | -- |
+| CLANG-594 | `ContractOptions` class comment says group matching is "by specificity"; it is P3595 first-match order | `clang/include/clang/Basic/ContractOptions.h` |
+| CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |
+| CLANG-597 | For a generic lambda, the contract implicit-capture error uses the generic "reference to local variable declared in enclosing function" wording instead of the contract-capture wording (noted in the GCC fork's GCC-503) | `clang/lib/Sema/SemaExpr.cpp` |
+| CLANG-598 | After a lambda implicit-member-access error in a constructor precondition, Clang adds a follow-on "void not contextually convertible to bool" error | `clang/lib/Sema/SemaContract.cpp` |

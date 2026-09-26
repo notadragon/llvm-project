@@ -39,3 +39,13 @@ of the other.
 
 `clang/test/Contracts/OpenBugs/redecl-capturing-postcondition.cpp` (XFAIL),
 mirrored in the GCC fork as an expected pass.
+
+## More shapes (review round #12, 2026-09-25)
+
+Found again as fan-out finding g-a-4 (its ID, CLANG-542, was retired as a
+duplicate of this one).  The same `CheckEquivalentContractSequence` /
+`hasSameExpr` comparison, made before captures are mapped, also rejects: an
+init-capture repeated on a redeclaration, the redeclaration following the
+definition, two declarations then the definition, and a redeclaration that
+renames the parameter.  All are covered by the XFAIL watch test
+`clang/test/Contracts/OpenBugs/redecl-capture-after-definition.cpp`.
