@@ -4937,6 +4937,24 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
       Opts.ContractsP4301)
     Opts.Contracts = true;
 
+  // The D4298 noexcept semantics need -fcontracts-p4298 in C++ and are
+  // otherwise downgraded to their plain counterparts; say so when one is
+  // asked for explicitly.
+  Opts.ContractOpts.NoexceptSemanticsAvailable =
+      !Opts.Contracts || Opts.ContractsP4298;
+  if (!Opts.ContractOpts.NoexceptSemanticsAvailable)
+    if (const Arg *A =
+            Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ)) {
+      auto Sem = Opts.ContractOpts.DefaultSemantic;
+      if (Sem == LangOptions::ContractEvaluationSemantic::NoexceptEnforce ||
+          Sem == LangOptions::ContractEvaluationSemantic::NoexceptObserve)
+        Diags.Report(diag::warn_contract_noexcept_semantic_needs_p4298)
+            << 0 << A->getValue()
+            << (Sem == LangOptions::ContractEvaluationSemantic::NoexceptEnforce
+                    ? "enforce"
+                    : "observe");
+    }
+
   // The contract configuration is parsed later by CompilerInstance (through the
   // VFS), not here: reading configuration files during argument parsing would
   // trip the IO sandbox that guards the CompilerInvocation round-trip and would

@@ -179,12 +179,9 @@ fix looks hard or invasive.
 | CLANG-550 | A prvalue label's non-const member functions are honoured as facets | defect | -- | [clang-550-prvalue-label-nonconst-facet.md](clang-550/clang-550-prvalue-label-nonconst-facet.md) |
 | CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
 | CLANG-552 | Float -> non-fixed enum cast: range UB not checked | defect | -- | [clang-552-p3100-enum-from-float-not-checked.md](clang-552/clang-552-p3100-enum-from-float-not-checked.md) |
-| CLANG-553 | An explicit specialization declared with a contract and defined without one loses the contract | defect | -- | [clang-553-explicit-spec-contract-dropped.md](clang-553/clang-553-explicit-spec-contract-dropped.md) |
 | CLANG-555 | `-fcontract-group-evaluation-semantic=` cannot name a P3100 group | defect | -- | [clang-555-group-semantic-colon.md](clang-555/clang-555-group-semantic-colon.md) |
 | CLANG-556 | A configuration entry with an unsupported key applies to every contract | defect | -- | [clang-556-unsupported-criterion.md](clang-556/clang-556-unsupported-criterion.md) |
-| CLANG-557 | `"location": "file:line:column"` silently never matches | defect | -- | [clang-557-location-line-column.md](clang-557/clang-557-location-line-column.md) |
 | CLANG-558 | C -- a handler with a `const volatile contract_violation_t *` parameter is accepted | defect | -- | [clang-558-c-violation-handler-cv-param.md](clang-558/clang-558-c-violation-handler-cv-param.md) |
-| CLANG-560 | `noexcept_enforce` / `noexcept_observe` without `-fcontracts-p4298` are silently downgraded | defect | -- | [clang-560-noexcept-semantic-silent-clamp.md](clang-560/clang-560-noexcept-semantic-silent-clamp.md) |
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |

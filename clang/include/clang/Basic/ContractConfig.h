@@ -51,9 +51,11 @@ struct ContractConfigEntry {
   std::string Namespace;    // Namespace prefix to match, or empty (any)
   std::string LocationFile; // Filename suffix to match, or empty (any)
   llvm::SmallVector<ContractLineRange> LocationLines; // Line ranges
+  int LocationColumn = 0; // Column to match, or 0 (any)
   std::string CallerNamespace;    // Caller-context namespace prefix, or empty
   std::string CallerLocationFile; // Caller-context filename suffix, or empty
   llvm::SmallVector<ContractLineRange> CallerLocationLines; // Line ranges
+  int CallerLocationColumn = 0; // Column to match, or 0 (any)
   ContractEvaluationSemantic Semantic = ContractEvaluationSemantic::Enforce;
 
   // output.dynamic descriptor.  DynName empty means no dynamic selection.

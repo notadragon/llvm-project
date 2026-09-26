@@ -87,8 +87,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/dtor-contracts-deleting-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-redecl-contracts-not-compared.cpp : *
-- clang/test/Contracts/OpenBugs/explicit-spec-contract-dropped.cpp : *
-- clang/test/Contracts/OpenBugs/explicit-spec-contract-mismatch.cpp : *
+- clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
+- clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
 - clang/test/Contracts/OpenBugs/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/hidden-friend-template-pre.cpp : *

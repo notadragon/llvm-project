@@ -20228,7 +20228,9 @@ static bool isVariableCapturable(CapturingScopeInfo *CSI, ValueDecl *Var,
   // (e.g. anonymous unions).
   // FIXME: The C++11 rule don't actually state this explicitly, but I'm
   // assuming that's the intent.
-  if (IsLambda && !Var->getDeclName()) {
+  // A parameter is exempt: a contract on an earlier declaration is rebuilt
+  // against the parameters of the definition, which may be unnamed.
+  if (IsLambda && !Var->getDeclName() && !isa<ParmVarDecl>(Var)) {
     if (Diagnose) {
       S.Diag(Loc, diag::err_lambda_capture_anonymous_var);
       S.Diag(Var->getLocation(), diag::note_declared_at);

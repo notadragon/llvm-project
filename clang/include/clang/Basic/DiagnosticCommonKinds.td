@@ -530,6 +530,10 @@ def err_contract_config_cannot_open_file : Error<
 def err_contract_config_wrong_type : Error<
   "'%0' in entry %1 of contract configuration from %2 must be %select{a "
   "string|a boolean}3">;
+def warn_contract_noexcept_semantic_needs_p4298 : Warning<
+  "%select{'-fcontract-evaluation-semantic=%1'|'%1' in contract configuration}0 "
+  "requires '-fcontracts-p4298'; '%2' is used instead">,
+  InGroup<ContractConfiguration>;
 def warn_contract_config_unknown_key : Warning<
   "unknown key '%0' in '%1' object in contract configuration from %2">,
   InGroup<ContractConfiguration>;

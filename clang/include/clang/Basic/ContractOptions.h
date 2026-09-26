@@ -279,11 +279,13 @@ struct ContractQuery {
   llvm::StringRef getNamespace() const;
   llvm::StringRef getLocationFile() const;
   int getLocationLine() const;
+  int getLocationColumn() const;
 
 private:
   mutable std::string CachedNamespace;
   mutable std::string CachedLocationFile;
   mutable int CachedLocationLine = 0;
+  mutable int CachedLocationColumn = 0;
   mutable bool NamespaceComputed = false;
   mutable bool LocationComputed = false;
 };
@@ -322,6 +324,11 @@ public:
   /// The default semantics for contracts (the catch-all used by initConfig).
   /// Set by -fcontract-evaluation-semantic= (marshalled) or a bare
   /// -fcontract-group-evaluation-semantic=<semantic>.
+  /// Whether the D4298 noexcept semantics are available (-fcontracts-p4298);
+  /// without it they are downgraded, and a configuration naming one says so.
+  /// Set by ParseLangArgs.
+  bool NoexceptSemanticsAvailable = true;
+
   ContractEvaluationSemantic DefaultSemantic =
       ContractEvaluationSemantic::Enforce;
 

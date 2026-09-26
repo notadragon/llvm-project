@@ -2495,10 +2495,26 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   // ... and function-contract-specifier appearing in the declaration of a
   // template have no effect on an explicit specialization of
   // that template.
-  const bool IsTemplateSpecialization =
-      FD->getTemplateSpecializationKind() == TSK_ExplicitSpecialization;
-
-  auto *First = FD->getFirstDecl();
+  //
+  // An explicit specialization inherits from an earlier declaration of that
+  // same specialization that has contracts -- not from the declaration an
+  // implicit instantiation of the enclosing class template made for the
+  // member, which carries the template's.  (The specialization kind cannot
+  // tell them apart: it is shared by the whole redeclaration chain.)
+  FunctionDecl *First = FD->getFirstDecl();
+  if (FD->getTemplateSpecializationKind() == TSK_ExplicitSpecialization) {
+    First = FD;
+    for (FunctionDecl *P = FD->getPreviousDecl(); P; P = P->getPreviousDecl()) {
+      auto *Cls =
+          dyn_cast<ClassTemplateSpecializationDecl>(P->getLexicalDeclContext());
+      if (Cls && Cls->getSpecializationKind() == TSK_ImplicitInstantiation)
+        continue;
+      if (P->hasContracts()) {
+        First = P;
+        break;
+      }
+    }
+  }
 
   // If the new declaration/definition doesn't have contracts, and it's previous
   // declarations didn't have contracts or it's a specialiazation which doesn't
@@ -2515,16 +2531,13 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   // For function templates, we'll create a copy when we instantiate the
   // definition.
   if (First->hasContracts() && !FD->hasContracts() && IsDefinition &&
-      !FD->isTemplateInstantiation() && !IsTemplateSpecialization) {
+      !FD->isTemplateInstantiation()) {
     // Note: This case is mutually exclusive with the NonDependentPlaceholders
     // case, since we can't have a placeholder return type on a declaration that
     // isn't a definition.
 
-    // TODO: Revisit whether the contract specifier needs rebuilding in this
-    // case rather than reusing the pattern's.
-    assert(FD->getTemplatedKind() !=
-           FunctionDecl::TK_FunctionTemplateSpecialization);
-    assert(FD->getTemplatedKind() != FunctionDecl::TK_MemberSpecialization);
+    // For an explicit specialization, First is its own earliest declaration
+    // (see above).
 
     // Null when every contract was discarded by an unsatisfied P4283
     // requires-clause; RebuildContractSpecifierForDecl has already cleared the

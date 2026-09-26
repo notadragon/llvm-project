@@ -124,6 +124,7 @@ llvm::StringRef ContractQuery::getLocationFile() const {
       if (PLoc.isValid()) {
         CachedLocationFile = PLoc.getFilename();
         CachedLocationLine = PLoc.getLine();
+        CachedLocationColumn = PLoc.getColumn();
       }
     }
   }
@@ -134,6 +135,12 @@ int ContractQuery::getLocationLine() const {
   if (!LocationComputed)
     getLocationFile();
   return CachedLocationLine;
+}
+
+int ContractQuery::getLocationColumn() const {
+  if (!LocationComputed)
+    getLocationFile();
+  return CachedLocationColumn;
 }
 
 // Namespace prefix matching on "::" delimiter.
@@ -157,10 +164,30 @@ static bool filenameSuffixMatches(llvm::StringRef EntryFile,
   return Before == '/' || Before == '\\';
 }
 
-// Parse a location string: "file" or "file:N-M,P-Q".
+// Parse a location string: "file", "file:N-M,P-Q" or "file:N-M,P-Q:C" (P3595
+// allows a column "for the rare occasions where such precision is needed").
+// A trailing ":column" is recognised only after a ":ranges" component, so a
+// file name ending in ":digits" is still read as ranges.
 static void
 parseLocationString(llvm::StringRef LocStr, std::string &OutFile,
-                    llvm::SmallVector<ContractLineRange> &OutRanges) {
+                    llvm::SmallVector<ContractLineRange> &OutRanges,
+                    int &OutColumn) {
+  OutColumn = 0;
+  auto LastColon = LocStr.rfind(':');
+  if (LastColon != llvm::StringRef::npos && LastColon != 0) {
+    llvm::StringRef Tail = LocStr.substr(LastColon + 1);
+    llvm::StringRef Head = LocStr.substr(0, LastColon);
+    auto PrevColon = Head.rfind(':');
+    if (!Tail.empty() && llvm::all_of(Tail, llvm::isDigit) &&
+        PrevColon != llvm::StringRef::npos) {
+      llvm::StringRef Ranges = Head.substr(PrevColon + 1);
+      if (!Ranges.empty() && llvm::isDigit(Ranges[0]) &&
+          Ranges.find_first_not_of("0123456789-,") == llvm::StringRef::npos) {
+        Tail.getAsInteger(10, OutColumn);
+        LocStr = Head;
+      }
+    }
+  }
   auto ColonPos = LocStr.rfind(':');
   if (ColonPos == llvm::StringRef::npos || ColonPos == 0) {
     OutFile = LocStr.str();
@@ -275,6 +302,14 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       }
       E.Semantic = *Sem;
       E.HasSemantic = true;
+      if (!NoexceptSemanticsAvailable &&
+          (*Sem == ContractEvaluationSemantic::NoexceptEnforce ||
+           *Sem == ContractEvaluationSemantic::NoexceptObserve))
+        Diags.Report(diag::warn_contract_noexcept_semantic_needs_p4298)
+            << 1 << *SemStr
+            << (*Sem == ContractEvaluationSemantic::NoexceptEnforce
+                    ? "enforce"
+                    : "observe");
     }
 
     if (const auto *DynVal = OutputObj->get("dynamic")) {
@@ -395,7 +430,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
               continue;
             }
             parseLocationString(*LocStr, E.CallerLocationFile,
-                                E.CallerLocationLines);
+                                E.CallerLocationLines, E.CallerLocationColumn);
           }
           if (const auto *NsVal = CallerObj->get("namespace")) {
             auto NsStr = NsVal->getAsString();
@@ -438,7 +473,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("location", EJT_String);
           continue;
         }
-        parseLocationString(*LocStr, E.LocationFile, E.LocationLines);
+        parseLocationString(*LocStr, E.LocationFile, E.LocationLines,
+                            E.LocationColumn);
       }
 
       warnUnknownKeys(Diags, *MatchObj, "match", KnownMatchKeys, SourceDesc);
@@ -631,6 +667,9 @@ static bool configEntryMatches(const ContractConfigEntry &Entry,
       if (!InRange)
         return false;
     }
+    if (Entry.LocationColumn &&
+        Query.getLocationColumn() != Entry.LocationColumn)
+      return false;
   }
 
   return true;

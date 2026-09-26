@@ -1,4 +1,0 @@
-[
-  { "match": { "location": "location-line-column.cpp:27:15" },
-    "output": { "semantic": "ignore" } }
-]
