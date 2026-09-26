@@ -5,7 +5,7 @@
 //   -> Assertion `idx < size()' failed (SmallVector<FunctionScopeInfo *>)
 //      in Sema::tryCaptureVariable, parsing line 10's contract.  Each of the
 //      four definitions crashes alone.  Expected: clean.
-//   GCC rejects all four ("mismatched contract condition", GCC-611).
+//   GCC rejects all four ("mismatched contract condition"), as it may.
 template <class T> struct S { int f(int x) pre([&] { return x > 0; }()); };
 template <class T> int S<T>::f(int x) pre([&] { return x > 0; }()) { return x; }
 struct A { template <class T> T g(T x) pre([&] { return x > 0; }()); };

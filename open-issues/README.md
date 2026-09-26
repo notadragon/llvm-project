@@ -203,7 +203,6 @@ fix looks hard or invasive.
 | CLANG-576 | Where a sanitizer check and a P3100 check are handled at the same place, the sanitizer's semantic wins for signed overflow and bounds; the contract configuration must win (checks handled at different places stay independent) (ruling: DECISIONS.md I11) | defect | -- | [clang-576-p3100-sanitizer-precedence.md](clang-576/clang-576-p3100-sanitizer-precedence.md) |
 | CLANG-596 | A P3595 dynamic selector reached through an inline namespace (or with an `abi_tag`) is mangled by hand from the string: the link fails, or with `provideweak` the weak default silently replaces the user's selector | defect | -- | [clang-596-dyn-selector-inline-namespace.md](clang-596/clang-596-dyn-selector-inline-namespace.md) |
 | CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
-| CLANG-603 | A redeclaration repeating a contract that contains a lambda is rejected as "differs in contract specifier sequence", template or not | defect | -- | [clang-603-redecl-contract-lambda-mismatch.md](clang-603/clang-603-redecl-contract-lambda-mismatch.md) |
 
 ## Tasks
 

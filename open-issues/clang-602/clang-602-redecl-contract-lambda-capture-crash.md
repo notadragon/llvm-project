@@ -1,16 +1,18 @@
 # CLANG-602: A capturing lambda in the contract of a qualified out-of-line declarator crashes
 
-**Kind:** defect (crash on valid)
+**Kind:** defect (crash on ill-formed code, no diagnostic required)
 **Status:** Open -- found 2026-09-26
 **Affects:** a lambda that captures a parameter, in the contract of a
 declarator whose name is qualified (`S<T>::f`, `A::g`, `B::h`, `N::h`):
 out-of-line member definitions, template or not, and namespace members
 defined outside their namespace.  An unqualified redeclaration (`fa`, `fb`)
-does not crash (it is rejected instead, CLANG-603)
+does not crash; it is rejected, which [dcl.contract.func] allows (the
+repeated lambda-expressions are not the same within one translation unit,
+no diagnostic required)
 **Workaround:** omit the contract on the out-of-line definition (a
 redeclaration need not repeat it)
 **GCC:** rejects every shape ("mismatched contract condition in
-declaration", GCC-611 in that fork); stock Clang has no contracts
+declaration"), as it may; stock Clang has no contracts
 
 ## Symptom
 
@@ -52,7 +54,5 @@ list, or reparent the parameters before the contract is parsed.
 ## Watch test
 
 `clang/test/Contracts/OpenBugs/redecl-contract-lambda-template.cpp`
-(XFAIL, expected-no-diagnostics; also needs CLANG-603 fixed to pass).
-Mirrored in the GCC fork by
-`g++.dg/contracts/cpp26/open-bug-redecl-contract-lambda-template.C`
-(GCC-611, xfail `dg-bogus`).
+(XFAIL; expects the usual "differs in contract specifier sequence" rejection).
+No GCC mirror: GCC rejects these shapes, as it may.
