@@ -317,4 +317,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-584 | CE-vs-runtime split tests check only the constant-evaluation half | task | -- |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
 | CLANG-586 | The contract diagnostic for modifying a by-copy lambda capture says "captured by reference" (`err_contract_lambda_decl_ref_not_modifiable_lvalue`); fix the wording whatever DECISIONS I2 rules | task | `DiagnosticSemaKinds.td`, `SemaExpr.cpp` |
-| CLANG-599 | Check in the Space build tree whether CLANG-539 (libc++ needs libcontracts only transitively) makes `OpenBugs/retval-throwing-cleanup.cpp` fail at load time rather than on CLANG-5; if so the CLANG-5 watch test cannot XPASS -- give it `-fcontracts` or an rpath | task | `clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp` |

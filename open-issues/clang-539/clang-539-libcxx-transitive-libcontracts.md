@@ -51,3 +51,12 @@ path).
 
 `clang/test/Contracts/OpenBugs/libcxx-transitive-libcontracts.cpp` (XFAIL),
 mirrored in the GCC fork as an expected pass.
+
+## Watch test: removed (2026-09-25)
+
+The lit test XPASSed in the Space build tree: there, libc++.so.1 loads
+without libcontracts being on the library path, so the defect is specific to
+the installed layout (`llvm_llvm-project-install`).  A lit test runs against
+the build tree and cannot observe it; check the installed tree by hand (the
+reproducer next to this file) when changing libc++'s link dependencies.  The
+GCC mirror (an expected pass) stays.
