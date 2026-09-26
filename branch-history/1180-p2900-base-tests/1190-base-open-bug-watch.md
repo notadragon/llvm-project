@@ -125,3 +125,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-constified.cpp : *
 - clang/test/Contracts/OpenBugs/template-decl-contract-lambda.cpp : *
+- clang/test/Contracts/OpenBugs/ce-assume-false-predicate.cpp : *
+- clang/test/Contracts/OpenBugs/ce-assume-nonconstant-predicate.cpp : *
+- clang/test/Contracts/OpenBugs/contract-copy-capture-constify.cpp : *
+- clang/test/Contracts/OpenBugs/ctor-pre-qualified-member-rejected.cpp : *
+- clang/test/Contracts/OpenBugs/ctor-pre-unevaluated-member.cpp : *

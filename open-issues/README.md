@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-600
+**Next ID:** CLANG-601
 
 ## Layout
 
@@ -202,17 +202,12 @@ fix looks hard or invasive.
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
 | CLANG-564 | `labels::review` passes `noexcept_enforce` through, so a review-labelled assertion still terminates | defect | -- | [clang-564-review-label-noexcept-enforce.md](clang-564/clang-564-review-label-noexcept-enforce.md) |
 | CLANG-565 | The P3100 null-dereference check misses member access, subscripts, virtual calls and (at -O2) member calls | defect | -- | [clang-565-p3100-null-deref-spellings-missed.md](clang-565/clang-565-p3100-null-deref-spellings-missed.md) |
-| CLANG-566 | unevaluated member names in a constructor precondition (the standard's example) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-567 | a by-copy capture of a mutable lambda, named in a contract_assert in its body -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-568 | `_Pre`/`_Post`/`_ContractAssert` are keywords in every C++ -fcontracts compile -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-569 | comma-separated -fcontract-group-evaluation-semantic= diverges, and ContractOptions.h documents "specificity" matching -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-570 | the assume semantic in constant evaluation evaluates the predicate (Clang) vs ignore (GCC) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-571 | Clang against libstdc++ loses the P3290 API, the assert integration and `contracts_implicit` -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-572 | `using contract_control namespace` and qualified lookup -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-573 | `contract_control (e)` is a prvalue of e, not an lvalue of a constexpr object -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-574 | C predicate grammar -- *expression* (GCC) vs conditional-expression (Clang) -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-575 | `"namespace": ""` means different things -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
-| CLANG-576 | sanitizer-vs-contract precedence differs by check -- awaiting a ruling (DECISIONS.md section I) | divergence | -- | -- |
+| CLANG-566 | Unevaluated member names in a constructor precondition (`pre(sizeof(b) > 0)`, the standard's example; also `requires { b; }`) are rejected; they must be allowed (ruling: DECISIONS.md I1) | defect | -- | [clang-566-ctor-pre-unevaluated-member.md](clang-566/clang-566-ctor-pre-unevaluated-member.md) |
+| CLANG-568 | `_Pre`/`_Post`/`_ContractAssert` are keywords in every C++ compile with contracts on; they must be keywords only with `-fcontracts-p4299`, in either language (ruling: DECISIONS.md I3) | defect | -- | [clang-568-underscore-keywords-without-p4299.md](clang-568/clang-568-underscore-keywords-without-p4299.md) |
+| CLANG-570 | Under the `assume` semantic, constant evaluation treats a false or non-constant predicate as making the evaluation non-constant; it must be a violation if false, or ignored -- never merely non-constant (SFINAE) (ruling: DECISIONS.md I5) | defect | -- | [clang-570-ce-assume-semantic-non-constant.md](clang-570/clang-570-ce-assume-semantic-non-constant.md) |
+| CLANG-573 | `contract_control (e)` is a prvalue of `e`, and non-constant operands are accepted; per the wording it is an lvalue denoting a materialized constexpr object initialized by a constant-expression (ruling: DECISIONS.md I8) | defect | -- | [clang-573-contract-control-expr-value-category.md](clang-573/clang-573-contract-control-expr-value-category.md) |
+| CLANG-575 | `"namespace": ""` in a P3595 configuration is treated as no criterion; it must be an error (ruling: DECISIONS.md I10) | defect | -- | [clang-575-config-empty-namespace.md](clang-575/clang-575-config-empty-namespace.md) |
+| CLANG-576 | Where a sanitizer check and a P3100 check are handled at the same place, the sanitizer's semantic wins for signed overflow and bounds; the contract configuration must win (checks handled at different places stay independent) (ruling: DECISIONS.md I11) | defect | -- | [clang-576-p3100-sanitizer-precedence.md](clang-576/clang-576-p3100-sanitizer-precedence.md) |
 | CLANG-596 | A P3595 dynamic selector reached through an inline namespace (or with an `abi_tag`) is mangled by hand from the string: the link fails, or with `provideweak` the weak default silently replaces the user's selector | defect | -- | [clang-596-dyn-selector-inline-namespace.md](clang-596/clang-596-dyn-selector-inline-namespace.md) |
 
 ## Tasks

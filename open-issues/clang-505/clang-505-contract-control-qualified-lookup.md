@@ -45,3 +45,15 @@ one place every lookup's directive iteration shares.
 `clang/test/Contracts/OpenBugs/contract-control-qualified-lookup.cpp` (XFAIL),
 mirrored in the GCC fork by the expected pass
 `g++.dg/contracts/cpp26/open-bug-contract-control-qualified-lookup.C`.
+
+## Ruling and the in-label half
+
+DECISIONS.md I7 (2026-09-25): qualified lookup honours `using
+contract_control namespace` directives only within an assertion-control
+scope.  So the fix must not simply drop the directives from qualified
+lookup: inside a label (`pre<lib::l>`, `contract_assert<lib::l>`) they still
+apply.  [`control-using-qualified-in-label.cpp`](control-using-qualified-in-label.cpp)
+shows both halves (found again in review round #12 as g-c-15, and folded in
+here rather than given its own ID).  The expected pass
+`clang/test/Contracts/OpenBugs/contract-control-using-qualified-in-label.cpp`
+pins the in-label half so the fix does not overshoot.
