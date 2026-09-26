@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce -fcontract-group-evaluation-semantic=safety:observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-540 in this fork's open-issues/; GCC has it too): a label
-// whose group_names is a `const char* const[]' or a
-// `std::array<const char*, N>' satisfies labels::identification_label, but the
-// names are never read, so the group's configured semantic (observe here) is
-// ignored and the default enforce terminates the program.
+// P3400: group_names is read as the concept reads it -- group_names[i]
+// converted to const char* -- so an array of pointers to strings, or a
+// std::array, supplies the label's groups like an array of strings does.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-group-names-pointer-array.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-group-names-pointer-array.C
 
 #include <contracts>
 #include <array>

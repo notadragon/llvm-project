@@ -539,11 +539,13 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   ((void)NumAttrs);
   S->copyAttrs(Attrs);
 
+  bool HasTC = Record.readInt();
   std::string TC = Record.readString();
-  if (!TC.empty())
+  if (HasTC)
     S->setTransformedComment(Record.getContext().backupStr(TC));
+  bool HasTM = Record.readInt();
   std::string TM = Record.readString();
-  if (!TM.empty())
+  if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
 
   // P3595 dynamic selection: restore the descriptor + precomputed transform

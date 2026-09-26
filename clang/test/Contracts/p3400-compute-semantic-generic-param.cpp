@@ -1,12 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-25 in this fork's open-issues/; fixed in the GCC fork): a
-// compute_semantic facet taking `auto' satisfies the library concept, but the
-// argument is built as unsigned char, so the facet body's comparison with an
-// evaluation_semantic is rejected.
+// P3400: a compute_semantic facet taking `auto' is applied; the argument is an
+// evaluation_semantic lvalue, so the parameter deduces to that type.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-generic-param.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-generic-param.C
 
 #include <contracts>
 

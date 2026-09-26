@@ -34,8 +34,9 @@ and an integer cast of the result.  Nothing does overload resolution,
 default-argument materialization, argument conversion or result conversion,
 and an explicit object parameter changes the lowered signature.  The facet
 itself is found by `findLabelMethod` / `findDirectMethod`, which iterate
-`RD->methods()` and so never see a member template.  Same root pattern as
-CLANG-25 / CLANG-31 (compute_semantic), on a different code path.  Fix
+`RD->methods()` and so never see a member template.  The compute_semantic
+facet had the same root pattern and now builds its call through overload
+resolution (buildSemanticFacetArg in SemaContract.cpp).  Fix
 direction: have Sema build the facet call as an AST `CallExpr` against an
 opaque label object and store it with the label; the trampoline then emits
 that expression, and `findLabelMethod`'s hand-rolled lookup goes away.

@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p3099 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-549 in this fork's open-issues/; GCC has it too): a
-// compute_comment / compute_message facet may return any type convertible to
-// `const char*' (the labels::compute_*_label concepts admit it), but such a
-// result is silently ignored.
+// P3400: a compute_comment / compute_message facet whose result is a class
+// type convertible to const char* is applied: the result is converted as the
+// concept requires.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-facet-string-convertible.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-facet-string-convertible.C
 
 #include <contracts>
 #include <cstring>

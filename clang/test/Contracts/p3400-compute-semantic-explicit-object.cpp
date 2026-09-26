@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-25 in this fork's open-issues/; fixed in the GCC fork): a
-// compute_semantic facet declared with an explicit object parameter
-// (`this const xobj_t&') satisfies the library concept, but callLabelMethod
-// takes the object parameter as the semantic's parameter type and fails the
-// same assertion in Expr::setType as the reference shape.
+// P3400: a compute_semantic facet declared with an explicit object parameter
+// is applied: the facet is called with an evaluation_semantic lvalue, as the
+// concept does, and overload resolution handles the object parameter.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-explicit-object.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-explicit-object.C
 
 #include <contracts>
 

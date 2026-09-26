@@ -39,7 +39,7 @@ configured as if unlabelled and nothing says so.
 
 ## Contents
 
-- clang/lib/Sema/SemaContract.cpp : @decodeGroupNameArray, @extractGroupNames
+- clang/lib/Sema/SemaContract.cpp : @extractGroupNames
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-combined.cpp : *

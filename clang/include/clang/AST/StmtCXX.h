@@ -1410,11 +1410,17 @@ public:
   bool hasQuery() const { return ContractAssertBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractAssertBits.HasQuery = V; }
 
-  bool hasTransformedComment() const { return !TransformedComment.empty(); }
+  // Set but empty is a result (a facet that redacts): test for having been
+  // set, not for being non-empty.
+  bool hasTransformedComment() const {
+    return TransformedComment.data() != nullptr;
+  }
   void setTransformedComment(StringRef S) { TransformedComment = S; }
   StringRef getTransformedComment() const { return TransformedComment; }
 
-  bool hasTransformedMessage() const { return !TransformedMessage.empty(); }
+  bool hasTransformedMessage() const {
+    return TransformedMessage.data() != nullptr;
+  }
   void setTransformedMessage(StringRef S) { TransformedMessage = S; }
   StringRef getTransformedMessage() const { return TransformedMessage; }
 

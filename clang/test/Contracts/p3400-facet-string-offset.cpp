@@ -1,14 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p3099 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-549 in this fork's open-issues/; GCC has it too): a
-// compute_comment / compute_message facet whose result is a constant pointer
-// into the middle of the incoming string (here, past its first character) is
-// silently ignored.  Both spellings: `c ? c + 1 : c' and `m + 1' (which GCC
-// rejects instead).
+// P3400: a compute_comment / compute_message facet may return a pointer into
+// the string it was given at an offset; the string is read through the
+// returned pointer, offset included.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-facet-string-offset.C
-// and open-bug-facet-message-offset-rejected.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-facet-string-offset.C
 
 #include <contracts>
 #include <cstring>

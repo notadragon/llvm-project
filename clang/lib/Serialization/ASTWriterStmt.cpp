@@ -531,7 +531,9 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   if (S->hasRequiresClause())
     Record.AddStmt(S->getRequiresClause());
   Record.AddAttributes(S->getAttrs());
+  Record.push_back(S->hasTransformedComment());
   Record.AddString(S->getTransformedComment());
+  Record.push_back(S->hasTransformedMessage());
   Record.AddString(S->getTransformedMessage());
 
   // P3595 dynamic selection: the resolved descriptor + precomputed transform

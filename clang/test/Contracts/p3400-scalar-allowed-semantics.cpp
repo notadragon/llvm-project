@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-26 in this fork's open-issues/; GCC has it too): an
-// allowed_semantics facet that is a single evaluation_semantic satisfies the
-// concept (evaluation_semantic_set is constructible from one) but is treated
-// as unrestricted, so the configured enforce is not clamped to observe.
+// P3400: an allowed_semantics facet is read as evaluation_semantic_set
+// ({label.allowed_semantics}), as in the concept, so a label holding a single
+// evaluation_semantic restricts the semantic to that one.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-scalar-allowed-semantics.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-scalar-allowed-semantics.C
 
 #include <contracts>
 

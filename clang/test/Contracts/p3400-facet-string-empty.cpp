@@ -1,13 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p3099 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-549 in this fork's open-issues/): a compute_comment /
-// compute_message facet returning "" (a redacting facet) is treated as "no
-// result", so the original comment and message leak into the violation.
-// GCC applies it.
+// P3400: a compute_comment / compute_message facet returning "" (a
+// redacting facet) is applied: an empty result is a result.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-facet-string-braced-empty.C,
-// an expected pass.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-facet-string-braced-empty.C
 
 #include <contracts>
 #include <cstring>

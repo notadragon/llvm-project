@@ -205,7 +205,8 @@ static void dropInaccessibleFacetCandidates(Sema &S, const CXXRecordDecl *RD,
 /// is callable with a `const contract_violation&', and probing with anything
 /// else -- the member's own parameter type, say -- would be circular and would
 /// admit a same-named helper of a different shape as a facet.
-static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
+static QualType getStdContractsTagType(Sema &S, StringRef Name,
+                                       SourceLocation Loc) {
   NamespaceDecl *Std = S.getStdNamespace();
   if (!Std)
     return QualType();
@@ -220,16 +221,41 @@ static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
   if (!Contracts)
     return QualType();
 
-  LookupResult CR(S, &S.Context.Idents.get("contract_violation"), Loc,
-                  Sema::LookupTagName);
+  LookupResult CR(S, &S.Context.Idents.get(Name), Loc, Sema::LookupTagName);
   if (!S.LookupQualifiedName(CR, Contracts)) {
     CR.suppressDiagnostics();
     return QualType();
   }
-  auto *RD = CR.getAsSingle<CXXRecordDecl>();
-  if (!RD)
+  auto *TD = CR.getAsSingle<TagDecl>();
+  if (!TD)
     return QualType();
-  return S.Context.getCanonicalTagType(RD);
+  return S.Context.getCanonicalTagType(TD);
+}
+
+static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
+  QualType T = getStdContractsTagType(S, "contract_violation", Loc);
+  return !T.isNull() && T->getAsCXXRecordDecl() ? T : QualType();
+}
+
+/// The argument a compute_semantic facet, or evaluation_semantic_set::contains,
+/// is called with: a non-const lvalue of std::contracts::evaluation_semantic
+/// holding \p SemVal, as in the library concept.  Passing that and letting
+/// overload resolution choose is what makes a reference or deduced parameter,
+/// an explicit object parameter and an overload set all work.  Null when
+/// <contracts> is not in scope.
+static Expr *buildSemanticFacetArg(Sema &S, unsigned SemVal,
+                                   SourceLocation Loc) {
+  QualType ES = getStdContractsTagType(S, "evaluation_semantic", Loc);
+  if (ES.isNull() || !ES->isEnumeralType())
+    return nullptr;
+  Expr *Lit = IntegerLiteral::Create(
+      S.Context, llvm::APInt(S.Context.getIntWidth(S.Context.IntTy), SemVal),
+      S.Context.IntTy, Loc);
+  Expr *Val =
+      ImplicitCastExpr::Create(S.Context, ES, CK_IntegralCast, Lit, nullptr,
+                               VK_PRValue, FPOptionsOverride());
+  return S.CreateMaterializeTemporaryExpr(ES, Val,
+                                          /*BoundToLvalueReference=*/true);
 }
 
 /// Constant-evaluate a facet call, reporting failure rather than hiding it.
@@ -433,22 +459,9 @@ static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   if (MemberRef.isInvalid())
     return -1;
 
-  FunctionDecl *FD = nullptr;
-  if (auto *ME = dyn_cast<MemberExpr>(MemberRef.get()))
-    FD = dyn_cast<FunctionDecl>(ME->getMemberDecl());
-  else if (auto *DRE = dyn_cast<DeclRefExpr>(MemberRef.get()))
-    FD = dyn_cast<FunctionDecl>(DRE->getDecl());
-
-  QualType ParamTy;
-  if (FD && FD->getNumParams() > 0)
-    ParamTy = FD->getParamDecl(0)->getType();
-  else
-    ParamTy = S.Context.UnsignedCharTy;
-
-  Expr *Arg = IntegerLiteral::Create(S.Context, llvm::APInt(8, SemVal),
-                                     S.Context.UnsignedCharTy, Loc);
-  Arg = ImplicitCastExpr::Create(S.Context, ParamTy, CK_IntegralCast, Arg,
-                                 nullptr, VK_PRValue, FPOptionsOverride());
+  Expr *Arg = buildSemanticFacetArg(S, SemVal, Loc);
+  if (!Arg)
+    return -1;
 
   ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, MemberRef.get(), Loc,
                                     {Arg}, Loc, /*ExecConfig=*/nullptr);
@@ -462,9 +475,11 @@ static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Eval.Val.getInt().getExtValue();
 }
 
-// Call label.method_name(const char* arg) and constant-evaluate the result.
-// Returns the resulting string, or empty StringRef on failure or null result.
-static StringRef
+// Call label.method_name(const char* arg), convert the result to const char*
+// as the concept does, constant-evaluate it and read the string it points to
+// (from any base, offset included).  std::nullopt when the facet is absent or
+// yields no string; an empty string is a result like any other.
+static std::optional<std::string>
 callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
                       const CXXRecordDecl *RD, StringRef MethodName,
                       StringRef CurrentVal, bool IsNull, SourceLocation Loc) {
@@ -476,14 +491,14 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   DeclarationName Name = &S.Context.Idents.get(MethodName);
   LookupResult R(S, Name, Loc, Sema::LookupMemberName);
   if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
-    return {};
+    return std::nullopt;
   if (R.isAmbiguous()) {
     R.suppressDiagnostics();
-    return {};
+    return std::nullopt;
   }
   dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
   if (R.empty())
-    return {};
+    return std::nullopt;
 
   CXXScopeSpec SS;
 
@@ -493,7 +508,7 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                  /*FirstQualifierInScope=*/nullptr, R,
                                  /*TemplateArgs=*/nullptr, /*S=*/nullptr);
   if (MemberRef.isInvalid())
-    return {};
+    return std::nullopt;
 
   QualType ConstCharPtrTy =
       S.Context.getPointerType(S.Context.CharTy.withConst());
@@ -519,25 +534,19 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, MemberRef.get(), Loc,
                                     {Arg}, Loc, /*ExecConfig=*/nullptr);
   if (Call.isInvalid())
-    return {};
+    return std::nullopt;
+  // The result need only be convertible to const char*.
+  ExprResult Conv = S.PerformImplicitConversion(Call.get(), ConstCharPtrTy,
+                                                AssignmentAction::Converting);
+  if (Conv.isInvalid())
+    return std::nullopt;
 
   Expr::EvalResult Eval;
-  if (!evaluateFacetConstant(S, Call.get(), Eval, MethodName, LabelTy, Loc))
-    return {};
-
-  const APValue &Val = Eval.Val;
-  if (!Val.isLValue())
-    return {};
-
-  if (Val.getLValueBase().isNull())
-    return {};
-
-  if (const auto *Base = Val.getLValueBase().dyn_cast<const Expr *>()) {
-    if (const auto *SL = dyn_cast<StringLiteral>(Base))
-      return SL->getString();
-  }
-
-  return {};
+  if (!evaluateFacetConstant(S, Conv.get(), Eval, MethodName, LabelTy, Loc))
+    return std::nullopt;
+  if (!Eval.Val.isLValue() || Eval.Val.getLValueBase().isNull())
+    return std::nullopt;
+  return Conv.get()->tryEvaluateString(S.Context);
 }
 
 // Extract the label's allowed_semantics restriction (bit N = semantic value N
@@ -587,19 +596,18 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   if (ASRef.isInvalid())
     return AllContractSemanticsMaskWithExtensions;
 
-  QualType ASTy = ASRef.get()->getType();
-  const auto *ASRD = ASTy->getAsCXXRecordDecl();
-  if (!ASRD)
+  // The facet is `evaluation_semantic_set({label.allowed_semantics})'
+  // ([support.contract.control.allowed]): build that set, as the library
+  // concept does, and ask it -- a single semantic, or any type convertible to
+  // the set, works that way, and only that way.  A type that does not convert
+  // is not a facet.  A conversion or contains() that is not a constant
+  // expression is diagnosed, once.
+  QualType SetTy = getStdContractsTagType(S, "evaluation_semantic_set", Loc);
+  const CXXRecordDecl *SetRD = SetTy.isNull() ? nullptr
+                                              : SetTy->getAsCXXRecordDecl();
+  if (!SetRD)
     return AllContractSemanticsMaskWithExtensions;
-
   DeclarationName ContainsName = &S.Context.Idents.get("contains");
-  LookupResult CR(S, ContainsName, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(ASRD)))
-    return AllContractSemanticsMaskWithExtensions;
-  if (CR.isAmbiguous()) {
-    CR.suppressDiagnostics();
-    return AllContractSemanticsMaskWithExtensions;
-  }
 
   unsigned Mask = 0;
   // Query contains() for each valid evaluation-semantic value (Ignore=1 ..
@@ -609,82 +617,42 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   // (-fcontracts-allow-assume / -fcontracts-p4298) are applied later, at
   // query construction.
   for (unsigned Sem = 1; Sem <= 7; ++Sem) {
-    LookupResult CR2(S, ContainsName, Loc, Sema::LookupMemberName);
-    S.LookupQualifiedName(CR2, const_cast<CXXRecordDecl *>(ASRD));
-
-    ExprResult ContainsRef = S.BuildMemberReferenceExpr(
-        ASRef.get(), ASTy, Loc, /*IsArrow=*/false, SS,
-        /*TemplateKWLoc=*/SourceLocation(),
-        /*FirstQualifierInScope=*/nullptr, CR2,
-        /*TemplateArgs=*/nullptr, /*S=*/nullptr);
-    if (ContainsRef.isInvalid())
+    Expr *Member = ASRef.get();
+    ExprResult Init = S.ActOnInitList(Loc, Member, Loc);
+    if (Init.isInvalid())
       return AllContractSemanticsMaskWithExtensions;
-
-    FunctionDecl *FD = nullptr;
-    if (auto *ME = dyn_cast<MemberExpr>(ContainsRef.get()))
-      FD = dyn_cast<FunctionDecl>(ME->getMemberDecl());
-
-    QualType ParamTy;
-    if (FD && FD->getNumParams() > 0)
-      ParamTy = FD->getParamDecl(0)->getType();
-    else
-      ParamTy = S.Context.UnsignedCharTy;
-
-    Expr *Arg = IntegerLiteral::Create(S.Context, llvm::APInt(8, Sem),
-                                       S.Context.UnsignedCharTy, Loc);
-    Arg = ImplicitCastExpr::Create(S.Context, ParamTy, CK_IntegralCast, Arg,
-                                   nullptr, VK_PRValue, FPOptionsOverride());
-
+    Expr *InitList = Init.get();
+    ExprResult Set = S.BuildCXXTypeConstructExpr(
+        S.Context.getTrivialTypeSourceInfo(SetTy, Loc), Loc, InitList, Loc,
+        /*ListInitialization=*/false);
+    if (Set.isInvalid())
+      return AllContractSemanticsMaskWithExtensions;
+    LookupResult CR(S, ContainsName, Loc, Sema::LookupMemberName);
+    if (!S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(SetRD)))
+      return AllContractSemanticsMaskWithExtensions;
+    ExprResult ContainsRef = S.BuildMemberReferenceExpr(
+        Set.get(), SetTy, Loc, /*IsArrow=*/false, SS,
+        /*TemplateKWLoc=*/SourceLocation(),
+        /*FirstQualifierInScope=*/nullptr, CR,
+        /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+    Expr *Arg = buildSemanticFacetArg(S, Sem, Loc);
+    if (ContainsRef.isInvalid() || !Arg)
+      return AllContractSemanticsMaskWithExtensions;
     ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, ContainsRef.get(), Loc,
                                       {Arg}, Loc, /*ExecConfig=*/nullptr);
     if (Call.isInvalid())
       return AllContractSemanticsMaskWithExtensions;
 
     Expr::EvalResult Eval;
-    if (!Call.get()->EvaluateAsConstantExpr(Eval, S.Context))
+    if (!evaluateFacetConstant(S, Call.get(), Eval, "allowed_semantics",
+                               LabelTy, Loc) ||
+        !Eval.Val.isInt())
       return AllContractSemanticsMaskWithExtensions;
-
     if (Eval.Val.getInt().getBoolValue())
       Mask |= (1u << Sem);
   }
 
   return Mask;
-}
-
-// Walk an APValue representing a char array (char[N]) and extract its string.
-static std::string extractStringFromAPValue(const APValue &Val) {
-  std::string Str;
-  if (!Val.isArray())
-    return Str;
-  unsigned InitElts = Val.getArrayInitializedElts();
-  for (unsigned I = 0, N = Val.getArraySize(); I < N; ++I) {
-    const APValue &Ch =
-        (I < InitElts) ? Val.getArrayInitializedElt(I) : Val.getArrayFiller();
-    if (Ch.isInt()) {
-      char C = static_cast<char>(Ch.getInt().getExtValue());
-      if (C == '\0')
-        break;
-      Str += C;
-    }
-  }
-  return Str;
-}
-
-/// Turn a `group_names' array value into the list of names it holds.
-static SmallVector<std::string> decodeGroupNameArray(const APValue &Val) {
-  if (!Val.isArray())
-    return {};
-
-  SmallVector<std::string> Groups;
-  unsigned InitElts = Val.getArrayInitializedElts();
-  for (unsigned I = 0, N = Val.getArraySize(); I < N; ++I) {
-    const APValue &Elt =
-        (I < InitElts) ? Val.getArrayInitializedElt(I) : Val.getArrayFiller();
-    std::string Str = extractStringFromAPValue(Elt);
-    if (!Str.empty())
-      Groups.push_back(std::move(Str));
-  }
-  return Groups;
 }
 
 // Extract group names from label's group_names member (identification_label).
@@ -720,113 +688,52 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
   if (!AnyConst)
     return {};
 
-  // group_names may be a *static* data member, which is a VarDecl and so is
-  // not part of the label object's value at all.  P3400's own example spells
-  // it `static constexpr', and the concept accepts either form, so both have
-  // to work.  Reading only fields silently produced no groups, and the
-  // label's group-based configuration then never applied: with
-  // -fcontract-group-evaluation-semantic=safety:observe the labelled contract
-  // stayed at the default semantic and simply never fired.
-  for (auto *D : R)
-    if (auto *VD = dyn_cast<VarDecl>(D->getUnderlyingDecl()))
-      if (const APValue *Val = VD->evaluateValue())
-        return decodeGroupNameArray(*Val);
-
-  // Find the field declaration for group_names.
-  FieldDecl *GNField = nullptr;
-  for (auto *D : R) {
-    if (auto *FD = dyn_cast<FieldDecl>(D)) {
-      GNField = FD;
-      break;
-    }
-  }
-  if (!GNField)
+  // Read the names as the concept does ([support.contract.control.ident]):
+  // group_names[i] converted to const char*, for each of the
+  // sizeof(group_names) / sizeof(group_names[0]) elements -- an array of
+  // strings, of pointers to strings, or a std::array of either; a static or a
+  // non-static member, or one inherited from a combined label's base.
+  Sema::SFINAETrap Trap(S);
+  CXXScopeSpec SS;
+  ExprResult GN =
+      S.BuildMemberReferenceExpr(LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
+                                 /*TemplateKWLoc=*/SourceLocation(),
+                                 /*FirstQualifierInScope=*/nullptr, R,
+                                 /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  if (GN.isInvalid())
     return {};
-
-  // Constant-evaluate the label expression to get the full struct value,
-  // then extract the group_names field.
-  Expr::EvalResult Eval;
-  if (!LabelExpr->EvaluateAsConstantExpr(Eval, S.Context)) {
+  auto Index = [&](uint64_t I) -> Expr * {
+    QualType SizeTy = S.Context.getSizeType();
+    Expr *Idx = IntegerLiteral::Create(
+        S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), I), SizeTy, Loc);
+    ExprResult E =
+        S.ActOnArraySubscriptExpr(/*S=*/nullptr, GN.get(), Loc, Idx, Loc);
+    return E.isInvalid() ? nullptr : E.get();
+  };
+  Expr *Elt0 = Index(0);
+  if (!Elt0 || GN.get()->getType()->isDependentType())
     return {};
-  }
-
-  const APValue *LabelValPtr = &Eval.Val;
-
-  // If the result is an lvalue (e.g., a DeclRefExpr to a constexpr variable),
-  // look through to the stored value of the referenced declaration.
-  if (LabelValPtr->isLValue()) {
-    APValue::LValueBase Base = LabelValPtr->getLValueBase();
-    if (const auto *VD = Base.dyn_cast<const ValueDecl *>()) {
-      if (const auto *VarD = dyn_cast<VarDecl>(VD)) {
-        const APValue *InitVal = VarD->getEvaluatedValue();
-        if (InitVal)
-          LabelValPtr = InitVal;
-      }
-    }
-  }
-
-  const APValue &LabelVal = *LabelValPtr;
-  if (!LabelVal.isStruct())
+  CharUnits Total = S.Context.getTypeSizeInChars(GN.get()->getType());
+  CharUnits Each = S.Context.getTypeSizeInChars(Elt0->getType());
+  if (Each.isZero())
     return {};
+  QualType ConstCharPtrTy =
+      S.Context.getPointerType(S.Context.CharTy.withConst());
 
-  // group_names may be a direct field of RD (a plain group label) or inherited
-  // from a base subobject (the __combined_identification_label base of an
-  // operator|-combined label, which flattens the group names of both operands).
-  // Try the direct field first, then fall back to searching bases below.
-  const APValue *FieldVal = nullptr;
-
-  unsigned FieldIdx = 0;
-  bool FoundDirect = false;
-  for (const auto *F : RD->fields()) {
-    if (F == GNField) {
-      FoundDirect = true;
-      break;
-    }
-    ++FieldIdx;
+  SmallVector<std::string> Groups;
+  for (uint64_t I = 0, N = Total / Each; I != N; ++I) {
+    Expr *Elt = Index(I);
+    if (!Elt)
+      continue;
+    ExprResult Conv = S.PerformImplicitConversion(Elt, ConstCharPtrTy,
+                                                  AssignmentAction::Converting);
+    if (Conv.isInvalid())
+      continue;
+    std::optional<std::string> Str = Conv.get()->tryEvaluateString(S.Context);
+    if (Str && !Str->empty())
+      Groups.push_back(std::move(*Str));
   }
-  if (FoundDirect && FieldIdx < LabelVal.getStructNumFields()) {
-    FieldVal = &LabelVal.getStructField(FieldIdx);
-  }
-
-  // If not a direct field, search the base subobject that actually owns
-  // group_names.  The APValue's bases are ordered to match RD->bases(), so walk
-  // them in parallel and only read from the base whose type is the field's
-  // owning record (e.g. __combined_identification_label for a combined label).
-  if (!FieldVal || FieldVal->isAbsent()) {
-    const auto *OwnerRD = dyn_cast<CXXRecordDecl>(GNField->getParent());
-    unsigned BaseFieldIdx = 0;
-    if (OwnerRD) {
-      bool BaseFound = false;
-      for (const auto *F : OwnerRD->fields()) {
-        if (F == GNField) {
-          BaseFound = true;
-          break;
-        }
-        ++BaseFieldIdx;
-      }
-      if (BaseFound) {
-        unsigned BI = 0;
-        for (const CXXBaseSpecifier &BaseSpec : RD->bases()) {
-          if (BI >= LabelVal.getStructNumBases())
-            break;
-          const APValue &Base = LabelVal.getStructBase(BI);
-          ++BI;
-          if (!Base.isStruct())
-            continue;
-          if (BaseSpec.getType()->getAsCXXRecordDecl() != OwnerRD)
-            continue;
-          if (BaseFieldIdx < Base.getStructNumFields()) {
-            FieldVal = &Base.getStructField(BaseFieldIdx);
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  if (!FieldVal)
-    return {};
-  return decodeGroupNameArray(*FieldVal);
+  return Groups;
 }
 
 // Resolve contract config for any contract (with or without label).
@@ -1223,11 +1130,10 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // Step 7: Apply compute_comment facet.
   {
     std::string Comment = CS->getSourceText(S.Context);
-    StringRef Result = callLabelStringMethod(S, LabelExpr, LabelTy, RD,
-                                             "compute_comment", Comment,
-                                             /*IsNull=*/false, Loc);
-    if (!Result.empty())
-      CS->setTransformedComment(S.Context.backupStr(Result));
+    if (std::optional<std::string> Result =
+            callLabelStringMethod(S, LabelExpr, LabelTy, RD, "compute_comment",
+                                  Comment, /*IsNull=*/false, Loc))
+      CS->setTransformedComment(S.Context.backupStr(*Result));
   }
 
   // Step 8: Apply compute_message facet.
@@ -1235,10 +1141,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
     std::string Msg = CS->getUserMessage(S.Context);
     bool IsNull = Msg.empty() && !CS->hasMessage() &&
                   !CS->getAttrAs<ContractMessageAttr>();
-    StringRef Result = callLabelStringMethod(
-        S, LabelExpr, LabelTy, RD, "compute_message", Msg, IsNull, Loc);
-    if (!Result.empty())
-      CS->setTransformedMessage(S.Context.backupStr(Result));
+    if (std::optional<std::string> Result = callLabelStringMethod(
+            S, LabelExpr, LabelTy, RD, "compute_message", Msg, IsNull, Loc))
+      CS->setTransformedMessage(S.Context.backupStr(*Result));
   }
 }
 
