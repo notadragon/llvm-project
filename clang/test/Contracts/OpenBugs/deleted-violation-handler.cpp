@@ -10,7 +10,8 @@
 // that error goes away and the declaration is accepted silently, so this
 // stays XFAIL until CLANG-29 itself is fixed.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-deleted-violation-handler.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/deleted-violation-handler.C
+// (GCC: "'::handle_contract_violation' cannot be deleted").
 
 #include <contracts>
 

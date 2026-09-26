@@ -5,10 +5,10 @@
 // shape instead): a non-first declaration of a function may not add or change
 // contracts ([dcl.contract.func]), but an out-of-line destructor definition
 // that does so is accepted -- defaulted or not.  The constructor forms are
-// diagnosed (default-outofline-contract.cpp).
+// diagnosed (../default-outofline-contract.cpp).
 //
 // Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-dtor-redecl-contracts-not-compared.C
-// (expected pass) and open-bug-default-outofline-adds-contract.C (GCC crash)
+// (expected pass) and default-outofline-adds-contract.C (the defaulted forms)
 
 struct A { ~A(); };
 A::~A() pre(true) = default; // expected-error {{differs in contract specifier sequence}}

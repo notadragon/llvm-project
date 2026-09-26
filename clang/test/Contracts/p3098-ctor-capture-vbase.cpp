@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3098 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-535 in that fork): with
-// -fcontract-checks-outlined, GCC crashes on any constructor postcondition
-// with a capture, with or without a virtual base.  Clang has no outlined
-// mode; this pins that both shapes compile and check correctly.
+// P3098: constructor postconditions with captures, with and without a
+// virtual base, compile and check correctly.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-outlined-ctor-capture.C
-// and open-bug-outlined-vbase-ctor-capture.C
+// GCC's outlined-mode counterpart:
+// gcc/testsuite/g++.dg/contracts/cpp26/p3098-ctor-capture-outlined-run.C
 
 static int inits = 0;
 int init(int x) { ++inits; return x; }

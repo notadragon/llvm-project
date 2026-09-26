@@ -2,7 +2,7 @@
 
 **Kind:** defect (accepts-invalid)
 **Status:** Open -- found 2026-09-25 (review round #12, R12-2), while
-mirroring GCC-58
+mirroring a GCC crash on the same declaration (since fixed there)
 **Affects:** any translation unit that defines `::handle_contract_violation`
 as deleted
 **Workaround:** none needed in practice

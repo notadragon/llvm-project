@@ -1,10 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3098 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-534 in that fork): a lambda with a deduced
-// return type and a postcondition with a capture crashes GCC.  Clang accepts
-// it and evaluates the capture and the predicate, and this pins that.
+// P3098: a lambda with a deduced return type and a postcondition with a
+// capture evaluates the capture and the predicate.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-lambda-deduced-return-capture.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3098-lambda-capture-run.C
 
 static int inits = 0;
 int init() { ++inits; return 1; }

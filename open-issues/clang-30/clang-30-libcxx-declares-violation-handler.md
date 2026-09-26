@@ -2,7 +2,7 @@
 
 **Kind:** defect (rejects-valid)
 **Status:** Open -- found 2026-09-25 (review round #12, R12-10), while
-mirroring GCC-58
+mirroring a GCC crash on the same declaration (since fixed there)
 **Affects:** any program using libc++ that includes `<contracts>` and defines
 the violation handler `noexcept`, or deleted, or otherwise in a way that
 conflicts with a prior declaration
