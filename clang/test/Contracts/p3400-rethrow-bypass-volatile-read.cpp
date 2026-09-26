@@ -1,15 +1,13 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -O0 -S -emit-llvm -o - | FileCheck %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-490 in this fork's open-issues/): the rethrowing-local-handler
-// bypass treats a read of a volatile object as pure.  A volatile access is
-// observable behaviour ([intro.abstract]), so the handler below -- `touched;
-// throw;' -- must run, and the predicate's call to boom () must stay inside
-// an EH region (an invoke).  The bypass emits it as a plain call.  The read
-// cannot be seen from inside the program, hence an IR check.
+// P3400: the rethrowing-local-handler bypass does not treat a read of a
+// volatile object as pure.  A volatile access is observable behaviour
+// ([intro.abstract]), so the handler below -- `touched; throw;' -- must run,
+// and the predicate needs its catch.  (With the read removed the bypass does
+// drop the catch, so the analysis is active here and refuses for the right
+// reason.)
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-rethrow-bypass-volatile-read.C,
-// an expected pass: GCC keeps the catch.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-rethrow-bypass-volatile-read.C
 
 #include <contracts>
 

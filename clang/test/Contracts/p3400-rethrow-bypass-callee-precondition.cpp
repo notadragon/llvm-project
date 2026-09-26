@@ -1,15 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-489 in this fork's open-issues/): the rethrowing-local-handler
-// bypass walks the body of a callee it follows but ignores the callee's own
-// contracts.  Calling `rethrow_helper ()' evaluates its `pre (log_it ())',
-// which is observable, yet the bypass judges the handler a pure rethrow,
-// drops the EH region around the predicate, and neither the handler nor the
-// callee's precondition runs.
+// P3400: the rethrowing-local-handler bypass accounts for the contracts of a
+// callee it follows.  Calling `rethrow_helper ()' evaluates its
+// `pre (log_it ())', which is observable, so the try/catch around the
+// predicate stays.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-rethrow-bypass-callee-precondition.C,
-// an expected pass: GCC keeps the handler.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-rethrow-bypass-callee-precondition.C
 
 #include <contracts>
 

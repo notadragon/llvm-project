@@ -73,4 +73,4 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-negative-codegen.cpp : *
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-noexcept-codegen.cpp : *
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-semantics-codegen.cpp : *
-- clang/test/Contracts/OpenBugs/rethrow-bypass-call-arguments.cpp : *
+- clang/test/Contracts/p3400-rethrow-bypass-call-arguments.cpp : *

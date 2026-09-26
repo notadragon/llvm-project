@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-489 in this fork's open-issues/): the rethrowing-local-handler
-// bypass ignores the local handler's own contracts.  The handler's body is
-// `throw;', but calling it evaluates its `pre (log_it ())'; the bypass drops
-// the EH region around the predicate and the precondition never runs.
+// P3400: the rethrowing-local-handler bypass accounts for the local handler's
+// own contracts.  The handler's body is `throw;', but calling it evaluates its
+// `pre (log_it ())', so the try/catch around the predicate stays.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-rethrow-bypass-handler-precondition.C,
-// an expected pass: GCC keeps the handler.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-rethrow-bypass-handler-precondition.C
 
 #include <contracts>
 

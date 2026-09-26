@@ -117,9 +117,9 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/result-name-explicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-lambda-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-parameter.cpp : *
-- clang/test/Contracts/OpenBugs/rethrow-bypass-callee-precondition.cpp : *
-- clang/test/Contracts/OpenBugs/rethrow-bypass-volatile-read.cpp : *
-- clang/test/Contracts/OpenBugs/rethrow-bypass-weak-callee.cpp : *
+- clang/test/Contracts/p3400-rethrow-bypass-callee-precondition.cpp : *
+- clang/test/Contracts/p3400-rethrow-bypass-volatile-read.cpp : *
+- clang/test/Contracts/p3400-rethrow-bypass-weak-callee.cpp : *
 - clang/test/Contracts/OpenBugs/retval-leak-throwing-post-capture.cpp : *
 - clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-constified.cpp : *
@@ -129,3 +129,5 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/contract-copy-capture-constify.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-qualified-member-rejected.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-unevaluated-member.cpp : *
+- clang/test/Contracts/OpenBugs/redecl-contract-lambda-template.cpp : *
+- clang/test/Contracts/OpenBugs/redecl-contract-lambda.cpp : *

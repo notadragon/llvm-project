@@ -2043,6 +2043,18 @@ RethrowOutcome RethrowAnalysis::callOutcome(const CallExpr *Call,
   if (!FD)
     return RO_Fail;
 
+  // Calling a function with contracts evaluates them too; a weak definition
+  // may be replaced at link time; and a virtual call runs the dynamic
+  // overrider, not the method named, unless the call is qualified.
+  if (FD->hasContracts() || FD->isWeak())
+    return RO_Fail;
+  if (const auto *MC = dyn_cast<CXXMemberCallExpr>(Call))
+    if (const CXXMethodDecl *MD = MC->getMethodDecl(); MD && MD->isVirtual()) {
+      const auto *ME = dyn_cast<MemberExpr>(MC->getCallee()->IgnoreParens());
+      if (!ME || !ME->hasQualifier())
+        return RO_Fail;
+    }
+
   const Stmt *Body = FD->getBody();
   if (!Body)
     return RO_Fail;
@@ -2104,6 +2116,11 @@ AVal RethrowAnalysis::eval(const Expr *E) {
   if (const auto *DRE = dyn_cast<DeclRefExpr>(E)) {
     if (const auto *ECD = dyn_cast<EnumConstantDecl>(DRE->getDecl()))
       return avConst(ECD->getInitVal().getSExtValue());
+    // A volatile access is observable behaviour ([intro.abstract]).
+    if (DRE->getType().isVolatileQualified()) {
+      Impure = true;
+      return avUnknown();
+    }
     if (const auto *VD = dyn_cast<VarDecl>(DRE->getDecl())) {
       auto It = Env.find(VD);
       if (It != Env.end())
@@ -2123,7 +2140,25 @@ AVal RethrowAnalysis::eval(const Expr *E) {
   if (const auto *MTE = dyn_cast<MaterializeTemporaryExpr>(E))
     return eval(MTE->getSubExpr());
 
+  // Reading an object is not observable, unless it is volatile
+  // ([intro.abstract]); __combined_label reaches its components through
+  // this->First.
+  if (isa<CXXThisExpr>(E))
+    return avUnknown();
+  if (const auto *ME = dyn_cast<MemberExpr>(E)) {
+    if (ME->getType().isVolatileQualified()) {
+      Impure = true;
+      return avUnknown();
+    }
+    eval(ME->getBase());
+    return avUnknown();
+  }
+
   if (const auto *UO = dyn_cast<UnaryOperator>(E)) {
+    if (UO->getOpcode() == UO_Deref && !UO->getType().isVolatileQualified()) {
+      eval(UO->getSubExpr());
+      return avUnknown();
+    }
     if (UO->getOpcode() == UO_LNot) {
       AVal A = eval(UO->getSubExpr());
       return A.Kind == AV_Const ? avConst(!A.Val) : avUnknown();
@@ -2194,6 +2229,15 @@ AVal RethrowAnalysis::eval(const Expr *E) {
           FD->getName() == "current_exception" && FD->isInStdNamespace())
         return avCurrentException();
 
+    // The arguments are evaluated first, the object of a member call among
+    // them; a side effect there is observable whatever the callee does.
+    if (const auto *MC = dyn_cast<CXXMemberCallExpr>(Call))
+      eval(MC->getImplicitObjectArgument());
+    for (const Expr *Arg : Call->arguments())
+      eval(Arg);
+    if (Impure)
+      return avUnknown();
+
     // Otherwise follow the callee.  It may return something knowable having
     // done nothing observable, in which case the value stands in for the call;
     // or it may always rethrow, in which case the expression yields no value
@@ -2234,8 +2278,14 @@ RethrowOutcome RethrowAnalysis::walkStmt(const Stmt *S) {
     return RO_Fallthrough;
   }
 
-  if (const auto *AS = dyn_cast<AttributedStmt>(S))
+  if (const auto *AS = dyn_cast<AttributedStmt>(S)) {
+    // Look through only the attributes known to have no run-time effect: an
+    // [[assume]] is a checked assertion under -fcontracts-p3100.
+    for (const Attr *A : AS->getAttrs())
+      if (!isa<LikelyAttr, UnlikelyAttr, FallThroughAttr>(A))
+        return RO_Fail;
     return walkStmt(AS->getSubStmt());
+  }
 
   if (const auto *DS = dyn_cast<DeclStmt>(S)) {
     for (const Decl *D : DS->decls()) {
@@ -2373,6 +2423,10 @@ static bool contractLocalHandlerAlwaysRethrows(CodeGenFunction &CGF,
 
   // A noexcept handler cannot rethrow -- it would terminate.
   if (HCV->getType()->castAs<FunctionProtoType>()->isNothrow())
+    return false;
+
+  // Calling a handler with contracts evaluates them before its body.
+  if (HCV->hasContracts())
     return false;
 
   const Stmt *Body = HCV->getBody();

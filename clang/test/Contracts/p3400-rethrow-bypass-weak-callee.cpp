@@ -1,17 +1,12 @@
 // RUN: %clangxx -std=c++26 %s -DSECOND_TU -c -o %t.2.o
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags %t.2.o -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-492 in this fork's open-issues/; GCC has it too): the
-// rethrowing-local-handler bypass trusts the body of a weak callee, which the
-// linker may replace.  Here the weak rethrow_helper is `throw;', but the
-// strong definition from the second TU (this file with -DSECOND_TU) logs
-// first.  The bypass judges the handler a pure rethrow from the weak body,
-// drops the EH region, and the handler -- with the strong definition's
-// side effect -- never runs.
+// P3400: the rethrowing-local-handler bypass does not trust the body of a weak
+// callee, which the linker may replace.  Here the weak rethrow_helper is
+// `throw;', but the strong definition in the second translation unit (this
+// file with -DSECOND_TU) logs first; the handler must run and see it.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-rethrow-bypass-weak-callee.C,
-// where it fails the same way.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-rethrow-bypass-weak-callee.C
 
 #ifdef SECOND_TU
 

@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-602
+**Next ID:** CLANG-604
 
 ## Layout
 
@@ -79,7 +79,6 @@ fix looks hard or invasive.
 | CLANG-18 | The `contractSpecifierDecl` and `resultNameDecl` matchers are missing from the generated `LibASTMatchersReference.html`, so `ast_matchers_updated.test` fails | deferred | -- | [clang-18-astmatchers-reference-not-regenerated.md](clang-18/clang-18-astmatchers-reference-not-regenerated.md) |
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
 | CLANG-22 | Narrowed: a postcondition is now checked by potential-constant-expression checking unless it binds the result name, but it is still not reached at all when the body cannot be evaluated with unknown arguments -- which a precondition always is | defect | -- | [clang-22-postcondition-skipped-in-potential-constant-check.md](clang-22/clang-22-postcondition-skipped-in-potential-constant-check.md) |
-| CLANG-23 | The rethrowing-local-handler bypass (on by default) ignores the arguments of the calls it follows, so `rethrow_helper (log ())` skips the handler and `log ()` never runs | defect | -- | [clang-23-rethrow-bypass-ignores-call-arguments.md](clang-23/clang-23-rethrow-bypass-ignores-call-arguments.md) |
 | CLANG-24 | A `const volatile contract_violation&` handler parameter is accepted | defect | -- | [clang-24-violation-handler-cv-param.md](clang-24/clang-24-violation-handler-cv-param.md) |
 | CLANG-25 | A `compute_semantic` facet taking `const evaluation_semantic&` or with an explicit object parameter fails an assertion, and one taking `auto` is rejected | defect | -- | [clang-25-compute-semantic-reference-or-generic-param.md](clang-25/clang-25-compute-semantic-reference-or-generic-param.md) |
 | CLANG-26 | An `allowed_semantics` facet holding a single `evaluation_semantic` is ignored | defect | -- | [clang-26-scalar-allowed-semantics-ignored.md](clang-26/clang-26-scalar-allowed-semantics-ignored.md) |
@@ -126,11 +125,6 @@ fix looks hard or invasive.
 | CLANG-485 | A throwing predicate escapes instead of becoming an evaluation_exception violation | defect | -- | [clang-485-predicate-throw-not-detected.md](clang-485/clang-485-predicate-throw-not-detected.md) |
 | CLANG-486 | A P3595 enforced violation unwinds to the first site's landing pad | defect | -- | [clang-486-dyn-enforced-shared-block-eh.md](clang-486/clang-486-dyn-enforced-shared-block-eh.md) |
 | CLANG-487 | The local-handler and query trampolines assert or skip for facet shapes the label concepts admit | defect | -- | [clang-487-facet-trampoline-shapes.md](clang-487/clang-487-facet-trampoline-shapes.md) |
-| CLANG-488 | The rethrowing-local-handler bypass follows a virtual call to its static callee | defect | -- | [clang-488-rethrow-bypass-virtual-callee.md](clang-488/clang-488-rethrow-bypass-virtual-callee.md) |
-| CLANG-489 | The rethrowing-local-handler bypass ignores the contracts of the handler and of the callees it follows | defect | -- | [clang-489-rethrow-bypass-ignores-contracts.md](clang-489/clang-489-rethrow-bypass-ignores-contracts.md) |
-| CLANG-490 | The rethrowing-local-handler bypass treats a volatile read as pure | defect | -- | [clang-490-rethrow-bypass-volatile-read.md](clang-490/clang-490-rethrow-bypass-volatile-read.md) |
-| CLANG-491 | The rethrowing-local-handler bypass looks through a statement attribute with run-time effect | defect | -- | [clang-491-rethrow-bypass-attributed-stmt.md](clang-491/clang-491-rethrow-bypass-attributed-stmt.md) |
-| CLANG-492 | The rethrowing-local-handler bypass trusts the body of a weak callee | defect | -- | [clang-492-rethrow-bypass-weak-callee.md](clang-492/clang-492-rethrow-bypass-weak-callee.md) |
 | CLANG-493 | A capturing postcondition reports post_capture for a failing or throwing predicate | defect | -- | [clang-493-post-capture-kind-on-predicate.md](clang-493/clang-493-post-capture-kind-on-predicate.md) |
 | CLANG-494 | Returned object not destroyed when a postcondition handler throws, on the capture and P3097 wrapper paths | defect | -- | [clang-494-retval-leak-throwing-post.md](clang-494/clang-494-retval-leak-throwing-post.md) |
 | CLANG-495 | P3100 array bounds: `a[N]++` and `++a[N]` (index equal to the bound) are not reported | defect | -- | [clang-495-p3100-oob-incdec.md](clang-495/clang-495-p3100-oob-incdec.md) |
@@ -208,6 +202,8 @@ fix looks hard or invasive.
 | CLANG-575 | `"namespace": ""` in a P3595 configuration is treated as no criterion; it must be an error (ruling: DECISIONS.md I10) | defect | -- | [clang-575-config-empty-namespace.md](clang-575/clang-575-config-empty-namespace.md) |
 | CLANG-576 | Where a sanitizer check and a P3100 check are handled at the same place, the sanitizer's semantic wins for signed overflow and bounds; the contract configuration must win (checks handled at different places stay independent) (ruling: DECISIONS.md I11) | defect | -- | [clang-576-p3100-sanitizer-precedence.md](clang-576/clang-576-p3100-sanitizer-precedence.md) |
 | CLANG-596 | A P3595 dynamic selector reached through an inline namespace (or with an `abi_tag`) is mangled by hand from the string: the link fails, or with `provideweak` the weak default silently replaces the user's selector | defect | -- | [clang-596-dyn-selector-inline-namespace.md](clang-596/clang-596-dyn-selector-inline-namespace.md) |
+| CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
+| CLANG-603 | A redeclaration repeating a contract that contains a lambda is rejected as "differs in contract specifier sequence", template or not | defect | -- | [clang-603-redecl-contract-lambda-mismatch.md](clang-603/clang-603-redecl-contract-lambda-mismatch.md) |
 
 ## Tasks
 

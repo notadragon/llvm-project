@@ -1,13 +1,12 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-23 in this fork's open-issues/; GCC has it too): the
-// rethrowing-local-handler bypass follows a call into its callee but never
-// looks at the call's arguments, so a rethrow reached through
-// `rethrow_helper (log_it ())' is judged side-effect free, the EH region is
-// dropped and the handler -- with log_it () -- never runs.
+// P3400: the rethrowing-local-handler bypass does not follow a virtual call to
+// its static callee.  The handler calls `g_base.rethrow ()'; Base::rethrow is
+// `throw;', but the dynamic overrider Logger::rethrow logs first, so the
+// handler has an observable effect and the try/catch around the predicate
+// stays.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-rethrow-bypass-call-arguments.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-rethrow-bypass-virtual-callee.C
 
 #include <contracts>
 
@@ -15,14 +14,18 @@ using std::contracts::contract_violation;
 using std::contracts::detection_mode;
 
 static int logged = 0;
-int log_it() { ++logged; return 0; }
-[[noreturn]] void rethrow_helper(int) { throw; }
+struct Base { [[noreturn]] virtual void rethrow() const { throw; } };
+struct Logger : Base {
+  [[noreturn]] void rethrow() const override { ++logged; throw; }
+};
+const Logger the_logger;
+const Base &g_base = the_logger;
 
 struct rethrowing_t {
   using assertion_control_object = rethrowing_t;
   void handle_contract_violation(const contract_violation &v) const {
     if (v.detection_mode() == detection_mode::evaluation_exception)
-      rethrow_helper(log_it());
+      g_base.rethrow();
   }
 };
 constexpr rethrowing_t rethrowing{};
