@@ -1,14 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3099 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-527 in that fork): a P3099 diagnostic
-// message in a template -- type-dependent, or a non-dependent class type --
-// is valid.  GCC crashes on the dependent forms and rejects the
-// non-dependent ones.  Clang accepts all of them and delivers the message,
-// and this pins that.
+// P3099: a diagnostic message in a template -- type-dependent, or a
+// non-dependent class type -- is accepted and delivered to the handler.
 //
-// Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3099-dependent-message.C,
-// open-bug-p3099-dependent-message-assert.C and
-// open-bug-p3099-nondependent-message-template.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3099-message-template-dependent.C
 
 #include <contracts>
 #include <cstring>

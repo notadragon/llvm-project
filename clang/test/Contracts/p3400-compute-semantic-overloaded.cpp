@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-530 in that fork): a public compute_semantic
-// facet overloaded with a private tag-dispatch helper of the same name
-// satisfies the library concept.  GCC crashes when the helper is declared
-// after the facet.  Clang applies the facet (enforce becomes observe) in
-// either order, and this pins that.
+// P3400: a public compute_semantic facet overloaded with a private
+// tag-dispatch helper of the same name is applied (enforce becomes observe),
+// whichever of the two is declared first.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-compute-semantic-overloaded.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-overloaded.C
 
 #include <contracts>
 using std::contracts::evaluation_semantic;

@@ -1,13 +1,13 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 // XFAIL: *
 
-// OPEN BUG (CLANG-31 in this fork's open-issues/; GCC has it too): a
+// OPEN BUG (CLANG-31 in this fork's open-issues/; fixed in the GCC fork): a
 // compute_semantic facet that is a deducing-this member template inherited
 // from a base satisfies the library concept, and the call constant-evaluates,
 // but the facet is silently ignored, so the configured enforce stands and the
 // program terminates.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-compute-semantic-inherited-deducing-this.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-inherited-deducing-this.C
 
 #include <contracts>
 

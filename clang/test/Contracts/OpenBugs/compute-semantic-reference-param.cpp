@@ -1,12 +1,12 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 // XFAIL: *
 
-// OPEN BUG (CLANG-25 in this fork's open-issues/; GCC has it too): a
+// OPEN BUG (CLANG-25 in this fork's open-issues/; fixed in the GCC fork): a
 // compute_semantic facet taking `const evaluation_semantic&' satisfies the
 // library concept, but callLabelMethod builds its argument as a cast to the
 // parameter's (reference) type and fails an assertion in Expr::setType.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-compute-semantic-reference-param.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-reference-param.C
 
 #include <contracts>
 

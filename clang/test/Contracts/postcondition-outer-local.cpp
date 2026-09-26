@@ -1,12 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Expected pass, mirroring GCC's open bug (GCC-545 in that fork's
-// open-issues/): a postcondition of a local-class member function that
-// names an automatic variable, or a lambda's by-copy capture, of the
-// enclosing function is ill-formed.  GCC accepts it and then crashes.
-// Clang diagnoses both.
+// A postcondition of a local-class member function that names an automatic
+// variable, or a lambda's by-copy capture, of the enclosing function is
+// ill-formed.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-postcondition-outer-local.C
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-outer-local.C
 
 int f() {
   int local = 5; // expected-note {{'local' declared here}}
