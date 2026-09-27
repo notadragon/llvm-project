@@ -954,8 +954,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
                       S.Context.getLangOpts().ContractOpts.AllowAssume,
                       S.Context.getLangOpts().ContractsP4298);
   if (AllowedMask == 0) {
-    S.Diag(Loc, diag::err_typecheck_bool_condition)
-        << "assertion-control label allows no evaluation semantics";
+    S.Diag(Loc, diag::err_contract_label_no_semantics)
+        << LabelTy.getUnqualifiedType();
     return;
   }
   CS->setAllowedMask(LabelMask);
@@ -976,9 +976,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // error -- including assume when -fcontracts-allow-assume is not set, since
   // the gate keeps assume out of the set entirely.
   if (!(AllowedMask & (1u << static_cast<unsigned>(EffectiveSem)))) {
-    S.Diag(Loc, diag::err_typecheck_bool_condition)
-        << "compute_semantic result is not in the allowed evaluation "
-           "semantics";
+    S.Diag(Loc, diag::err_contract_compute_semantic_disallowed)
+        << LabelTy.getUnqualifiedType();
     return;
   }
 

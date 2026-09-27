@@ -1,13 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontract-configuration-file=%S/p3100-remainder-overflow-comment.json %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-43 in this fork's open-issues/): the P3100 checks on `%'
-// describe it inconsistently.  Remainder by zero reports "integer remainder by
-// zero", but INT_MIN % -1 reports "signed division overflow".  This test asks
-// only that the two remainder checks name the operation the same way.
+// The P3100 checks on `%' name the operation consistently: remainder by zero
+// and INT_MIN % -1 both say "remainder".
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-remainder-overflow-comment.C,
-// which passes -- GCC calls both "division".
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-remainder-overflow-comment.C
 
 #include <contracts>
 #include <cstring>

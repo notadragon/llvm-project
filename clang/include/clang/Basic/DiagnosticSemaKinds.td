@@ -13341,6 +13341,11 @@ def select_contract_kind : TextSubstitution<
   "%select{pre|post|contract_assert}0">;
 
 let CategoryName = "Contract Issue" in {
+def err_contract_label_no_semantics : Error<
+  "assertion-control label of type %0 allows no evaluation semantics">;
+def err_contract_compute_semantic_disallowed : Error<
+  "compute_semantic result is not in the allowed evaluation semantics of "
+  "assertion-control label of type %0">;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
   "'::handle_contract_violation' shall not be declared 'inline'|"

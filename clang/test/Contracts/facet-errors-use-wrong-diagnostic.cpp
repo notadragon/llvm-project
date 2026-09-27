@@ -1,15 +1,9 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-27 in this fork's open-issues/): two P3400 label errors are
-// reported through err_typecheck_bool_condition with a sentence as its
-// argument, so this one reads "value of type compute_semantic result is not in
-// the allowed evaluation semantics is not contextually convertible to 'bool'".
-// The anchored match below fails until the message is its own.  If the fix
-// words it differently, update the expectation.
+// The two P3400 label errors (no allowed semantics; a compute_semantic result
+// outside them) have diagnostics of their own, naming the label type.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-facet-diagnostic-text.C
-// (GCC's wording is correct; it passes).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/facet-diagnostic-text.C
 
 #include <contracts>
 

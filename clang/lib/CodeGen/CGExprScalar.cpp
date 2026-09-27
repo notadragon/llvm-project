@@ -4578,7 +4578,7 @@ Value *ScalarExprEmitter::EmitRem(const BinOpInfo &Ops) {
     llvm::Value *IsOvf = Builder.CreateAnd(IsMin, IsNegOne, "rem.ovf");
     return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsOvf, Ops.E->getExprLoc(),
                                       "ub:expr.mul.representable.type.result",
-                                      "signed division overflow", emitRawRem);
+                                      "signed remainder overflow", emitRawRem);
   };
   if (DoZero) {
     llvm::Value *IsZero = Builder.CreateICmpEQ(

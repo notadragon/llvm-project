@@ -57,7 +57,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/postcondition-function-param-reason.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-attributes.cpp : *
 - clang/test/Contracts/result-name-decl-printed-twice.cpp : *
-- clang/test/Contracts/OpenBugs/std-module-contracts-names.cpp : *
+- clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/ast-print-contract-after-virt-specifier.cpp : *
