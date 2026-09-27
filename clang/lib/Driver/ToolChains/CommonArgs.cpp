@@ -1036,14 +1036,25 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
       Std == "gnu++2c" || Std == "c++2d" || Std == "gnu++2d" ||
       Std == "c++latest" || Std == "gnu++latest")
     return true;
-  // Any per-paper C++ contracts sub-flag implies -fcontracts.  The C-only
-  // -fcontracts-p4299 is deliberately excluded.
-  return Args.hasArg(
-      options::OPT_fcontracts_p3097, options::OPT_fcontracts_p3098,
-      options::OPT_fcontracts_p3099, options::OPT_fcontracts_p3100,
-      options::OPT_fcontracts_p3290, options::OPT_fcontracts_p3400,
-      options::OPT_fcontracts_p3850, options::OPT_fcontracts_p4283,
-      options::OPT_fcontracts_p4298, options::OPT_fcontracts_p4301);
+  // Any per-paper C++ contracts sub-flag implies -fcontracts, unless a later
+  // -fno- form cancels it.  The C-only -fcontracts-p4299 is deliberately
+  // excluded.
+  static const std::pair<options::ID, options::ID> SubFlags[] = {
+      {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
+      {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
+      {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
+      {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
+      {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
+      {options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400},
+      {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
+      {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
+      {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
+      {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
+  };
+  for (const auto &[Pos, Neg] : SubFlags)
+    if (Args.hasFlag(Pos, Neg, false))
+      return true;
+  return false;
 }
 
 bool tools::isTLSDESCEnabled(const ToolChain &TC,

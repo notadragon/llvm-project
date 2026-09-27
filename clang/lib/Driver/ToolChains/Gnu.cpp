@@ -522,7 +522,9 @@ void tools::gnutools::Linker::ConstructJob(Compilation &C, const JobAction &JA,
       // forwarding); the C-only -fcontracts-p4299 independently needs
       // libcontracts too.  Placed before the runtime libs and -lc so
       // libcontracts' own libc references resolve.
-      if (wantsCxxContracts(Args) || Args.hasArg(options::OPT_fcontracts_p4299))
+      if (wantsCxxContracts(Args) ||
+          Args.hasFlag(options::OPT_fcontracts_p4299,
+                       options::OPT_fno_contracts_p4299, false))
         CmdArgs.push_back("-lcontracts");
 
       AddRunTimeLibs(ToolChain, D, CmdArgs, Args);

@@ -1032,6 +1032,12 @@ def err_drv_contract_group_name_invalid : Error<
     "|\"%2\" is an invalid value"
     "}0">;
 
+def err_drv_contract_group_invalid_semantic : Error<
+  "invalid semantic '%0' in '-fcontract-group-evaluation-semantic=' argument">;
+def err_drv_contract_group_semantic_empty : Error<
+  "invalid '-fcontract-group-evaluation-semantic=' argument ''; expected "
+  "'group:semantic'">;
+
 def err_drv_malformed_warning_suppression_mapping : Error<
   "failed to process suppression mapping file '%0': %1">;
 

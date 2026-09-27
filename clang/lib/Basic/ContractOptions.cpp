@@ -170,7 +170,9 @@ static bool filenameSuffixMatches(llvm::StringRef EntryFile,
 // allows a column "for the rare occasions where such precision is needed").
 // A trailing ":column" is recognised only after a ":ranges" component, so a
 // file name ending in ":digits" is still read as ranges.
-static void
+// Returns false for a malformed line-range list (trailing junk, an empty or
+// non-numeric bound, or an end before its start), which the caller diagnoses.
+static bool
 parseLocationString(llvm::StringRef LocStr, std::string &OutFile,
                     llvm::SmallVector<ContractLineRange> &OutRanges,
                     int &OutColumn) {
@@ -193,26 +195,32 @@ parseLocationString(llvm::StringRef LocStr, std::string &OutFile,
   auto ColonPos = LocStr.rfind(':');
   if (ColonPos == llvm::StringRef::npos || ColonPos == 0) {
     OutFile = LocStr.str();
-    return;
+    return true;
   }
   llvm::StringRef After = LocStr.substr(ColonPos + 1);
   if (After.empty() || !llvm::isDigit(After[0])) {
     OutFile = LocStr.str();
-    return;
+    return true;
   }
   OutFile = LocStr.substr(0, ColonPos).str();
+  auto IsNumber = [](llvm::StringRef S) {
+    return !S.empty() && llvm::all_of(S, llvm::isDigit);
+  };
   llvm::SmallVector<llvm::StringRef> RangeParts;
   After.split(RangeParts, ',');
   for (auto &Part : RangeParts) {
     auto [StartStr, EndStr] = Part.split('-');
+    bool HasEnd = Part.contains('-');
     int Start = 0, End = 0;
-    StartStr.getAsInteger(10, Start);
-    if (EndStr.empty())
+    if (!IsNumber(StartStr) || StartStr.getAsInteger(10, Start))
+      return false;
+    if (!HasEnd)
       End = Start;
-    else
-      EndStr.getAsInteger(10, End);
+    else if (!IsNumber(EndStr) || EndStr.getAsInteger(10, End) || End < Start)
+      return false;
     OutRanges.push_back({Start, End});
   }
+  return true;
 }
 
 static const llvm::StringRef KnownMatchKeys[] = {
@@ -456,8 +464,13 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
               reportWrongType("location", EJT_String);
               continue;
             }
-            parseLocationString(*LocStr, E.CallerLocationFile,
-                                E.CallerLocationLines, E.CallerLocationColumn);
+            if (!parseLocationString(*LocStr, E.CallerLocationFile,
+                                     E.CallerLocationLines,
+                                     E.CallerLocationColumn)) {
+              Diags.Report(diag::err_contract_config_malformed_location)
+                  << *LocStr << 1 << (unsigned)I << SourceDesc;
+              continue;
+            }
           }
           if (const auto *NsVal = CallerObj->get("namespace")) {
             auto NsStr = NsVal->getAsString();
@@ -511,8 +524,12 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("location", EJT_String);
           continue;
         }
-        parseLocationString(*LocStr, E.LocationFile, E.LocationLines,
-                            E.LocationColumn);
+        if (!parseLocationString(*LocStr, E.LocationFile, E.LocationLines,
+                                 E.LocationColumn)) {
+          Diags.Report(diag::err_contract_config_malformed_location)
+              << *LocStr << 0 << (unsigned)I << SourceDesc;
+          continue;
+        }
       }
 
       if (warnUnknownKeys(Diags, *MatchObj, "match", KnownMatchKeys,

@@ -530,6 +530,9 @@ def err_contract_config_caller_not_bool_or_object : Error<
   "boolean or object">;
 def err_contract_config_cannot_open_file : Error<
   "cannot open contract configuration file '%0': %1">;
+def err_contract_config_malformed_location : Error<
+  "malformed line range '%0' in 'location'%select{| in 'caller'}1 in entry %2 "
+  "of contract configuration from %3">;
 def err_contract_config_empty_namespace : Error<
   "'namespace'%select{| in 'caller'}0 in entry %1 of contract configuration "
   "from %2 must not be empty">;

@@ -8112,26 +8112,26 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                        options::OPT_fcontract_lambda_capture_restrictions,
                        options::OPT_fno_contract_lambda_capture_restrictions);
 
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3097,
-                      options::OPT_fno_contracts_p3097);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3098,
-                      options::OPT_fno_contracts_p3098);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3099,
-                      options::OPT_fno_contracts_p3099);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3290,
-                      options::OPT_fno_contracts_p3290);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3400,
-                      options::OPT_fno_contracts_p3400);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p4283,
-                      options::OPT_fno_contracts_p4283);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3850,
-                      options::OPT_fno_contracts_p3850);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p3100,
-                      options::OPT_fno_contracts_p3100);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p4298,
-                      options::OPT_fno_contracts_p4298);
-    Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_p4301,
-                      options::OPT_fno_contracts_p4301);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
+                    options::OPT_fno_contracts_p3097);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3098,
+                    options::OPT_fno_contracts_p3098);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3099,
+                    options::OPT_fno_contracts_p3099);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3290,
+                    options::OPT_fno_contracts_p3290);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3400,
+                    options::OPT_fno_contracts_p3400);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4283,
+                    options::OPT_fno_contracts_p4283);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3850,
+                    options::OPT_fno_contracts_p3850);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3100,
+                    options::OPT_fno_contracts_p3100);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4298,
+                    options::OPT_fno_contracts_p4298);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4301,
+                    options::OPT_fno_contracts_p4301);
     Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                       options::OPT_fno_contracts_allow_assume);
     Args.addOptOutFlag(

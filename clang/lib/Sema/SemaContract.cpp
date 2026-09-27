@@ -2341,7 +2341,11 @@ void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
 
   if (auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
     if (MD->isVirtual() && !getLangOpts().ContractsP3097) {
-      Diag(FD->getLocation(), diag::err_contracts_on_virtual_require_flag);
+      // A member already virtual in its pattern was diagnosed there.
+      const auto *Pattern = dyn_cast_if_present<CXXMethodDecl>(
+          IsInstantiation ? FD->getTemplateInstantiationPattern() : nullptr);
+      if (!Pattern || !Pattern->isVirtual())
+        Diag(FD->getLocation(), diag::err_contracts_on_virtual_require_flag);
       return;
     }
   }
