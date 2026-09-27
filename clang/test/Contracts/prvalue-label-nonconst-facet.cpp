@@ -1,13 +1,8 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-550 in this fork's open-issues/; GCC is correct): the
-// labels:: concepts probe a const object, so a non-const member function is
-// not a facet (an lvalue label gets the near-miss warning and it is ignored).
-// For a prvalue label `pre<L{}>' the facets are probed on the non-const
-// prvalue instead: the non-const local handler runs and the non-const
-// compute_comment is applied.  Expected: only the global handler runs, with
-// the original comment.
+// The labels:: concepts probe a const object, so a non-const member function
+// is not a facet, for a prvalue label `pre<L{}>' as for an lvalue one: only
+// the global handler runs, with the original comment.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/prvalue-label-nonconst-facet.C
 

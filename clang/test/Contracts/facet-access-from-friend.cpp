@@ -1,12 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-545 in this fork's open-issues/; GCC is correct): a private
-// compute_semantic is not a facet -- the library concept is false for it --
-// but access is checked from the contract's scope, so inside a friend of the
-// label the facet is applied: here it turns the configured observe into
-// enforce and the program terminates.  The same label on a namespace-scope
-// function is (correctly) ignored.
+// A private compute_semantic is not a facet -- the library concept is false
+// for it -- wherever the contract is written: access is judged from outside
+// the label, so inside a friend of the label the configured observe stays
+// observe, as on a namespace-scope function.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/facet-access-from-friend.C
 

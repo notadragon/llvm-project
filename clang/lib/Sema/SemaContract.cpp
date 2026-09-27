@@ -188,6 +188,10 @@ ExprResult Sema::ActOnContractAssertCondition(Expr *Cond) {
 /// no access check is queued in the first place.
 static void dropInaccessibleFacetCandidates(Sema &S, const CXXRecordDecl *RD,
                                             QualType LabelTy, LookupResult &R) {
+  // Access is judged as the concept judges it, from outside the label, not
+  // from the contract: a contract in a member or friend of the label must not
+  // see a private facet.
+  Sema::ContextRAII OutsideLabel(S, S.Context.getTranslationUnitDecl());
   LookupResult::Filter F = R.makeFilter();
   while (F.hasNext()) {
     NamedDecl *D = F.next();
@@ -919,6 +923,18 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
     return;
   }
 
+  // The facets are probed and called on a const lvalue of the label type, as
+  // the labels:: concepts ask (`const T&'): a non-const member is not a facet,
+  // even for a prvalue label such as pre<L{}>.
+  if (!LabelExpr->isLValue())
+    LabelExpr = S.CreateMaterializeTemporaryExpr(
+        LabelTy.withConst(), LabelExpr, /*BoundToLvalueReference=*/true);
+  else if (!LabelTy.isConstQualified())
+    LabelExpr = ImplicitCastExpr::Create(S.Context, LabelTy.withConst(),
+                                         CK_NoOp, LabelExpr, nullptr,
+                                         VK_LValue, FPOptionsOverride());
+  LabelTy = LabelExpr->getType();
+
   // Step 1: Extract the flag-independent label restriction from the label's
   // allowed_semantics facet.
   unsigned LabelMask = extractAllowedMask(S, LabelExpr, LabelTy, RD, Loc);
@@ -1119,7 +1135,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
         ExprResult Call =
             S.BuildCallExpr(/*Scope=*/nullptr, QueryMember, Loc, ArgExprs, Loc,
                             /*ExecConfig=*/nullptr);
-        if (!Call.isInvalid() && Call.get()->getType()->isVoidPointerType())
+        // labels::queryable_label requires exactly void*.
+        if (!Call.isInvalid() &&
+            S.Context.hasSameType(Call.get()->getType(), S.Context.VoidPtrTy))
           CS->setHasQuery(true);
       }
     } else {
