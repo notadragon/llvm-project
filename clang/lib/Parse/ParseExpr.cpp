@@ -1088,13 +1088,16 @@ Parser::ParseCastExpression(CastParseKind ParseKind, bool isAddressOfOperand,
     Res = ParseGenericSelectionExpression();
     break;
   case tok::kw_contract_control: {
-    ConsumeToken();
+    SourceLocation KwLoc = ConsumeToken();
     BalancedDelimiterTracker T(*this, tok::l_paren);
     if (T.expectAndConsume(diag::err_expected_lparen_after, "contract_control"))
       return ExprError();
     llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
     Res = ParseConstantExpression();
-    T.consumeClose();
+    if (T.consumeClose() || Res.isInvalid())
+      return ExprError();
+    Res = Actions.ActOnContractControlExpr(KwLoc, Res.get(),
+                                           T.getCloseLocation());
     break;
   }
   case tok::kw___builtin_available:

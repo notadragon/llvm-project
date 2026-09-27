@@ -3512,3 +3512,59 @@ Sema::getContractLocForFunctionScope(const sema::FunctionScopeInfo *FSI) const {
   assert(FSI->ContractScopeIndex < ContractScopeStack.size());
   return ContractScopeStack[FSI->ContractScopeIndex].KeywordLoc;
 }
+
+ExprResult Sema::ActOnContractControlExpr(SourceLocation KwLoc, Expr *E,
+                                          SourceLocation RParenLoc) {
+  if (!E->isTypeDependent() && !E->isValueDependent())
+    return BuildContractControlObject(KwLoc, E);
+
+  // A dependent operand is kept as a call to __builtin_contract_control; the
+  // call is rebuilt when the template is instantiated, and its builtin check
+  // makes the object then.
+  IdentifierInfo *II = &Context.Idents.get("__builtin_contract_control");
+  LookupResult R(*this, II, KwLoc, LookupOrdinaryName);
+  LookupName(R, TUScope, /*AllowBuiltinCreation=*/true);
+  if (!R.isSingleResult())
+    return ExprError();
+  ExprResult Fn =
+      BuildDeclarationNameExpr(CXXScopeSpec(), R, /*NeedsADL=*/false);
+  if (Fn.isInvalid())
+    return ExprError();
+  // Built type-dependent, so that a merely value-dependent operand is not
+  // checked (and made a prvalue) until instantiation either.
+  return CallExpr::Create(Context, Fn.get(), {E}, Context.DependentTy,
+                          VK_PRValue, RParenLoc, FPOptionsOverride());
+}
+
+ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
+  // The type is deduced as for `constexpr auto v = E;'.
+  ExprResult Conv = DefaultFunctionArrayLvalueConversion(E);
+  if (Conv.isInvalid())
+    return ExprError();
+  QualType T = Conv.get()->getType().getNonReferenceType().getUnqualifiedType();
+  if (!T->isRecordType() && !T->isScalarType()) {
+    Diag(Loc, diag::err_contract_control_bad_type)
+        << T << E->getSourceRange();
+    return ExprError();
+  }
+  ExprResult Init = PerformCopyInitialization(
+      InitializedEntity::InitializeTemporary(T), Loc, Conv.get());
+  if (Init.isInvalid())
+    return ExprError();
+
+  // The object is made as a template parameter object is: one object for
+  // each type and value.
+  SmallVector<PartialDiagnosticAt, 8> Notes;
+  Expr::EvalResult Eval;
+  Eval.Diag = &Notes;
+  if (!Init.get()->EvaluateAsConstantExpr(Eval, Context) ||
+      Eval.HasSideEffects) {
+    Diag(Loc, diag::err_contract_control_not_constant) << E->getSourceRange();
+    for (const PartialDiagnosticAt &Note : Notes)
+      Diag(Note.first, Note.second);
+    return ExprError();
+  }
+  TemplateParamObjectDecl *Obj =
+      Context.getTemplateParamObjectDecl(T, Eval.Val);
+  return BuildDeclRefExpr(Obj, Obj->getType(), VK_LValue, Loc);
+}

@@ -13478,6 +13478,11 @@ def err_contracts_on_virtual_require_flag : Error<
 // non-static member (requiring an implied 'this') in a constructor precondition
 // or a destructor postcondition is ill-formed, because no object is within its
 // lifetime at that point.
+def err_contract_control_not_constant : Error<
+  "operand of 'contract_control' is not a constant expression">;
+def err_contract_control_bad_type : Error<
+  "operand of 'contract_control' has type %0, which cannot be the type of a "
+  "constexpr object">;
 def err_contract_member_access_without_object : Error<
   "cannot access non-static member %0 in the "
   "%select{precondition of a constructor|postcondition of a destructor}1 "

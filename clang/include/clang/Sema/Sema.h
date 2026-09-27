@@ -7358,6 +7358,14 @@ public:
 
   bool InAssertionControlExpression = false;
 
+  /// P3400 [expr.contract.control]: contract_control (E) is an lvalue denoting
+  /// a constexpr object of E's deduced type initialized by E.  A dependent E
+  /// is kept as a call to __builtin_contract_control and finished at
+  /// instantiation.
+  ExprResult ActOnContractControlExpr(SourceLocation KwLoc, Expr *E,
+                                      SourceLocation RParenLoc);
+  ExprResult BuildContractControlObject(SourceLocation Loc, Expr *E);
+
   /// Label types already checked for near-miss facets, so that a label named
   /// by a hundred contracts does not warn a hundred times.  The answer depends
   /// only on the type.

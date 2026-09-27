@@ -55,5 +55,14 @@ lookup: inside a label (`pre<lib::l>`, `contract_assert<lib::l>`) they still
 apply.  [`control-using-qualified-in-label.cpp`](control-using-qualified-in-label.cpp)
 shows both halves (found again in review round #12 as g-c-15, and folded in
 here rather than given its own ID).  The expected pass
-`clang/test/Contracts/OpenBugs/contract-control-using-qualified-in-label.cpp`
+`clang/test/Contracts/contract-control-using-qualified-in-label.cpp`
 pins the in-label half so the fix does not overshoot.
+
+## Held
+
+A fix is written (skip contract_control directives in
+`LookupQualifiedNameInUsingDirectives` outside assertion-control
+expressions) and held back: it changes the typo-correction note expected by
+`clang/test/Contracts/p3400-control-scope.cpp` from `'::value' declared
+here` to `'my_labels::value' declared here`, and the old expectation encodes
+this defect.  DECISIONS.md K6.
