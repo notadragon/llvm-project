@@ -1,14 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Expected pass, mirroring GCC's open bug (GCC-159 in that fork's
-// open-issues/): a variable or reference named in a contract_assert through
-// a by-reference capture of the enclosing lambda (explicit, init-capture,
-// implicit; plain, generic and template lambdas) is const
-// ([expr.prim.id.unqual]).  GCC's branch accepts every lambda line.  Clang
-// diagnoses them.  The structured-binding shapes are left out: Clang misses
-// those, which is CLANG-500 in this fork.
+// A variable or reference named in a contract_assert through a by-reference
+// capture of the enclosing lambda (explicit, init-capture, implicit; plain,
+// generic and template lambdas) is const ([expr.prim.id.unqual]).  The
+// structured-binding shapes are left out: Clang misses those, which is
+// CLANG-500 in this fork.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-contract-ref-capture-constify.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-ref-capture-constify.C
 
 void g(int &r) {
   contract_assert(++r);                  // expected-error {{cannot assign to}}

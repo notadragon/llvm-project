@@ -78,7 +78,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/contract-assert-cxx98.cpp : *
 - clang/test/Contracts/OpenBugs/contract-attr-dependent-condition.cpp : *
 - clang/test/Contracts/OpenBugs/contract-explicit-copy-capture.cpp : *
-- clang/test/Contracts/OpenBugs/contract-ref-capture-constify.cpp : *
+- clang/test/Contracts/contract-ref-capture-constify.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-member-in-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-static-overload.cpp : *
@@ -126,8 +126,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/template-decl-contract-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/ce-assume-false-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/ce-assume-nonconstant-predicate.cpp : *
-- clang/test/Contracts/OpenBugs/contract-copy-capture-constify.cpp : *
-- clang/test/Contracts/OpenBugs/ctor-pre-qualified-member-rejected.cpp : *
-- clang/test/Contracts/OpenBugs/ctor-pre-unevaluated-member.cpp : *
+- clang/test/Contracts/contract-copy-capture-constify.cpp : *
+- clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
+- clang/test/Contracts/ctor-pre-unevaluated-member.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-contract-lambda-template.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-omit-contract-lambda.cpp : *

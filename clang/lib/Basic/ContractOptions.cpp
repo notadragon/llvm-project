@@ -438,6 +438,11 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
               reportWrongType("namespace", EJT_String);
               continue;
             }
+            if (NsStr->empty()) {
+              Diags.Report(diag::err_contract_config_empty_namespace)
+                  << 1 << (unsigned)I << SourceDesc;
+              continue;
+            }
             E.CallerNamespace = NsStr->str();
           }
           warnUnknownKeys(Diags, *CallerObj, "caller", KnownCallerKeys,
@@ -462,6 +467,11 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         auto NsStr = NsVal->getAsString();
         if (!NsStr) {
           reportWrongType("namespace", EJT_String);
+          continue;
+        }
+        if (NsStr->empty()) {
+          Diags.Report(diag::err_contract_config_empty_namespace)
+              << 0 << (unsigned)I << SourceDesc;
           continue;
         }
         E.Namespace = NsStr->str();

@@ -1919,8 +1919,11 @@ Sema::BuildImplicitMemberExpr(const CXXScopeSpec &SS,
   // [over.call.func]/p3.1 and [expr.prim.id.general]: an unqualified reference
   // to a non-static member -- which forms an implied 'this' access here -- is
   // ill-formed in a constructor precondition or a destructor postcondition,
-  // because no object is within its lifetime at that point.
-  if (const ContractScopeRecord *CSR = getCurrentContractEntry()) {
+  // because no object is within its lifetime at that point.  Only a
+  // potentially evaluated reference is: the paragraph's own example has
+  // `C() pre(sizeof(b) > 0);  // OK, b is not potentially evaluated`.
+  if (const ContractScopeRecord *CSR = getCurrentContractEntry();
+      CSR && !isUnevaluatedContext()) {
     const DeclContext *FnDC = getFunctionLevelDeclContext();
     bool CtorPre = CSR->Kind == ContractKind::Pre &&
                    isa_and_nonnull<CXXConstructorDecl>(FnDC);
