@@ -1027,6 +1027,9 @@ static void InitializePredefinedMacros(const TargetInfo &TI,
 
   if (LangOpts.CPlusPlus)
     InitializeCPlusPlusFeatureTestMacros(LangOpts, Builder, TI);
+  // D4299 C contracts honour -fcontracts-allow-assume too.
+  else if (LangOpts.ContractsP4299 && LangOpts.ContractOpts.AllowAssume)
+    Builder.defineMacro("__clang_contracts_allow_assume");
 
   // darwin_constant_cfstrings controls this. This is also dependent
   // on other things like the runtime I believe.  This is set even for C code.

@@ -822,6 +822,11 @@ __cpp_lib_void_t                                        201411L <type_traits>
 #ifdef __cpp_contracts
 # define __cpp_lib_contracts                            202502L
 #endif
+// The violation handler is replaceable where the weak default can be
+// overridden, as for libstdc++: an ELF target.
+#if defined(__cpp_contracts) && defined(__ELF__)
+# define __cpp_lib_replaceable_contract_violation_handler 202603L
+#endif
 #ifdef __cpp_contracts_message
 # define __cpp_lib_contracts_message                    202606L
 #endif

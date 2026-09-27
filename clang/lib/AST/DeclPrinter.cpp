@@ -2066,7 +2066,6 @@ void DeclPrinter::VisitResultNameDecl(ResultNameDecl *RND) {
         Policy.CleanUglifiedParameters ? II->deuglifiedName() : II->getName();
   }
   printDeclType(RND->getType(), Name, false);
-  Out << RND->getDeclName();
   if (!RND->isCanonicalResultName()) {
     Out << " = ";
     RND->getCanonicalResultName()->printQualifiedName(Out);

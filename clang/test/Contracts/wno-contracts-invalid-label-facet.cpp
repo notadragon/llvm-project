@@ -1,11 +1,8 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -Wno-contracts %libcxx_flags -fsyntax-only -Xclang -verify %s
-// XFAIL: *
 // expected-no-diagnostics
 
-// OPEN BUG (CLANG-55 in this fork's open-issues/): the -Wcontracts umbrella in
-// DiagnosticGroups.td lists ContractViolation and ContractConfiguration but
-// not ContractInvalidLabelFacet, so -Wno-contracts leaves
-// -Wcontract-invalid-label-facet on.
+// The -Wcontracts umbrella includes -Wcontract-invalid-label-facet, so
+// -Wno-contracts silences it.
 //
 // No GCC mirror: GCC has no -Wcontracts umbrella (-Wcontracts is an
 // unrecognized option there).

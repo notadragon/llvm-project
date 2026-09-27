@@ -43,10 +43,16 @@ static void __default_violation_handler(const contract_violation& violation) {
     }
   }();
   std::cerr << assert_str.first << violation.comment() << assert_str.second;
-  if (violation.detection_mode() == _DetectionMode::predicate_false) {
+  switch (violation.detection_mode()) {
+  case _DetectionMode::predicate_false:
     std::cerr << " failed";
-  } else {
+    break;
+  case _DetectionMode::evaluation_exception:
     std::cerr << " exited via exception";
+    break;
+  default:
+    // unspecified: nothing was evaluated (a manual violation).
+    break;
   }
   const char* msg = violation.message();
   if (msg && msg[0] != '\0' && std::strcmp(msg, violation.comment()) != 0) {

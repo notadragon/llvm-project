@@ -2094,7 +2094,8 @@ def ContractInvalidLabelFacet : DiagGroup<"contract-invalid-label-facet">;
 def ContractConfiguration : DiagGroup<"contract-configuration">;
 
 def ContractWarning : DiagGroup<"contracts",
-                                [ContractViolation, ContractConfiguration]>;
+                                [ContractViolation, ContractInvalidLabelFacet,
+                                 ContractConfiguration]>;
 
 
 // A warning for options that enable a feature that is not yet complete

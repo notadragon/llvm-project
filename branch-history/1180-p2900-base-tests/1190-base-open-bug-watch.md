@@ -39,7 +39,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *
 - clang/test/Contracts/OpenBugs/deleted-violation-handler.cpp : *
 - clang/test/Contracts/OpenBugs/noexcept-violation-handler.cpp : *
-- clang/test/Contracts/OpenBugs/violation-handler-cv-param.cpp : *
+- clang/test/Contracts/violation-handler-cv-param.cpp : *
 - clang/test/Contracts/OpenBugs/ast-traversal-skips-contract-parts.cpp : *
 - clang/test/Contracts/OpenBugs/astimporter-contracts-unimported.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-contract-assert.cpp : *
@@ -56,7 +56,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/postcondition-const-function-pointer-param.cpp : *
 - clang/test/Contracts/OpenBugs/postcondition-function-param-reason.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-attributes.cpp : *
-- clang/test/Contracts/OpenBugs/result-name-decl-printed-twice.cpp : *
+- clang/test/Contracts/result-name-decl-printed-twice.cpp : *
 - clang/test/Contracts/OpenBugs/std-module-contracts-names.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *

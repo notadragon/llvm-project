@@ -53,7 +53,7 @@ default is off.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr
 - clang/lib/CodeGen/CGStmt.cpp : #2
 - clang/lib/CodeGen/CodeGenFunction.cpp : #4
-- clang/lib/Frontend/InitPreprocessor.cpp : #0:9
+- clang/lib/Frontend/InitPreprocessor.cpp : #0:9, #1
 - clang/test/Contracts/Runnable/p3100-assume-allowed.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-ignore.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-nonpure-p4298.cpp : *

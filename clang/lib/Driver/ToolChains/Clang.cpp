@@ -8159,6 +8159,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
         A->claim();
         A->render(Args, CmdArgs);
       }
+      Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
+                        options::OPT_fno_contracts_allow_assume);
     }
   }
 

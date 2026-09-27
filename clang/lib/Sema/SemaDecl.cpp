@@ -10351,8 +10351,9 @@ static void CheckHandleContractViolation(Sema &S, FunctionDecl *FD) {
     return;
   }
 
+  // Exactly const: a const volatile reference is not the required type.
   QualType RefTy = ParmTy->getPointeeType();
-  if (!RefTy.isConstQualified()) {
+  if (RefTy.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const)) {
     S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 6;
     return;
   }
