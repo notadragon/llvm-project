@@ -5280,12 +5280,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
     SignedIndices |= IdxSigned;
 
-    if (SanOpts.has(SanitizerKind::ArrayBounds))
-      EmitBoundsCheck(E, E->getBase(), Idx, IdxTy, Accessed);
-    else if (getLangOpts().ContractsP3100) {
-      // P3100 implicit array-bounds contract assertion.  Only the statically-
-      // known-bound case is handled; an out-of-range subscript is redirected to
-      // the defined valid index 0.
+    // P3100 implicit array-bounds contract assertion.  Only the statically-
+    // known-bound case is handled; an out-of-range subscript is redirected to
+    // the defined valid index 0.  It takes precedence over the sanitizer,
+    // which checks the subscript only when no contract applies.
+    llvm::Value *Unguarded = Idx;
+    if (getLangOpts().ContractsP3100) {
       QualType IndexedType;
       const LangOptions::StrictFlexArraysLevelKind StrictFlexArraysLevel =
           getLangOpts().getStrictFlexArraysLevel();
@@ -5295,6 +5295,8 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
           Idx = EmitImplicitArrayBoundsGuard(Idx, IdxTy, Bound, Accessed,
                                              E->getExprLoc());
     }
+    if (Idx == Unguarded && SanOpts.has(SanitizerKind::ArrayBounds))
+      EmitBoundsCheck(E, E->getBase(), Idx, IdxTy, Accessed);
 
     // Extend or truncate the index type to 32 or 64-bits.
     if (Promote && Idx->getType() != IntPtrTy)

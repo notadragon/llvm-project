@@ -4930,6 +4930,11 @@ public:
   void EmitCXXAssumeCheck(const Expr *Cond, ContractEvaluationSemantic Sem,
                           SourceLocation Loc, const FunctionDecl *FD);
 
+  /// P3100: whether an implicit contract assertion of GROUP applies at LOC
+  /// (its semantic there is not assume).  Where a sanitizer checks the same
+  /// operation, the contract takes precedence when it applies.
+  bool implicitContractApplies(StringRef Group, SourceLocation Loc);
+
   /// P3100: which signed arithmetic operation EmitImplicitSignedOverflowOp
   /// guards (unary minus and inc/dec are expressed as Add/Sub of a constant).
   enum class ImplicitOverflowOp { Add, Sub, Mul };

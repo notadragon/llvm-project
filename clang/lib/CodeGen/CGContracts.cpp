@@ -886,6 +886,15 @@ bool CodeGenFunction::EmitImplicitFlowOffReaction(const FunctionDecl *FD) {
   return true;
 }
 
+bool CodeGenFunction::implicitContractApplies(StringRef Group,
+                                              SourceLocation Loc) {
+  if (!getLangOpts().ContractsP3100)
+    return false;
+  const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
+  return resolveImplicitContractSemantic(CGM, Group, FD, Loc) !=
+         ContractEvaluationSemantic::Assume;
+}
+
 // P3100: select the __cxa_pure_virtual terminus for a pure virtual
 // (ub:class.abstract.pure.virtual).  A call that dispatches to a pure virtual
 // is core-language UB, but there is no per-call site (a pure-virtual dispatch
@@ -1355,15 +1364,13 @@ CodeGenFunction::EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
     return Loaded;
 
   // Only bool and (non-fixed C++) enum loads can carry an invalid value; mirror
-  // the -fsanitize=bool/enum detection in EmitScalarRangeCheck.  When that
-  // sanitizer is active for this type it takes precedence (the caller then runs
-  // the sanitizer check via maybeAttachRangeForLoad).
+  // the -fsanitize=bool/enum detection in EmitScalarRangeCheck.  The contract
+  // takes precedence over that sanitizer: the caller runs the sanitizer check
+  // (via maybeAttachRangeForLoad) only when this returns the load unchanged,
+  // i.e. when no contract applies.
   bool IsBool = Ty->hasBooleanRepresentation() && !Ty->isVectorType();
   bool IsEnum = Ty->isEnumeralType();
   if (!IsBool && !IsEnum)
-    return Loaded;
-  if ((IsBool && SanOpts.has(SanitizerKind::Bool)) ||
-      (IsEnum && SanOpts.has(SanitizerKind::Enum)))
     return Loaded;
   // A single-bit bool cannot be out of range.
   if (IsBool && cast<llvm::IntegerType>(Loaded->getType())->getBitWidth() == 1)

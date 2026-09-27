@@ -34,7 +34,7 @@ was requested and not emitted.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitSignedOverflowOp
+- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitSignedOverflowOp, @implicitContractApplies
 - clang/test/Contracts/Runnable/p3100-signed-integer-overflow-route-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-signed-integer-overflow-route-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-unsigned-integer-overflow-route-observe.cpp : *

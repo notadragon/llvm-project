@@ -3,17 +3,13 @@
 // RUN:   -fcontract-configuration-file=%S/p3100-precedence.json \
 // RUN:   %libcxx_flags -o %t && %t
 
-// Expected pass accompanying an open bug (CLANG-576 in this fork's
-// open-issues/): where a P3100 implicit check and the sanitizer check are
-// handled at the same place, the contract configuration must win (ruled in
-// DECISIONS.md I11).  For a load through a null pointer Clang already does
-// this; the test pins it (signed overflow, bounds and bool/enum loads are the
-// p3100-precedence-*.cpp XFAILs).  The configuration selects noexcept_enforce,
-// the sanitizer is routed at noexcept_observe; the handler exits 0 only when
-// it sees the configuration's semantic.
+// Where a P3100 implicit check and the sanitizer check are handled at the same
+// place, the contract configuration wins; the sanitizer checks only what no
+// contract covers.  Here for a load through a null pointer: the configuration
+// selects noexcept_enforce, the sanitizer is routed at noexcept_observe, and
+// the handler exits 0 only when it sees the configuration's semantic.
 //
-// Mirror: gcc/testsuite/g++.dg/ubsan/open-bug-p3100-precedence-null.C in the
-// gnu_gcc fork (expected pass).
+// Mirror: gcc/testsuite/g++.dg/ubsan/p3100-precedence-null.C
 
 #include <contracts>
 #include <cstdlib>

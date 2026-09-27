@@ -6051,7 +6051,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
 
   CES Sem =
       S->ensureCESemantic(Ctx, Callee ? Callee->getDeclContext() : nullptr);
-  if (Sem == CES::Ignore)
+  // An assumption is not evaluated in constant evaluation either: a false or
+  // non-constant predicate must never make the evaluation non-constant (and
+  // so turn into a silent substitution failure).
+  if (Sem == CES::Ignore || Sem == CES::Assume)
     return true;
 
   const Expr *E = S->getCond();

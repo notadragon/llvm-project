@@ -46,6 +46,9 @@
 #ifndef CONTRACTS_P3400_KEYWORD
 #define CONTRACTS_P3400_KEYWORD(X) KEYWORD(X,KEYCONTRACTSP3400)
 #endif
+#ifndef CONTRACTS_P4299_KEYWORD
+#define CONTRACTS_P4299_KEYWORD(X) KEYWORD(X,KEYCONTRACTSP4299)
+#endif
 #ifndef TYPE_TRAIT
 #define TYPE_TRAIT(N,I,K) KEYWORD(I,K)
 #endif
@@ -301,6 +304,7 @@ PUNCTUATOR(greatergreatergreater, ">>>")
 //   KEYBORLAND - This is a keyword if Borland extensions are enabled
 //   KEYCOROUTINES - This is a keyword if support for C++ coroutines is enabled
 //   KEYCONTRACTS - This is a keyword if support for C++ contracts is enabled
+//   KEYCONTRACTSP4299 - This is a keyword if -fcontracts-p4299 is enabled
 //   BOOLSUPPORT - This is a keyword if 'bool' is a built-in type
 //   HALFSUPPORT - This is a keyword if 'half' is a built-in type
 //   WCHARSUPPORT - This is a keyword if 'wchar_t' is a built-in type
@@ -449,9 +453,9 @@ ALIAS("__contract_assert"        , contract_assert      , KEYCXX11)
 CONTRACTS_P3400_KEYWORD(contract_control)
 
 // C contracts keywords (D4299)
-CONTRACTS_KEYWORD(_Pre)
-CONTRACTS_KEYWORD(_Post)
-CONTRACTS_KEYWORD(_ContractAssert)
+CONTRACTS_P4299_KEYWORD(_Pre)
+CONTRACTS_P4299_KEYWORD(_Post)
+CONTRACTS_P4299_KEYWORD(_ContractAssert)
 
 // Not a CXX20_KEYWORD because it is disabled by -fno-char8_t.
 KEYWORD(char8_t                     , CHAR8SUPPORT)
@@ -955,6 +959,7 @@ ANNOTATION(embed)
 #undef TYPE_TRAIT_1
 #undef TYPE_TRAIT
 #undef CONTRACTS_P3400_KEYWORD
+#undef CONTRACTS_P4299_KEYWORD
 #undef CONTRACTS_KEYWORD
 #undef MODULES_KEYWORD
 #undef CXX20_KEYWORD
