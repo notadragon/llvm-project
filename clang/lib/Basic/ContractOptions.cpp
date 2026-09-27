@@ -42,13 +42,15 @@ void ContractOptions::addUnparsedContractGroup(
   if (Group.empty())
     return Diagnoser(ContractGroupDiagnostic::Empty, "", "");
 
+  // The semantic follows the last colon: a P3100 group name (ub:...)
+  // contains one itself.
   const bool ParseAsValueOnly = !Group.contains(":");
-  auto [Key, Value] = Group.split(':');
+  auto [Key, Value] = Group.rsplit(':');
   if (ParseAsValueOnly) {
     assert(Value.empty() && "Value should be empty");
     std::swap(Key, Value);
   } else {
-    if (!validateContractGroup(Key, Diagnoser))
+    if (!validateContractGroup(Key, Diagnoser, /*AllowColon=*/true))
       return;
   }
 
@@ -220,11 +222,15 @@ static const llvm::StringRef KnownCallerKeys[] = {"location", "namespace"};
 static const llvm::StringRef KnownDynamicKeys[] = {"linkage", "name",
                                                    "provideweak"};
 
-static void warnUnknownKeys(DiagnosticsEngine &Diags,
+// Warn about each unknown key in Obj, and return whether there was one: an
+// entry that specifies an unsupported input or output is skipped (P3595,
+// "File Format"), rather than applied with that criterion dropped.
+static bool warnUnknownKeys(DiagnosticsEngine &Diags,
                             const llvm::json::Object &Obj,
                             llvm::StringRef ObjName,
                             llvm::ArrayRef<llvm::StringRef> KnownKeys,
                             llvm::StringRef SourceDesc) {
+  bool Unknown = false;
   for (const auto &KV : Obj) {
     bool Found = false;
     for (const auto &K : KnownKeys)
@@ -232,10 +238,13 @@ static void warnUnknownKeys(DiagnosticsEngine &Diags,
         Found = true;
         break;
       }
-    if (!Found)
+    if (!Found) {
       Diags.Report(diag::warn_contract_config_unknown_key)
           << llvm::StringRef(KV.first) << ObjName << SourceDesc;
+      Unknown = true;
+    }
   }
+  return Unknown;
 }
 
 void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
@@ -350,6 +359,20 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         }
       }
 
+      // A "C++" name is a qualified name: a leading `::' names the global
+      // namespace and is dropped, and any other empty component is an error.
+      if (E.DynLinkage == 0) {
+        llvm::StringRef Name = E.DynName;
+        Name.consume_front("::");
+        if (Name.empty() || Name.starts_with("::") ||
+            Name.contains("::::") || Name.ends_with("::")) {
+          Diags.Report(diag::err_contract_config_dynamic_bad_name)
+              << E.DynName << (unsigned)I << SourceDesc;
+          continue;
+        }
+        E.DynName = Name.str();
+      }
+
       bool ProvideWeakSpecified = false;
       if (const auto *PwVal = DynObj->get("provideweak")) {
         auto PwBool = PwVal->getAsBoolean();
@@ -375,7 +398,9 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         E.DynProvideWeak = false;
       }
 
-      warnUnknownKeys(Diags, *DynObj, "dynamic", KnownDynamicKeys, SourceDesc);
+      if (warnUnknownKeys(Diags, *DynObj, "dynamic", KnownDynamicKeys,
+                          SourceDesc))
+        continue;
     }
 
     if (!E.HasSemantic && E.DynName.empty()) {
@@ -384,7 +409,9 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       continue;
     }
 
-    warnUnknownKeys(Diags, *OutputObj, "output", KnownOutputKeys, SourceDesc);
+    if (warnUnknownKeys(Diags, *OutputObj, "output", KnownOutputKeys,
+                        SourceDesc))
+      continue;
 
     if (const auto *MatchVal = EntryObj->get("match")) {
       const auto *MatchObj = MatchVal->getAsObject();
@@ -445,8 +472,9 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
             }
             E.CallerNamespace = NsStr->str();
           }
-          warnUnknownKeys(Diags, *CallerObj, "caller", KnownCallerKeys,
-                          SourceDesc);
+          if (warnUnknownKeys(Diags, *CallerObj, "caller", KnownCallerKeys,
+                              SourceDesc))
+            continue;
         } else {
           Diags.Report(diag::err_contract_config_caller_not_bool_or_object)
               << (unsigned)I << SourceDesc;
@@ -487,7 +515,9 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
                             E.LocationColumn);
       }
 
-      warnUnknownKeys(Diags, *MatchObj, "match", KnownMatchKeys, SourceDesc);
+      if (warnUnknownKeys(Diags, *MatchObj, "match", KnownMatchKeys,
+                          SourceDesc))
+        continue;
     }
 
     ensureConfig().Entries.push_back(std::move(E));
@@ -524,7 +554,7 @@ void ContractOptions::initConfig(DiagnosticsEngine *Diags,
     switch (Src.Kind) {
     case ContractConfigSourceKind::GroupSemantic: {
       llvm::StringRef Arg = Src.Arg;
-      auto [Key, Value] = Arg.split(':');
+      auto [Key, Value] = Arg.rsplit(':');
       bool IsDefault = !Arg.contains(':');
       if (IsDefault)
         std::swap(Key, Value);
@@ -833,17 +863,23 @@ ContractOptions::resolveContractDynamic(const ContractQuery &Query) const {
 
 bool ContractOptions::validateContractGroup(
     llvm::StringRef GroupName,
-    const ContractOptions::DiagnoseGroupFunc &Diagnoser) {
+    const ContractOptions::DiagnoseGroupFunc &Diagnoser, bool AllowColon) {
   using CGD = ContractGroupDiagnostic;
   if (GroupName.empty()) {
     Diagnoser(CGD::Empty, GroupName, "");
     return false;
   }
 
-  if (auto Pos = GroupName.find_first_not_of("abcdefghijklmnopqrstuvwxyz"
-                                             "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                                             "0123456789"
-                                             "_.-");
+  // A P3100 group name (ub:...) named on the command line contains ':'.
+  if (auto Pos = GroupName.find_first_not_of(
+          AllowColon ? "abcdefghijklmnopqrstuvwxyz"
+                       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                       "0123456789"
+                       "_.-:"
+                     : "abcdefghijklmnopqrstuvwxyz"
+                       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                       "0123456789"
+                       "_.-");
       Pos != StringRef::npos) {
     Diagnoser(CGD::InvalidChar, GroupName, GroupName.substr(Pos, 1));
     return false;

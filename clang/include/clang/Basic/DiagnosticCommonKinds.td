@@ -509,6 +509,9 @@ def err_contract_config_dynamic_not_object : Error<
 def err_contract_config_dynamic_missing_name : Error<
   "'dynamic' in entry %0 of contract configuration from %1 is missing "
   "required 'name' field">;
+def err_contract_config_dynamic_bad_name : Error<
+  "'name' '%0' in 'dynamic' in entry %1 of contract configuration from %2 is "
+  "not a valid qualified name">;
 def err_contract_config_dynamic_invalid_linkage : Error<
   "invalid 'dynamic' linkage '%0' in entry %1 of contract configuration "
   "from %2; expected 'C' or 'C++'">;

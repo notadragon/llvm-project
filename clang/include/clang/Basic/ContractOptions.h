@@ -310,8 +310,11 @@ public:
   using DiagnoseGroupFunc =
       std::function<void(ContractGroupDiagnostic, StringRef, StringRef)>;
 
+  /// AllowColon admits ':' in the name, as a P3100 group name (ub:...) named
+  /// by -fcontract-group-evaluation-semantic= has one.
   static bool validateContractGroup(llvm::StringRef GroupAndValue,
-                                    const DiagnoseGroupFunc &Diagnoser);
+                                    const DiagnoseGroupFunc &Diagnoser,
+                                    bool AllowColon = false);
 
   /// Validate a -fcontract-group-evaluation-semantic= argument, reporting
   /// problems through Diagnoser.  A bare "semantic" (no group) sets

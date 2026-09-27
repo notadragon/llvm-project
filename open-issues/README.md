@@ -123,7 +123,6 @@ fix looks hard or invasive.
 | CLANG-495 | P3100 array bounds: `a[N]++` and `++a[N]` (index equal to the bound) are not reported | defect | -- | [clang-495-p3100-oob-incdec.md](clang-495/clang-495-p3100-oob-incdec.md) |
 | CLANG-496 | The P3100 function-try-block path drops the body's profile counter and MC/DC bitmap | defect | -- | [clang-496-p3100-fn-try-block-profile.md](clang-496/clang-496-p3100-fn-try-block-profile.md) |
 | CLANG-497 | A replacement violation handler defined inside `extern "C++" { }` is not installed | defect | -- | [clang-497-handler-in-linkage-spec.md](clang-497/clang-497-handler-in-linkage-spec.md) |
-| CLANG-498 | A P3595 selector name with a leading `::` mangles to a nonexistent symbol | defect | -- | [clang-498-dyn-selector-leading-scope.md](clang-498/clang-498-dyn-selector-leading-scope.md) |
 | CLANG-499 | A contract_assert nested in a statement expression inside a predicate fails an assertion | defect | -- | [clang-499-nested-assert-in-stmt-expr.md](clang-499/clang-499-nested-assert-in-stmt-expr.md) |
 | CLANG-500 | Structured bindings and reference template parameters are not constified in a predicate | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |
 | CLANG-501 | Inside a requires-expression in a template's predicate, parameters are not constified | defect | -- | [clang-501-constify-requires-expr.md](clang-501/clang-501-constify-requires-expr.md) |
@@ -171,8 +170,6 @@ fix looks hard or invasive.
 | CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
 | CLANG-550 | A prvalue label's non-const member functions are honoured as facets | defect | -- | [clang-550-prvalue-label-nonconst-facet.md](clang-550/clang-550-prvalue-label-nonconst-facet.md) |
 | CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
-| CLANG-555 | `-fcontract-group-evaluation-semantic=` cannot name a P3100 group | defect | -- | [clang-555-group-semantic-colon.md](clang-555/clang-555-group-semantic-colon.md) |
-| CLANG-556 | A configuration entry with an unsupported key applies to every contract | defect | -- | [clang-556-unsupported-criterion.md](clang-556/clang-556-unsupported-criterion.md) |
 | CLANG-558 | C -- a handler with a `const volatile contract_violation_t *` parameter is accepted | defect | -- | [clang-558-c-violation-handler-cv-param.md](clang-558/clang-558-c-violation-handler-cv-param.md) |
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |

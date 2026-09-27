@@ -7,8 +7,8 @@ or with an empty value
 **Workaround:** none needed beyond spelling the flag correctly
 **GCC:** correct on this half ("invalid semantic 'bogus' in
 '-fcontract-group-evaluation-semantic=' argument"; "missing argument to
-'-fcontract-group-evaluation-semantic='"); GCC has the group-name-validation
-half instead (GCC-509 in that fork)
+'-fcontract-group-evaluation-semantic='"), and it validates the group name
+as Clang does
 
 ## Symptom
 
