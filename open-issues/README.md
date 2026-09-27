@@ -141,7 +141,6 @@ fix looks hard or invasive.
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
 | CLANG-510 | "contracts on virtual functions require -fcontracts-p3097" is issued twice in a class template | defect | -- | [clang-510-virtual-flag-error-twice.md](clang-510/clang-510-virtual-flag-error-twice.md) |
 | CLANG-511 | Under observe, the unused-variable check's speculative evaluation reports a contract violation | defect | -- | [clang-511-observe-warning-unused-var-eval.md](clang-511/clang-511-observe-warning-unused-var-eval.md) |
-| CLANG-512 | Contracts on constexpr constructors and destructors are not checked in constant evaluation | defect | -- | [clang-512-constexpr-cdtor-contracts-skipped.md](clang-512/clang-512-constexpr-cdtor-contracts-skipped.md) |
 | CLANG-513 | Under observe, a non-constant predicate in a manifestly constant-evaluated context is a hard error | defect | -- | [clang-513-observe-nonconstant-predicate-hard-error.md](clang-513/clang-513-observe-nonconstant-predicate-hard-error.md) |
 | CLANG-514 | Observe violations are folded outside constant evaluation, so run-time checks disappear | defect | -- | [clang-514-observe-fold-drops-runtime-check.md](clang-514/clang-514-observe-fold-drops-runtime-check.md) |
 | CLANG-515 | P3097 interface (static-type) contracts are skipped in constant evaluation | defect | -- | [clang-515-constexpr-virtual-interface-contracts-skipped.md](clang-515/clang-515-constexpr-virtual-interface-contracts-skipped.md) |
@@ -178,7 +177,6 @@ fix looks hard or invasive.
 | CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
 | CLANG-550 | A prvalue label's non-const member functions are honoured as facets | defect | -- | [clang-550-prvalue-label-nonconst-facet.md](clang-550/clang-550-prvalue-label-nonconst-facet.md) |
 | CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
-| CLANG-552 | Float -> non-fixed enum cast: range UB not checked | defect | -- | [clang-552-p3100-enum-from-float-not-checked.md](clang-552/clang-552-p3100-enum-from-float-not-checked.md) |
 | CLANG-555 | `-fcontract-group-evaluation-semantic=` cannot name a P3100 group | defect | -- | [clang-555-group-semantic-colon.md](clang-555/clang-555-group-semantic-colon.md) |
 | CLANG-556 | A configuration entry with an unsupported key applies to every contract | defect | -- | [clang-556-unsupported-criterion.md](clang-556/clang-556-unsupported-criterion.md) |
 | CLANG-558 | C -- a handler with a `const volatile contract_violation_t *` parameter is accepted | defect | -- | [clang-558-c-violation-handler-cv-param.md](clang-558/clang-558-c-violation-handler-cv-param.md) |
@@ -193,7 +191,6 @@ fix looks hard or invasive.
 | CLANG-573 | `contract_control (e)` is a prvalue of `e`, and non-constant operands are accepted; per the wording it is an lvalue denoting a materialized constexpr object initialized by a constant-expression (ruling: DECISIONS.md I8) | defect | -- | [clang-573-contract-control-expr-value-category.md](clang-573/clang-573-contract-control-expr-value-category.md) |
 | CLANG-575 | `"namespace": ""` in a P3595 configuration is treated as no criterion; it must be an error (ruling: DECISIONS.md I10) | defect | -- | [clang-575-config-empty-namespace.md](clang-575/clang-575-config-empty-namespace.md) |
 | CLANG-576 | Where a sanitizer check and a P3100 check are handled at the same place, the sanitizer's semantic wins for signed overflow and bounds; the contract configuration must win (checks handled at different places stay independent) (ruling: DECISIONS.md I11) | defect | -- | [clang-576-p3100-sanitizer-precedence.md](clang-576/clang-576-p3100-sanitizer-precedence.md) |
-| CLANG-596 | A P3595 dynamic selector reached through an inline namespace (or with an `abi_tag`) is mangled by hand from the string: the link fails, or with `provideweak` the weak default silently replaces the user's selector | defect | -- | [clang-596-dyn-selector-inline-namespace.md](clang-596/clang-596-dyn-selector-inline-namespace.md) |
 | CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
 
 ## Tasks

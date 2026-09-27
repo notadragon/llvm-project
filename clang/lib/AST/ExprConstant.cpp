@@ -7485,6 +7485,17 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   return true;
 }
 
+/// Whether any postcondition of \p Callee has P3098 captures to bind.
+static bool hasPostconditionCaptures(const FunctionDecl *Callee) {
+  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  if (!Contracts)
+    return false;
+  for (auto *CS : Contracts->postconditions())
+    if (CS->hasCaptures())
+      return true;
+  return false;
+}
+
 /// Evaluate a function call.
 static bool HandleFunctionCall(SourceLocation CallLoc,
                                const FunctionDecl *Callee,
@@ -7619,6 +7630,22 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
   APValue RetVal;
   StmtResult Ret = {RetVal, nullptr};
 
+  // The constructor's preconditions are checked, and its postcondition
+  // captures bound, before the mem-initializers run; its postconditions are
+  // checked after the body (see HandleFunctionCall).
+  if (!EvaluatePreContracts(Info, Definition, &Frame))
+    return false;
+  std::optional<CallScopeRAII> CaptureScope;
+  if (hasPostconditionCaptures(Definition)) {
+    CaptureScope.emplace(Info);
+    if (!EvaluatePostconditionCaptures(Info, Definition))
+      return false;
+  }
+  auto FinishContracts = [&] {
+    return EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
+           (!CaptureScope || CaptureScope->destroy());
+  };
+
   // If it's a delegating constructor, delegate.
   if (Definition->isDelegatingConstructor()) {
     CXXConstructorDecl::init_const_iterator I = Definition->init_begin();
@@ -7631,7 +7658,8 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
           !InitScope.destroy())
         return false;
     }
-    return EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed;
+    return EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed &&
+           FinishContracts();
   }
 
   // For a trivial copy or move constructor, perform an APValue copy. This is
@@ -7647,7 +7675,8 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
        (Definition->isTrivial() &&
         isReadByLvalueToRvalueConversion(Definition->getParent())))) {
     return handleTrivialCopy(Info, Definition->getParamDecl(0), E, Result,
-                             Definition->getParent()->isUnion());
+                             Definition->getParent()->isUnion()) &&
+           FinishContracts();
   }
 
   // Reserve space for the struct members.
@@ -7819,9 +7848,13 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
 
   EvalObj.finishedConstructingFields();
 
+  // The capture scope encloses LifetimeExtendedScope, so it is destroyed
+  // last; the postconditions are checked before either.
   return Success &&
          EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed &&
-         LifetimeExtendedScope.destroy();
+         EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
+         LifetimeExtendedScope.destroy() &&
+         (!CaptureScope || CaptureScope->destroy());
 }
 
 static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
@@ -7955,12 +7988,29 @@ static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
   // wasteful.
   APValue RetVal;
   StmtResult Ret = {RetVal, nullptr};
+
+  // The destructor's preconditions are checked, and its postcondition
+  // captures bound, before the body; its postconditions are checked once the
+  // object is destroyed, as at run time (see HandleFunctionCall).
+  if (!EvaluatePreContracts(Info, Definition, &Frame))
+    return false;
+  std::optional<CallScopeRAII> CaptureScope;
+  if (hasPostconditionCaptures(Definition)) {
+    CaptureScope.emplace(Info);
+    if (!EvaluatePostconditionCaptures(Info, Definition))
+      return false;
+  }
+  auto FinishContracts = [&] {
+    return EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
+           (!CaptureScope || CaptureScope->destroy());
+  };
+
   if (EvaluateStmt(Ret, Info, Definition->getBody()) == ESR_Failed)
     return false;
 
   // A union destructor does not implicitly destroy its members.
   if (RD->isUnion())
-    return true;
+    return FinishContracts();
 
   if (!ASTContext::hasLayout(RD))
     return false;
@@ -8028,7 +8078,7 @@ static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
 
   // The period of destruction ends now. The object is gone.
   Value = APValue();
-  return true;
+  return FinishContracts();
 }
 
 namespace {

@@ -1,15 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-512 in this fork's open-issues/; GCC is correct): the
-// constant evaluator checks a function's contracts only in
-// HandleFunctionCall, so a violated precondition or postcondition of a
-// constexpr constructor is skipped during constant evaluation and the
-// initializer is accepted.  The destructor shape is
-// constexpr-dtor-contracts.cpp.
+// A violated precondition or postcondition of a constexpr constructor is
+// checked during constant evaluation, so the initializer is not a constant
+// expression.  The destructor shape is constexpr-dtor-contracts.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-cdtor-contracts.C
-// (expected pass).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-cdtor-contracts.C
 
 struct S {
   int v;

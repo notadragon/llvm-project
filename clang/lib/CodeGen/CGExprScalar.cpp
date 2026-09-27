@@ -1742,6 +1742,22 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
   if (DstType->hasBooleanConversionSemantics())
     return EmitConversionToBool(Src, SrcType);
 
+  // P3100: a floating-point -> enumeration conversion is a conversion to the
+  // underlying type and then to the enumeration ([expr.static.cast]/8), so
+  // each step takes its own check: {conv.fpint} against the underlying type,
+  // then the enumeration's value range.
+  if (CGF.getLangOpts().ContractsP3100 && SrcType->isRealFloatingType()) {
+    if (const EnumDecl *ED = DstType->getAsEnumDecl()) {
+      QualType IntTy = ED->getIntegerType();
+      if (!IntTy.isNull()) {
+        Value *Int =
+            EmitScalarConversion(Src, NoncanonicalSrcType, IntTy, Loc, Opts);
+        return EmitScalarConversion(Int, IntTy, NoncanonicalDstType, Loc,
+                                    Opts);
+      }
+    }
+  }
+
   llvm::Type *DstTy = ConvertType(DstType);
 
   // P3100: guard an integer/enumeration -> enumeration conversion whose value
@@ -1897,7 +1913,8 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
   // may not be representable in the destination integer type ({conv.fpint}).
   // The guard replaces the conversion, so the trapping fptosi/fptoui executes
   // only on the in-range path; ignore/observe substitute a defined 0.  Scope
-  // matches GCC's: plain integer destinations only (not bool or enum).
+  // matches GCC's: plain integer destinations only (not bool; an enumeration
+  // destination was converted through its underlying type above).
   if (CGF.getLangOpts().ContractsP3100 && OrigSrcType->isFloatingType() &&
       isa<llvm::IntegerType>(DstTy) && !DstType->isBooleanType() &&
       !DstType->isEnumeralType()) {

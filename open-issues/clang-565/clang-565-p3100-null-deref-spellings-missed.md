@@ -7,8 +7,8 @@ any checking semantic; `p->m`, `p->arr[i]`, `&p->m`, `p[i]`, `p->virt()`,
 and at -O2 `p->f()`; at -O0 also `p->*pm`
 **Workaround:** none for the missed spellings; `-fno-delete-null-pointer-checks`
 restores the -O2 member-call case
-**GCC:** catches every spelling here except `->*` (GCC-569 in that fork, which
-misses it at every level)
+**GCC:** catches every spelling here (`->*` since GCC-569 was fixed in that
+fork)
 
 ## Symptom
 
@@ -52,5 +52,5 @@ binding, member call, constructor call.  So:
 `clang/test/Contracts/OpenBugs/p3100-null-member-access.cpp`,
 `p3100-null-pointer-subscript.cpp`, `p3100-null-virtual-call.cpp`,
 `p3100-null-member-call-optimized.cpp` and `p3100-null-ptrmem.cpp` (all
-XFAIL).  GCC mirrors: `open-bug-p3100-null-shapes.C` (expected pass) and
-`open-bug-p3100-null-ptrmem.C` (xfail, GCC-569).
+XFAIL).  GCC mirrors: `open-bug-p3100-null-shapes.C` and
+`p3100-null-ptrmem.C` (both expected pass).
