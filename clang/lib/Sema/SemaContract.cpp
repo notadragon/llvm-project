@@ -3404,8 +3404,9 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   ExprEvalContexts.back().InContractAssertion = true;
   assert(CurContext);
 
-  assert(ContractScopeIndexMap.find(CurContext) == ContractScopeIndexMap.end());
-
+  if (auto Pos = ContractScopeIndexMap.find(CurContext);
+      Pos != ContractScopeIndexMap.end())
+    Record.PrevIndexForContext = Pos->second;
   ContractScopeIndexMap[CurContext] = Record.Index;
   // P2900R8 [expr.prim.this]p2
   //   If the expression 'this' appears ... in a contract assertion
@@ -3431,8 +3432,7 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
 
   if (Record.FunctionScopeAtPush) {
     auto *LastScope = Record.FunctionScopeAtPush;
-    assert(LastScope && !LastScope->isInContract());
-
+    Record.PrevFunctionScopeContractIndex = LastScope->ContractScopeIndex;
     LastScope->ContractScopeIndex = Record.Index;
   }
 
@@ -3447,7 +3447,10 @@ ContractScopeRecord Sema::PopContractScope() {
 
   assert(ContractScopeIndexMap.contains(Record.ContextAtPush) &&
          ContractScopeIndexMap[Record.ContextAtPush] == Record.Index);
-  ContractScopeIndexMap.erase(Record.ContextAtPush);
+  if (Record.PrevIndexForContext != unsigned(-1))
+    ContractScopeIndexMap[Record.ContextAtPush] = Record.PrevIndexForContext;
+  else
+    ContractScopeIndexMap.erase(Record.ContextAtPush);
 
   assert(ExprEvalContexts.back().InContractAssertion == true);
   ExprEvalContexts.back().InContractAssertion = Record.WasInContractContext;
@@ -3457,7 +3460,8 @@ ContractScopeRecord Sema::PopContractScope() {
 
     if (FunctionScopes.back() == Record.FunctionScopeAtPush) {
       assert(FunctionScopes.back()->ContractScopeIndex != unsigned(-1));
-      FunctionScopes.back()->ContractScopeIndex = -1;
+      FunctionScopes.back()->ContractScopeIndex =
+          Record.PrevFunctionScopeContractIndex;
     } else {
       assert(getFunctionScopes().empty() ||
              FunctionScopes.size() < Record.FunctionIndex);

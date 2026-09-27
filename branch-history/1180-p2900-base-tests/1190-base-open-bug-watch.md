@@ -75,7 +75,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constify-ref-nttp.cpp : *
 - clang/test/Contracts/OpenBugs/constify-requires-expr.cpp : *
 - clang/test/Contracts/OpenBugs/constify-structured-binding.cpp : *
-- clang/test/Contracts/OpenBugs/contract-assert-cxx98.cpp : *
+- clang/test/Contracts/contract-assert-cxx98.cpp : *
 - clang/test/Contracts/OpenBugs/contract-attr-dependent-condition.cpp : *
 - clang/test/Contracts/OpenBugs/contract-explicit-copy-capture.cpp : *
 - clang/test/Contracts/contract-ref-capture-constify.cpp : *
@@ -89,14 +89,14 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/dtor-redecl-contracts-not-compared.cpp : *
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
 - clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
-- clang/test/Contracts/OpenBugs/extension-contract-assert-without-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/extension-pre-without-contracts.cpp : *
+- clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
+- clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/hidden-friend-template-pre.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-contract-only-capture.cpp : *
 - clang/test/Contracts/local-class-in-contract-lambda.cpp : *
 - clang/test/Contracts/module-inline-checked-contract.cpp : *
 - clang/test/Contracts/module-template-contract-export.cpp : *
-- clang/test/Contracts/OpenBugs/nested-assert-in-stmt-expr.cpp : *
+- clang/test/Contracts/nested-assert-in-stmt-expr.cpp : *
 - clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
 - clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *

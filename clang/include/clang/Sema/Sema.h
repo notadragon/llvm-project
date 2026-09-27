@@ -7350,6 +7350,12 @@ public:
     bool WasInContractContext = false;
     bool HadNoFunctionScope = false;
     unsigned FunctionScopeStartAtPush = 0;
+    /// The scope this one displaced -- in ContractScopeIndexMap for
+    /// ContextAtPush, and as FunctionScopeAtPush's ContractScopeIndex -- when
+    /// it is nested in another contract assertion of the same context (a
+    /// contract_assert in a statement expression in a predicate); -1 if none.
+    unsigned PrevIndexForContext = unsigned(-1);
+    unsigned PrevFunctionScopeContractIndex = unsigned(-1);
     const DeclContext *getFunctionContext(bool AllowLambda = true) const;
   };
 

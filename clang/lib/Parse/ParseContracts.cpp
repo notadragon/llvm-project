@@ -63,10 +63,14 @@ Parser::getContractKeyword(const Token &Token) const {
     Ident___post = &PP.getIdentifierTable().get("__post");
   }
 
-  if ((II == Ident_pre && getLangOpts().Contracts) || II == Ident___pre)
+  // The extension spellings, like the standard ones, need contracts enabled.
+  if (!getLangOpts().Contracts)
+    return std::nullopt;
+
+  if (II == Ident_pre || II == Ident___pre)
     return ContractKind::Pre;
 
-  if ((II == Ident_post && getLangOpts().Contracts) || II == Ident___post)
+  if (II == Ident_post || II == Ident___post)
     return ContractKind::Post;
 
   return std::nullopt;
@@ -397,6 +401,14 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
 StmtResult Parser::ParseContractAssertStatement() {
   assert((Tok.is(tok::kw_contract_assert) || Tok.is(tok::kw__ContractAssert)) &&
          "Not a contract assert statement");
+  // The extension spelling __contract_assert is a keyword whether or not
+  // contracts are enabled; without them it cannot be used.
+  if (Tok.is(tok::kw_contract_assert) && !getLangOpts().Contracts) {
+    Diag(Tok, diag::err_contract_assert_requires_contracts)
+        << Tok.getIdentifierInfo();
+    SkipUntil(tok::semi);
+    return StmtError();
+  }
   bool IsInvalidTmp = false;
   return ParseFunctionContractSpecifierImpl(
       {}, ContractScopeOffset::FunctionContext, IsInvalidTmp);

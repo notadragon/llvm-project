@@ -109,12 +109,9 @@ fix looks hard or invasive.
 | CLANG-495 | P3100 array bounds: `a[N]++` and `++a[N]` (index equal to the bound) are not reported | defect | -- | [clang-495-p3100-oob-incdec.md](clang-495/clang-495-p3100-oob-incdec.md) |
 | CLANG-496 | The P3100 function-try-block path drops the body's profile counter and MC/DC bitmap | defect | -- | [clang-496-p3100-fn-try-block-profile.md](clang-496/clang-496-p3100-fn-try-block-profile.md) |
 | CLANG-497 | A replacement violation handler defined inside `extern "C++" { }` is not installed | defect | -- | [clang-497-handler-in-linkage-spec.md](clang-497/clang-497-handler-in-linkage-spec.md) |
-| CLANG-499 | A contract_assert nested in a statement expression inside a predicate fails an assertion | defect | -- | [clang-499-nested-assert-in-stmt-expr.md](clang-499/clang-499-nested-assert-in-stmt-expr.md) |
 | CLANG-500 | Structured bindings and reference template parameters are not constified in a predicate | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |
 | CLANG-501 | Inside a requires-expression in a template's predicate, parameters are not constified | defect | -- | [clang-501-constify-requires-expr.md](clang-501/clang-501-constify-requires-expr.md) |
 | CLANG-502 | A constructor-precondition / destructor-postcondition call that selects a static overload is rejected | defect | -- | [clang-502-ctor-pre-static-overload.md](clang-502/clang-502-ctor-pre-static-overload.md) |
-| CLANG-503 | `contract_assert` is a keyword in C, and in C / C++98 the statement fails an assertion | defect | -- | [clang-503-contract-assert-keyword-in-c.md](clang-503/clang-503-contract-assert-keyword-in-c.md) |
-| CLANG-504 | `__pre` / `__post` / `__contract_assert` with contracts off fail an assertion | defect | -- | [clang-504-extension-spelling-without-contracts.md](clang-504/clang-504-extension-spelling-without-contracts.md) |
 | CLANG-505 | A `using contract_control namespace` directive leaks into qualified lookup | defect | -- | [clang-505-contract-control-qualified-lookup.md](clang-505/clang-505-contract-control-qualified-lookup.md) |
 | CLANG-508 | A dependent condition in `[[clang::contract_semantic]]` / `[[clang::contract_message]]` is rejected | defect | -- | [clang-508-contract-attr-dependent-condition.md](clang-508/clang-508-contract-attr-dependent-condition.md) |
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
@@ -124,7 +121,6 @@ fix looks hard or invasive.
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-517 | A postcondition on a reference-returning function fails an assertion in constant evaluation | defect | -- | [clang-517-constexpr-post-reference-result-assert.md](clang-517/clang-517-constexpr-post-reference-result-assert.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
-| CLANG-520 | libclang (ASTUnit) hits an assertion in ContractOptions::initConfig | defect | -- | [clang-520-libclang-initconfig-assert.md](clang-520/clang-520-libclang-initconfig-assert.md) |
 | CLANG-524 | `-fcontracts` on a C input is accepted silently and links `-lcontracts` | defect | -- | [clang-524-c-input-fcontracts.md](clang-524/clang-524-c-input-fcontracts.md) |
 | CLANG-527 | libc++ nothrow enforced manual violation returns from a `[[noreturn]]` function under P4298 | defect | -- | [clang-527-p4298-nothrow-enforce-returns.md](clang-527/clang-527-p4298-nothrow-enforce-returns.md) |
 | CLANG-529 | ASan observe routing continues after fatal reports (deadly-signal loop, OOM and calloc overflow return memory) | defect | -- | [clang-529-asan-observe-fatal-reports.md](clang-529/clang-529-asan-observe-fatal-reports.md) |

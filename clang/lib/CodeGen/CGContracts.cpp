@@ -206,17 +206,20 @@ CurrentContractInfo *CodeGenFunction::CurContract() {
                                    : nullptr;
 }
 
+// Saves and restores the enclosing contract: a contract_assert in a statement
+// expression in another contract's predicate is emitted while the outer one
+// is current.
 struct CurrentContractRAII {
   CurrentContractRAII(CodeGenFunction &CGF, CurrentContractInfo CurContract)
-      : CGF(CGF) {
-    assert(!CGF.ContractData->CurContract);
+      : CGF(CGF), Outer(std::move(CGF.ContractData->CurContract)) {
     CGF.ContractData->CurContract.emplace(std::move(CurContract));
   }
   ~CurrentContractRAII() {
     assert(CGF.ContractData->CurContract);
-    CGF.ContractData->CurContract.reset();
+    CGF.ContractData->CurContract = std::move(Outer);
   }
   CodeGenFunction &CGF;
+  std::optional<CurrentContractInfo> Outer;
 };
 
 CGContractData *CGContractDataDeleter::Create() { return new CGContractData(); }
@@ -749,9 +752,6 @@ getOrCreateQueryTrampoline(CodeGenModule &CGM, const CXXRecordDecl *LabelRD) {
 
 // Emit the contract expression.
 void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
-  assert(
-      CurContract() == nullptr &&
-      "contract emission is not re-entrant; there is no dispatch checkpoint");
   EmitContractStmtAsFullStmt(S);
 }
 
@@ -1747,7 +1747,6 @@ getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name, int Linkage,
 }
 
 void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
-  assert(CurContract() == nullptr);
 
   ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(
       getContext(), CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);

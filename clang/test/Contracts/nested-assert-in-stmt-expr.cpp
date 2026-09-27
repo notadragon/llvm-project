@@ -1,14 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-499 in this fork's open-issues/): a contract_assert inside a
-// GNU statement expression in another contract_assert's predicate fails the
-// assertion in Sema::PushContractScope, which keys the active contract scope
-// by DeclContext.  CodeGen's contract emission is not re-entrant either, so
-// this is a run test: the fix has to get through both.
+// A contract_assert inside a GNU statement expression in another
+// contract_assert's predicate compiles and runs: the nested assertion is
+// checked, and reported once when it fails.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-nested-assert-in-stmt-expr.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/nested-assert-in-stmt-expr.C
 
 #include <contracts>
 
