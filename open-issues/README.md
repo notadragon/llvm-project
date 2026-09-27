@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-604
+**Next ID:** CLANG-605
 
 ## Layout
 
@@ -87,7 +87,6 @@ fix looks hard or invasive.
 | CLANG-32 | Under `-fcontracts-p4298` a P3595 dynamic selector returning `noexcept_observe`/`noexcept_enforce` becomes an enforced violation | defect | -- | [clang-32-dynamic-selector-noexcept-semantics.md](clang-32/clang-32-dynamic-selector-noexcept-semantics.md) |
 | CLANG-33 | The death-callback guardrail reads only the ASan routing state, so a UBSan/TSan/MSan-routed program can install a death callback | defect | -- | [clang-33-death-callback-guardrail-asan-only.md](clang-33/clang-33-death-callback-guardrail-asan-only.md) |
 | CLANG-34 | A non-constexpr `allowed_semantics.contains` is silently treated as "no restriction" instead of diagnosed | defect | -- | [clang-34-non-constexpr-allowed-semantics-ignored.md](clang-34/clang-34-non-constexpr-allowed-semantics-ignored.md) |
-| CLANG-35 | `<contracts.h>` has no constants for evaluation semantics 5-7 (assume, noexcept_observe, noexcept_enforce) | defect | -- | [clang-35-contracts-h-semantic-constants.md](clang-35/clang-35-contracts-h-semantic-constants.md) |
 | CLANG-36 | A contract on a deleted function, or on one defaulted on its first declaration, is accepted | defect | -- | [clang-36-contract-on-deleted-or-defaulted.md](clang-36/clang-36-contract-on-deleted-or-defaulted.md) |
 | CLANG-37 | `post (r [[maybe_unused]] : r > 0)` is rejected ("an attribute list cannot appear here") | defect | -- | [clang-37-result-name-attributes.md](clang-37/clang-37-result-name-attributes.md) |
 | CLANG-38 | A const function-pointer parameter used in a postcondition is rejected, and function/function-pointer parameters are given each other's reason (two existing tests pin the wrong message) | defect | -- | [clang-38-postcondition-function-param.md](clang-38/clang-38-postcondition-function-param.md) |
@@ -115,7 +114,6 @@ fix looks hard or invasive.
 | CLANG-72 | Extension: an additional caller-side check when calling through a virtual function's interface. Deferred by the paper author as a possible future extension | deferred | -- | -- |
 | CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
 | CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
-| CLANG-477 | A noexcept_* semantic in C fails to link; the ruling is to support the D4298 semantics in C as an extension (DECISIONS.md A5) | defect | -- | [clang-477-c-noexcept-semantic-link.md](clang-477/clang-477-c-noexcept-semantic-link.md) |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-481 | `-fcontracts-allow-assume` is ignored in C ("argument unused"); it must be honoured (DECISIONS.md A4) | defect | -- | [clang-481-c-allow-assume-ignored.md](clang-481/clang-481-c-allow-assume-ignored.md) |
 | CLANG-484 | Destructor (and, without aliases, constructor) contracts are evaluated once per variant | defect | -- | [clang-484-cdtor-contracts-evaluated-per-variant.md](clang-484/clang-484-cdtor-contracts-evaluated-per-variant.md) |
@@ -150,7 +148,6 @@ fix looks hard or invasive.
 | CLANG-520 | libclang (ASTUnit) hits an assertion in ContractOptions::initConfig | defect | -- | [clang-520-libclang-initconfig-assert.md](clang-520/clang-520-libclang-initconfig-assert.md) |
 | CLANG-521 | -fcontracts-p3850 -fno-contracts-pNNNN leaves the sub-feature on | defect | -- | [clang-521-umbrella-overrides-fno-subflag.md](clang-521/clang-521-umbrella-overrides-fno-subflag.md) |
 | CLANG-522 | The contract configuration file is missing from the -MD dependency file | defect | -- | [clang-522-config-file-not-in-depfile.md](clang-522/clang-522-config-file-not-in-depfile.md) |
-| CLANG-523 | -fcontracts-p4299 in a C++ compile forwards the contract configuration twice | defect | -- | [clang-523-p4299-cxx-duplicate-config.md](clang-523/clang-523-p4299-cxx-duplicate-config.md) |
 | CLANG-524 | clang-cl /std:c++latest does not enable contracts; the -std check is a hand-written spelling list | defect | -- | [clang-524-clang-cl-std-latest-no-contracts.md](clang-524/clang-524-clang-cl-std-latest-no-contracts.md) |
 | CLANG-525 | -fcontract-group-evaluation-semantic= diagnostics: an invalid semantic is called an invalid group name, and an empty argument is accepted | defect | -- | [clang-525-group-semantic-diagnostics.md](clang-525/clang-525-group-semantic-diagnostics.md) |
 | CLANG-526 | -ast-print puts contract specifiers before override/final, and prints contract_assert without indent or newline | defect | -- | [clang-526-ast-print-contract-layout.md](clang-526/clang-526-ast-print-contract-layout.md) |
@@ -185,6 +182,7 @@ fix looks hard or invasive.
 | CLANG-564 | `labels::review` passes `noexcept_enforce` through, so a review-labelled assertion still terminates | defect | -- | [clang-564-review-label-noexcept-enforce.md](clang-564/clang-564-review-label-noexcept-enforce.md) |
 | CLANG-565 | The P3100 null-dereference check misses member access, subscripts, virtual calls and (at -O2) member calls | defect | -- | [clang-565-p3100-null-deref-spellings-missed.md](clang-565/clang-565-p3100-null-deref-spellings-missed.md) |
 | CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
+| CLANG-604 | A noexcept semantic in C lets a throwing handler's exception escape (no terminate-on-throw barrier) | defect | -- | [clang-604-c-noexcept-no-throw-barrier.md](clang-604/clang-604-c-noexcept-no-throw-barrier.md) |
 
 ## Tasks
 

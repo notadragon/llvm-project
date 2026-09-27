@@ -46,6 +46,12 @@ int stdc_contract_violation_is_terminating(const contract_violation_t *);
 #define STDC_CONTRACT_OBSERVE 0x02
 #define STDC_CONTRACT_ENFORCE 0x03
 #define STDC_CONTRACT_QUICK_ENFORCE 0x04
+/* Semantics D4299 does not name, which a handler can still receive: assume
+   never reaches one, and the D4298 noexcept semantics are an extension in C
+   (-fcontracts-p4298) and reach a handler shared with C++.  */
+#define STDC_CONTRACT_ASSUME 0x05
+#define STDC_CONTRACT_NOEXCEPT_OBSERVE 0x06
+#define STDC_CONTRACT_NOEXCEPT_ENFORCE 0x07
 
 // Detection mode constants
 #define STDC_CONTRACT_UNSPECIFIED 0x00

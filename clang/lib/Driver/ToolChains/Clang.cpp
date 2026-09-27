@@ -8142,21 +8142,23 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fno-contracts");
   }
 
-  // D4299: C contracts support
+  // D4299: C contracts support.  The configuration options are rendered
+  // here only when the C++ contracts block above has not already done so.
   if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p4299,
                                options::OPT_fno_contracts_p4299);
       A && A->getOption().matches(options::OPT_fcontracts_p4299)) {
     CmdArgs.push_back("-fcontracts-p4299");
-    if ((A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ))) {
-      CmdArgs.push_back(Args.MakeArgString(
-          Twine("-fcontract-evaluation-semantic=") + A->getValue()));
-    }
-    for (const Arg *A :
-         Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
-                       options::OPT_fcontract_configuration_EQ,
-                       options::OPT_fcontract_configuration_file_EQ)) {
-      A->claim();
-      A->render(Args, CmdArgs);
+    if (!tools::wantsCxxContracts(Args)) {
+      if ((A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ)))
+        CmdArgs.push_back(Args.MakeArgString(
+            Twine("-fcontract-evaluation-semantic=") + A->getValue()));
+      for (const Arg *A :
+           Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
+                         options::OPT_fcontract_configuration_EQ,
+                         options::OPT_fcontract_configuration_file_EQ)) {
+        A->claim();
+        A->render(Args, CmdArgs);
+      }
     }
   }
 

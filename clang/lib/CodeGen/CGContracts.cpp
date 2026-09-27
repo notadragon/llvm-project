@@ -437,6 +437,35 @@ void CodeGenFunction::EmitCxaContractViolationCall(
     bool IsPostCapture) {
   bool IsEnforce = (Semantic == Enforce || Semantic == NoexceptEnforce);
 
+  // The D4298 noexcept semantics in C (an extension): the named
+  // _noexcept entry points live in the C++ runtime, so C reports through the
+  // C runtime's __dispatch_with_override_core, which takes the kind, the
+  // semantic and the detection mode (and aborts after the handler for
+  // noexcept_enforce).
+  if (!getLangOpts().CPlusPlus &&
+      (Semantic == NoexceptEnforce || Semantic == NoexceptObserve)) {
+    unsigned KindValue = IsPostCapture ? 6
+                         : Kind == ContractKind::Pre    ? 1
+                         : Kind == ContractKind::Post   ? 2
+                         : Kind == ContractKind::Assert ? 3
+                                                        : 7;
+    llvm::Type *I8 = Builder.getInt8Ty();
+    llvm::FunctionType *FTy = llvm::FunctionType::get(
+        VoidTy, {Int8PtrTy, I8, I8, I8}, /*isVarArg=*/false);
+    llvm::FunctionCallee Fn =
+        CGM.CreateRuntimeFunction(FTy, "__dispatch_with_override_core");
+    llvm::Value *Args[] = {
+        DataBlockPtr, llvm::ConstantInt::get(I8, KindValue),
+        llvm::ConstantInt::get(I8, static_cast<unsigned>(Semantic)),
+        llvm::ConstantInt::get(I8, Mode == PredicateFailed ? 1 : 2)};
+    EmitNounwindRuntimeCall(Fn, Args);
+    if (IsEnforce) {
+      Builder.CreateUnreachable();
+      Builder.ClearInsertionPoint();
+    }
+    return;
+  }
+
   std::string EntryName =
       GetCxaEntryPointName(Kind, Semantic, Mode, IsPostCapture, IsNoExcept);
 
