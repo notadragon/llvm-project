@@ -1,16 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3098 -fsyntax-only -verify %s
-// XFAIL: *
 // expected-no-diagnostics
 
-// OPEN BUG (CLANG-42 in this fork's open-issues/; GCC has this shape too):
-// repeating a capture-bearing postcondition on a redeclaration is valid
-// (P3098: the captures and the predicate satisfy the one-definition rule,
-// allowing for renamed parameters), but every repetition is rejected with
-// "function redeclaration differs in contract specifier sequence".  These
-// are the init-capture, definition-first, and renamed-parameter shapes;
-// redecl-capturing-postcondition.cpp has the simple-capture one.
+// A capture-bearing postcondition may be repeated on a redeclaration that
+// follows the definition.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-redecl-capture-after-definition.C
+// (GCC-519 in that fork: GCC rejects this shape).
 
 int k(const int x) post [c = x] (c > 0) { return x; }
 int k(const int x) post [c = x] (c > 0);
