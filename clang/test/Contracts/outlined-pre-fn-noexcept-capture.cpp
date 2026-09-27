@@ -1,13 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3098 -fcontracts-p4298 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-522 in that fork): with its outlined
-// contract checks and -fcontracts-p4298, GCC marks the function that runs
-// the preconditions and the postcondition capture initialization noexcept,
-// so a throwing capture copy whose violation handler throws terminates
-// instead of propagating.  Clang has no outlined mode; its inline path lets
-// the handler's exception reach the caller, and this pins that.
+// A throwing capture copy under -fcontracts-p4298 whose violation handler
+// throws propagates the handler's exception to the caller.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-outlined-pre-fn-noexcept-capture.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/outlined-pre-fn-noexcept-capture.C
 
 #include <contracts>
 

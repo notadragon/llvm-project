@@ -1,11 +1,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (GCC-88 in that fork): without -fcontracts-p3400
-// GCC diagnoses an assertion-control label and skips its <...>, but the skip
-// stops at a '>' inside parentheses and the remainder produces a cascade of
-// parse errors.  Clang reports only the label error, and this pins that.
+// Without -fcontracts-p3400 an assertion-control label is reported once; a
+// '>' inside parentheses does not end the label.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-label-recovery-parens.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/label-recovery-parens.C
 
 struct L { using assertion_control_object = L; };
 constexpr L l{};
