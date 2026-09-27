@@ -1,10 +1,9 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
 
-// Mirror of an open GCC bug (GCC-561 in that fork): in a void function,
-// GCC's C front end evaluates the postcondition of "return g ();" (a GNU
-// extension) before g () runs.  Clang runs g () first; this pins that.
+// In a void function, "return g ();" runs g () before the postcondition is
+// checked.
 //
-// Mirror: gcc/testsuite/gcc.dg/contracts/open-bug-c-return-void-expr.c
+// Mirror: gcc/testsuite/gcc.dg/contracts/c-return-void-expr.c
 
 #include <contracts.h>
 
