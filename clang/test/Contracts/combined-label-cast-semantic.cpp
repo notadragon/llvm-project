@@ -1,15 +1,12 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify %s
-// XFAIL: *
 // expected-no-diagnostics
 
-// OPEN BUG (CLANG-533 in this fork's open-issues/; GCC has it too):
-// semantic_computation_label only requires
-// evaluation_semantic(t.compute_semantic(s)), a functional cast, so a label
-// whose compute_semantic returns int, or a class with an explicit conversion,
-// satisfies it.  The combined label assigns the result to an
-// evaluation_semantic without the cast and is rejected.
+// A combined label applies each operand's compute_semantic result through
+// the functional cast the concept checks (evaluation_semantic(...)), so an
+// operand whose facet returns int, or a type explicitly convertible to
+// evaluation_semantic, combines.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-combined-label-cast-semantic.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/combined-label-cast-semantic.C
 
 #include <contracts>
 

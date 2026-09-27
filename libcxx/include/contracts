@@ -540,9 +540,9 @@ struct __combined_label
               || semantic_computation_label<_Rhs>)
   {
     if constexpr (semantic_computation_label<_Lhs>)
-      __s = _M_lhs.compute_semantic(__s);
+      __s = contracts::evaluation_semantic(_M_lhs.compute_semantic(__s));
     if constexpr (semantic_computation_label<_Rhs>)
-      __s = _M_rhs.compute_semantic(__s);
+      __s = contracts::evaluation_semantic(_M_rhs.compute_semantic(__s));
     return __s;
   }
 
