@@ -3,15 +3,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore -x c++-header -emit-pch -o %t/h.pch %t/h.h
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -include-pch %t/h.pch -fsyntax-only -verify %t/m.cpp
 
-// Mirror of an open GCC bug (GCC-510 in that fork): a precompiled header's
-// contract evaluation semantic silently overrides the translation unit's --
-// GCC resolves the semantic when it parses the header and the PCH validity
-// check does not cover the contract flags.  Clang uses the TU's flag, here
-// enforce, so the violated precondition is diagnosed in constant evaluation.
-// This pins that.
+// A precompiled header's contract evaluation semantic does not override the
+// translation unit's: the TU asks for enforce, so the violated precondition
+// is diagnosed in constant evaluation.
 //
-// Mirror: gcc/testsuite/g++.dg/pch/open-bug-contract-semantic-mismatch.C in the
-// gnu_gcc fork, which is xfail.
+// Mirror: gcc/testsuite/g++.dg/pch/contract-semantic-mismatch.C in the
+// gnu_gcc fork.
 
 //--- h.h
 constexpr int f(int x) pre(x > 0) { return x; }

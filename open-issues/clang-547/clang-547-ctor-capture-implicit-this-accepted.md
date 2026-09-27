@@ -5,7 +5,7 @@
 **Affects:** `-fcontracts-p3098`; a postcondition capture initializer of a
 constructor that names a non-static member without `this->`
 **Workaround:** n/a (fails only to diagnose)
-**GCC:** also accepts it, and in addition rejects the valid destructor
+**GCC:** correct -- diagnoses it, and accepts the valid destructor
 counterpart
 
 ## Symptom
@@ -29,5 +29,6 @@ a postcondition capture initializer, which also runs at entry, the same way.
 ## Watch test
 
 `clang/test/Contracts/OpenBugs/ctor-capture-implicit-this.cpp` (XFAIL);
-the destructor half is pinned by the expected pass
-`dtor-capture-implicit-this.cpp`.  Both are mirrored in the GCC fork.
+the destructor half is pinned by the regular test
+`clang/test/Contracts/dtor-capture-implicit-this.cpp`.  Both are mirrored in
+the GCC fork (`cdtor-capture-implicit-this-ctor.C`, `-dtor.C`).

@@ -73,7 +73,7 @@ the same function runs.
 
 ## Contents
 - clang/lib/AST/ByteCode/State.h : *
-- clang/lib/AST/ExprConstant.cpp : @namespace, @public, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #13:0, #16:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
+- clang/lib/AST/ExprConstant.cpp : @namespace, #25, #30, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #13:0, #16:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *

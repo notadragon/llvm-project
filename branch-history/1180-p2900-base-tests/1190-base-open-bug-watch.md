@@ -100,7 +100,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
 - clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
-- clang/test/Contracts/OpenBugs/pch-contract-semantic.cpp : *
+- clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/OpenBugs/post-capture-kind-on-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-outer-local.cpp : *

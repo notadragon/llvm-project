@@ -9479,6 +9479,10 @@ public:
     }
 
     SmallVector<QualType, 4> CovariantAdjustmentPath;
+    // P3097: the statically named function of a virtual call whose final
+    // overrider is another function; its contracts are checked around the
+    // overrider's, as the call-site wrapper does at run time.
+    const CXXMethodDecl *Interface = nullptr;
     if (This) {
       auto *NamedMember = dyn_cast<CXXMethodDecl>(FD);
       if (NamedMember && NamedMember->isVirtual() && !HasQualifier) {
@@ -9487,6 +9491,10 @@ public:
                                    CovariantAdjustmentPath);
         if (!FD)
           return false;
+        if (Info.getLangOpts().ContractsP3097 &&
+            FD->getCanonicalDecl() != NamedMember->getCanonicalDecl() &&
+            NamedMember->hasContracts())
+          Interface = NamedMember;
       } else if (NamedMember && NamedMember->isImplicitObjectMemberFunction()) {
         // Check that the 'this' pointer points to an object of the right type.
         // FIXME: If this is an assignment operator call, we may need to change
@@ -9516,6 +9524,23 @@ public:
     if (FD->hasCXXExplicitFunctionObjectParameter())
       This = &ObjectArg;
 
+    // The interface's contracts are evaluated in a frame of their own, which
+    // binds its parameters to this call's arguments and encloses the
+    // overrider's frame.
+    std::optional<CallStackFrame> InterfaceFrame;
+    std::optional<CallScopeRAII> InterfaceCaptureScope;
+    if (Interface) {
+      InterfaceFrame.emplace(Info, E->getSourceRange(), Interface, This, E,
+                             Call);
+      if (!EvaluatePreContracts(Info, Interface, &*InterfaceFrame))
+        return false;
+      if (hasPostconditionCaptures(Interface)) {
+        InterfaceCaptureScope.emplace(Info);
+        if (!EvaluatePostconditionCaptures(Info, Interface))
+          return false;
+      }
+    }
+
     if (!CheckConstexprFunction(Info, Loc, FD, Definition, Body) ||
         !HandleFunctionCall(Loc, Definition, This, E, Args, Call, Body, Info,
                             Result, ResultSlot))
@@ -9524,6 +9549,11 @@ public:
     if (!CovariantAdjustmentPath.empty() &&
         !HandleCovariantReturnAdjustment(Info, E, Result,
                                          CovariantAdjustmentPath))
+      return false;
+
+    if (Interface &&
+        (!EvaluatePostContracts(Info, Interface, Result, ResultSlot) ||
+         (InterfaceCaptureScope && !InterfaceCaptureScope->destroy())))
       return false;
 
     return CallScope.destroy();
