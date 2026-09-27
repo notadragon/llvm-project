@@ -5,14 +5,10 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -fmodule-file=m=%t/m.pcm %t/main.cpp %t/m.o -o %t/a.out
 // RUN: %t/a.out
 
-// Expected pass, mirroring GCC's open bug (GCC-553 in that fork's
-// bug-reports/): a function template and a member of a class template
-// exported from a module keep their preconditions when an importer
-// instantiates them.  GCC never streams the contract specifiers, so only the
-// non-template function is checked.  Clang checks all three.
+// A function template and a member of a class template exported from a
+// module keep their preconditions when an importer instantiates them.
 //
-// Mirror: gcc/testsuite/g++.dg/modules/open-bug-template-contract-export_a.C
-// and _b.C
+// Mirror: gcc/testsuite/g++.dg/modules/contract-template-export_a.C and _b.C
 
 //--- m.cppm
 export module m;

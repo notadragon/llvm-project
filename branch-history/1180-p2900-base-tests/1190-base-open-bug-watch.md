@@ -95,7 +95,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/lambda-contract-only-capture.cpp : *
 - clang/test/Contracts/local-class-in-contract-lambda.cpp : *
 - clang/test/Contracts/module-inline-checked-contract.cpp : *
-- clang/test/Contracts/OpenBugs/module-template-contract-export.cpp : *
+- clang/test/Contracts/module-template-contract-export.cpp : *
 - clang/test/Contracts/OpenBugs/nested-assert-in-stmt-expr.cpp : *
 - clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
 - clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *

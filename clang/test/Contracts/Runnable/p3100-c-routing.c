@@ -1,9 +1,7 @@
 // P3100 sanitizer routing in C: a routed ASan stack overflow under
 // noexcept_observe calls the handler once and execution continues.
 //
-// Mirror of an open GCC bug (GCC-565 in that fork): GCC's C front end has no
-// sanitizer routing.  Watch test there:
-// gcc/testsuite/gcc.dg/asan/open-bug-p3100-c-routing.c
+// Mirror: gcc/testsuite/gcc.dg/asan/p3100-c-routing.c in the gnu_gcc fork.
 
 // RUN: %clang -std=c23 %s -fcontracts-p4299 -fcontracts-p3100 \
 // RUN:   -fcontracts-p4298 -fsanitize=address \
