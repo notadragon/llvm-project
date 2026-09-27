@@ -4,8 +4,7 @@
 // A capture-bearing postcondition may be repeated on a redeclaration that
 // follows the definition.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-redecl-capture-after-definition.C
-// (GCC-519 in that fork: GCC rejects this shape).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-capture-after-definition.C
 
 int k(const int x) post [c = x] (c > 0) { return x; }
 int k(const int x) post [c = x] (c > 0);
