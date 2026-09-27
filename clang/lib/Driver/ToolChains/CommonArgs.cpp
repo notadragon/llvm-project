@@ -1036,6 +1036,9 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
       Std == "gnu++2c" || Std == "c++2d" || Std == "gnu++2d" ||
       Std == "c++latest" || Std == "gnu++latest")
     return true;
+  // clang-cl: /std:c++latest selects the newest standard (c++2d).
+  if (Args.getLastArgValue(options::OPT__SLASH_std) == "c++latest")
+    return true;
   // Any per-paper C++ contracts sub-flag implies -fcontracts, unless a later
   // -fno- form cancels it.  The C-only -fcontracts-p4299 is deliberately
   // excluded.

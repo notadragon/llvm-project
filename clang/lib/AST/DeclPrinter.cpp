@@ -680,6 +680,7 @@ static void printExplicitSpecifier(ExplicitSpecifier ES, llvm::raw_ostream &Out,
 }
 
 void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
+  bool PrintContracts = false;
   if (!D->getDescribedFunctionTemplate() &&
       !D->isFunctionTemplateSpecialization()) {
     prettyPrintPragmas(D);
@@ -853,11 +854,22 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
           Out, nullptr, SubPolicy, Indentation, "\n", &Context);
     }
 
-    // A function-contract-specifier-seq is written bare after the declarator
-    // and any trailing requires-clause -- `void f() pre(x) post(r : r > 0)`
-    // ([dcl.fct], [dcl.contract.func]) -- so print the specifiers separated by
-    // a space and with no enclosing brackets.  Wrapping them in `[[...]]`, as
-    // this once did, produced output that does not parse back.
+    PrintContracts = true;
+  } else {
+    Ty.print(Out, Policy, Proto);
+  }
+
+  // The virt-specifiers (override, final) are among these.
+  if (std::optional<std::string> Attrs =
+          prettyPrintAttributes(D, AttrPosAsWritten::Right))
+    Out << ' ' << *Attrs;
+
+  // A function-contract-specifier-seq is written bare after the declarator,
+  // any trailing requires-clause and the virt-specifiers --
+  // `void f() override pre(x) post(r : r > 0)` ([dcl.fct], [class.mem],
+  // [dcl.contract.func]) -- so print the specifiers separated by a space and
+  // with no enclosing brackets.
+  if (PrintContracts)
     if (const ContractSpecifierDecl *Contracts = D->getContracts()) {
       for (const auto *Contract : Contracts->contracts()) {
         Out << " ";
@@ -865,13 +877,6 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
                               &Context);
       }
     }
-  } else {
-    Ty.print(Out, Policy, Proto);
-  }
-
-  if (std::optional<std::string> Attrs =
-          prettyPrintAttributes(D, AttrPosAsWritten::Right))
-    Out << ' ' << *Attrs;
 
   if (D->isPureVirtual())
     Out << " = 0";

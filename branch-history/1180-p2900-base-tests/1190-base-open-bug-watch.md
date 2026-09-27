@@ -60,11 +60,11 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
-- clang/test/Contracts/OpenBugs/ast-print-contract-after-virt-specifier.cpp : *
-- clang/test/Contracts/OpenBugs/ast-print-contract-assert-layout.cpp : *
+- clang/test/Contracts/ast-print-contract-after-virt-specifier.cpp : *
+- clang/test/Contracts/ast-print-contract-assert-layout.cpp : *
 - clang/test/Contracts/block-scope-decl-then-def-contract.cpp : *
 - clang/test/Contracts/block-scope-first-decl-contract.cpp : *
-- clang/test/Contracts/OpenBugs/clang-cl-std-latest.cpp : *
+- clang/test/Contracts/clang-cl-std-latest.cpp : *
 - clang/test/Contracts/constexpr-ctor-contracts.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-observe-fold-drops-runtime-check.cpp : *

@@ -2954,7 +2954,10 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     llvm_unreachable("unhandled case");
   }();
 
-  // Print the contract keyword...
+  // Print the contract keyword -- a contract_assert as a statement of its
+  // own...
+  if (Node->getContractKind() == ContractKind::Assert)
+    Indent();
   OS << Keyword;
 
   // Then the label (if present)...
@@ -3022,8 +3025,11 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     PrintExpr(Node->getMessageExpr());
   }
   OS << ")";
-  if (Node->getContractKind() == ContractKind::Assert)
+  if (Node->getContractKind() == ContractKind::Assert) {
     OS << ";";
+    if (Policy.IncludeNewlines)
+      OS << NL;
+  }
 }
 
 // Obj-C

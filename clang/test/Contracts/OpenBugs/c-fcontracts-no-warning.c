@@ -5,7 +5,7 @@
 // input is accepted silently: tools::wantsCxxContracts ignores the input
 // language, so cc1 gets -fcontracts and the link line gets -lcontracts, with
 // no diagnostic.  GCC warns that the option is valid for C++ only.  The
-// clang-cl shape is clang-cl-std-latest.cpp.
+// related clang-cl /std:c++latest case is clang-cl-std-latest.cpp.
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/open-bug-c-fcontracts-warning.c
 // (expected pass).
