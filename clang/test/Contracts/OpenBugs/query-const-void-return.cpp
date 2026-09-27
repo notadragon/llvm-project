@@ -1,12 +1,12 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 // XFAIL: *
 
-// OPEN BUG (CLANG-551 in this fork's open-issues/; GCC has it too, as a
-// rejection): a `query' member returning `const void*' is not the queryable
+// OPEN BUG (CLANG-551 in this fork's open-issues/; GCC is correct): a
+// `query' member returning `const void*' is not the queryable
 // facet (labels::queryable_label requires the result to be exactly `void*'),
 // so query_control_object must find nothing.  Clang uses the member.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-query-const-void-return.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/query-const-void-return.C
 
 #include <contracts>
 
