@@ -12,7 +12,8 @@ parsed path
 
 [`lambda-modifies-param-in-pre.cpp`](lambda-modifies-param-in-pre.cpp): `f`
 is accepted, so the predicate can modify `i`, which [expr.prim.id.unqual]
-makes const there.  The member-function precondition (`S::m`) and the
+makes const there.  The result name in a free function's postcondition
+(`g`) is not constified either.  The member-function precondition (`S::m`) and the
 `contract_assert` (`f2`) forms are rejected correctly.
 
 ## Cause

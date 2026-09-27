@@ -70,7 +70,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-observe-fold-drops-runtime-check.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-observe-nonconstant-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-post-reference-result.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-result-name-in-lambda.cpp : *
+- clang/test/Contracts/constexpr-result-name-in-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-result-name-subobject.cpp : *
 - clang/test/Contracts/OpenBugs/constify-ref-nttp.cpp : *
 - clang/test/Contracts/OpenBugs/constify-requires-expr.cpp : *
@@ -111,10 +111,11 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/redecl-post-param-const-class-template.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-post-param-const.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-result-name-presence.cpp : *
-- clang/test/Contracts/OpenBugs/result-binding-lambda-capture.cpp : *
-- clang/test/Contracts/OpenBugs/result-binding-lambda-explicit-capture.cpp : *
-- clang/test/Contracts/OpenBugs/result-binding-lambda-ref-constify.cpp : *
-- clang/test/Contracts/OpenBugs/result-name-explicit-capture.cpp : *
+- clang/test/Contracts/result-binding-lambda-capture.cpp : *
+- clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : *
+- clang/test/Contracts/result-binding-lambda-ref-constify.cpp : *
+- clang/test/Contracts/OpenBugs/generic-lambda-free-function-capture.cpp : *
+- clang/test/Contracts/result-name-explicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-lambda-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-parameter.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-callee-precondition.cpp : *

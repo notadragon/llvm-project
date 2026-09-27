@@ -7436,12 +7436,9 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   // read an unset APValue.  Skip exactly those; the rest are evaluated, which
   // is what EvaluatePreContracts already does for every precondition.
   //
-  // Until 2026-09-20 this function returned false for the whole sequence in
-  // that mode, so a constexpr function whose postcondition could never be
-  // constant went undiagnosed while the identical predicate written as a
-  // precondition was caught (CLANG-22).  hasResultName() over-skips a
-  // postcondition that introduces a result name without using it; that errs
-  // toward checking less, which is the safe direction for a lint.
+  // hasResultName() over-skips a postcondition that introduces a result name
+  // without using it; that errs toward checking less, which is the safe
+  // direction for a lint.
   const bool CheckingPotential = Info.checkingPotentialConstantExpression();
 
   BlockScopeRAII Scope(Info);
@@ -24103,10 +24100,27 @@ bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
     HandleConstructorCall(&VIE, This, Args, CD, Info, Scratch);
   } else {
     SourceLocation Loc = FD->getLocation();
-    HandleFunctionCall(
-        Loc, FD, (MD && MD->isImplicitObjectMemberFunction()) ? &This : nullptr,
-        &VIE, Args, CallRef(), FD->getBody(), Info, Scratch,
-        /*ResultSlot=*/nullptr);
+    const LValue *ObjectArg =
+        (MD && MD->isImplicitObjectMemberFunction()) ? &This : nullptr;
+    HandleFunctionCall(Loc, FD, ObjectArg, &VIE, Args, CallRef(),
+                       FD->getBody(), Info, Scratch,
+                       /*ResultSlot=*/nullptr);
+
+    // A precondition is evaluated before the body and so is always reached,
+    // but a postcondition only if the body evaluates, which with unknown
+    // arguments it usually does not.  Check the postconditions on their own,
+    // as a precondition is: those that name neither the result (there is no
+    // return value) nor a capture (none was bound).  If the body did reach
+    // them, this repeats a check that found nothing.
+    if (Diags.empty() && !isa<CXXDestructorDecl>(FD))
+      if (const ContractSpecifierDecl *Contracts = FD->getContracts()) {
+        CallStackFrame Frame(Info, FD->getSourceRange(), FD, ObjectArg, &VIE,
+                             CallRef());
+        for (const ContractStmt *S : Contracts->postconditions())
+          if (!S->hasResultName() && !S->hasCaptures() &&
+              !EvaluateContract(S, Info, FD))
+            break;
+      }
   }
 
   return Diags.empty();

@@ -7854,8 +7854,12 @@ static void CheckIfAnyEnclosingLambdasMustCaptureAnyPotentialCaptures(
       if (DRE->isInContractContext())
         return;
 
-    VarDecl *UnderlyingVar = Var->getPotentiallyDecomposedVarDecl();
-    if (!UnderlyingVar)
+    // A result name has no underlying variable and is never a constant
+    // expression.
+    VarDecl *UnderlyingVar = isa<ResultNameDecl>(Var)
+                                 ? nullptr
+                                 : Var->getPotentiallyDecomposedVarDecl();
+    if (!UnderlyingVar && !isa<ResultNameDecl>(Var))
       return;
 
     // If we have a capture-capable lambda for the variable, go ahead and
@@ -7865,6 +7869,7 @@ static void CheckIfAnyEnclosingLambdasMustCaptureAnyPotentialCaptures(
                 S.FunctionScopes, Var, S))
       S.MarkCaptureUsedInEnclosingContext(Var, VarExpr->getExprLoc(), *Index);
     const bool IsVarNeverAConstantExpression =
+        !UnderlyingVar ||
         VariableCanNeverBeAConstantExpression(UnderlyingVar, S.Context);
     if (!IsFullExprInstantiationDependent || IsVarNeverAConstantExpression) {
       // This full expression is not instantiation dependent or the variable

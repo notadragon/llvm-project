@@ -778,6 +778,21 @@ static bool isP3100AccessTypeCheck(CodeGenFunction::TypeCheckKind TCK) {
   }
 }
 
+/// True if a type check of kind TCK carries the P3100 implicit contract
+/// assertion for null dereference: an access, or a class member access
+/// through the pointer ([expr.ref] makes p->m (*p).m), which the access that
+/// follows it then need not repeat.  The prologue check of a member function's
+/// own this is not one: the call site checks the object expression, where the
+/// optimizer cannot delete the guard on account of a nonnull this.
+static bool isP3100NullCheck(CodeGenFunction::TypeCheckKind TCK,
+                             bool IsOwnThis) {
+  if (TCK == CodeGenFunction::TCK_MemberAccess)
+    return true;
+  if (TCK == CodeGenFunction::TCK_MemberCall && IsOwnThis)
+    return false;
+  return isP3100AccessTypeCheck(TCK);
+}
+
 void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
                                     llvm::Value *Ptr, QualType Ty,
                                     CharUnits Alignment,
@@ -832,7 +847,7 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // through.)
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !IsGuaranteedNonNull &&
-        isP3100AccessTypeCheck(TCK))
+        isP3100NullCheck(TCK, Ptr == CXXABIThisValue))
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc);
 
     if (!P3100NullHandled &&
@@ -1800,6 +1815,20 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
   else
     LV = EmitLValue(E);
+  // Under P3100 the object expression of a member access (and the pointer of
+  // an accessed subscript) was already checked for null; the member's address
+  // coincides with it for the first member, so checking it again would report
+  // the same null dereference twice.
+  bool P3100BaseChecked = P3100SubscriptBaseGuarded;
+  P3100SubscriptBaseGuarded = false;
+  if (getLangOpts().ContractsP3100) {
+    const Expr *Inner = E->IgnoreParens();
+    if (isa<MemberExpr>(Inner))
+      P3100BaseChecked = true;
+    else if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
+             BO && BO->getOpcode() == BO_PtrMemI)
+      P3100BaseChecked = true;
+  }
   if (!isa<DeclRefExpr>(E) && !LV.isBitField() && LV.isSimple()) {
     SanitizerSet SkippedChecks;
     if (const auto *ME = dyn_cast<MemberExpr>(E)) {
@@ -1809,6 +1838,8 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
       if (IsBaseCXXThis || isa<DeclRefExpr>(ME->getBase()))
         SkippedChecks.set(SanitizerKind::Null, true);
     }
+    if (P3100BaseChecked)
+      SkippedChecks.set(SanitizerKind::Null, true);
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
   }
   return LV;
@@ -3771,6 +3802,10 @@ LValue CodeGenFunction::EmitDeclRefLValue(const DeclRefExpr *E) {
 
   // FIXME: There's got to be more to this.
   if (const auto *RND = dyn_cast<ResultNameDecl>(ND)) {
+    // In a lambda in the postcondition, the result name is a capture.
+    if (E->refersToEnclosingVariableOrCapture())
+      if (auto *FD = LambdaCaptureFields.lookup(RND))
+        return EmitCapturedFieldLValue(*this, FD, CXXABIThisValue);
     // For a reference-returning function the return slot holds the reference
     // itself -- a pointer -- while the binding names the referred-to object,
     // so load the slot rather than reinterpreting it as that object.  T is
@@ -5264,6 +5299,7 @@ void CodeGenFunction::EmitCountedByBoundsChecking(
 
 LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
                                                bool Accessed) {
+  bool SubscriptBaseGuarded = false;
   // The index must always be an integer, which is not an aggregate.  Emit it
   // in lexical order (this complexity is, sadly, required by C++17).
   llvm::Value *IdxPre =
@@ -5494,6 +5530,15 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     Address CountedByFieldAddr =
         FieldCapture.LV ? FieldCapture.LV->getAddress() : Address::invalid();
 
+    // P3100: an accessed p[i] is *(p + i), a dereference of p, so check p
+    // itself; the element's address is not null for a nonzero i.
+    if (Accessed && getLangOpts().ContractsP3100 &&
+        !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
+      llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
+      if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts()))
+        SubscriptBaseGuarded =
+            EmitImplicitNullDerefGuard(BasePtr, E->getExprLoc());
+    }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
     QualType ptrType = E->getBase()->getType();
     Addr = emitArraySubscriptGEP(*this, BaseAddr, Idx, E->getType(),
@@ -5520,6 +5565,8 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     LV.setNonGC(!E->isOBJCGCCandidate(getContext()));
     setObjCGCLValueClass(getContext(), E, LV);
   }
+  // Set last: evaluating the index may emit other subscripts.
+  P3100SubscriptBaseGuarded = SubscriptBaseGuarded;
   return LV;
 }
 
@@ -7483,14 +7530,19 @@ RValue CodeGenFunction::EmitCall(QualType CalleeType,
 LValue CodeGenFunction::
 EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
   Address BaseAddr = Address::invalid();
+  const auto *MPT = E->getRHS()->getType()->castAs<MemberPointerType>();
   if (E->getOpcode() == BO_PtrMemI) {
     BaseAddr = EmitPointerWithAlignment(E->getLHS());
+    // P3100: p->*pm is (*p).*pm ([expr.mptr.oper]), a dereference of p.
+    if (getLangOpts().ContractsP3100)
+      EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
+                    getContext().getCanonicalTagType(
+                        MPT->getMostRecentCXXRecordDecl()));
   } else {
     BaseAddr = EmitLValue(E->getLHS()).getAddress();
   }
 
   llvm::Value *OffsetV = EmitScalarExpr(E->getRHS());
-  const auto *MPT = E->getRHS()->getType()->castAs<MemberPointerType>();
 
   LValueBaseInfo BaseInfo;
   TBAAAccessInfo TBAAInfo;

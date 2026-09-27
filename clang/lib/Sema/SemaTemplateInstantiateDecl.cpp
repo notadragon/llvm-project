@@ -7523,6 +7523,10 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
   if (isa<ParmVarDecl>(D) && !ParentDependsOnArgs &&
       !cast<ParmVarDecl>(D)->getType()->isInstantiationDependentType())
     return D;
+  // Likewise a result name, named from a generic lambda in its postcondition.
+  if (isa<ResultNameDecl>(D) && !ParentDependsOnArgs &&
+      !cast<ResultNameDecl>(D)->getType()->isInstantiationDependentType())
+    return D;
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
       isa<ResultNameDecl>(D) || isa<PostconditionCaptureDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||

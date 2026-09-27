@@ -1,15 +1,12 @@
 // RUN: %clangxx -O2 -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -fcontract-configuration-file=%S/p3100-null.json %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-565 in this fork's open-issues/): for a non-virtual member
-// call the P3100 null-dereference guard is emitted inside the callee, on
-// `this', while the caller passes `this' as `nonnull', so at -O2 the
-// optimizer deletes the guard: `np->f()' returns with no handler call and
-// `np->g()' (which reads a member) faults.  At -O0, or with
-// -fno-delete-null-pointer-checks, both are caught.
+// For a non-virtual member call the P3100 null-dereference guard is emitted at
+// the call site, on the object expression, so at -O2 the optimizer cannot
+// delete it on account of a nonnull `this': `np->f()' and `np->g()' reach the
+// handler.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-null-shapes.C
-// in the gnu_gcc fork, an expected pass (GCC checks every shape).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-shapes.C
+// in the gnu_gcc fork.
 
 #include <contracts>
 #include <csetjmp>

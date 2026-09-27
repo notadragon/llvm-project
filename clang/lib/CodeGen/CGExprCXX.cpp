@@ -366,8 +366,10 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
       SkippedChecks.set(SanitizerKind::Null, true);
   }
 
+  // P3100: the null guard for a member call belongs here, on the object
+  // expression, before a virtual call loads the vptr through it.
   LValue This = getLValueForThis();
-  if (sanitizePerformTypeCheck())
+  if (sanitizePerformTypeCheck() || getLangOpts().ContractsP3100)
     EmitTypeCheck(CodeGenFunction::TCK_MemberCall, CallLoc,
                   This.emitRawPointer(*this),
                   C.getCanonicalTagType(CalleeDecl->getParent()),

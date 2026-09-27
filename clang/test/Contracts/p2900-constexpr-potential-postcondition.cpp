@@ -5,12 +5,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore \
 // RUN:   -Winvalid-constexpr -fsyntax-only -verify=common %s
 
-// Regression pin for CLANG-22: a contract predicate that can never be
-// constant-evaluated makes the call unusable in a constant expression, and
-// Expr::isPotentialConstantExpr should see that for a POSTcondition as it
-// already did for a precondition.  EvaluatePostContracts used to return false
-// for the whole sequence in this mode, so the identical predicate was
-// diagnosed as a `pre` and silent as a `post`.
+// A contract predicate that can never be constant-evaluated makes the call
+// unusable in a constant expression, and Expr::isPotentialConstantExpr sees
+// that for a postcondition as it does for a precondition.
 //
 // Scope, so this test is not read as more than it is:
 //
@@ -27,9 +24,8 @@
 //     evaluate it, and only `ignore` is therefore clean.  `common` is what
 //     holds at every semantic; `checked` is what the predicates add wherever
 //     they are evaluated.
-//   * **A postcondition is only reached when the body evaluates.**  See the
-//     "still not reached" group below -- that residue is what keeps CLANG-22
-//     open, and it is why the pins here take functions with no parameters.
+//   * A postcondition is checked whether or not the body can be evaluated
+//     with unknown arguments; see the "body not evaluated" group below.
 //
 // Deliberately NOT mirrored on the GCC side: GCC does not run contract
 // predicates through its potential-constant-expression check at all, so this
@@ -38,7 +34,7 @@
 
 int global = 1;
 // common-note@-1 1 {{declared here}}
-// checked-note@-2 3 {{declared here}}
+// checked-note@-2 4 {{declared here}}
 
 // -- Control: a non-constant body, no contracts.  Fires at every semantic. --
 
@@ -74,17 +70,19 @@ constexpr int mixed() post(r: r > 0) post(global > 0) { return 1; }
 
 constexpr int result_name() post(r: r > 0) { return 1; }
 
-// -- Still not reached: the residue that keeps CLANG-22 open. --------------
+// -- Body not evaluated. ----------------------------------------------------
 //
 // isPotentialConstantExpr calls the function with no arguments, so a body that
-// reads a parameter fails to evaluate, and HandleFunctionCall only runs the
-// postconditions on ESR_Succeeded / ESR_Returned.  The predicate below is the
-// same hopeless `global > 0` as bad_post above and is NOT diagnosed, purely
-// because the postcondition is never reached.  Closing this needs the
-// predicates checked outside the call flow, which is a design change and not
-// a local fix.
+// reads a parameter stops there, before any postcondition.  The postconditions
+// that name neither the result nor a capture are then checked on their own, as
+// a precondition is: the same hopeless `global > 0` as bad_post is diagnosed,
+// and one that reads a parameter is not (its value is merely unknown).
 
 constexpr int bad_post_unreached(int x) post(global > 0) { return x; }
+// checked-error@-1 {{constexpr function never produces a constant expression}}
+// checked-note@-2 {{read of non-const variable 'global' is not allowed in a constant expression}}
+
+constexpr int fine_post_param(const int x) post(x > 0) { return x; }
 
 // -- Contracts that are perfectly constant: never diagnosed. ---------------
 // The parameter must be const to be named in a postcondition

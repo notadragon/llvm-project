@@ -1,14 +1,12 @@
 // RUN: %clangxx -O0 -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -fcontract-configuration-file=%S/p3100-null.json %libcxx_flags -o %t && %t
 // RUN: %clangxx -O2 -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -fcontract-configuration-file=%S/p3100-null.json %libcxx_flags -o %t2 && %t2
-// XFAIL: *
 
-// OPEN BUG (CLANG-565 in this fork's open-issues/): the P3100
-// null-dereference guard is applied to the address of the loaded element,
-// never to the pointer being subscripted, so `p[3]' with a null p (which is
-// `*(p + 3)') faults with no handler call.
+// A virtual call through a null pointer is checked for the P3100
+// null-dereference assertion at the call site, before the vptr is loaded, so
+// `np->v()' reaches the handler.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-null-shapes.C
-// in the gnu_gcc fork, an expected pass (GCC checks every shape).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-shapes.C
+// in the gnu_gcc fork.
 
 #include <contracts>
 #include <csetjmp>
@@ -20,14 +18,23 @@ void handle_contract_violation(const std::contracts::contract_violation &) {
   std::longjmp(env, 1); // do not continue into the faulting access
 }
 
-__attribute__((noinline)) int subscript() {
-  int *volatile p = nullptr;
-  return p[3];
+struct S {
+  int a;
+  int b;
+  int arr[4];
+  void f() {}
+  virtual void v() {}
+  int g() { return b; }
+};
+S *volatile np = nullptr;
+__attribute__((noinline)) int vcall() {
+  np->v();
+  return 0;
 }
 
 int main() {
   if (setjmp(env) == 0)
-    subscript();
+    vcall();
   if (caught != 1)
     __builtin_abort();
 }

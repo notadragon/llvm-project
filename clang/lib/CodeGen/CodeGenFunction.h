@@ -744,6 +744,10 @@ public:
   llvm::Value *BlockPointer = nullptr;
 
   llvm::DenseMap<const ValueDecl *, FieldDecl *> LambdaCaptureFields;
+
+  /// Set by EmitArraySubscriptExpr when it emitted the P3100 null guard on the
+  /// subscripted pointer; consumed by EmitCheckedLValue.
+  bool P3100SubscriptBaseGuarded = false;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate

@@ -78,7 +78,6 @@ fix looks hard or invasive.
 | CLANG-12 | Two friend declarations of one function with contradictory contracts are accepted silently | deferred | -- | [clang-12-deferred-friend-contract-mismatch.md](clang-12/clang-12-deferred-friend-contract-mismatch.md) |
 | CLANG-18 | The `contractSpecifierDecl` and `resultNameDecl` matchers are missing from the generated `LibASTMatchersReference.html`, so `ast_matchers_updated.test` fails | deferred | -- | [clang-18-astmatchers-reference-not-regenerated.md](clang-18/clang-18-astmatchers-reference-not-regenerated.md) |
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
-| CLANG-22 | Narrowed: a postcondition is now checked by potential-constant-expression checking unless it binds the result name, but it is still not reached at all when the body cannot be evaluated with unknown arguments -- which a precondition always is | defect | -- | [clang-22-postcondition-skipped-in-potential-constant-check.md](clang-22/clang-22-postcondition-skipped-in-potential-constant-check.md) |
 | CLANG-24 | A `const volatile contract_violation&` handler parameter is accepted | defect | -- | [clang-24-violation-handler-cv-param.md](clang-24/clang-24-violation-handler-cv-param.md) |
 | CLANG-27 | Two P3400 label errors are reported through `err_typecheck_bool_condition` and print as nonsense | defect | -- | [clang-27-facet-errors-use-wrong-diagnostic.md](clang-27/clang-27-facet-errors-use-wrong-diagnostic.md) |
 | CLANG-28 | A substitution failure in a P4283 requires-clause is a hard error instead of "not satisfied" | defect | -- | [clang-28-p4283-substitution-failure-hard-error.md](clang-28/clang-28-p4283-substitution-failure-hard-error.md) |
@@ -130,7 +129,6 @@ fix looks hard or invasive.
 | CLANG-503 | `contract_assert` is a keyword in C, and in C / C++98 the statement fails an assertion | defect | -- | [clang-503-contract-assert-keyword-in-c.md](clang-503/clang-503-contract-assert-keyword-in-c.md) |
 | CLANG-504 | `__pre` / `__post` / `__contract_assert` with contracts off fail an assertion | defect | -- | [clang-504-extension-spelling-without-contracts.md](clang-504/clang-504-extension-spelling-without-contracts.md) |
 | CLANG-505 | A `using contract_control namespace` directive leaks into qualified lookup | defect | -- | [clang-505-contract-control-qualified-lookup.md](clang-505/clang-505-contract-control-qualified-lookup.md) |
-| CLANG-506 | A result binding named in a lambda in a postcondition is not captured (wrong code) | defect | -- | [clang-506-result-binding-in-lambda.md](clang-506/clang-506-result-binding-in-lambda.md) |
 | CLANG-507 | A labelled contract after a trailing return type ending in `&` / `*` is rejected | defect | -- | [clang-507-trailing-return-ptr-operator-label.md](clang-507/clang-507-trailing-return-ptr-operator-label.md) |
 | CLANG-508 | A dependent condition in `[[clang::contract_semantic]]` / `[[clang::contract_message]]` is rejected | defect | -- | [clang-508-contract-attr-dependent-condition.md](clang-508/clang-508-contract-attr-dependent-condition.md) |
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
@@ -140,7 +138,6 @@ fix looks hard or invasive.
 | CLANG-514 | Observe violations are folded outside constant evaluation, so run-time checks disappear | defect | -- | [clang-514-observe-fold-drops-runtime-check.md](clang-514/clang-514-observe-fold-drops-runtime-check.md) |
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-517 | A postcondition on a reference-returning function fails an assertion in constant evaluation | defect | -- | [clang-517-constexpr-post-reference-result-assert.md](clang-517/clang-517-constexpr-post-reference-result-assert.md) |
-| CLANG-518 | A result name used from a lambda is rejected in constant evaluation, and cannot be captured explicitly | defect | -- | [clang-518-result-name-in-lambda.md](clang-518/clang-518-result-name-in-lambda.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 | CLANG-520 | libclang (ASTUnit) hits an assertion in ContractOptions::initConfig | defect | -- | [clang-520-libclang-initconfig-assert.md](clang-520/clang-520-libclang-initconfig-assert.md) |
 | CLANG-521 | -fcontracts-p3850 -fno-contracts-pNNNN leaves the sub-feature on | defect | -- | [clang-521-umbrella-overrides-fno-subflag.md](clang-521/clang-521-umbrella-overrides-fno-subflag.md) |
@@ -171,9 +168,9 @@ fix looks hard or invasive.
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
 | CLANG-564 | `labels::review` passes `noexcept_enforce` through, so a review-labelled assertion still terminates | defect | -- | [clang-564-review-label-noexcept-enforce.md](clang-564/clang-564-review-label-noexcept-enforce.md) |
-| CLANG-565 | The P3100 null-dereference check misses member access, subscripts, virtual calls and (at -O2) member calls | defect | -- | [clang-565-p3100-null-deref-spellings-missed.md](clang-565/clang-565-p3100-null-deref-spellings-missed.md) |
 | CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
 | CLANG-604 | A noexcept semantic in C lets a throwing handler's exception escape (no terminate-on-throw barrier) | defect | -- | [clang-604-c-noexcept-no-throw-barrier.md](clang-604/clang-604-c-noexcept-no-throw-barrier.md) |
+| CLANG-605 | A generic lambda in a free function's contract does not capture a parameter (crash) or result name (rejected) | defect | -- | [clang-605-generic-lambda-free-function-capture.md](clang-605/clang-605-generic-lambda-free-function-capture.md) |
 
 ## Tasks
 

@@ -2507,8 +2507,9 @@ Sema::BuildDeclRefExpr(ValueDecl *D, QualType Ty, ExprValueKind VK,
                        NestedNameSpecifierLoc NNS, NamedDecl *FoundD,
                        SourceLocation TemplateKWLoc,
                        const TemplateArgumentListInfo *TemplateArgs) {
-  bool RefersToCapturedVariable = isa<VarDecl, BindingDecl>(D) &&
-                                  NeedToCaptureVariable(D, NameInfo.getLoc());
+  bool RefersToCapturedVariable =
+      isa<VarDecl, BindingDecl, ResultNameDecl>(D) &&
+      NeedToCaptureVariable(D, NameInfo.getLoc());
 
   DeclRefExpr *E = DeclRefExpr::Create(
       Context, NNS, TemplateKWLoc, D, RefersToCapturedVariable, NameInfo, Ty,
@@ -3604,9 +3605,15 @@ ExprResult Sema::BuildDeclarationNameExpr(
   }
 
   case Decl::ResultName: {
-    // A result name is an lvalue naming the returned object.
+    // A result name is an lvalue naming the returned object.  It is a local
+    // entity ([basic.pre]), so a lambda in the postcondition captures it.
     valueKind = VK_LValue;
     type = type.getNonReferenceType();
+    if (!isUnevaluatedContext()) {
+      QualType CapturedType = getCapturedDeclRefType(cast<ValueDecl>(VD), Loc);
+      if (!CapturedType.isNull())
+        type = CapturedType;
+    }
     break;
   }
 
@@ -20010,6 +20017,17 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
 static void
 MarkVarDeclODRUsed(ValueDecl *V, SourceLocation Loc, Sema &SemaRef,
                    const unsigned *const FunctionScopeIndexToStopAt = nullptr) {
+  // A result name has no underlying variable: capture it and nothing else.
+  if (isa<ResultNameDecl>(V)) {
+    QualType CaptureType, DeclRefType;
+    SemaRef.tryCaptureVariable(V, Loc, TryCaptureKind::Implicit,
+                               /*EllipsisLoc*/ SourceLocation(),
+                               /*BuildAndDiagnose*/ true, CaptureType,
+                               DeclRefType, FunctionScopeIndexToStopAt);
+    V->markUsed(SemaRef.Context);
+    return;
+  }
+
   // Keep track of used but undefined variables.
   // FIXME: We shouldn't suppress this warning for static data members.
   VarDecl *Var = V->getPotentiallyDecomposedVarDecl();
@@ -20194,11 +20212,14 @@ static DeclContext *getParentOfCapturingContextOrNull(DeclContext *DC,
   if (isa<BlockDecl>(DC) || isa<CapturedDecl>(DC) || isLambdaCallOperator(DC))
     return getLambdaAwareParentOfDeclContext(DC);
 
-  VarDecl *Underlying = Var->getPotentiallyDecomposedVarDecl();
-  if (Underlying) {
-    if (Underlying->hasLocalStorage() && Diagnose) {
+  // A result name is always local.
+  VarDecl *Underlying = isa<ResultNameDecl>(Var)
+                            ? nullptr
+                            : Var->getPotentiallyDecomposedVarDecl();
+  if ((Underlying && Underlying->hasLocalStorage()) ||
+      isa<ResultNameDecl>(Var)) {
+    if (Diagnose)
       diagnoseUncapturableValueReferenceOrBinding(S, Loc, Var);
-    }
   }
   return nullptr;
 }
@@ -20209,8 +20230,9 @@ static DeclContext *getParentOfCapturingContextOrNull(DeclContext *DC,
 static bool isVariableCapturable(CapturingScopeInfo *CSI, ValueDecl *Var,
                                  SourceLocation Loc, const bool Diagnose,
                                  Sema &S) {
-  assert((isa<VarDecl, BindingDecl>(Var)) &&
-         "Only variables and structured bindings can be captured");
+  assert((isa<VarDecl, BindingDecl, ResultNameDecl>(Var)) &&
+         "Only variables, structured bindings and result names can be "
+         "captured");
 
   bool IsBlock = isa<BlockScopeInfo>(CSI);
   bool IsLambda = isa<LambdaScopeInfo>(CSI);
@@ -20743,14 +20765,15 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
       !getFirstEnclosingContractScopeForContext(CurContext))
     return true;
 
+  // A result name has no underlying variable; it is always local.
   const auto *VD = dyn_cast<VarDecl>(Var);
   if (VD) {
     if (VD->isInitCapture())
       VarDC = VarDC->getParent();
-  } else {
+  } else if (!isa<ResultNameDecl>(Var)) {
     VD = Var->getPotentiallyDecomposedVarDecl();
+    assert(VD && "Cannot capture a null variable");
   }
-  assert(VD && "Cannot capture a null variable");
 
   const unsigned MaxFunctionScopesIndex = FunctionScopeIndexToStopAt
       ? *FunctionScopeIndexToStopAt : FunctionScopes.size() - 1;
@@ -20776,7 +20799,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
 
   // Capture global variables if it is required to use private copy of this
   // variable.
-  bool IsGlobal = !VD->hasLocalStorage();
+  bool IsGlobal = VD && !VD->hasLocalStorage();
   if (IsGlobal && !(LangOpts.OpenMP &&
                     OpenMP().isOpenMPCapturedDecl(Var, /*CheckScopeInfo=*/true,
                                                   MaxFunctionScopesIndex)))
@@ -21533,6 +21556,20 @@ void Sema::CleanupVarDeclMarking() {
 
 static void DoMarkPotentialCapture(Sema &SemaRef, SourceLocation Loc,
                                    ValueDecl *Var, Expr *E) {
+  // A result name referenced from a lambda in its postcondition is a
+  // potential capture, under the same condition as a parameter.
+  if (isa<ResultNameDecl>(Var)) {
+    if (SemaRef.CurContext == Var->getDeclContext() ||
+        !Var->getDeclContext()->isFunctionOrMethod())
+      return;
+    LambdaScopeInfo *const LSI =
+        SemaRef.getCurLambda(/*IgnoreNonLambdaCapturingScope=*/true);
+    if (LSI && (!LSI->CallOperator ||
+                !LSI->CallOperator->Encloses(Var->getDeclContext())))
+      LSI->addPotentialCapture(E->IgnoreParens());
+    return;
+  }
+
   VarDecl *VD = Var->getPotentiallyDecomposedVarDecl();
   if (!VD)
     return;
@@ -21749,8 +21786,9 @@ static void DoMarkVarDeclReferenced(
   }
 }
 
+// Also used for a result name, which is captured the same way.
 static void DoMarkBindingDeclReferenced(Sema &SemaRef, SourceLocation Loc,
-                                        BindingDecl *BD, Expr *E) {
+                                        ValueDecl *BD, Expr *E) {
   BD->setReferenced();
 
   if (BD->isInvalidDecl())
@@ -21846,6 +21884,11 @@ MarkExprReferenced(Sema &SemaRef, SourceLocation Loc, Decl *D, Expr *E,
     if (SemaRef.getLangOpts().CPlusPlus)
       FixDependencyOfIdExpressionsInLambdaWithDependentObjectParameter(SemaRef,
                                                                        Decl, E);
+    return;
+  }
+
+  if (auto *RND = dyn_cast<ResultNameDecl>(D)) {
+    DoMarkBindingDeclReferenced(SemaRef, Loc, RND, E);
     return;
   }
   SemaRef.MarkAnyDeclReferenced(Loc, D, MightBeOdrUse);

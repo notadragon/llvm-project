@@ -8,8 +8,7 @@
 // ([expr.prim.id.unqual] example).  GCC gives an explicit capture the
 // const-ified type and rejects every ++ below.  Clang gets these right; this
 // pins that.  The result-binding shape (`post(r: [r]() mutable { return ++r;
-// }() > 0)`) is left out: Clang rejects it for another reason, covered by
-// result-binding-lambda-explicit-capture.cpp (CLANG-506 in this fork).
+// }() > 0)`) is covered by result-binding-lambda-explicit-capture.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-contract-explicit-copy-capture.C,
 // which is XFAIL.
