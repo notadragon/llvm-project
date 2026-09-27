@@ -6655,6 +6655,16 @@ void Parser::ParseDeclaratorInternal(Declarator &D,
   if (Diags.hasAllExtensionsSilenced())
     D.setExtension();
 
+  // In a trailing return type the abstract-declarator ends at a function
+  // contract specifier, after a ptr-operator as at its start (see
+  // ParseTypeName): a labelled one would otherwise be taken for a template-id.
+  if ((D.getContext() == DeclaratorContext::TrailingReturn ||
+       D.getContext() == DeclaratorContext::TrailingReturnVar) &&
+      isFunctionContractKeyword(Tok)) {
+    D.SetIdentifier(nullptr, Tok.getLocation());
+    return;
+  }
+
   // C++ member pointers start with a '::' or a nested-name.
   // Member pointers get special handling, since there's no place for the
   // scope spec in the generic path below.

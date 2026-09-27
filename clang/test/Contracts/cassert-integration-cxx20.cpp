@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++20 %s -fcontracts-p3290 %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-534 in this fork's open-issues/): libc++ defines
-// __cpp_lib_assert_can_use_contracts under -fcontracts-p3290 in C++20, but
-// <cassert> integrates assert only from C++26 on, so a failed assert goes to
-// the C library's abort instead of the contract-violation handler.
+// Under -fcontracts-p3290 libc++ integrates assert from C++20, where it also
+// defines __cpp_lib_assert_can_use_contracts: a failed assert reaches the
+// contract-violation handler as assertion_kind::cassert.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-cassert-integration-cxx20.C
-// (expected pass: libstdc++ integrates from C++20).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/cassert-integration-cxx20.C
 
 #include <version>
 #define __STDC_WANT_ASSERT_USES_CONTRACTS__ 1
