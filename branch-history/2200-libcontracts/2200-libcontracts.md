@@ -80,10 +80,10 @@ later commit reopens it.
 - llvm/CMakeLists.txt : *
 - llvm/runtimes/CMakeLists.txt : *
 - runtimes/CMakeLists.txt : *
-- clang/test/Contracts/OpenBugs/contract-violation-user-ctor.cpp : *
+- clang/test/Contracts/contract-violation-user-ctor.cpp : *
 - clang/test/Contracts/OpenBugs/default-handler-manual-mode.cpp : *
 - clang/test/Contracts/OpenBugs/ftm-replaceable-handler.cpp : *
-- clang/test/Contracts/OpenBugs/ftm-without-contracts.cpp : *
+- clang/test/Contracts/ftm-without-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/handler-in-linkage-spec.cpp : *
 - clang/test/Contracts/OpenBugs/libcxx-contracts-below-cxx20.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-handler-precondition.cpp : *

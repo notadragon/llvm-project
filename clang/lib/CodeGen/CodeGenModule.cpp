@@ -7602,7 +7602,8 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
       QualType PT = FD->getParamDecl(0)->getType();
       if (PT->isPointerType()) {
         QualType Pointee = PT->getPointeeType();
-        if (Pointee.isConstQualified()) {
+        if (Pointee.getQualifiers() ==
+            Qualifiers::fromCVRMask(Qualifiers::Const)) {
           const RecordType *RT = Pointee->getAs<RecordType>();
           if (RT && RT->getDecl()->getName() == "contract_violation_t")
             valid = true;

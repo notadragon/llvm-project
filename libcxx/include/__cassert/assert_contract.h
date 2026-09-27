@@ -41,9 +41,15 @@
 // source_location is passed from the macro (rather than via a default argument)
 // so this declaration is safe to re-process across repeated inclusions.
 extern "C++" [[noreturn]] void __cxa_handle_cassert_violation(const char*, ::std::source_location) noexcept;
+// Never defined: used only in an unevaluated operand, so that an argument that
+// is not a single assignment-expression ([assertions.assert] p3), such as a
+// top-level comma expression, is ill-formed.
+extern "C++" template <class _Tp>
+int __assert_single_argument(const _Tp&) noexcept;
 #    undef assert
 #    define assert(...)                                                                                                \
-      ((__VA_ARGS__) ? (void)0 : __cxa_handle_cassert_violation(#__VA_ARGS__, ::std::source_location::current()))
+      ((void)sizeof(__assert_single_argument(__VA_ARGS__)),                                                            \
+       (__VA_ARGS__) ? (void)0 : __cxa_handle_cassert_violation(#__VA_ARGS__, ::std::source_location::current()))
 #  endif // !NDEBUG && __STDC_WANT_ASSERT_USES_CONTRACTS__
 
 #endif // C++26 && __clang_contracts_p3290

@@ -2453,6 +2453,10 @@ static void GenerateDependencyOutputArgs(const DependencyOutputOptions &Opts,
     case EDK_DepFileEntry:
       GenerateArg(Consumer, OPT_fdepfile_entry, Dep.first);
       break;
+    case EDK_ContractConfiguration:
+      // Contract configuration files are generated with the other contract
+      // configuration sources.
+      continue;
     }
   }
 }
@@ -2502,6 +2506,12 @@ static bool ParseDependencyOutputArgs(DependencyOutputOptions &Opts,
   // -fprofile-list= dependencies.
   for (const auto &Filename : Args.getAllArgValues(OPT_fprofile_list_EQ))
     Opts.ExtraDeps.emplace_back(Filename, EDK_ProfileList);
+
+  // A contract configuration file changes the generated code.  The driver
+  // forwards it only when contracts are enabled.
+  for (const auto &Filename :
+       Args.getAllArgValues(OPT_fcontract_configuration_file_EQ))
+    Opts.ExtraDeps.emplace_back(Filename, EDK_ContractConfiguration);
 
   // Propagate the extra dependencies.
   for (const auto *A : Args.filtered(OPT_fdepfile_entry))

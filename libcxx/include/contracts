@@ -74,12 +74,27 @@ public:
 
 enum class violation_handled : int { not_handled = 0, handled = 1 };
 
+_LIBCPP_EXPORTED_FROM_ABI void __handle_manual_contract_violation(
+  assertion_kind __kind,
+  evaluation_semantic __semantic,
+  detection_mode __mode,
+  const char* __comment,
+  std::source_location __loc,
+  bool __can_throw
+);
+
 class contract_violation {
-public:
+  // [support.contract.violation]: no user-accessible constructor; only the
+  // library's own violation entry point builds one.
   explicit contract_violation(
       const __cxxabiv1::__cxa_contract_data_block* __chain) noexcept
     : __chain_(__chain) {}
 
+  friend void __handle_manual_contract_violation(
+      assertion_kind, evaluation_semantic, _DetectionMode, const char*,
+      std::source_location, bool);
+
+public:
   ~contract_violation()                                    = default;
   contract_violation(const contract_violation&)            = delete;
   contract_violation& operator=(const contract_violation&) = delete;
@@ -184,15 +199,6 @@ inline constexpr bool is_nonthrowing(evaluation_semantic __s) noexcept {
 }
 
 _LIBCPP_EXPORTED_FROM_ABI void invoke_default_contract_violation_handler(const contract_violation&) noexcept;
-
-_LIBCPP_EXPORTED_FROM_ABI void __handle_manual_contract_violation(
-  assertion_kind __kind,
-  evaluation_semantic __semantic,
-  detection_mode __mode,
-  const char* __comment,
-  std::source_location __loc,
-  bool __can_throw
-);
 
 
 namespace labels {

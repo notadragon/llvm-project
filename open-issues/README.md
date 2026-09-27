@@ -144,7 +144,6 @@ fix looks hard or invasive.
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 | CLANG-520 | libclang (ASTUnit) hits an assertion in ContractOptions::initConfig | defect | -- | [clang-520-libclang-initconfig-assert.md](clang-520/clang-520-libclang-initconfig-assert.md) |
 | CLANG-521 | -fcontracts-p3850 -fno-contracts-pNNNN leaves the sub-feature on | defect | -- | [clang-521-umbrella-overrides-fno-subflag.md](clang-521/clang-521-umbrella-overrides-fno-subflag.md) |
-| CLANG-522 | The contract configuration file is missing from the -MD dependency file | defect | -- | [clang-522-config-file-not-in-depfile.md](clang-522/clang-522-config-file-not-in-depfile.md) |
 | CLANG-524 | clang-cl /std:c++latest does not enable contracts; the -std check is a hand-written spelling list | defect | -- | [clang-524-clang-cl-std-latest-no-contracts.md](clang-524/clang-524-clang-cl-std-latest-no-contracts.md) |
 | CLANG-525 | -fcontract-group-evaluation-semantic= diagnostics: an invalid semantic is called an invalid group name, and an empty argument is accepted | defect | -- | [clang-525-group-semantic-diagnostics.md](clang-525/clang-525-group-semantic-diagnostics.md) |
 | CLANG-526 | -ast-print puts contract specifiers before override/final, and prints contract_assert without indent or newline | defect | -- | [clang-526-ast-print-contract-layout.md](clang-526/clang-526-ast-print-contract-layout.md) |
@@ -156,9 +155,7 @@ fix looks hard or invasive.
 | CLANG-532 | With libc++ linked statically, the default violation handler silently becomes libcontracts' fallback printer | defect | -- | [clang-532-static-libcxx-default-handler.md](clang-532/clang-532-static-libcxx-default-handler.md) |
 | CLANG-533 | A combined label rejects `compute_semantic` results that `semantic_computation_label` admits | defect | -- | [clang-533-combined-label-cast-semantic.md](clang-533/clang-533-combined-label-cast-semantic.md) |
 | CLANG-534 | libc++ advertises `__cpp_lib_assert_can_use_contracts` below C++26 but does not integrate `assert` | defect | -- | [clang-534-cassert-integration-below-cxx26.md](clang-534/clang-534-cassert-integration-below-cxx26.md) |
-| CLANG-535 | The contract-integrated `assert` accepts a comma expression | defect | -- | [clang-535-cassert-comma-expression.md](clang-535/clang-535-cassert-comma-expression.md) |
 | CLANG-536 | libc++ does not define `__cpp_lib_replaceable_contract_violation_handler` | defect | -- | [clang-536-ftm-replaceable-handler.md](clang-536/clang-536-ftm-replaceable-handler.md) |
-| CLANG-537 | `std::contracts::contract_violation` has a public constructor | defect | -- | [clang-537-contract-violation-public-ctor.md](clang-537/clang-537-contract-violation-public-ctor.md) |
 | CLANG-538 | libc++ `<contracts>` is a hard error below C++20 | defect | -- | [clang-538-libcxx-contracts-below-cxx20.md](clang-538/clang-538-libcxx-contracts-below-cxx20.md) |
 | CLANG-539 | libc++ depends on libcontracts.so.1 only transitively, so a non-contracts libc++ program does not load | defect | -- | [clang-539-libcxx-transitive-libcontracts.md](clang-539/clang-539-libcxx-transitive-libcontracts.md) |
 | CLANG-541 | A postcondition result name that conflicts with a lambda capture is accepted | defect | -- | [clang-541-result-name-shadows-lambda-capture.md](clang-541/clang-541-result-name-shadows-lambda-capture.md) |
@@ -170,7 +167,6 @@ fix looks hard or invasive.
 | CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
 | CLANG-550 | A prvalue label's non-const member functions are honoured as facets | defect | -- | [clang-550-prvalue-label-nonconst-facet.md](clang-550/clang-550-prvalue-label-nonconst-facet.md) |
 | CLANG-551 | A `query` member returning `const void*` is treated as the queryable facet | defect | -- | [clang-551-query-const-void-return.md](clang-551/clang-551-query-const-void-return.md) |
-| CLANG-558 | C -- a handler with a `const volatile contract_violation_t *` parameter is accepted | defect | -- | [clang-558-c-violation-handler-cv-param.md](clang-558/clang-558-c-violation-handler-cv-param.md) |
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |

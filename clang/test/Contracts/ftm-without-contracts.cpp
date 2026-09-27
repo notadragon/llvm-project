@@ -2,12 +2,10 @@
 // RUN: %clang -std=c++23 -fcontracts-p3400 -fno-contracts -Wno-unused-command-line-argument -fsyntax-only -Xclang -verify %s
 // expected-no-diagnostics
 
-// Mirror of an open GCC bug (GCC-563 in that fork): GCC defines each
-// per-paper contracts feature-test macro (and its vendor macros) from that
-// paper's own flag, so with -fno-contracts they are still advertised while
-// __cpp_contracts is not.  Clang defines none of them; this pins that.
+// With -fno-contracts, no per-paper contracts feature-test macro (nor vendor
+// macro) is defined, as __cpp_contracts is not.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ftm-without-contracts.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ftm-without-contracts.C
 
 #if defined(__cpp_contracts)
 #error "__cpp_contracts defined with contracts off"
