@@ -78,7 +78,7 @@ program silently does not.
 - clang/test/Contracts/default-handler-noexcept.cpp : *
 - libcxx/include/CMakeLists.txt : *
 - libcxx/include/assert.h : *
-- libcxx/include/contracts : /#ifndef _LIBCPP_CONTRACTS/, @contracts, @char, @assertion_kind, @__UINT16_TYPE__, @evaluation_semantic, @detection_mode, @evaluation_semantic_set, @public, @handled, @contract_violation, /__cxa_contract_data_block\* __chain_/, @invoke_default_contract_violation_handler, @__handle_manual_contract_violation, /__can_throw=\*\/true/, @__attribute__
+- libcxx/include/contracts : /#ifndef _LIBCPP_CONTRACTS/, @contracts, @char, @assertion_kind, @__UINT16_TYPE__, @evaluation_semantic, @detection_mode, @evaluation_semantic_set, @public, @handled, @contract_violation, /__cxa_contract_data_block\* __chain_/, @invoke_default_contract_violation_handler, @__handle_manual_contract_violation, /__can_throw=\*\/true/
 - libcxx/include/module.modulemap.in : *
 - libcxx/include/source_location : *
 - libcxx/include/version : *

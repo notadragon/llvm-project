@@ -838,11 +838,14 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       ConsumeToken();
     }
 
+    // Having skipped past the ']', recover as the default-capture rejections
+    // do: return false so that the predicate is still parsed in the contract's
+    // scope rather than left over as the declaration's initializer.
     if (Tok.isNot(tok::identifier)) {
       Diag(Tok, diag::err_expected) << tok::identifier;
       SkipUntil(tok::r_square, StopBeforeMatch);
       ConsumeBracket();
-      return true;
+      return false;
     }
 
     IdentifierInfo *Id = Tok.getIdentifierInfo();
@@ -861,7 +864,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       if (Init.isInvalid()) {
         SkipUntil(tok::r_square, StopBeforeMatch);
         ConsumeBracket();
-        return true;
+        return false;
       }
     }
 

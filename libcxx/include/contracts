@@ -723,6 +723,9 @@ inline void handle_observed_contract_violation(
 } // namespace std::contracts
 #endif // __cpp_lib_contracts_api
 
-__attribute__((weak)) void handle_contract_violation(const std::contracts::contract_violation&);
+// No declaration of ::handle_contract_violation: no standard library header
+// provides one ([basic.contract.handler]), and a user's (possibly noexcept)
+// replacement must not have to match one.  The runtime finds it through the
+// __handle_contract_violation alias the compiler emits for its definition.
 
 #endif // _LIBCPP_CONTRACTS

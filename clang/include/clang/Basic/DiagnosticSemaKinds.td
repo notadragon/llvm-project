@@ -13354,7 +13354,8 @@ def err_contract_violation_handler_invalid : Error<
   "parameter of '::handle_contract_violation' shall be a reference to "
   "'const std::contracts::contract_violation'|"
   "parameter of '::handle_contract_violation' shall be of type "
-  "'const std::contracts::contract_violation&'}0">;
+  "'const std::contracts::contract_violation&'|"
+  "'::handle_contract_violation' shall not be deleted}0">;
 
 def err_contract_result_name_shadows_param : Error<
   "declaration of result name %0 shadows parameter">;
