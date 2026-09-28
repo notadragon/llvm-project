@@ -5,8 +5,7 @@
 **Affects:** a postcondition on a lambda whose result name is also the name
 of one of the lambda's captures
 **Workaround:** none needed for valid code; pick a different result name
-**GCC:** misses this too, and also misses the parameter conflict on a
-non-defining declaration and under `ignore` (stock GCC as well)
+**GCC:** correct (`result-name-shadows-parameter.C`; the GCC-517 fix there)
 
 ## Symptom
 
@@ -29,6 +28,6 @@ the name up and diagnoses only a `ParmVarDecl` result; its own FIXME says
 ## Watch test
 
 `clang/test/Contracts/OpenBugs/result-name-shadows-lambda-capture.cpp`
-(XFAIL); `result-name-shadows-parameter.cpp` is the expected-pass mirror of
-the GCC half.  GCC mirror:
-`gcc/testsuite/g++.dg/contracts/cpp26/open-bug-result-name-shadows-parameter.C`.
+(XFAIL); `clang/test/Contracts/result-name-shadows-parameter.cpp` pins the
+parameter case.  GCC mirror:
+`gcc/testsuite/g++.dg/contracts/cpp26/result-name-shadows-parameter.C`.

@@ -118,7 +118,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/generic-lambda-free-function-capture.cpp : *
 - clang/test/Contracts/result-name-explicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-lambda-capture.cpp : *
-- clang/test/Contracts/OpenBugs/result-name-shadows-parameter.cpp : *
+- clang/test/Contracts/result-name-shadows-parameter.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-callee-precondition.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-volatile-read.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-weak-callee.cpp : *
