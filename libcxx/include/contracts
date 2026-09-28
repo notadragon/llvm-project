@@ -14,6 +14,10 @@
 #pragma GCC system_header
 #endif
 
+// The interface names std::source_location, so, as in libstdc++, the header is
+// empty below C++20 (with or without -fcontracts, which reaches any dialect).
+#if _LIBCPP_STD_VER >= 20
+
 namespace std::contracts {
 
 enum class assertion_kind : unsigned char {
@@ -733,5 +737,7 @@ inline void handle_observed_contract_violation(
 // provides one ([basic.contract.handler]), and a user's (possibly noexcept)
 // replacement must not have to match one.  The runtime finds it through the
 // __handle_contract_violation alias the compiler emits for its definition.
+
+#endif // _LIBCPP_STD_VER >= 20
 
 #endif // _LIBCPP_CONTRACTS

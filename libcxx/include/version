@@ -812,13 +812,14 @@ __cpp_lib_void_t                                        201411L <type_traits>
 #endif
 
 // Contracts are reachable below C++26 through -fcontracts and the per-paper
-// flags, and <contracts> has no _LIBCPP_STD_VER floor of its own, so neither
-// does this block: each entry is gated on the language macro that the flag
-// predefines, which is already the exact condition under which the library
-// facility is available.  Putting these inside the >= 26 block -- where they
-// were until 2026-09-20 -- made that language-macro test unreachable at every
-// other dialect, so a translation unit could use the facility and not detect
-// it.
+// flags, so this block's floor is <contracts>' own, C++20 (its interface names
+// std::source_location), as in libstdc++: above it each entry is gated on the
+// language macro that the flag predefines, which is the exact condition under
+// which the library facility is available.  Putting these inside the >= 26
+// block -- where they were until 2026-09-20 -- made that language-macro test
+// unreachable at C++20 and C++23, so a translation unit could use the facility
+// and not detect it.
+#if _LIBCPP_STD_VER >= 20
 #ifdef __cpp_contracts
 # define __cpp_lib_contracts                            202502L
 #endif
@@ -845,6 +846,7 @@ __cpp_lib_void_t                                        201411L <type_traits>
 #ifdef __cpp_contracts_labels
 # define __cpp_lib_contracts_labels                     202606L
 #endif
+#endif // _LIBCPP_STD_VER >= 20
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)
 
