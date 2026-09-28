@@ -106,7 +106,6 @@ fix looks hard or invasive.
 | CLANG-497 | A replacement violation handler defined inside `extern "C++" { }` is not installed | defect | -- | [clang-497-handler-in-linkage-spec.md](clang-497/clang-497-handler-in-linkage-spec.md) |
 | CLANG-500 | Structured bindings and reference template parameters are not constified in a predicate | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |
 | CLANG-501 | Inside a requires-expression in a template's predicate, parameters are not constified | defect | -- | [clang-501-constify-requires-expr.md](clang-501/clang-501-constify-requires-expr.md) |
-| CLANG-502 | A constructor-precondition / destructor-postcondition call that selects a static overload is rejected | defect | -- | [clang-502-ctor-pre-static-overload.md](clang-502/clang-502-ctor-pre-static-overload.md) |
 | CLANG-508 | A dependent condition in `[[clang::contract_semantic]]` / `[[clang::contract_message]]` is rejected | defect | -- | [clang-508-contract-attr-dependent-condition.md](clang-508/clang-508-contract-attr-dependent-condition.md) |
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
 | CLANG-511 | Under observe, the unused-variable check's speculative evaluation reports a contract violation | defect | -- | [clang-511-observe-warning-unused-var-eval.md](clang-511/clang-511-observe-warning-unused-var-eval.md) |

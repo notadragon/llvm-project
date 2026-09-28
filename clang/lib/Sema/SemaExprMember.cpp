@@ -1930,6 +1930,24 @@ Sema::BuildImplicitMemberExpr(const CXXScopeSpec &SS,
     bool DtorPost = CSR->Kind == ContractKind::Post &&
                     isa_and_nonnull<CXXDestructorDecl>(FnDC);
     if (CtorPre || DtorPost) {
+      // A call is ill-formed only if overload resolution selects a
+      // non-static member function ([over.call.func]/3).  For an overload set
+      // that also has a static member, build the reference as in a static
+      // member function, where resolution diagnoses a non-static selection.
+      bool HasStatic = llvm::any_of(R, [](const NamedDecl *D) {
+        const auto *MD = dyn_cast<CXXMethodDecl>(D->getUnderlyingDecl());
+        if (const auto *FTD =
+                dyn_cast<FunctionTemplateDecl>(D->getUnderlyingDecl()))
+          MD = dyn_cast<CXXMethodDecl>(FTD->getTemplatedDecl());
+        return MD && MD->isStatic();
+      });
+      if (HasStatic) {
+        if (TemplateArgs || TemplateKWLoc.isValid())
+          return BuildTemplateIdExpr(SS, TemplateKWLoc, R,
+                                     /*RequiresADL=*/false, TemplateArgs);
+        return BuildDeclarationNameExpr(SS, R, /*NeedsADL=*/false,
+                                        /*AcceptInvalidDecl=*/false);
+      }
       Diag(R.getNameLoc(), diag::err_contract_member_access_without_object)
           << R.getLookupName() << (DtorPost ? 1 : 0);
       return ExprError();
