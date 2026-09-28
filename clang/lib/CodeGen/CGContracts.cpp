@@ -2740,6 +2740,27 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 // P3097: Virtual Function Contract Wrappers
 // ===----------------------------------------------------------------------===//
 
+void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
+    const CXXMethodDecl *MD) {
+  if (!MD->hasContracts())
+    return;
+  for (auto *CS : MD->getContracts()->contracts()) {
+    if (CS->getContractKind() == ContractKind::Pre) {
+      EmitStmt(CS);
+    } else if (CS->getContractKind() == ContractKind::Post &&
+               CS->hasCaptures()) {
+      ContractEvaluationSemantic Sem =
+          CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
+      // 'assume' lowers to 'ignore' (no check emitted); the capture must
+      // not be constructed either -- see the matching gate in
+      // CodeGenFunction::GenerateCode.
+      if (Sem != ContractEvaluationSemantic::Ignore &&
+          Sem != ContractEvaluationSemantic::Assume)
+        EmitPostconditionCaptureInit(CS, Sem);
+    }
+  }
+}
+
 llvm::Function *
 CodeGenModule::getOrEmitVirtualContractWrapper(const CXXMethodDecl *MD) {
   auto It = VirtualContractWrappers.find(MD);
@@ -2772,6 +2793,167 @@ CodeGenModule::getOrEmitVirtualContractWrapper(const CXXMethodDecl *MD) {
   return WrapperFn;
 }
 
+RValue CodeGenFunction::EmitCallWithCallSiteContracts(
+    const CXXMethodDecl *MD, const CGFunctionInfo &FnInfo,
+    const CGCallee &Callee, ReturnValueSlot Slot, CallArgList &Args,
+    llvm::Value *ContractThis, const CallExpr *CE,
+    llvm::CallBase **CallOrInvoke) {
+  // The contracts name MD's parameters, and are emitted here as they would
+  // be in MD's wrapper: bind each parameter to the argument evaluated for
+  // it, and look at the call through MD for the rest of the state the
+  // contract emitters read.  Entries this displaces are put back at the end.
+  SmallVector<std::pair<const Decl *, std::optional<Address>>, 8> SavedDecls;
+  auto Unbind = [&](const Decl *D) {
+    auto It = LocalDeclMap.find(D);
+    if (It == LocalDeclMap.end()) {
+      SavedDecls.push_back({D, std::nullopt});
+      return;
+    }
+    SavedDecls.push_back({D, It->second});
+    LocalDeclMap.erase(It);
+  };
+
+  // A scalar argument is copied to a temporary the predicates can name, and
+  // passed on from there, so the call sees what the preconditions saw.
+  struct Reload {
+    CallArg *Arg;
+    Address Temp;
+    QualType Ty;
+  };
+  SmallVector<Reload, 4> Reloads;
+  unsigned ArgIdx = 1; // Args[0] is the object argument.
+  for (const ParmVarDecl *PD : MD->parameters()) {
+    CallArg &A = Args[ArgIdx++];
+    Unbind(PD);
+    if (A.hasLValue()) {
+      RValue RV = A.getRValue(*this);
+      A = CallArg(RV, A.Ty);
+    }
+    RValue RV = A.getKnownRValue();
+    Address Addr = Address::invalid();
+    if (RV.isAggregate()) {
+      Addr = RV.getAggregateAddress().withElementType(
+          ConvertTypeForMem(PD->getType()));
+    } else {
+      Addr = CreateMemTemp(PD->getType(), "contract.arg");
+      LValue LV = MakeAddrLValue(Addr, PD->getType());
+      if (RV.isComplex())
+        EmitStoreOfComplex(RV.getComplexVal(), LV, /*isInit=*/true);
+      else
+        EmitStoreOfScalar(RV.getScalarVal(), LV, /*isInit=*/true);
+      Reloads.push_back({&A, Addr, PD->getType()});
+    }
+    LocalDeclMap.insert({PD, Addr});
+  }
+
+  // Every call site makes its own captures, and its own capture-failure
+  // flags.
+  SmallVector<std::pair<const ContractStmt *, std::optional<Address>>, 2>
+      SavedCaptureFlags;
+  for (const ContractStmt *CS : MD->postconditions()) {
+    if (!CS->hasCaptures())
+      continue;
+    for (const Decl *D : CS->getCapturesDeclStmt()->decls())
+      Unbind(D);
+    auto It = ContractData->CaptureInitFailed.find(CS);
+    if (It == ContractData->CaptureInitFailed.end()) {
+      SavedCaptureFlags.push_back({CS, std::nullopt});
+    } else {
+      SavedCaptureFlags.push_back({CS, It->second});
+      ContractData->CaptureInitFailed.erase(It);
+    }
+  }
+
+  // The state the contract emitters read: the function whose contracts
+  // these are, and its object.
+  const Decl *SavedCodeDecl = CurCodeDecl;
+  const Decl *SavedFuncDecl = CurFuncDecl;
+  llvm::Value *SavedThis = CXXThisValue;
+  CharUnits SavedThisAlign = CXXThisAlignment;
+  auto EnterMD = [&] {
+    CurCodeDecl = MD;
+    CurFuncDecl = MD;
+    CXXThisValue = ContractThis;
+    CXXThisAlignment = CharUnits();
+  };
+  auto LeaveMD = [&] {
+    CurCodeDecl = SavedCodeDecl;
+    CurFuncDecl = SavedFuncDecl;
+    CXXThisValue = SavedThis;
+    CXXThisAlignment = SavedThisAlign;
+  };
+
+  // The captures are destroyed after the postconditions, before the rest of
+  // the full-expression.
+  RunCleanupsScope CaptureScope(*this);
+
+  EnterMD();
+  EmitInterfacePreconditionsAndCaptures(MD);
+  LeaveMD();
+
+  for (const Reload &R : Reloads) {
+    LValue LV = MakeAddrLValue(R.Temp, R.Ty);
+    R.Arg->setRValue(R.Ty->isAnyComplexType()
+                         ? RValue::getComplex(
+                               EmitLoadOfComplex(LV, CE->getExprLoc()))
+                         : RValue::get(EmitLoadOfScalar(LV, CE->getExprLoc())));
+  }
+
+  QualType ResultTy = MD->getReturnType();
+  ReturnValueSlot CallSlot = Slot;
+  if (hasAggregateEvaluationKind(ResultTy) && Slot.isNull())
+    CallSlot = ReturnValueSlot(CreateMemTemp(ResultTy, "contract.result"),
+                               /*IsVolatile=*/false);
+  RValue RV = EmitCall(FnInfo, Callee, CallSlot, Args, CallOrInvoke,
+                       /*IsMustTail=*/false, CE->getExprLoc());
+
+  llvm::Value *ScalarResult = nullptr;
+  if (HaveInsertPoint()) {
+    Address SavedReturnValue = ReturnValue;
+    bool SavedBound = ContractResultBoundToReturnSlot;
+    EnterMD();
+    if (ResultTy->isVoidType()) {
+      EmitPostContracts(nullptr);
+    } else if (RV.isScalar()) {
+      ReturnValue = CreateIRTempWithoutCast(ResultTy, "contract.retval");
+      ScalarResult = EmitPostContracts(RV.getScalarVal());
+    } else if (RV.isComplex()) {
+      ReturnValue = CreateMemTemp(ResultTy, "contract.retval");
+      EmitStoreOfComplex(RV.getComplexVal(),
+                         MakeAddrLValue(ReturnValue, ResultTy),
+                         /*isInit=*/true);
+      EmitPostContracts(nullptr);
+      RV = RValue::getComplex(EmitLoadOfComplex(
+          MakeAddrLValue(ReturnValue, ResultTy), CE->getExprLoc()));
+    } else {
+      ReturnValue = RV.getAggregateAddress();
+      EmitPostContracts(nullptr);
+    }
+    LeaveMD();
+    ReturnValue = SavedReturnValue;
+    ContractResultBoundToReturnSlot = SavedBound;
+  }
+
+  if (ScalarResult)
+    CaptureScope.ForceCleanup({&ScalarResult});
+  else
+    CaptureScope.ForceCleanup();
+  if (ScalarResult)
+    RV = RValue::get(ScalarResult);
+
+  for (auto &[CS, Flag] : SavedCaptureFlags) {
+    ContractData->CaptureInitFailed.erase(CS);
+    if (Flag)
+      ContractData->CaptureInitFailed.insert({CS, *Flag});
+  }
+  for (auto &[D, Addr] : llvm::reverse(SavedDecls)) {
+    LocalDeclMap.erase(D);
+    if (Addr)
+      LocalDeclMap.insert({D, *Addr});
+  }
+  return RV;
+}
+
 void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
                                                      const CXXMethodDecl *MD) {
   GlobalDecl GD(MD);
@@ -2802,23 +2984,7 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
 
   // Phase 1: Emit interface preconditions and initialize postcondition
   // captures in lexical order (same as normal function prologue).
-  if (MD->hasContracts()) {
-    for (auto *CS : MD->getContracts()->contracts()) {
-      if (CS->getContractKind() == ContractKind::Pre) {
-        EmitStmt(CS);
-      } else if (CS->getContractKind() == ContractKind::Post &&
-                 CS->hasCaptures()) {
-        ContractEvaluationSemantic Sem = CS->ensureRuntimeSemantic(
-            getContext(), MD ? MD->getDeclContext() : nullptr);
-        // 'assume' lowers to 'ignore' (no check emitted); the capture must
-        // not be constructed either -- see the matching gate in
-        // CodeGenFunction::GenerateCode.
-        if (Sem != ContractEvaluationSemantic::Ignore &&
-            Sem != ContractEvaluationSemantic::Assume)
-          EmitPostconditionCaptureInit(CS, Sem);
-      }
-    }
-  }
+  EmitInterfacePreconditionsAndCaptures(MD);
 
   // Phase 2: Virtual dispatch through the vtable.
   // Build call arguments: this + parameters.

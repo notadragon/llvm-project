@@ -4803,6 +4803,31 @@ public:
 
   /// Emit a virtual contract wrapper function body (P3097).
   /// Emits interface pre, vtable dispatch, interface post.
+  /// P3097: emit the preconditions of MD, the static type of a virtual call,
+  /// and initialize its postcondition captures, in lexical order.  Shared by
+  /// the virtual-call wrapper and EmitCallWithCallSiteContracts.
+  void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
+
+  /// P3097: emit a virtual call to MD, a C-variadic member function, with
+  /// MD's contracts checked at the call site (DECISIONS.md K12): a wrapper
+  /// cannot pass the variadic arguments on.  ARGS are the evaluated call
+  /// arguments; MD's parameters are bound to them for the checks, and
+  /// CONTRACTTHIS is the object pointer the contracts see.
+  RValue EmitCallWithCallSiteContracts(const CXXMethodDecl *MD,
+                                       const CGFunctionInfo &FnInfo,
+                                       const CGCallee &Callee,
+                                       ReturnValueSlot Slot, CallArgList &Args,
+                                       llvm::Value *ContractThis,
+                                       const CallExpr *CE,
+                                       llvm::CallBase **CallOrInvoke);
+
+  /// Emit a virtual member call of MD with call-site contract checks; see
+  /// EmitCallWithCallSiteContracts.
+  RValue EmitCXXMemberCallWithCallSiteContracts(
+      const CXXMethodDecl *MD, const CGCallee &Callee, ReturnValueSlot Slot,
+      llvm::Value *This, llvm::Value *ContractThis, const CallExpr *CE,
+      llvm::CallBase **CallOrInvoke);
+
   void EmitVirtualContractWrapperBody(llvm::Function *Fn,
                                       const CXXMethodDecl *MD);
 

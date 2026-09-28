@@ -100,6 +100,22 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
                   CE ? CE->getExprLoc() : SourceLocation());
 }
 
+RValue CodeGenFunction::EmitCXXMemberCallWithCallSiteContracts(
+    const CXXMethodDecl *MD, const CGCallee &Callee, ReturnValueSlot Slot,
+    llvm::Value *This, llvm::Value *ContractThis, const CallExpr *CE,
+    llvm::CallBase **CallOrInvoke) {
+  const FunctionProtoType *FPT = MD->getType()->castAs<FunctionProtoType>();
+  CallArgList Args;
+  MemberCallInfo CallInfo = commonEmitCXXMemberOrOperatorCall(
+      *this, MD, This, /*ImplicitParam=*/nullptr, QualType(), CE, Args,
+      /*RtlArgs=*/nullptr);
+  auto &FnInfo = CGM.getTypes().arrangeCXXMethodCall(
+      Args, FPT, CallInfo.ReqArgs, CallInfo.PrefixSize,
+      getCurrentFunctionDecl());
+  return EmitCallWithCallSiteContracts(MD, FnInfo, Callee, Slot, Args,
+                                       ContractThis, CE, CallOrInvoke);
+}
+
 RValue CodeGenFunction::EmitCXXDestructorCall(
     GlobalDecl Dtor, const CGCallee &Callee, llvm::Value *This, QualType ThisTy,
     llvm::Value *ImplicitParam, QualType ImplicitParamTy, const CallExpr *CE,
@@ -417,6 +433,7 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   // 'CalleeDecl' instead.
 
   CGCallee Callee;
+  bool CallSiteChecks = false;
   if (UseVirtualCall && getLangOpts().ContractsP3097 && MD->hasContracts()) {
     // P3097: Redirect virtual call to the contract wrapper function.
     // The wrapper evaluates interface contracts around the vtable dispatch.
@@ -430,7 +447,12 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
         break;
       }
     }
-    if (AnyActive) {
+    if (AnyActive && MD->isVariadic()) {
+      // A wrapper cannot pass the variadic arguments on, so the interface
+      // contracts are checked at the call site (DECISIONS.md K12).
+      Callee = CGCallee::forVirtual(CE, MD, This.getAddress(), Ty);
+      CallSiteChecks = true;
+    } else if (AnyActive) {
       llvm::Function *Wrapper = CGM.getOrEmitVirtualContractWrapper(MD);
       Callee = CGCallee::forDirect(Wrapper, GlobalDecl(MD));
       UseVirtualCall = false; // Skip this-adjustment for virtual below
@@ -461,12 +483,20 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     }
   }
 
+  // The contracts see the object before any ABI adjustment for the call.
+  llvm::Value *ContractThis = CallSiteChecks ? This.getPointer(*this) : nullptr;
+
   if (MD->isVirtual()) {
     Address NewThisAddr =
         CGM.getCXXABI().adjustThisArgumentForVirtualFunctionCall(
             *this, CalleeDecl, This.getAddress(), UseVirtualCall);
     This.setAddress(NewThisAddr);
   }
+
+  if (CallSiteChecks)
+    return EmitCXXMemberCallWithCallSiteContracts(
+        MD, Callee, ReturnValue, This.getPointer(*this), ContractThis, CE,
+        CallOrInvoke);
 
   return EmitCXXMemberOrOperatorCall(
       CalleeDecl, Callee, ReturnValue, This.getPointer(*this),
