@@ -11591,6 +11591,13 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
   if (getLangOpts().OpenACC)
     OpenACC().ActOnFunctionDeclarator(NewFD);
 
+  // A redeclaration that is not a definition: a definition's parameters are
+  // checked with the contracts rebuilt for it.
+  if (getLangOpts().Contracts && !D.isFunctionDefinition() &&
+      !NewFD->isInvalidDecl())
+    if (FunctionDecl *Prev = NewFD->getPreviousDecl())
+      CheckPostconditionParamsOnRedecl(Prev, NewFD);
+
   return NewFD;
 }
 

@@ -3444,6 +3444,13 @@ public:
   bool CheckEquivalentContractSequence(FunctionDecl *OrigDecl,
                                        FunctionDecl *NewDecl);
 
+  /// [dcl.contract.func]: diagnose a parameter of NewDecl, a redeclaration of
+  /// OldDecl, that is not const although a postcondition of the function
+  /// odr-uses it -- which applies to every declaration, including one that
+  /// does not repeat the postcondition.
+  void CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
+                                        FunctionDecl *NewDecl);
+
   void CheckLambdaCapturesForContracts(LambdaExpr *LE);
 
   /// Perform semantic analysis for a contract specifier on the specified

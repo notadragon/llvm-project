@@ -2419,12 +2419,33 @@ diagnoseRedeclParamConst(Sema &S, FunctionDecl *FD,
   if (Used.empty())
     return;
 
-  // Only an instantiation can have lost a declaration this way.  Every
-  // declaration of a non-template function is checked as written, when it is
-  // written.
+  // Only an instantiation can have lost a declaration this way: every
+  // declaration of a non-template function is checked when it is written
+  // (Sema::CheckPostconditionParamsOnRedecl).  The declarations to consult are
+  // those of the function template, or of the member function of a class
+  // template that this specializes, with the matching template arguments.
+  SmallVector<const FunctionDecl *, 4> Patterns;
+  std::optional<MultiLevelTemplateArgumentList> TemplateArgs;
   FunctionTemplateDecl *FTD = FD->getPrimaryTemplate();
-  if (!FTD || !FD->getTemplateSpecializationArgs())
+  if (FTD && FD->getTemplateSpecializationArgs()) {
+    // redecls() on a RedeclarableTemplateDecl yields the base type.
+    for (auto *RD : FTD->redecls())
+      Patterns.push_back(cast<FunctionTemplateDecl>(RD)->getTemplatedDecl());
+    // Exactly one level, holding this function template's own arguments.
+    // The pattern belongs to an already-instantiated enclosing class if
+    // there is one, so its template parameters are at depth 0 either way;
+    // adding the class's arguments as an outer level made `U` in
+    // Foo<int>::bar<const int> resolve to the class's `int` and rejected a
+    // well-formed program.
+    TemplateArgs.emplace(FTD, FD->getTemplateSpecializationArgs()->asArray(),
+                         /*Final=*/true);
+  } else if (FunctionDecl *Member = FD->getInstantiatedFromMemberFunction()) {
+    for (const FunctionDecl *RD : Member->redecls())
+      Patterns.push_back(RD);
+    TemplateArgs = S.getTemplateInstantiationArgs(FD);
+  } else {
     return;
+  }
 
   for (const auto &[Idx, UseLoc] : Used) {
     // Already ill-formed on its own account and diagnosed there; saying it
@@ -2433,10 +2454,7 @@ diagnoseRedeclParamConst(Sema &S, FunctionDecl *FD,
     if (!FD->getParamDecl(Idx)->getType().isConstQualified())
       continue;
 
-    // redecls() on a RedeclarableTemplateDecl yields the base type.
-    for (auto *RD : FTD->redecls()) {
-      const FunctionDecl *Pattern =
-          cast<FunctionTemplateDecl>(RD)->getTemplatedDecl();
+    for (const FunctionDecl *Pattern : Patterns) {
 
       // A pack breaks the index correspondence this relies on: one written
       // parameter becomes N in the instantiation, so Idx does not name the
@@ -2460,17 +2478,8 @@ diagnoseRedeclParamConst(Sema &S, FunctionDecl *FD,
         if (Inst.isInvalid())
           return;
         Sema::SFINAETrap Trap(S);
-        // Exactly one level, holding this function template's own arguments.
-        // The pattern belongs to an already-instantiated enclosing class if
-        // there is one, so its template parameters are at depth 0 either way;
-        // adding the class's arguments as an outer level made `U` in
-        // Foo<int>::bar<const int> resolve to the class's `int` and rejected a
-        // well-formed program.
-        MultiLevelTemplateArgumentList TemplateArgs(
-            FTD, FD->getTemplateSpecializationArgs()->asArray(),
-            /*Final=*/true);
         QualType Subst =
-            S.SubstType(T, TemplateArgs, P->getLocation(), P->getDeclName());
+            S.SubstType(T, *TemplateArgs, P->getLocation(), P->getDeclName());
         if (Subst.isNull() || Trap.hasErrorOccurred())
           continue;
         // Still dependent means this declaration's parameter type mentions
@@ -2505,6 +2514,53 @@ static void diagnoseParamTypes(Sema &S, FunctionDecl *FD,
     Checker.TraverseContractStmt(CS);
 
   diagnoseRedeclParamConst(S, FD, Checker.OdrUsedParms);
+}
+
+namespace {
+/// Collects the parameters of a function -- by index, with the location of
+/// the first odr-use -- that its postconditions odr-use: non-reference
+/// parameters of the function itself, not of a lambda in a predicate.
+class PostconditionParamUseCollector
+    : public RecursiveASTVisitor<PostconditionParamUseCollector> {
+public:
+  llvm::MapVector<unsigned, SourceLocation> Used;
+
+  bool VisitDeclRefExpr(DeclRefExpr *E) {
+    const auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
+    if (!PVD || E->isNonOdrUse() || PVD->getFunctionScopeDepth() != 0 ||
+        PVD->getType()->isReferenceType() ||
+        !isa_and_present<FunctionDecl>(PVD->getDeclContext()))
+      return true;
+    Used.insert({PVD->getFunctionScopeIndex(), E->getExprLoc()});
+    return true;
+  }
+};
+} // namespace
+
+void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
+                                            FunctionDecl *NewDecl) {
+  ContractSpecifierDecl *CSD = OldDecl->getContracts();
+  if (!CSD || CSD->isInvalidDecl())
+    return;
+  PostconditionParamUseCollector Collector;
+  for (ContractStmt *CS : CSD->postconditions())
+    Collector.TraverseStmt(CS);
+
+  for (const auto &[Idx, UseLoc] : Collector.Used) {
+    if (Idx >= NewDecl->getNumParams())
+      continue;
+    const ParmVarDecl *P = NewDecl->getParamDecl(Idx);
+    QualType T = P->getType();
+    // A dependent type is judged on instantiation (diagnoseRedeclParamConst),
+    // and a pack does not correspond by index.
+    if (T->isDependentType() || T->isReferenceType() || P->isParameterPack() ||
+        T.isConstQualified())
+      continue;
+    Diag(P->getTypeSpecStartLoc(),
+         diag::err_contract_postcondition_parameter_type_invalid)
+        << P->getIdentifier() << /*must be const*/ 2;
+    Diag(UseLoc, diag::note_contract_postcondition_parameter_use);
+  }
 }
 
 namespace {

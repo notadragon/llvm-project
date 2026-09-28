@@ -13430,6 +13430,8 @@ def warn_contract_always_evaluates_to : Warning<
 
 def err_contract_postcondition_parameter_type_invalid : Error<
     "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;
+def note_contract_postcondition_parameter_use : Note<
+    "odr-used in a postcondition here">;
 def err_contract_coroutine_postcondition_param : Error<
     "parameter %0 is odr-used in a postcondition of a coroutine">;
 def note_contract_coroutine_postcondition_param : Note<
