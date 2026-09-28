@@ -4838,7 +4838,18 @@ public:
   /// overhead. \p Sem is CS's already-resolved runtime semantic (the caller
   /// has already excluded Ignore/Assume).
   void EmitPostconditionCaptureInit(const ContractStmt *CS,
-                                    ContractEvaluationSemantic Sem);
+                                    ContractEvaluationSemantic Sem,
+                                    llvm::Value *DynSel = nullptr);
+
+  /// Emit the captures of postcondition CS at the capture point, whose
+  /// semantic is resolved in DC; for a dynamically selected one, call the
+  /// selector here and record the choice.  Returns whether any capture code
+  /// was emitted.
+  bool EmitPostconditionCaptures(const ContractStmt *CS, const DeclContext *DC);
+
+  /// Call the P3595 selector of S and map its value to the effective
+  /// semantic, as an i32 (0 for an invalid selection).
+  llvm::Value *EmitDynamicEffectiveSelection(const ContractStmt &S);
 
   /// P3098: if \p CS's capture construction was wrapped in a try/catch (see
   /// EmitPostconditionCaptureInit) and can fail, return the i1 value that is

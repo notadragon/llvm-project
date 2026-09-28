@@ -1,4 +1,4 @@
 [
-  {"output": {"semantic": "enforce",
+  {"output": {"semantic": "ignore",
               "dynamic": {"linkage": "C++", "name": "sel"}}}
 ]

@@ -1789,18 +1789,9 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
         EmitStmt(CS);
       } else if (CS->getContractKind() == ContractKind::Post &&
                  CS->hasCaptures()) {
-        ContractEvaluationSemantic Sem = CS->ensureRuntimeSemantic(
-            getContext(),
-            CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);
-        // 'assume' lowers to 'ignore' (no check emitted, see
-        // emitCheckForSemantic in CGContracts.cpp): the capture must not be
-        // constructed either, since the whole postcondition is gated as a
-        // unit.
-        if (Sem != ContractEvaluationSemantic::Ignore &&
-            Sem != ContractEvaluationSemantic::Assume) {
-          EmitPostconditionCaptureInit(CS, Sem);
+        if (EmitPostconditionCaptures(
+                CS, CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr))
           EmittedAnyCapture = true;
-        }
       }
     }
     // P3098: once any capture is live, postcondition evaluation must be

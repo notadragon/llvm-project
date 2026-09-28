@@ -115,7 +115,6 @@ fix looks hard or invasive.
 | CLANG-543 | A postcondition's odr-used parameter is not required to be const on non-first declarations | defect | -- | [clang-543-redecl-post-param-const.md](clang-543/clang-543-redecl-post-param-const.md) |
 | CLANG-544 | Contracts added or changed on an out-of-line destructor redeclaration are accepted | defect | -- | [clang-544-dtor-redecl-contracts-not-compared.md](clang-544/clang-544-dtor-redecl-contracts-not-compared.md) |
 | CLANG-547 | Implicit `this` in a constructor's postcondition capture initializer is accepted | defect | -- | [clang-547-ctor-capture-implicit-this-accepted.md](clang-547/clang-547-ctor-capture-implicit-this-accepted.md) |
-| CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-606 | P3097 interface checks are not applied to a virtual destructor call (DECISIONS.md K8) | defect | -- | [clang-606-p3097-virtual-dtor.md](clang-606/clang-606-p3097-virtual-dtor.md) |

@@ -59,6 +59,10 @@ constexpr ContractDetectionMode PredicateFailed =
 static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
                                           const ContractStmt &S,
                                           llvm::Value *BasicBlock);
+static llvm::Function *
+getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name, int Linkage,
+                           bool ProvideWeak,
+                           ContractEvaluationSemantic DefaultSem);
 constexpr ContractDetectionMode ExceptionRaised =
     ContractDetectionMode::ExceptionRaised;
 
@@ -186,6 +190,12 @@ struct CGContractData {
   // whose capture initializers can actually throw; absence means "never
   // fails" (EmitPostContracts pull for LoadPostconditionCaptureFailed).
   llvm::DenseMap<const ContractStmt *, Address> CaptureInitFailed;
+
+  // P3595 x P3098: a dynamically selected postcondition with captures chooses
+  // its semantic once, where the captures are initialized; this holds the i32
+  // effective semantic chosen there (0 for an invalid selection), which the
+  // postcondition's check dispatches on instead of calling the selector again.
+  llvm::DenseMap<const ContractStmt *, Address> DynSelection;
 
   SharedTrapBlock &GetSharedTrapBlock(CodeGenFunction &CGF) {
     if (!TrapBlock)
@@ -1574,47 +1584,71 @@ llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(llvm::Value *Idx,
 // construction exception into a post_capture violation. See the
 // CodeGenFunction.h declaration for the contract.
 void CodeGenFunction::EmitPostconditionCaptureInit(
-    const ContractStmt *CS, ContractEvaluationSemantic Sem) {
+    const ContractStmt *CS, ContractEvaluationSemantic Sem,
+    llvm::Value *DynSel) {
   const DeclStmt *CapturesStmt = CS->getCapturesDeclStmt();
-  if (!getLangOpts().Exceptions || !getLangOpts().ContractExceptions) {
-    EmitStmt(CapturesStmt);
-    return;
-  }
+  const bool GuardThrows =
+      getLangOpts().Exceptions && getLangOpts().ContractExceptions;
+
   // Unlike the predicate-throw path (emitCheckForSemantic), which uses
   // StmtCanThrow to avoid try/catch overhead on a condition expression,
   // always wrap capture construction here: a capture is constructed, which is
   // the case StmtCanThrow recognises least reliably (it reads only the
   // exception specification of the constructor it can see), and missing one
   // would let the exception propagate unguarded.
-
-  Address FailedFlag = CreateTempAlloca(Builder.getInt1Ty(), CharUnits::One(),
-                                        "contract.capture.failed");
-  Builder.CreateStore(Builder.getFalse(), FailedFlag);
-  ContractData->CaptureInitFailed.insert({CS, FailedFlag});
-
-  llvm::Constant *ViolationInfo = BuildContractViolationInfo(*this, *CS);
-  auto *Try =
-      BuildContractCatchAllTry(CS->getCapturesDeclStmt()->getBeginLoc(), *this);
+  Address FailedFlag = Address::invalid();
+  llvm::Constant *ViolationInfo = nullptr;
+  CXXTryStmt *Try = nullptr;
+  if (GuardThrows) {
+    FailedFlag = CreateTempAlloca(Builder.getInt1Ty(), CharUnits::One(),
+                                  "contract.capture.failed");
+    Builder.CreateStore(Builder.getFalse(), FailedFlag);
+    ContractData->CaptureInitFailed.insert({CS, FailedFlag});
+    ViolationInfo = BuildContractViolationInfo(*this, *CS);
+    Try = BuildContractCatchAllTry(CS->getCapturesDeclStmt()->getBeginLoc(),
+                                   *this);
+  }
 
   // Catch body for a capture's construction try/catch: report the exception as
   // a post_capture violation.  Unlike the predicate-throw path there is no
   // predicate to re-check afterward -- construction either succeeded (no catch)
   // or failed, and 'observe' must skip the predicate entirely (recorded via
-  // FailedFlag) rather than fall through to evaluate it.
-  auto EmitCaptureCatchBody = [&] {
-    if (Sem == Enforce || Sem == Observe || Sem == NoexceptEnforce ||
-        Sem == NoexceptObserve) {
+  // FailedFlag) rather than fall through to evaluate it.  For a dynamically
+  // selected postcondition the semantic is the one chosen into DynSel.
+  auto ReportWith = [&](ContractEvaluationSemantic S) {
+    if (S == Enforce || S == Observe || S == NoexceptEnforce ||
+        S == NoexceptObserve) {
       EmitCxaContractViolationCall(
-          ContractKind::Post, Sem, ExceptionRaised, ViolationInfo,
-          /*IsNoExcept=*/Sem == NoexceptEnforce || Sem == NoexceptObserve,
+          ContractKind::Post, S, ExceptionRaised, ViolationInfo,
+          /*IsNoExcept=*/S == NoexceptEnforce || S == NoexceptObserve,
           /*IsPostCapture=*/true);
-      if (Sem == Observe || Sem == NoexceptObserve)
+      if (HaveInsertPoint() && (S == Observe || S == NoexceptObserve))
         Builder.CreateStore(Builder.getTrue(), FailedFlag);
-    } else if (Sem == QuickEnforce) {
+    } else if (S == QuickEnforce) {
       CreateTrap(*this);
     } else {
       llvm_unreachable("Unhandled semantic");
     }
+  };
+  auto EmitCaptureCatchBody = [&] {
+    if (!DynSel) {
+      ReportWith(Sem);
+      return;
+    }
+    // Only a semantic that evaluates gets here: the captures are not
+    // initialized otherwise.
+    llvm::BasicBlock *End = createBasicBlock("contract.capture.catch.end");
+    llvm::SwitchInst *Switch = Builder.CreateSwitch(DynSel, End);
+    for (ContractEvaluationSemantic S :
+         {Observe, Enforce, QuickEnforce, NoexceptObserve, NoexceptEnforce}) {
+      llvm::BasicBlock *Arm = createBasicBlock("contract.capture.catch.arm");
+      Switch->addCase(Builder.getInt32(static_cast<unsigned>(S)), Arm);
+      EmitBlock(Arm);
+      ReportWith(S);
+      if (HaveInsertPoint())
+        Builder.CreateBr(End);
+    }
+    EmitBlock(End);
   };
 
   // Construct each capture in its own try/catch region, split into the
@@ -1628,28 +1662,117 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
   // teardown satisfies both constraints; a still-throwing later
   // capture in the same DeclStmt correctly unwinds this one via that
   // (by-then-active) cleanup, exactly like ordinary sequential construction.
-  llvm::BasicBlock *DoneBB = nullptr;
+  //
+  // Each capture's destructor cleanup is conditional on a flag set once that
+  // capture is constructed.  The cleanups are lexical, so they are active on
+  // every path out of here, including those on which a capture was never
+  // constructed: an observe-reported throw, which skips the captures after
+  // it, and a dynamic selection that does not evaluate the postcondition,
+  // which skips them all.
+  SmallVector<AutoVarEmission, 2> Emissions;
+  SmallVector<RawAddress, 2> LiveFlags;
   for (Decl *D : CapturesStmt->decls()) {
-    auto *VD = cast<VarDecl>(D);
-    AutoVarEmission Emission = EmitAutoVarAlloca(*VD);
-
+    Emissions.push_back(EmitAutoVarAlloca(*cast<VarDecl>(D)));
+    RawAddress Live = CreateTempAlloca(Builder.getInt1Ty(), CharUnits::One(),
+                                       "contract.capture.live");
     EnsureInsertPoint();
-    EnterCXXTryStmt(*Try);
-    EmitAutoVarInit(Emission);
-    ExitCXXTryStmtWithCatchIR(*Try, EmitCaptureCatchBody);
+    Builder.CreateStore(Builder.getFalse(), Live);
+    LiveFlags.push_back(Live);
+  }
 
-    llvm::Value *Failed = Builder.CreateLoad(FailedFlag);
-    llvm::BasicBlock *ContBB = createBasicBlock("contract.capture.cont");
-    if (!DoneBB)
-      DoneBB = createBasicBlock("contract.capture.done");
-    Builder.CreateCondBr(Failed, DoneBB, ContBB);
-    EmitBlock(ContBB);
-    EmitAutoVarCleanups(Emission);
+  llvm::BasicBlock *DoneBB = createBasicBlock("contract.capture.done");
+  if (DynSel) {
+    // Ignore and assume have no effect, and an invalid selection is reported
+    // by the postcondition's check without reading a capture: initialize the
+    // captures only for a semantic that evaluates the postcondition.
+    llvm::Value *Evaluates = Builder.getFalse();
+    for (ContractEvaluationSemantic S :
+         {Observe, Enforce, QuickEnforce, NoexceptObserve, NoexceptEnforce})
+      Evaluates = Builder.CreateOr(
+          Evaluates,
+          Builder.CreateICmpEQ(DynSel,
+                               Builder.getInt32(static_cast<unsigned>(S))));
+    llvm::BasicBlock *InitBB = createBasicBlock("contract.capture.init");
+    Builder.CreateCondBr(Evaluates, InitBB, DoneBB);
+    EmitBlock(InitBB);
   }
-  if (DoneBB) {
-    Builder.CreateBr(DoneBB);
-    EmitBlock(DoneBB);
+
+  for (unsigned I = 0, E = Emissions.size(); I != E; ++I) {
+    EnsureInsertPoint();
+    if (GuardThrows) {
+      EnterCXXTryStmt(*Try);
+      EmitAutoVarInit(Emissions[I]);
+      ExitCXXTryStmtWithCatchIR(*Try, EmitCaptureCatchBody);
+
+      llvm::Value *Failed = Builder.CreateLoad(FailedFlag);
+      llvm::BasicBlock *ContBB = createBasicBlock("contract.capture.cont");
+      Builder.CreateCondBr(Failed, DoneBB, ContBB);
+      EmitBlock(ContBB);
+    } else {
+      EmitAutoVarInit(Emissions[I]);
+    }
+    Builder.CreateStore(Builder.getTrue(), LiveFlags[I]);
+
+    EHScopeStack::stable_iterator OldTop = EHStack.stable_begin();
+    EmitAutoVarCleanups(Emissions[I]);
+    EHScopeStack::stable_iterator Top = EHStack.stable_begin();
+    for (auto It = EHStack.find(Top), End = EHStack.find(OldTop); It != End;
+         ++It)
+      if (auto *Cleanup = dyn_cast<EHCleanupScope>(&*It)) {
+        Cleanup->setActiveFlag(LiveFlags[I]);
+        Cleanup->setTestFlagInNormalCleanup();
+        Cleanup->setTestFlagInEHCleanup();
+      }
   }
+  EnsureInsertPoint();
+  Builder.CreateBr(DoneBB);
+  EmitBlock(DoneBB);
+}
+
+llvm::Value *
+CodeGenFunction::EmitDynamicEffectiveSelection(const ContractStmt &S) {
+  ContractEvaluationSemantic Default = S.ensureRuntimeSemantic(
+      getContext(), CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);
+  llvm::Function *Selector =
+      getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
+                                 S.getDynProvideWeak(), Default);
+  EnsureInsertPoint();
+  llvm::Value *Raw = Builder.CreateCall(Selector->getFunctionType(), Selector,
+                                        {}, "contract.dyn.raw");
+  llvm::Value *RawExt = Builder.CreateZExt(Raw, Int32Ty, "contract.dyn.sem");
+  // Map each raw value to its effective semantic (getDynTransform); any other
+  // value, and a disallowed transform, is 0, the invalid selection.
+  llvm::Value *Eff = Builder.getInt32(0);
+  for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
+    if (unsigned E = static_cast<unsigned>(S.getDynTransform(R)))
+      Eff = Builder.CreateSelect(
+          Builder.CreateICmpEQ(RawExt, Builder.getInt32(R)),
+          Builder.getInt32(E), Eff);
+  return Eff;
+}
+
+bool CodeGenFunction::EmitPostconditionCaptures(const ContractStmt *CS,
+                                                const DeclContext *DC) {
+  ContractEvaluationSemantic Sem = CS->ensureRuntimeSemantic(getContext(), DC);
+  if (CS->isDynamic()) {
+    // The semantic is chosen at run time, here, once for this call; the
+    // postcondition's check reuses the choice (DynSelection).
+    RawAddress Sel =
+        CreateTempAlloca(Int32Ty, CharUnits::fromQuantity(4), "contract.dyn.sel");
+    llvm::Value *Eff = EmitDynamicEffectiveSelection(*CS);
+    Builder.CreateStore(Eff, Sel);
+    ContractData->DynSelection.insert({CS, Sel});
+    EmitPostconditionCaptureInit(CS, Sem, Eff);
+    return true;
+  }
+  // 'assume' lowers to 'ignore' (no check emitted, see emitCheckForSemantic):
+  // the capture must not be constructed either, since the whole postcondition
+  // is gated as a unit.
+  if (Sem == ContractEvaluationSemantic::Ignore ||
+      Sem == ContractEvaluationSemantic::Assume)
+    return false;
+  EmitPostconditionCaptureInit(CS, Sem);
+  return true;
 }
 
 llvm::Value *
@@ -1784,17 +1907,30 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
   // semantic's check body.  Task 3 already folded the label transform into the
   // per-value table (getDynTransform); codegen just consumes it.
   if (S.isDynamic()) {
-    // Selector call.  'Semantic' (the eagerly-resolved compile-time default) is
-    // the value the weak fallback returns.
-    llvm::Function *Selector =
-        getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
-                                   S.getDynProvideWeak(), Semantic);
+    // A postcondition with captures chose its semantic where the captures
+    // were initialized (EmitPostconditionCaptures): dispatch on that choice,
+    // already mapped to the effective semantic, rather than call the selector
+    // again.
+    Address StoredSel = Address::invalid();
+    if (auto It = ContractData->DynSelection.find(&S);
+        It != ContractData->DynSelection.end())
+      StoredSel = It->second;
 
+    llvm::Value *RawExt;
     EnsureInsertPoint();
-    llvm::Value *Raw = Builder.CreateCall(Selector->getFunctionType(), Selector,
-                                          {}, "contract.dyn.raw");
-    // Widen to the switch condition type (i32) for a uniform comparison.
-    llvm::Value *RawExt = Builder.CreateZExt(Raw, IntTy, "contract.dyn.sem");
+    if (StoredSel.isValid()) {
+      RawExt = Builder.CreateLoad(StoredSel, "contract.dyn.eff");
+    } else {
+      // Selector call.  'Semantic' (the eagerly-resolved compile-time
+      // default) is the value the weak fallback returns.
+      llvm::Function *Selector =
+          getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
+                                     S.getDynProvideWeak(), Semantic);
+      llvm::Value *Raw = Builder.CreateCall(Selector->getFunctionType(),
+                                            Selector, {}, "contract.dyn.raw");
+      // Widen to the switch condition type (i32) for a uniform comparison.
+      RawExt = Builder.CreateZExt(Raw, IntTy, "contract.dyn.sem");
+    }
 
     // Continuation block that all non-terminating arms rejoin.
     llvm::BasicBlock *Continue = createBasicBlock("contract.dyn.continue");
@@ -1815,7 +1951,10 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     // semantic so each distinct check body is emitted at most once.
     llvm::DenseMap<int, llvm::BasicBlock *> SemToBlock;
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
-      ContractEvaluationSemantic Eff = S.getDynTransform(R);
+      // A stored selection is already the effective semantic.
+      ContractEvaluationSemantic Eff =
+          StoredSel.isValid() ? static_cast<ContractEvaluationSemantic>(R)
+                              : S.getDynTransform(R);
       if (static_cast<int>(Eff) == 0) {
         // Sentinel: disallowed transform -> enforced violation.
         Switch->addCase(llvm::ConstantInt::get(IntTy, R), EnforceBB);
@@ -2792,14 +2931,7 @@ void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
       EmitStmt(CS);
     } else if (CS->getContractKind() == ContractKind::Post &&
                CS->hasCaptures()) {
-      ContractEvaluationSemantic Sem =
-          CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
-      // 'assume' lowers to 'ignore' (no check emitted); the capture must
-      // not be constructed either -- see the matching gate in
-      // CodeGenFunction::GenerateCode.
-      if (Sem != ContractEvaluationSemantic::Ignore &&
-          Sem != ContractEvaluationSemantic::Assume)
-        EmitPostconditionCaptureInit(CS, Sem);
+      EmitPostconditionCaptures(CS, MD->getDeclContext());
     }
   }
 }
@@ -2892,19 +3024,23 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
   // Every call site makes its own captures, and its own capture-failure
   // flags.
   SmallVector<std::pair<const ContractStmt *, std::optional<Address>>, 2>
-      SavedCaptureFlags;
+      SavedCaptureFlags, SavedSelections;
+  auto SaveAndErase = [](auto &Map, const ContractStmt *CS, auto &Saved) {
+    auto It = Map.find(CS);
+    if (It == Map.end()) {
+      Saved.push_back({CS, std::nullopt});
+    } else {
+      Saved.push_back({CS, It->second});
+      Map.erase(It);
+    }
+  };
   for (const ContractStmt *CS : MD->postconditions()) {
     if (!CS->hasCaptures())
       continue;
     for (const Decl *D : CS->getCapturesDeclStmt()->decls())
       Unbind(D);
-    auto It = ContractData->CaptureInitFailed.find(CS);
-    if (It == ContractData->CaptureInitFailed.end()) {
-      SavedCaptureFlags.push_back({CS, std::nullopt});
-    } else {
-      SavedCaptureFlags.push_back({CS, It->second});
-      ContractData->CaptureInitFailed.erase(It);
-    }
+    SaveAndErase(ContractData->CaptureInitFailed, CS, SavedCaptureFlags);
+    SaveAndErase(ContractData->DynSelection, CS, SavedSelections);
   }
 
   // The state the contract emitters read: the function whose contracts
@@ -2996,6 +3132,11 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     ContractData->CaptureInitFailed.erase(CS);
     if (Flag)
       ContractData->CaptureInitFailed.insert({CS, *Flag});
+  }
+  for (auto &[CS, Sel] : SavedSelections) {
+    ContractData->DynSelection.erase(CS);
+    if (Sel)
+      ContractData->DynSelection.insert({CS, *Sel});
   }
   for (auto &[D, Addr] : llvm::reverse(SavedDecls)) {
     LocalDeclMap.erase(D);
