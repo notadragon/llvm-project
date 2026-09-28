@@ -47,7 +47,8 @@ program keeps running and the violation is handled, just by the wrong code.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : @LabelMethod, @findDirectMethod, @CXXMethodDecl, @adjustToBase, /^getOrCreateLocalHandlerTrampoline\(/
+- clang/lib/CodeGen/CGContracts.cpp : @findLocalViolationHandler, @getFacetTrampoline
+- clang/lib/Sema/SemaContract.cpp : @getLabelFacetTrampoline
 - clang/test/Contracts/Runnable/p3400-combine-local-handler.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-local-chain.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-local-exception.cpp : *

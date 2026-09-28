@@ -7384,6 +7384,10 @@ public:
   /// by a hundred contracts does not warn a hundred times.  The answer depends
   /// only on the type.
   llvm::DenseSet<const CXXRecordDecl *> ContractNearMissCheckedLabels;
+  /// The synthesized functions through which the runtime calls a label's local
+  /// violation handler (false) or query (true) facet, by label type.
+  llvm::DenseMap<std::pair<const Type *, unsigned>, FunctionDecl *>
+      ContractLabelFacetTrampolines;
 
   const ContractScopeRecord *
   getFirstEnclosingContractScopeForContext(const DeclContext *DC) const;

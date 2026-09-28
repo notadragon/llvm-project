@@ -1,15 +1,12 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-487 in this fork's open-issues/): the local-handler and
-// query trampolines in CGContracts.cpp hand-build the IR call to the label's
-// facet instead of calling it as C++ would.  Here a local violation handler returning a class type convertible to
-// violation_handled hits the IR assertion "Invalid cast!": the trampoline
-// casts the call's result to an integer instead of applying the conversion.
-// The shape satisfies the P3400 label concept; the facet must run once.
+// The runtime calls a label's facets through a trampoline that calls them as
+// C++ would, with overload resolution, so every shape the P3400 label
+// concepts admit works.  Here: a local violation handler returning a class type convertible to
+// violation_handled; the result is converted as the concept converts it.  The facet must run once.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-trampoline-facet-shapes.C,
-// an expected pass (GCC calls all six shapes).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/trampoline-facet-shapes.C
+// (all six shapes).
 
 #include <contracts>
 

@@ -22,6 +22,7 @@
 namespace clang {
 
 class VarDecl;
+class FunctionDecl;
 class CXXExpansionStmtDecl;
 class ResultNameDecl;
 class UnnamedGlobalConstantDecl;
@@ -1199,6 +1200,14 @@ private:
   // disallowed (codegen maps 0 to a runtime enforced violation).
   uint8_t DynTable_[NumDynRawSemantics] = {};
 
+  // P3400: the functions through which the runtime calls the label's local
+  // violation handler and query facets, synthesized by Sema when it detects
+  // the facet (null when the label has none).  CodeGen has no Sema, so the
+  // call -- overload resolution, default arguments, result conversion -- is
+  // built there and only emitted here.
+  FunctionDecl *LocalHandlerFn_ = nullptr;
+  FunctionDecl *QueryFn_ = nullptr;
+
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
                           numTrailingObjects(OverloadToken<Stmt *>{}));
@@ -1417,6 +1426,12 @@ public:
 
   bool hasQuery() const { return ContractAssertBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractAssertBits.HasQuery = V; }
+
+  // The synthesized trampolines for those facets (see LocalHandlerFn_).
+  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn_; }
+  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn_ = FD; }
+  FunctionDecl *getQueryFn() const { return QueryFn_; }
+  void setQueryFn(FunctionDecl *FD) { QueryFn_ = FD; }
 
   // Set but empty is a result (a facet that redacts): test for having been
   // set, not for being non-empty.

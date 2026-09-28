@@ -547,6 +547,10 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   std::string TM = Record.readString();
   if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
+  if (S->hasLocalHandler())
+    S->setLocalHandlerFn(readDeclAs<FunctionDecl>());
+  if (S->hasQuery())
+    S->setQueryFn(readDeclAs<FunctionDecl>());
 
   // P3595 dynamic selection: restore the descriptor + precomputed transform
   // table written by ASTStmtWriter::VisitContractStmt.

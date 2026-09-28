@@ -535,6 +535,10 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   Record.AddString(S->getTransformedComment());
   Record.push_back(S->hasTransformedMessage());
   Record.AddString(S->getTransformedMessage());
+  if (S->hasLocalHandler())
+    Record.AddDeclRef(S->getLocalHandlerFn());
+  if (S->hasQuery())
+    Record.AddDeclRef(S->getQueryFn());
 
   // P3595 dynamic selection: the resolved descriptor + precomputed transform
   // table are computed in Sema (applyLabelFacets) and cannot be recomputed

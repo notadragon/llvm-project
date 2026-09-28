@@ -43,7 +43,6 @@ back, with no diagnostic at either end.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : /^getOrCreateQueryTrampoline\(/
 - clang/test/Contracts/Runnable/p3400-facet-query-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-query-combined.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-query-no-label.cpp : *

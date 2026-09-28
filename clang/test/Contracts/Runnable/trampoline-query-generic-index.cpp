@@ -1,15 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-487 in this fork's open-issues/): the local-handler and
-// query trampolines in CGContracts.cpp hand-build the IR call to the label's
-// facet instead of calling it as C++ would.  Here a label query that is an abbreviated function template
-// (`auto idx') is never called: findDirectMethod skips member templates, so
-// the label is treated as not queryable.
-// The shape satisfies the P3400 label concept; the facet must run once.
+// The runtime calls a label's facets through a trampoline that calls them as
+// C++ would, with overload resolution, so every shape the P3400 label
+// concepts admit works.  Here: a label query that is an abbreviated function template (`auto idx').  The facet must run once.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-trampoline-facet-shapes.C,
-// an expected pass (GCC calls all six shapes).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/trampoline-facet-shapes.C
+// (all six shapes).
 
 #include <contracts>
 
