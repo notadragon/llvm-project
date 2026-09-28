@@ -115,7 +115,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/result-binding-lambda-capture.cpp : *
 - clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : *
 - clang/test/Contracts/result-binding-lambda-ref-constify.cpp : *
-- clang/test/Contracts/OpenBugs/generic-lambda-free-function-capture.cpp : *
+- clang/test/Contracts/generic-lambda-free-function-capture.cpp : *
 - clang/test/Contracts/result-name-explicit-capture.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-shadows-lambda-capture.cpp : *
 - clang/test/Contracts/result-name-shadows-parameter.cpp : *

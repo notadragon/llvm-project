@@ -130,7 +130,15 @@ static inline UnsignedOrNone getStackIndexOfNearestEnclosingCaptureReadyLambda(
     EnclosingDC = getLambdaAwareParentOfDeclContext(EnclosingDC)
                       ->getEnclosingNonExpansionStatementContext();
 
-    assert(CurScopeIndex);
+    // A lambda in the contract of a free function's declarator, which is
+    // parsed outside any function, is the outermost function scope; it is
+    // capture-ready for the declarator's parameters and result name if its
+    // enclosing context is not dependent.
+    if (CurScopeIndex == 0) {
+      if (EnclosingDC->isDependentContext())
+        return NoLambdaIsCaptureReady;
+      return 0u;
+    }
     --CurScopeIndex;
   } while (!EnclosingDC->isTranslationUnit() &&
            EnclosingDC->isDependentContext() &&

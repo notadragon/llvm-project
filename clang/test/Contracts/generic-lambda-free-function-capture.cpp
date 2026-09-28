@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-605 in this fork's open-issues/): a generic lambda in a
-// free function's contract does not capture the parameter or result name it
-// names.  Naming the parameter crashes CodeGen; naming the result name is
-// rejected ("reference to local variable 'r' declared in enclosing context").
+// A generic lambda in a free function's contract captures the parameter or
+// result name it names, although the contract is parsed off the declarator,
+// before those are reparented onto the function.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-generic-lambda-free-function-capture.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/generic-lambda-free-function-capture.C
 
 #include <contracts>
 

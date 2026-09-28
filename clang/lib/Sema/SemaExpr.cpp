@@ -21567,9 +21567,18 @@ static void DoMarkPotentialCapture(Sema &SemaRef, SourceLocation Loc,
                                    ValueDecl *Var, Expr *E) {
   // A result name referenced from a lambda in its postcondition is a
   // potential capture, under the same condition as a parameter.
+  // A free function's contract is parsed off the declarator, before its
+  // parameters and result name are reparented onto it: their DeclContext is
+  // then not a function, but a lambda in the contract refers to them in the
+  // enclosing function all the same.
+  const bool DeclaratorEntityInContract =
+      (isa<ParmVarDecl>(Var) || isa<ResultNameDecl>(Var)) &&
+      !Var->getDeclContext()->isFunctionOrMethod() &&
+      SemaRef.getFirstEnclosingContractScopeForContext(SemaRef.CurContext);
   if (isa<ResultNameDecl>(Var)) {
     if (SemaRef.CurContext == Var->getDeclContext() ||
-        !Var->getDeclContext()->isFunctionOrMethod())
+        (!Var->getDeclContext()->isFunctionOrMethod() &&
+         !DeclaratorEntityInContract))
       return;
     LambdaScopeInfo *const LSI =
         SemaRef.getCurLambda(/*IgnoreNonLambdaCapturingScope=*/true);
@@ -21585,7 +21594,9 @@ static void DoMarkPotentialCapture(Sema &SemaRef, SourceLocation Loc,
 
   const bool RefersToEnclosingScope =
       (SemaRef.CurContext != VD->getDeclContext() &&
-       VD->getDeclContext()->isFunctionOrMethod() && VD->hasLocalStorage());
+       (VD->getDeclContext()->isFunctionOrMethod() ||
+        DeclaratorEntityInContract) &&
+       VD->hasLocalStorage());
   if (RefersToEnclosingScope) {
     LambdaScopeInfo *const LSI =
         SemaRef.getCurLambda(/*IgnoreNonLambdaCapturingScope=*/true);

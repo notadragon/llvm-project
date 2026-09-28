@@ -131,7 +131,6 @@ fix looks hard or invasive.
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
 | CLANG-604 | A noexcept semantic in C lets a throwing handler's exception escape (no terminate-on-throw barrier) | defect | -- | [clang-604-c-noexcept-no-throw-barrier.md](clang-604/clang-604-c-noexcept-no-throw-barrier.md) |
-| CLANG-605 | A generic lambda in a free function's contract does not capture a parameter (crash) or result name (rejected) | defect | -- | [clang-605-generic-lambda-free-function-capture.md](clang-605/clang-605-generic-lambda-free-function-capture.md) |
 | CLANG-606 | P3097 interface checks are not applied to a virtual destructor call (DECISIONS.md K8) | defect | -- | [clang-606-p3097-virtual-dtor.md](clang-606/clang-606-p3097-virtual-dtor.md) |
 
 ## Tasks
