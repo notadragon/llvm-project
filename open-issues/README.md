@@ -103,7 +103,6 @@ fix looks hard or invasive.
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 | CLANG-532 | With libc++ linked statically, the default violation handler silently becomes libcontracts' fallback printer | defect | -- | [clang-532-static-libcxx-default-handler.md](clang-532/clang-532-static-libcxx-default-handler.md) |
-| CLANG-539 | libc++ depends on libcontracts.so.1 only transitively, so a non-contracts libc++ program does not load | defect | -- | [clang-539-libcxx-transitive-libcontracts.md](clang-539/clang-539-libcxx-transitive-libcontracts.md) |
 | CLANG-543 | A postcondition's odr-used parameter is not required to be const on non-first declarations | defect | -- | [clang-543-redecl-post-param-const.md](clang-543/clang-543-redecl-post-param-const.md) |
 
 ## Tasks

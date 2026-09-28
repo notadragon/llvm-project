@@ -264,6 +264,11 @@ if (LIBCXX_SUPPORTS_SHARED_LIBRARY)
       endif()
     endif()
 
+    # libcontracts too: libc++.so.1's own DT_NEEDED on it is not found through
+    # the executable's DT_RUNPATH, which covers only direct dependencies, so a
+    # program linked with -rpath and no contracts flag would not load.
+    string(APPEND link_libraries " ${CMAKE_LINK_LIBRARY_FLAG}$<TARGET_PROPERTY:contracts_shared,OUTPUT_NAME>")
+
     set(linker_script "INPUT($<TARGET_SONAME_FILE_NAME:cxx_shared> ${link_libraries})")
     add_custom_command(TARGET cxx_shared POST_BUILD
       COMMAND "${CMAKE_COMMAND}" -E remove "$<TARGET_LINKER_FILE:cxx_shared>"

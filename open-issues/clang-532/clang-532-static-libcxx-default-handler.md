@@ -40,3 +40,17 @@ strong reference to it.
 
 `clang/test/Contracts/OpenBugs/static-libcxx-default-handler.cpp` (XFAIL),
 mirrored in the GCC fork as an expected pass.
+
+## Attempted fix: held (2026-09-28)
+
+Having the driver pass `-u __contract_invoke_default_handler` whenever it
+links libc++ for a contracts program does extract `contracts.o` from
+`libc++.a`, but that object (through `contracts_abi.o`) needs libc++abi
+(`__cxa_begin_catch`, `std::terminate`), and this build's `libc++.a` does not
+bundle it (`LIBCXX_STATICALLY_LINK_ABI_IN_STATIC_LIBRARY` off; the driver
+adds only `-Bstatic -lc++`).  The watch test's link then fails with
+undefined references, where today it links and silently uses the fallback
+printer.  Stock static libc++ already needs `-lc++abi` for any program that
+uses exceptions, so this is the usual static-libc++ contract -- but it turns
+a contracts-only link that works into one that does not.  Recorded as
+DECISIONS M3; the fix is backed out until that is answered.
