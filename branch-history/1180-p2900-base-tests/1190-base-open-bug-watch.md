@@ -69,7 +69,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-dtor-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-observe-fold-drops-runtime-check.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-observe-nonconstant-predicate.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-post-reference-result.cpp : *
+- clang/test/Contracts/constexpr-post-reference-result.cpp : *
 - clang/test/Contracts/constexpr-result-name-in-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-result-name-subobject.cpp : *
 - clang/test/Contracts/OpenBugs/constify-ref-nttp.cpp : *
@@ -131,5 +131,5 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/contract-copy-capture-constify.cpp : *
 - clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
 - clang/test/Contracts/ctor-pre-unevaluated-member.cpp : *
-- clang/test/Contracts/OpenBugs/redecl-contract-lambda-template.cpp : *
+- clang/test/Contracts/redecl-contract-lambda-template.cpp : *
 - clang/test/Contracts/redecl-omit-contract-lambda.cpp : *

@@ -21008,6 +21008,15 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
     FunctionScopesIndex--;
     if (IsInScopeDeclarationContext)
       DC = ParentDC;
+    // A parameter of the declarator whose contract is being parsed is not
+    // yet reparented onto its function (see the contract exception above),
+    // so its DeclContext need not be the one the walk ends on: for a
+    // qualified declarator (S<T>::f, N::h) the lambda's parent is the named
+    // scope.  Once the walk has left every capturing context, it has reached
+    // the declarator's function.
+    if (isa<ParmVarDecl>(Var) && !VarDC->isFunctionOrMethod() &&
+        !DC->isFunctionOrMethod())
+      break;
   } while (!VarDC->Equals(DC));
 
   ConstificationInfo ConstTracker;

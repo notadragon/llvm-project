@@ -1,14 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify -verify-ignore-unexpected=note %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-602 in this fork's open-issues/): a lambda that captures
-// a parameter, in the contract of an out-of-line declarator with a
-// qualified name, crashes Sema::tryCaptureVariable (assertion `idx < size()`
-// indexing FunctionScopes) -- templated or not, and whatever the first
-// declaration says.  Each redeclaration below is ill-formed, no diagnostic
-// required: within one translation unit the two lambda-expressions are not
-// the same ([dcl.contract.func]).  Clang's usual rejection ("differs in
-// contract specifier sequence") is what is expected in place of the crash.
+// A lambda that captures a parameter, in the contract of an out-of-line
+// declarator with a qualified name, is captured from the declarator's
+// function (the walk used to run past it and index below FunctionScopes).
+// Each redeclaration below is ill-formed, no diagnostic required: within one
+// translation unit the two lambda-expressions are not the same
+// ([dcl.contract.func]), and Clang rejects them.
 //
 // Mirror: GCC rejects these ("mismatched contract condition"), as it may.
 

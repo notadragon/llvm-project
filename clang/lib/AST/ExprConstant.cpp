@@ -7445,9 +7445,12 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   const ResultNameDecl *CanonicalResultName =
       Contracts->getCanonicalResultName();
 
+  // A reference result is the lvalue the call returned, which the result
+  // name denotes directly (VisitResultNameDecl); there is nothing to copy.
   bool NeedsResultSlot = !CheckingPotential &&
                          (!ResultSlot || !ResultSlot->getLValueBase()) &&
-                         CanonicalResultName;
+                         CanonicalResultName &&
+                         !CanonicalResultName->getType()->isReferenceType();
 
   APValue *LastValue = nullptr;
   LValue LV;
@@ -10159,6 +10162,13 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     return false;
 
   assert(Frame);
+  // A reference result: the call's value is the lvalue it returned.
+  if (VD->getType()->isReferenceType()) {
+    if (!Frame->ResultValue || !Frame->ResultValue->isLValue())
+      return Error(E);
+    Result.setFrom(Info.Ctx, *Frame->ResultValue);
+    return true;
+  }
   if (Frame->ResultSlot) {
     return Success(Frame->ResultSlot->getLValueBase());
 

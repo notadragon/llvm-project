@@ -1,15 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-517 in this fork's open-issues/; GCC is correct): a
-// postcondition naming the result of a reference-returning constexpr
-// function fails the assertion
-// `RND->getType().isTriviallyCopyableType(Info.Ctx)' in EvaluatePostContracts
-// during constant evaluation (the NeedsResultSlot path assumes a prvalue
-// result).  decltype(auto) returning a parenthesized name fails the same way.
+// A postcondition naming the result of a reference-returning constexpr
+// function is evaluated during constant evaluation with the result name
+// bound to the returned lvalue; decltype(auto) returning a parenthesized
+// name too.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-post-reference-result.C
-// (expected pass).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-post-reference-result.C
 
 constexpr const int &pick(const int &a) post(r : r > 0) { return a; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int g = 5;
