@@ -47,8 +47,9 @@ namespace parsing_default_delete_pure_test {
   const bool a = true, b = true, c = true;
 
   struct X {
-    X() pre(a) = default;
-    X(const X&) pre(b) = delete;
+    // Parsed, and then ill-formed ([dcl.contract.func]).
+    X() pre(a) = default; // expected-error {{defaulted on its first declaration cannot have a function-contract-specifier}}
+    X(const X&) pre(b) = delete; // expected-error {{deleted function 'X' cannot have a function-contract-specifier}}
     virtual void f() pre(c) = 0;
   };
 }

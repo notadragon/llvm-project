@@ -19582,6 +19582,10 @@ void Sema::SetDeclDeleted(Decl *Dcl, SourceLocation DelLoc,
   //  A deleted function is implicitly inline.
   Fn->setImplicitlyInline();
   Fn->setDeletedAsWritten(true, Message);
+
+  // Contracts parsed with the declarator are already attached; late-parsed
+  // ones are checked when they are attached (CheckFunctionContracts).
+  DiagnoseContractOnDeletedOrDefaulted(Fn);
 }
 
 void Sema::SetDeclDefaulted(Decl *Dcl, SourceLocation DefaultLoc, Scope *S) {

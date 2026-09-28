@@ -3449,6 +3449,9 @@ public:
   /// Perform semantic analysis for a contract specifier on the specified
   /// function. For function templates, these checks should be performed with
   /// the instantiation of the body, and not the declaration.
+  /// Diagnose a function-contract-specifier on a deleted function, or on
+  /// one defaulted on its first declaration ([dcl.contract.func]).
+  void DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD);
   void CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
                               bool IsInstantiation);
 

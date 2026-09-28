@@ -2377,9 +2377,16 @@ static bool LookupQualifiedNameInUsingDirectives(Sema &S, LookupResult &R,
 
   // We have already looked into the initial namespace; seed the queue
   // with its using-children.
+  // A contract_control directive nominates its namespace only within an
+  // assertion-control expression (P3400), for qualified lookup as for
+  // unqualified.
+  auto Nominates = [&S](const UsingDirectiveDecl *I) {
+    return S.isVisible(I) &&
+           (!I->isContractControl() || S.InAssertionControlExpression);
+  };
   for (auto *I : StartDC->using_directives()) {
     NamespaceDecl *ND = I->getNominatedNamespace()->getFirstDecl();
-    if (S.isVisible(I) && Visited.insert(ND).second)
+    if (Nominates(I) && Visited.insert(ND).second)
       Queue.push_back(ND);
   }
 
@@ -2427,7 +2434,7 @@ static bool LookupQualifiedNameInUsingDirectives(Sema &S, LookupResult &R,
 
     for (auto *I : ND->using_directives()) {
       NamespaceDecl *Nom = I->getNominatedNamespace();
-      if (S.isVisible(I) && Visited.insert(Nom).second)
+      if (Nominates(I) && Visited.insert(Nom).second)
         Queue.push_back(Nom);
     }
   }

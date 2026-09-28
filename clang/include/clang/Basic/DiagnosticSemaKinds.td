@@ -13341,6 +13341,9 @@ def select_contract_kind : TextSubstitution<
   "%select{pre|post|contract_assert}0">;
 
 let CategoryName = "Contract Issue" in {
+def err_contract_on_deleted_or_defaulted : Error<
+  "%select{deleted function %1|function %1 defaulted on its first "
+  "declaration}0 cannot have a function-contract-specifier">;
 def err_contract_label_no_semantics : Error<
   "assertion-control label of type %0 allows no evaluation semantics">;
 def err_contract_compute_semantic_disallowed : Error<

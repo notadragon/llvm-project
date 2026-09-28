@@ -4925,8 +4925,9 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
           << InvalidChar;
       return;
     }
-    if (CGD == ContractGroupDiagnostic::Empty) {
-      Diags.Report(diag::err_drv_contract_group_semantic_empty);
+    if (CGD == ContractGroupDiagnostic::Empty ||
+        CGD == ContractGroupDiagnostic::MissingGroup) {
+      Diags.Report(diag::err_drv_contract_group_semantic_format) << GroupName;
       return;
     }
     Diags.Report(diag::err_drv_contract_group_name_invalid)
@@ -4941,7 +4942,7 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     case options::OPT_fcontract_group_evaluation_semantic_EQ:
       // The option is comma-joined, so an empty argument has no values.
       if (A->getNumValues() == 0)
-        Diags.Report(diag::err_drv_contract_group_semantic_empty);
+        Diags.Report(diag::err_drv_contract_group_semantic_format) << "";
       for (unsigned I = 0, N = A->getNumValues(); I < N; ++I) {
         Opts.ContractOpts.addUnparsedContractGroup(A->getValue(I),
                                                    EmitContractDiag);

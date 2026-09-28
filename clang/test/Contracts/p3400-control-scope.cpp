@@ -8,7 +8,7 @@ namespace my_labels {
     using assertion_control_object = my_label_t;
   };
   constexpr my_label_t my_label{};
-  constexpr int value = 42; // expected-note {{'::value' declared here}}
+  constexpr int value = 42; // expected-note {{'my_labels::value' declared here}}
 }
 
 using contract_control namespace my_labels;

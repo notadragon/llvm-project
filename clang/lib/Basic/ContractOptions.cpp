@@ -42,27 +42,21 @@ void ContractOptions::addUnparsedContractGroup(
   if (Group.empty())
     return Diagnoser(ContractGroupDiagnostic::Empty, "", "");
 
+  // The format is group:semantic; the default semantic has its own option.
+  if (!Group.contains(":"))
+    return Diagnoser(ContractGroupDiagnostic::MissingGroup, Group, "");
+
   // The semantic follows the last colon: a P3100 group name (ub:...)
   // contains one itself.
-  const bool ParseAsValueOnly = !Group.contains(":");
   auto [Key, Value] = Group.rsplit(':');
-  if (ParseAsValueOnly) {
-    assert(Value.empty() && "Value should be empty");
-    std::swap(Key, Value);
-  } else {
-    if (!validateContractGroup(Key, Diagnoser, /*AllowColon=*/true))
-      return;
-  }
+  if (!validateContractGroup(Key, Diagnoser, /*AllowColon=*/true))
+    return;
 
-  std::optional<ContractEvaluationSemantic> Sem = semanticFromString(Value);
-  if (!Sem)
+  // The entry is recorded as a configuration source by the caller
+  // (addConfigSource) and turned into a ContractConfigEntry by initConfig;
+  // nothing to store here.
+  if (!semanticFromString(Value))
     return Diagnoser(ContractGroupDiagnostic::InvalidSemantic, Group, Value);
-
-  // A bare "semantic" sets the catch-all default.  A "group:semantic" entry is
-  // recorded as a configuration source by the caller (addConfigSource) and
-  // turned into a ContractConfigEntry by initConfig; nothing to store here.
-  if (ParseAsValueOnly)
-    DefaultSemantic = Sem.value();
 }
 
 ContractConfigData &ContractOptions::ensureConfig() const {

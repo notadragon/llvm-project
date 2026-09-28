@@ -331,6 +331,9 @@ struct review_t {
     if (__s == contracts::evaluation_semantic::enforce ||
         __s == contracts::evaluation_semantic::quick_enforce)
       return contracts::evaluation_semantic::observe;
+    // Keeps the nothrow property the D4298 semantic asked for.
+    if (__s == contracts::evaluation_semantic::noexcept_enforce)
+      return contracts::evaluation_semantic::noexcept_observe;
     return __s;
   }
 };

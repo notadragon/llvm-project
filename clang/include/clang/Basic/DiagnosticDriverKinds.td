@@ -1034,8 +1034,8 @@ def err_drv_contract_group_name_invalid : Error<
 
 def err_drv_contract_group_invalid_semantic : Error<
   "invalid semantic '%0' in '-fcontract-group-evaluation-semantic=' argument">;
-def err_drv_contract_group_semantic_empty : Error<
-  "invalid '-fcontract-group-evaluation-semantic=' argument ''; expected "
+def err_drv_contract_group_semantic_format : Error<
+  "invalid '-fcontract-group-evaluation-semantic=' argument '%0'; expected "
   "'group:semantic'">;
 
 def err_drv_malformed_warning_suppression_mapping : Error<

@@ -56,6 +56,8 @@ enum class ContractGroupDiagnostic {
   EmptySubGroup,
   Empty,
   InvalidSemantic,
+  // -fcontract-group-evaluation-semantic= only: a semantic with no group.
+  MissingGroup,
 };
 
 /// The kind of contract, as classified internally by the implementation.

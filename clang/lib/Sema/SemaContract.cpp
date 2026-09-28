@@ -1753,9 +1753,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     return false;
 
   // For explicit specializations, we need to find the first declaration of the
-  // explicit specialization itself that has spelled contracts, not the implicit
-  // instantiation that may be in the redeclaration chain. The implicit
-  // instantiation won't have contracts per [temp.expl.spec]p12.
+  // explicit specialization itself, not the implicit instantiation that may be
+  // in the redeclaration chain. The implicit instantiation won't have
+  // contracts per [temp.expl.spec]p12.
   FunctionDecl *OrigDecl = nullptr;
   if (NewDecl->getTemplateSpecializationKind() == TSK_ExplicitSpecialization) {
     // If OldDecl is not an explicit specialization, then NewDecl is the first
@@ -1763,21 +1763,23 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     if (OldDecl->getTemplateSpecializationKind() != TSK_ExplicitSpecialization)
       return false;
 
-    // Find the first explicit specialization declaration that has spelled
-    // contracts (i.e., contracts whose DeclContext matches the declaration).
-    // Skip the implicit instantiation which won't have contracts.
+    // Compare against the first declaration of the explicit specialization
+    // itself: the explicit specialization is a function of its own, and a
+    // later declaration of it may not add contracts that its first
+    // declaration lacks.  The canonical declaration is the specialization
+    // that template argument deduction made, which
+    // CheckFunctionTemplateSpecialization marks explicit and moves to the
+    // first explicit declaration; that one follows it in the chain.
+    FunctionDecl *Canonical = OldDecl->getCanonicalDecl();
+    if (OldDecl == Canonical)
+      return false;
     for (auto *Redecl : OldDecl->redecls()) {
-      if (Redecl->getTemplateSpecializationKind() ==
-              TSK_ExplicitSpecialization &&
-          Redecl->hasContracts() &&
-          Redecl->getContracts()->getDeclContext() == Redecl) {
+      if (Redecl->getPreviousDecl() == Canonical) {
         OrigDecl = Redecl;
         break;
       }
     }
-    // If we couldn't find an explicit specialization with spelled contracts,
-    // NewDecl is the first one - nothing to compare.
-    if (!OrigDecl)
+    if (!OrigDecl || OrigDecl == NewDecl)
       return false;
   } else {
     OrigDecl = OldDecl->getCanonicalDecl();
@@ -2352,9 +2354,21 @@ void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
   }
 }
 
+void Sema::DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD) {
+  if (!FD->hasContracts())
+    return;
+  bool Deleted = FD->isDeletedAsWritten();
+  if (!Deleted && !(FD->isExplicitlyDefaulted() && FD->isFirstDecl()))
+    return;
+  Diag(FD->getLocation(), diag::err_contract_on_deleted_or_defaulted)
+      << !Deleted << FD;
+}
+
 void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
                                   bool IsInstantiation) {
   assert(FD && FD->hasContracts());
+
+  DiagnoseContractOnDeletedOrDefaulted(FD);
 
   if (auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
     if (MD->isVirtual() && !getLangOpts().ContractsP3097) {

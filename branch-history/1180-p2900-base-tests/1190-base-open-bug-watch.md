@@ -47,7 +47,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
-- clang/test/Contracts/OpenBugs/contract-on-deleted-or-defaulted.cpp : *
+- clang/test/Contracts/contract-on-deleted-or-defaulted.cpp : *
 - clang/test/Contracts/OpenBugs/contract-stmt-end-loc.cpp : *
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
@@ -92,7 +92,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/hidden-friend-template-pre.cpp : *
-- clang/test/Contracts/OpenBugs/lambda-contract-only-capture.cpp : *
+- clang/test/Contracts/lambda-contract-only-capture.cpp : *
 - clang/test/Contracts/local-class-in-contract-lambda.cpp : *
 - clang/test/Contracts/module-inline-checked-contract.cpp : *
 - clang/test/Contracts/module-template-contract-export.cpp : *
