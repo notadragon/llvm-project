@@ -1883,6 +1883,10 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
         !FD->hasImplicitReturnZero() && !FD->getReturnType()->isVoidType() &&
         !(CGM.getLangOpts().OpenMPIsTargetDevice &&
           Target.getTriple().isGPU())) {
+      // What EmitFunctionBody does before emitting the body: the body's
+      // profile counter and the MC/DC condition bitmap.
+      incrementProfileCounter(Body);
+      maybeCreateMCDCCondBitmap();
       EnterCXXTryStmt(*FnTry);
       EmitStmt(FnTry->getTryBlock());
       if (!SawAsmBlock && Builder.GetInsertBlock())
