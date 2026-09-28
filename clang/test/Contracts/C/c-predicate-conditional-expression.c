@@ -6,7 +6,7 @@
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/c-predicate-conditional-expression.c
 // (definitions and _ContractAssert) and
-// gcc/testsuite/gcc.dg/contracts/open-bug-c-decl-contract-unparsed.c
+// gcc/testsuite/gcc.dg/contracts/c-decl-contract-parsed.c
 // (declarations) in the gnu_gcc fork.
 
 int g(int x) _Pre(x, 1);        // expected-error {{expected ')'}} expected-note {{to match this '('}}

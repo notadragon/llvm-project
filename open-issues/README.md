@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-605
+**Next ID:** CLANG-607
 
 ## Layout
 
@@ -81,7 +81,6 @@ fix looks hard or invasive.
 | CLANG-28 | A substitution failure in a P4283 requires-clause is a hard error instead of "not satisfied" | defect | -- | [clang-28-p4283-substitution-failure-hard-error.md](clang-28/clang-28-p4283-substitution-failure-hard-error.md) |
 | CLANG-32 | Under `-fcontracts-p4298` a P3595 dynamic selector returning `noexcept_observe`/`noexcept_enforce` becomes an enforced violation | defect | -- | [clang-32-dynamic-selector-noexcept-semantics.md](clang-32/clang-32-dynamic-selector-noexcept-semantics.md) |
 | CLANG-33 | The death-callback guardrail reads only the ASan routing state, so a UBSan/TSan/MSan-routed program can install a death callback | defect | -- | [clang-33-death-callback-guardrail-asan-only.md](clang-33/clang-33-death-callback-guardrail-asan-only.md) |
-| CLANG-34 | A non-constexpr `allowed_semantics.contains` is silently treated as "no restriction" instead of diagnosed | defect | -- | [clang-34-non-constexpr-allowed-semantics-ignored.md](clang-34/clang-34-non-constexpr-allowed-semantics-ignored.md) |
 | CLANG-37 | `post (r [[maybe_unused]] : r > 0)` is rejected ("an attribute list cannot appear here") | defect | -- | [clang-37-result-name-attributes.md](clang-37/clang-37-result-name-attributes.md) |
 | CLANG-38 | A const function-pointer parameter used in a postcondition is rejected, and function/function-pointer parameters are given each other's reason (two existing tests pin the wrong message) | defect | -- | [clang-38-postcondition-function-param.md](clang-38/clang-38-postcondition-function-param.md) |
 | CLANG-39 | `typedef int F (int) requires true;` is accepted (stock Clang too; not a contracts bug) | defect | None found (searched 2026-09-25) | [../bug-reports/clang-39/clang-39-typedef-requires-clause.md](../bug-reports/clang-39/clang-39-typedef-requires-clause.md) |
@@ -137,6 +136,7 @@ fix looks hard or invasive.
 | CLANG-602 | A lambda capturing a parameter in the contract of a qualified out-of-line declarator (`S<T>::f`, `B::h`, `N::h`) crashes (`idx < size()` in tryCaptureVariable) | defect | -- | [clang-602-redecl-contract-lambda-capture-crash.md](clang-602/clang-602-redecl-contract-lambda-capture-crash.md) |
 | CLANG-604 | A noexcept semantic in C lets a throwing handler's exception escape (no terminate-on-throw barrier) | defect | -- | [clang-604-c-noexcept-no-throw-barrier.md](clang-604/clang-604-c-noexcept-no-throw-barrier.md) |
 | CLANG-605 | A generic lambda in a free function's contract does not capture a parameter (crash) or result name (rejected) | defect | -- | [clang-605-generic-lambda-free-function-capture.md](clang-605/clang-605-generic-lambda-free-function-capture.md) |
+| CLANG-606 | P3097 interface checks are not applied to a virtual destructor call (DECISIONS.md K8) | defect | -- | [clang-606-p3097-virtual-dtor.md](clang-606/clang-606-p3097-virtual-dtor.md) |
 
 ## Tasks
 

@@ -85,6 +85,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/decl-contract-lambda-default-arg.cpp : *
 - clang/test/Contracts/default-outofline-contract.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-contracts-deleting-dtor.cpp : *
+- clang/test/Contracts/OpenBugs/p3097-virtual-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-redecl-contracts-not-compared.cpp : *
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
