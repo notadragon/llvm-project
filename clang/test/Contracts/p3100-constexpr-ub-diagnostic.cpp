@@ -1,12 +1,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3100 -fcontract-configuration-file=%S/p3100-constexpr-ub-diagnostic.json -fsyntax-only -verify %s
 
-// Expected pass, mirroring GCC's open bug (GCC-550 in that fork's
-// open-issues/): undefined behaviour reached during constant evaluation
-// while the P3100 implicit checks have a checking semantic.  GCC reports a
-// call to the non-constexpr violation entry point instead of the UB.  Clang
-// names the UB itself.
+// Undefined behaviour reached during constant evaluation while the P3100
+// implicit checks have a checking semantic is diagnosed by naming the UB.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-constexpr-ub-diagnostic.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-constexpr-ub-diagnostic.C
 
 constexpr int d(int x, int y) { return x / y; } // expected-note {{division by zero}}
 constexpr int s(int x, int y) { return x << y; } // expected-note {{shift count 99 >= width of type 'int'}}
