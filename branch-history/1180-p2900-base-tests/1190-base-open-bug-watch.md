@@ -132,4 +132,4 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
 - clang/test/Contracts/ctor-pre-unevaluated-member.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-contract-lambda-template.cpp : *
-- clang/test/Contracts/OpenBugs/redecl-omit-contract-lambda.cpp : *
+- clang/test/Contracts/redecl-omit-contract-lambda.cpp : *

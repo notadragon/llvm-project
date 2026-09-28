@@ -1,12 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// Expected pass, mirroring GCC's open bug (GCC-612 in that fork's
-// bug-reports/): a templated function first declared with a precondition
-// whose lambda captures a parameter, and defined later without repeating the
-// contract (which is allowed).  GCC ICEs instantiating the definition.  Clang
-// compiles it and checks the contract.
+// A templated function first declared with a precondition whose lambda
+// captures a parameter, and defined later without repeating the contract
+// (which is allowed), checks that contract once instantiated.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-redecl-omit-contract-lambda.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-omit-contract-lambda.C
 
 #include <contracts>
 
