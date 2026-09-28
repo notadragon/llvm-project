@@ -63,7 +63,7 @@ void __tsan_on_report(const ReportDesc *rep) {
 // Declared weak so a non-p3100 program (no such symbol) reads 0 = stock and the
 // runtime keeps its existing behavior untouched.
 //
-// The handler is invoked from OutputReport, which runs inside libtsan's
+// The handler is invoked from FlushPendingContractReport, on libtsan's
 // implicitly-noexcept report path, so a throwing handler can never propagate --
 // it would hit "exception escaping a noexcept function" and std::terminate()
 // below any user catch/RAII.  The compiler therefore only routes the
@@ -95,7 +95,7 @@ static unsigned char TsanContractSemantic() {
 // documented follow-up.  The routed sanitizer still emits nothing itself -- the
 // handler owns all output and gets this description via report().
 struct TsanContractReportCtx {
-  const ReportDesc* rep;
+  const char *description;
 };
 
 // The report kinds that are undefined behaviour -- a data race, and a race
@@ -131,12 +131,33 @@ static bool TsanContractRoutedKind(ReportType typ, const char **comment,
 }
 
 static const char *tsan_contract_report_populate(const void *ctx_v) {
-  const TsanContractReportCtx *ctx =
-      static_cast<const TsanContractReportCtx *>(ctx_v);
-  const char *comment, *description;
-  if (!TsanContractRoutedKind(ctx->rep->typ, &comment, &description))
-    return "ThreadSanitizer: data race";
-  return description;
+  return static_cast<const TsanContractReportCtx *>(ctx_v)->description;
+}
+
+// A routed report's handler call, deferred until the reporting locks are
+// released.  OutputReport runs under ReportRace's slot, thread-registry and
+// report locks and with interceptors ignored, so a handler called there that
+// creates a thread (or otherwise needs the registry) deadlocks.  It records the
+// call here instead, and DoReportRace makes it once ReportRace has returned.
+struct TsanPendingContract {
+  const char *comment;
+  const char *description;
+  unsigned char route;  // kContractRouteStock: nothing pending
+};
+static THREADLOCAL TsanPendingContract tsan_pending_contract;
+
+void FlushPendingContractReport() {
+  TsanPendingContract pending = tsan_pending_contract;
+  if (pending.route == kContractRouteStock)
+    return;
+  tsan_pending_contract.route = kContractRouteStock;
+  TsanContractReportCtx report_ctx = {pending.description};
+  ContractReportPopulator report_populator = {&tsan_contract_report_populate,
+                                          &report_ctx};
+  __cxa_contract_violation_sanitizer(pending.comment, /*file=*/"", /*line=*/0,
+                                     pending.route, &report_populator);
+  if (pending.route == kContractRouteEnforce)
+    Die();  // noexcept_enforce: terminate; handler owns output
 }
 
 static void StackStripMain(SymbolizedStack *frames) {
@@ -814,15 +835,11 @@ bool OutputReport(ThreadState *thr, ScopedReport &srep) {
       }
       if (handler_linked &&
           (route == kContractRouteObserve || route == kContractRouteEnforce)) {
-        TsanContractReportCtx report_ctx = {rep};
-        ContractReportPopulator report_populator = {
-            &tsan_contract_report_populate, &report_ctx};
-        __cxa_contract_violation_sanitizer(comment, /*file=*/"", /*line=*/0,
-                                           route, &report_populator);
+        // The handler runs once the reporting locks are released: see
+        // FlushPendingContractReport.
+        tsan_pending_contract = {comment, description, route};
         thr->current_report = nullptr;
-        if (route == kContractRouteObserve)
-          return false;  // continue; not counted -> no forced nonzero exit
-        Die();           // noexcept_enforce: terminate; handler owns output
+        return false;  // not counted -> no forced nonzero exit
       }
       // Defensive: routed but the handler entry point is not linked (should not
       // happen for observe/enforce, since the compiler routes only when the

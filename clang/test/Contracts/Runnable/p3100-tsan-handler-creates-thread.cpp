@@ -1,15 +1,13 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
 // RUN:   -fsanitize=thread -fsanitize-semantic=thread:noexcept_observe \
 // RUN:   %libcxx_flags -ldl -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-530 in this fork's open-issues/; GCC has it too): routed
-// TSan calls the contract-violation handler from OutputReport, inside the
-// report, slot and thread-registry locks, so a handler that starts a thread
-// deadlocks in pthread_create.  A watchdog thread, running before the report,
-// turns the hang into exit status 1.
+// Routed TSan calls the contract-violation handler after releasing its report,
+// slot and thread-registry locks, so a handler may start a thread.  A watchdog
+// thread, running before the report, turns a regression's hang into exit
+// status 1.
 //
-// Mirror: gcc/testsuite/g++.dg/tsan/open-bug-p3100-tsan-handler-creates-thread.C
+// Mirror: gcc/testsuite/g++.dg/tsan/p3100-tsan-handler-creates-thread.C
 
 #include <atomic>
 #include <contracts>

@@ -319,18 +319,17 @@ class ScopedInErrorReport {
     if (contract_route_handler) {
       // The populator ctx lives on this (still-alive) frame; the error object
       // stays valid until we reset/Die below, so the populator can render it
-      // during the handler call.  Keep asanThreadRegistry() LOCKED across the
-      // handler: the RF1 render (ErrorDescription::Print / DescribeThread)
-      // CheckLocked()s the registry, so the populator must run with it held.
-      // The enclosing ScopedErrorReportLock already serializes all reporting,
-      // so no new deadlock surface is introduced.
+      // during the handler call.  The thread registry is released first: a
+      // handler that creates a thread needs it, and would otherwise deadlock.
+      // The populator takes it for the render.  The enclosing
+      // ScopedErrorReportLock still serializes all reporting.
       AsanContractReportCtx report_ctx = {/*rendered=*/nullptr};
       ContractReportPopulator report_populator = {
           &asan_contract_report_populate, &report_ctx};
+      asanThreadRegistry().Unlock();
       __cxa_contract_violation_sanitizer(contract_comment, /*file=*/"",
                                          /*line=*/0, kContractRoute,
                                          &report_populator);
-      asanThreadRegistry().Unlock();
       if (kContractRoute == kContractRouteObserve && !fatal_) {
         // noexcept_observe = continue: reset the error object and return
         // without terminating, regardless of halt_on_error_.
@@ -431,8 +430,9 @@ ErrorDescription ScopedInErrorReport::current_error_(LINKER_INITIALIZED);
 // storage.  Runs only when the contract handler calls report(); the result is
 // cached in the ctx so repeat calls within one handler invocation are cheap.
 //
-// This is invoked with asanThreadRegistry() held (see the routed-handler path
-// in the dtor), which ErrorDescription::Print()/DescribeThread require.
+// It takes asanThreadRegistry() for the render, which
+// ErrorDescription::Print()/DescribeThread require; the dtor releases the
+// registry before calling the handler.
 static const char* asan_contract_report_populate(const void* ctx_v) {
   AsanContractReportCtx* ctx = const_cast<AsanContractReportCtx*>(
       static_cast<const AsanContractReportCtx*>(ctx_v));
@@ -476,7 +476,13 @@ static const char* asan_contract_report_populate(const void* ctx_v) {
     if (error_message_buffer)
       error_message_buffer->clear();
   }
-  ScopedInErrorReport::CurrentError().Print();
+  // The render (ErrorDescription::Print / DescribeThread) CheckLocked()s the
+  // thread registry.  The report released it before calling the handler, so
+  // that a handler may create threads; take it for the render alone.
+  {
+    ThreadRegistryLock l(&asanThreadRegistry());
+    ScopedInErrorReport::CurrentError().Print();
+  }
 
   // Restore the report fd immediately after rendering.
   {

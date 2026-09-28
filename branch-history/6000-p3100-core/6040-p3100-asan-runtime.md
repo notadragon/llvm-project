@@ -50,7 +50,7 @@ indistinguishable from routing being off.
 - clang/test/Contracts/Runnable/p3100-asan-route-quick.cpp : *
 - clang/test/Contracts/p3100-asan-descriptor.cpp : *
 - compiler-rt/lib/asan/asan_report.cpp : *
-- clang/test/Contracts/OpenBugs/asan-handler-creates-thread.cpp : *
+- clang/test/Contracts/Runnable/p3100-asan-handler-creates-thread.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-observe-fatal-calloc.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-observe-fatal-oom.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-observe-fatal-segv.cpp : *

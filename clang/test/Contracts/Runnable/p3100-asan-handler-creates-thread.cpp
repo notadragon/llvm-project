@@ -1,19 +1,19 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
+// RUN:   -fcontracts-p4301 \
 // RUN:   -fsanitize=address -fsanitize-semantic=address:noexcept_observe \
 // RUN:   %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-530 in this fork's open-issues/; GCC has it too): routed
-// ASan calls the contract-violation handler while it holds the thread
-// registry lock, so a handler that starts a thread deadlocks in
-// pthread_create.  A watchdog thread, running before the report, turns the
-// hang into exit status 1.
+// Routed ASan calls the contract-violation handler after releasing the thread
+// registry lock, so a handler may start a thread.  A watchdog thread, running
+// before the report, turns a regression's hang into exit status 1.  The
+// handler also calls report(), whose render takes the registry itself.
 //
-// Mirror: gcc/testsuite/g++.dg/asan/open-bug-p3100-asan-handler-creates-thread.C
+// Mirror: gcc/testsuite/g++.dg/asan/p3100-asan-handler-creates-thread.C
 
 #include <atomic>
 #include <contracts>
 #include <cstdlib>
+#include <cstring>
 #include <pthread.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -28,10 +28,12 @@ static void *watchdog(void *) {
 
 static int joined = 0;
 static void *helper(void *p) { return p; }
-void handle_contract_violation(const std::contracts::contract_violation &) {
+void handle_contract_violation(const std::contracts::contract_violation &v) {
   pthread_t t;
   pthread_create(&t, nullptr, helper, nullptr);
   pthread_join(t, nullptr);
+  if (!std::strstr(v.report(), "heap-buffer-overflow"))
+    std::abort();
   joined = 1;
 }
 
