@@ -1114,6 +1114,13 @@ class ContractStmt final
   friend TrailingObjects;
   friend class SemaContractHelper;
 
+public:
+  // The raw selector values a P3595 dynamic table covers, Ignore (1) to
+  // NoexceptEnforce (7).
+  static constexpr unsigned NumDynRawSemantics = 7;
+
+private:
+
   // A Note on attributes:
   //
   // Where an attribute-specifier-seq may appear depends on the contract kind,
@@ -1185,11 +1192,12 @@ class ContractStmt final
   uint8_t DynLinkage_ = 0; // 0 = "C++", 1 = "C"
   bool DynProvideWeak_ = false;
   bool DynIsDynamic_ = false; // true once a dynamic descriptor was resolved
-  // T(R) for R in Ignore..QuickEnforce (1..4), stored at index R-1.  Each entry
-  // is a ContractEvaluationSemantic value (1..5) or the sentinel 0 when the
-  // transform of R is disallowed (codegen maps 0 to a runtime enforced
-  // violation).
-  uint8_t DynTable_[4] = {0, 0, 0, 0};
+  // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
+  // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
+  // the sentinel 0 when R is not a value the selector may return (Assume, and
+  // the noexcept semantics without -fcontracts-p4298) or its transform is
+  // disallowed (codegen maps 0 to a runtime enforced violation).
+  uint8_t DynTable_[NumDynRawSemantics] = {};
 
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
@@ -1453,28 +1461,28 @@ public:
   // returns the compile-time default semantic (design "provideweak").
   bool getDynProvideWeak() const { return DynProvideWeak_; }
 
-  // T(rawSem) for rawSem in Ignore..QuickEnforce (1..4): the effective
+  // T(rawSem) for rawSem in Ignore..NoexceptEnforce (1..7): the effective
   // evaluation semantic to dispatch to when the selector returns rawSem, or the
-  // sentinel (ContractEvaluationSemantic)0 when the transform is disallowed
-  // (codegen turns 0 into a runtime enforced violation).  rawSem outside 1..4
-  // also yields the sentinel.
+  // sentinel (ContractEvaluationSemantic)0 when rawSem is not a selectable
+  // value or its transform is disallowed (codegen turns 0 into a runtime
+  // enforced violation).  rawSem outside 1..7 also yields the sentinel.
   ContractEvaluationSemantic getDynTransform(unsigned rawSem) const {
-    if (rawSem < 1 || rawSem > 4)
+    if (rawSem < 1 || rawSem > NumDynRawSemantics)
       return static_cast<ContractEvaluationSemantic>(0);
     return static_cast<ContractEvaluationSemantic>(DynTable_[rawSem - 1]);
   }
 
   // Record the full dynamic descriptor + precomputed transform table.  Called
   // by Sema once the runtime resolution reports a dynamic match.  Table entries
-  // are ContractEvaluationSemantic values (1..5) or 0 for the disallowed
-  // sentinel, indexed by rawSem-1 for rawSem in 1..4.
+  // are ContractEvaluationSemantic values or 0 for the sentinel, indexed by
+  // rawSem-1 for rawSem in 1..NumDynRawSemantics.
   void setDynamicInfo(StringRef Name, int Linkage, bool ProvideWeak,
-                      const uint8_t Table[4]) {
+                      const uint8_t Table[NumDynRawSemantics]) {
     DynName_ = Name;
     DynLinkage_ = static_cast<uint8_t>(Linkage);
     DynProvideWeak_ = ProvideWeak;
     DynIsDynamic_ = true;
-    for (unsigned I = 0; I < 4; ++I)
+    for (unsigned I = 0; I < NumDynRawSemantics; ++I)
       DynTable_[I] = Table[I];
   }
 

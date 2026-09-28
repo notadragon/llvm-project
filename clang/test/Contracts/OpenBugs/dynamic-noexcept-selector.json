@@ -1,4 +1,0 @@
-[
-  {"match": {}, "output": {"semantic": "observe",
-   "dynamic": {"linkage": "C", "name": "open_bug_dynamic_noexcept_sel"}}}
-]

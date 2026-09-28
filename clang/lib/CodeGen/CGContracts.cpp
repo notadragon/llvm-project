@@ -1781,12 +1781,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     llvm::BasicBlock *EnforceBB = createBasicBlock("contract.dyn.enforced");
 
     llvm::SwitchInst *Switch =
-        Builder.CreateSwitch(RawExt, EnforceBB, /*NumCases=*/4);
+        Builder.CreateSwitch(RawExt, EnforceBB,
+                             /*NumCases=*/ContractStmt::NumDynRawSemantics);
 
-    // Build one arm per raw value 1..4.  Deduplicate arm blocks by effective
+    // Build one arm per raw value.  Deduplicate arm blocks by effective
     // semantic so each distinct check body is emitted at most once.
     llvm::DenseMap<int, llvm::BasicBlock *> SemToBlock;
-    for (unsigned R = 1; R <= 4; ++R) {
+    for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
       ContractEvaluationSemantic Eff = S.getDynTransform(R);
       if (static_cast<int>(Eff) == 0) {
         // Sentinel: disallowed transform -> enforced violation.
