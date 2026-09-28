@@ -87,7 +87,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/dtor-contracts-deleting-dtor.cpp : *
 - clang/test/Contracts/p3097-virtual-dtor.cpp : *
 - clang/test/Contracts/dtor-contracts-no-ctor-aliases.cpp : *
-- clang/test/Contracts/OpenBugs/dtor-redecl-contracts-not-compared.cpp : *
+- clang/test/Contracts/dtor-redecl-contracts-not-compared.cpp : *
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
 - clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *

@@ -9820,7 +9820,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
           SemaRef.Context, Record, D.getBeginLoc(), NameInfo, R, TInfo,
           SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
           /*isImplicitlyDeclared=*/false, ConstexprKind,
-          TrailingRequiresClause);
+          TrailingRequiresClause, Contracts);
       // User defined destructors start as not selected if the class definition is still
       // not done.
       if (Record->isBeingDefined())

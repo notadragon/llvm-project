@@ -7330,6 +7330,11 @@ public:
 
   bool isContractAssertionContext() const;
 
+  /// True while the initializer of a postcondition capture (P3098) is being
+  /// parsed: it runs at function entry, so in a constructor it may not name
+  /// a member through the implicit object ([expr.prim.id.general]).
+  bool InPostconditionCaptureInit = false;
+
   struct ContractScopeRecord {
     // The index of this entry within the ContractScopeStack.
     unsigned Index;

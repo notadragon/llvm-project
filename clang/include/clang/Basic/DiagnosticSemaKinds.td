@@ -13496,7 +13496,8 @@ def err_contract_control_bad_type : Error<
   "constexpr object">;
 def err_contract_member_access_without_object : Error<
   "cannot access non-static member %0 in the "
-  "%select{precondition of a constructor|postcondition of a destructor}1 "
+  "%select{precondition of a constructor|postcondition of a destructor|"
+  "postcondition capture initializer of a constructor}1 "
   "because no object is within its lifetime there">;
 
 // P3098 postcondition capture diagnostics

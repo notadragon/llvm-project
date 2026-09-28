@@ -901,6 +901,8 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
     ExprResult Init;
     if (Tok.is(tok::equal)) {
       ConsumeToken();
+      llvm::SaveAndRestore InCaptureInit(Actions.InPostconditionCaptureInit,
+                                         true);
       Init = ParseAssignmentExpression();
       if (Init.isInvalid()) {
         SkipUntil(tok::r_square, StopBeforeMatch);
