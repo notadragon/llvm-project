@@ -434,6 +434,11 @@ static Attr *handleContractSemanticAttr(Sema &S, Stmt *st, const ParsedAttr &A,
   }
 
   Expr *Cond = A.getNumArgs() == 2 ? A.getArgAsExpr(1) : nullptr;
+  // A dependent condition is kept, and evaluated on instantiation
+  // (TemplateInstantiator::TransformContractSemanticAttr).
+  if (Cond && Cond->isValueDependent())
+    return ::new (S.Context)
+        ContractSemanticAttr(S.Context, A, Sem, /*Override=*/false, Cond);
   std::optional<bool> CondValue = true;
   if (Cond)
     CondValue = checkBoolArg(S, A, Cond);
@@ -453,6 +458,11 @@ static Attr *handleContractMessageAttr(Sema &S, Stmt *st, const ParsedAttr &A,
     return nullptr;
 
   Expr *Cond = A.getNumArgs() == 2 ? A.getArgAsExpr(1) : nullptr;
+  // A dependent condition is kept, and evaluated on instantiation
+  // (TemplateInstantiator::TransformContractMessageAttr).
+  if (Cond && Cond->isValueDependent())
+    return ::new (S.Context) ContractMessageAttr(
+        S.Context, A, MessageStr, /*IncludeSourceText=*/true, Cond);
   std::optional<bool> CondValue = true;
   if (Cond)
     CondValue = checkBoolArg(S, A, Cond);

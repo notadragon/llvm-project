@@ -241,6 +241,9 @@ class IdentifierArgument<string name, bit opt = 0> : Argument<name, opt>;
 class IntArgument<string name, bit opt = 0> : Argument<name, opt>;
 class StringArgument<string name, bit opt = 0> : Argument<name, opt>;
 class ExprArgument<string name, bit opt = 0> : Argument<name, opt>;
+// An expression stored and serialized with the attribute but neither parsed
+// nor printed: state kept until template instantiation settles it.
+class FakeExprArgument<string name> : ExprArgument<name, 1> { let Fake = 1; }
 class DeclArgument<DeclNode kind, string name, bit opt = 0, bit fake = 0>
     : Argument<name, opt, fake> {
   DeclNode Kind = kind;
@@ -3897,7 +3900,9 @@ def ContractSemantic : StmtAttr {
         ["Ignore", "Observe", "Enforce", "QuickEnforce", "Assume",
          "NoexceptObserve", "NoexceptEnforce"],
         /*opt=*/0, /*fake=*/0, /*isExternalType=*/1, /*isCovered=*/1>,
-    DefaultBoolArgument<"Override", 0, /*fake*/ 0>
+    DefaultBoolArgument<"Override", 0, /*fake*/ 0>,
+    // A value-dependent Override condition, evaluated on instantiation.
+    FakeExprArgument<"DependentCondition">
   ];
   let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
   let Documentation = [Undocumented];
@@ -3906,7 +3911,10 @@ def ContractSemantic : StmtAttr {
 
 def ContractMessage : StmtAttr {
     let Spellings = [CXX11<"clang", "contract_message">];
-    let Args = [ StringArgument<"Message">, DefaultBoolArgument<"IncludeSourceText", 1, /*fake*/ 0> ];
+    let Args = [ StringArgument<"Message">, DefaultBoolArgument<"IncludeSourceText", 1, /*fake*/ 0>,
+                 // A value-dependent IncludeSourceText condition, evaluated on
+                 // instantiation.
+                 FakeExprArgument<"DependentCondition"> ];
     let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
     let Documentation = [Undocumented];
 }

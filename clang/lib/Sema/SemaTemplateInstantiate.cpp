@@ -1617,6 +1617,12 @@ namespace {
     TransformStmtAlwaysInlineAttr(const Stmt *OrigS, const Stmt *InstS,
                                   const AlwaysInlineAttr *A);
     const CodeAlignAttr *TransformCodeAlignAttr(const CodeAlignAttr *CA);
+    const ContractSemanticAttr *
+    TransformContractSemanticAttr(const ContractSemanticAttr *A);
+    const ContractMessageAttr *
+    TransformContractMessageAttr(const ContractMessageAttr *A);
+    std::optional<bool> instantiateContractAttrCondition(const Attr *A,
+                                                         Expr *Cond);
     const OpenACCRoutineDeclAttr *
     TransformOpenACCRoutineDeclAttr(const OpenACCRoutineDeclAttr *A);
     ExprResult TransformPredefinedExpr(PredefinedExpr *E);
@@ -2406,6 +2412,52 @@ TemplateInstantiator::TransformCodeAlignAttr(const CodeAlignAttr *CA) {
   Expr *TransformedExpr = getDerived().TransformExpr(CA->getAlignment()).get();
   return getSema().BuildCodeAlignAttr(*CA, TransformedExpr);
 }
+/// The value of the dependent condition COND of contract attribute A,
+/// substituted and checked as SemaStmtAttr's checkBoolArg checks a written
+/// one, or std::nullopt after a diagnostic.
+std::optional<bool>
+TemplateInstantiator::instantiateContractAttrCondition(const Attr *A,
+                                                       Expr *Cond) {
+  ExprResult Sub = getDerived().TransformExpr(Cond);
+  if (Sub.isInvalid())
+    return std::nullopt;
+  ExprResult Converted = getSema().CheckBooleanCondition(
+      Sub.get()->getBeginLoc(), Sub.get(), /*IsConstexpr=*/true);
+  if (Converted.isInvalid())
+    return std::nullopt;
+  std::optional<llvm::APSInt> Val =
+      Converted.get()->getIntegerConstantExpr(getSema().Context);
+  if (!Val) {
+    getSema().Diag(Converted.get()->getExprLoc(),
+                   diag::err_attribute_argument_type)
+        << A << AANT_ArgumentIntegerConstant
+        << Converted.get()->getSourceRange();
+    return std::nullopt;
+  }
+  return Val->getBoolValue();
+}
+
+const ContractSemanticAttr *TemplateInstantiator::TransformContractSemanticAttr(
+    const ContractSemanticAttr *A) {
+  Expr *Cond = A->getDependentCondition();
+  if (!Cond)
+    return A;
+  std::optional<bool> Override = instantiateContractAttrCondition(A, Cond);
+  // After a diagnostic, keep the attribute without its override.
+  return ::new (getSema().Context) ContractSemanticAttr(
+      getSema().Context, *A, A->getSemantic(), Override.value_or(false));
+}
+
+const ContractMessageAttr *TemplateInstantiator::TransformContractMessageAttr(
+    const ContractMessageAttr *A) {
+  Expr *Cond = A->getDependentCondition();
+  if (!Cond)
+    return A;
+  std::optional<bool> Include = instantiateContractAttrCondition(A, Cond);
+  return ::new (getSema().Context) ContractMessageAttr(
+      getSema().Context, *A, A->getMessage(), Include.value_or(true));
+}
+
 const OpenACCRoutineDeclAttr *
 TemplateInstantiator::TransformOpenACCRoutineDeclAttr(
     const OpenACCRoutineDeclAttr *A) {
