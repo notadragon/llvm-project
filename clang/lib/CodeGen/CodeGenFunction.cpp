@@ -1684,7 +1684,9 @@ struct EmitPendingPostContracts final : EHScopeStack::Cleanup {
     if (FD && CGF.ReturnValue.isValid() &&
         !CodeGenFunction::hasAggregateEvaluationKind(FD->getReturnType()))
       RV = CGF.Builder.CreateLoad(CGF.ReturnValue);
-    CGF.EmitPostContracts(RV);
+    // As the plain epilogue does: the returned object is live, and a handler
+    // that throws must destroy it ([except.ctor]/2).
+    CGF.EmitPostContractsWithRetvalCleanup(RV);
   }
 };
 } // end anonymous namespace

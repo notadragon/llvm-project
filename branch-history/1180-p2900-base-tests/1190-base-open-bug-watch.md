@@ -102,7 +102,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
-- clang/test/Contracts/OpenBugs/post-capture-kind-on-predicate.cpp : *
+- clang/test/Contracts/post-capture-kind-on-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-outer-local.cpp : *
 - clang/test/Contracts/predicate-throw-constructor.cpp : *
@@ -122,7 +122,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/p3400-rethrow-bypass-callee-precondition.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-volatile-read.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-weak-callee.cpp : *
-- clang/test/Contracts/OpenBugs/retval-leak-throwing-post-capture.cpp : *
+- clang/test/Contracts/retval-leak-throwing-post-capture.cpp : *
 - clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-constified.cpp : *
 - clang/test/Contracts/template-decl-contract-lambda.cpp : *

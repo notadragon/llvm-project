@@ -1,16 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3097 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-494 in this fork's open-issues/): when a postcondition's
-// violation handler throws, the already-initialized returned object must be
-// destroyed ([except.ctor]/2).  A P3097 interface postcondition that fails in
-// the caller-side virtual-call wrapper is evaluated by
-// EmitVirtualContractWrapperBody through EmitPostContracts, with no
-// returned-object live flag (StartFunction skips it for a thunk), so the
-// returned R is never destroyed.
+// When a violation handler throws from the static type's postcondition in a
+// P3097 wrapper, the already initialized returned object is destroyed
+// ([except.ctor]/2).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-retval-leak-throwing-post.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/retval-leak-throwing-post.C
 
 #include <contracts>
 

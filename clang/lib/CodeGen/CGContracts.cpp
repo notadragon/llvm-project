@@ -2673,8 +2673,10 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   CCInfo.ViolationInfoGV = ViolationInfo;
   CurrentContractRAII CurContractRAII(*this, CCInfo);
 
-  bool IsPostCapture =
-      (S.getContractKind() == ContractKind::Post && S.hasCaptures());
+  // The predicate of a postcondition with captures reports `post' like any
+  // other; `post_capture' is only for an exception from constructing or
+  // destroying a capture (EmitPostconditionCaptureInit), D3098R3 4.6.1.
+  const bool IsPostCapture = false;
 
   llvm::Value *BranchOn;
   // If the label's local violation handler answers an evaluation_exception by
@@ -3056,10 +3058,21 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   llvm::Value *RetVal = (!ResultType->isVoidType() && Slot.isNull())
                             ? RV.getScalarVal()
                             : nullptr;
+  // The call has initialized the returned object, which a handler that
+  // throws must destroy ([except.ctor]/2).  A thunk gets no live flag from
+  // StartFunction, so make one here, set now that the object exists.
+  if (getLangOpts().Exceptions && !Slot.isNull())
+    if (const auto *RD = ResultType->getAsCXXRecordDecl();
+        RD && RD->hasDefinition() && !RD->hasTrivialDestructor()) {
+      RawAddress Flag = CreateTempAlloca(Builder.getInt1Ty(), CharUnits::One(),
+                                         "retval.live");
+      Builder.CreateStore(Builder.getTrue(), Flag);
+      ReturnValueLiveFlag = Flag.getPointer();
+    }
   // A predicate may mutate through the result binding, which names the return
   // slot, so take back whatever EmitPostContracts leaves there -- the same
   // reason the ordinary epilogue does.
-  if (llvm::Value *NewRetVal = EmitPostContracts(RetVal);
+  if (llvm::Value *NewRetVal = EmitPostContractsWithRetvalCleanup(RetVal);
       NewRetVal && NewRetVal != RetVal)
     RV = RValue::get(NewRetVal);
 
