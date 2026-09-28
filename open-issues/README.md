@@ -97,7 +97,6 @@ fix looks hard or invasive.
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-484 | Destructor (and, without aliases, constructor) contracts are evaluated once per variant | defect | -- | [clang-484-cdtor-contracts-evaluated-per-variant.md](clang-484/clang-484-cdtor-contracts-evaluated-per-variant.md) |
 | CLANG-487 | The local-handler and query trampolines assert or skip for facet shapes the label concepts admit | defect | -- | [clang-487-facet-trampoline-shapes.md](clang-487/clang-487-facet-trampoline-shapes.md) |
-| CLANG-495 | P3100 array bounds: `a[N]++` and `++a[N]` (index equal to the bound) are not reported | defect | -- | [clang-495-p3100-oob-incdec.md](clang-495/clang-495-p3100-oob-incdec.md) |
 | CLANG-496 | The P3100 function-try-block path drops the body's profile counter and MC/DC bitmap | defect | -- | [clang-496-p3100-fn-try-block-profile.md](clang-496/clang-496-p3100-fn-try-block-profile.md) |
 | CLANG-497 | A replacement violation handler defined inside `extern "C++" { }` is not installed | defect | -- | [clang-497-handler-in-linkage-spec.md](clang-497/clang-497-handler-in-linkage-spec.md) |
 | CLANG-500 | Structured bindings and reference template parameters are not constified in a predicate | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |

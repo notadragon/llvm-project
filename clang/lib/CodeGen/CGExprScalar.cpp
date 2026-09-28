@@ -712,20 +712,27 @@ public:
   Value *VisitStmtExpr(const StmtExpr *E);
 
   // Unary Operators.
+  /// The operand of an increment or decrement is accessed (read and
+  /// written), so an array subscript in it may not be one past the end: take
+  /// it as a checked store, as for the left operand of an assignment.
+  LValue EmitIncDecLValue(const UnaryOperator *E) {
+    return CGF.EmitCheckedLValue(E->getSubExpr(), CodeGenFunction::TCK_Store);
+  }
+
   Value *VisitUnaryPostDec(const UnaryOperator *E) {
-    LValue LV = EmitLValue(E->getSubExpr());
+    LValue LV = EmitIncDecLValue(E);
     return EmitScalarPrePostIncDec(E, LV, false, false);
   }
   Value *VisitUnaryPostInc(const UnaryOperator *E) {
-    LValue LV = EmitLValue(E->getSubExpr());
+    LValue LV = EmitIncDecLValue(E);
     return EmitScalarPrePostIncDec(E, LV, true, false);
   }
   Value *VisitUnaryPreDec(const UnaryOperator *E) {
-    LValue LV = EmitLValue(E->getSubExpr());
+    LValue LV = EmitIncDecLValue(E);
     return EmitScalarPrePostIncDec(E, LV, false, true);
   }
   Value *VisitUnaryPreInc(const UnaryOperator *E) {
-    LValue LV = EmitLValue(E->getSubExpr());
+    LValue LV = EmitIncDecLValue(E);
     return EmitScalarPrePostIncDec(E, LV, true, true);
   }
 

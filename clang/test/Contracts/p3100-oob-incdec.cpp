@@ -1,15 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontract-configuration-file=%S/p3100-oob-incdec.json %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-495 in this fork's open-issues/): under P3100 the array
-// bounds check lets an index equal to the bound through for `a[N]++' and
-// `++a[N]' (the write lands in the next member), because the increment and
-// decrement operators take the operand's lvalue without marking it accessed,
-// so the check allows the one-past address.  A plain store is reported.
-// (Stock -fsanitize=array-bounds has the same hole.)
+// Under P3100 the array bounds check reports an index equal to the bound for
+// `a[N]++' and `++a[N]' as for a plain store: the operand of an increment or
+// decrement is accessed, so the one-past address is not allowed; taking it
+// with `&' still is.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-oob-incdec.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-oob-incdec.C
 
 #include <contracts>
 

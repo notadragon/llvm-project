@@ -4114,7 +4114,10 @@ LValue CodeGenFunction::EmitUnaryOpLValue(const UnaryOperator *E) {
   }
   case UO_PreInc:
   case UO_PreDec: {
-    LValue LV = EmitLValue(E->getSubExpr());
+    // The operand is accessed (read and written): take it as a checked store,
+    // as ScalarExprEmitter does, so that a subscript one past the end is
+    // reported.
+    LValue LV = EmitCheckedLValue(E->getSubExpr(), TCK_Store);
     bool isInc = E->getOpcode() == UO_PreInc;
 
     if (E->getType()->isAnyComplexType())

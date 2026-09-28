@@ -2969,8 +2969,16 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
       RV = RValue::getComplex(EmitLoadOfComplex(
           MakeAddrLValue(ReturnValue, ResultTy), CE->getExprLoc()));
     } else {
+      // The call has initialized the result, and nothing owns it yet: a
+      // handler that throws must destroy it ([except.ctor]/2).
       ReturnValue = RV.getAggregateAddress();
+      RunCleanupsScope ResultScope(*this);
+      if (getLangOpts().Exceptions)
+        if (QualType::DestructionKind DK = ResultTy.isDestructedType())
+          pushDestroy(EHCleanup, ReturnValue, ResultTy, getDestroyer(DK),
+                      /*useEHCleanupForArray=*/true);
       EmitPostContracts(nullptr);
+      ResultScope.ForceCleanup();
     }
     LeaveMD();
     ReturnValue = SavedReturnValue;
