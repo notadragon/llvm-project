@@ -1,16 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 // RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t.o2 && %t.o2
-// XFAIL: *
 
-// OPEN BUG (CLANG-514 in this fork's open-issues/; GCC is correct): under
-// observe, EvaluateContract reports a violation and succeeds in every
-// evaluation mode, so a speculative constant fold of a call that only runs
-// at run time succeeds.  CodeGen then emits the folded aggregate initializer
-// as a constant and the run-time check disappears: the handler runs for
-// neither p nor arr (and Sema warns at compile time about run-time-only calls).
+// Under observe, a call whose precondition fails is not folded outside a
+// manifestly constant-evaluated context, and nothing is reported at compile
+// time: the check runs, and reports, at run time.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-observe-fold-drops-runtime-check.C
-// (expected pass).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-observe-fold-drops-runtime-check.C
 
 #include <contracts>
 

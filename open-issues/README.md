@@ -103,9 +103,7 @@ fix looks hard or invasive.
 | CLANG-501 | Inside a requires-expression in a template's predicate, parameters are not constified | defect | -- | [clang-501-constify-requires-expr.md](clang-501/clang-501-constify-requires-expr.md) |
 | CLANG-508 | A dependent condition in `[[clang::contract_semantic]]` / `[[clang::contract_message]]` is rejected | defect | -- | [clang-508-contract-attr-dependent-condition.md](clang-508/clang-508-contract-attr-dependent-condition.md) |
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
-| CLANG-511 | Under observe, the unused-variable check's speculative evaluation reports a contract violation | defect | -- | [clang-511-observe-warning-unused-var-eval.md](clang-511/clang-511-observe-warning-unused-var-eval.md) |
 | CLANG-513 | Under observe, a non-constant predicate in a manifestly constant-evaluated context is a hard error | defect | -- | [clang-513-observe-nonconstant-predicate-hard-error.md](clang-513/clang-513-observe-nonconstant-predicate-hard-error.md) |
-| CLANG-514 | Observe violations are folded outside constant evaluation, so run-time checks disappear | defect | -- | [clang-514-observe-fold-drops-runtime-check.md](clang-514/clang-514-observe-fold-drops-runtime-check.md) |
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 | CLANG-524 | `-fcontracts` on a C input is accepted silently and links `-lcontracts` | defect | -- | [clang-524-c-input-fcontracts.md](clang-524/clang-524-c-input-fcontracts.md) |

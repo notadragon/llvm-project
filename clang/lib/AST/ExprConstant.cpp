@@ -6059,6 +6059,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
 
   const Expr *E = S->getCond();
   bool Result;
+  // Observe (and noexcept_observe) does not terminate: in a manifestly
+  // constant-evaluated context a violation is a diagnostic and evaluation
+  // continues.
+  const bool NonTerminating = Sem == CES::Observe || Sem == CES::NoexceptObserve;
   // EvaluateCond, not Expr::EvaluateAsBooleanCondition: the latter is the
   // external entry point and starts an evaluation of its own, which is not
   // available from inside one.  EvaluateCond is what if, while and for use
@@ -6074,7 +6078,16 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     // through to the hard-error branch below.  During constant evaluation
     // there is no throw/terminate distinction, so noexcept_* and their plain
     // counterparts behave identically.
-    if (Sem == CES::Observe || Sem == CES::NoexceptObserve) {
+    if (NonTerminating) {
+      // Outside a manifestly constant-evaluated context -- constant folding,
+      // or a speculative evaluation such as the unused-variable check's --
+      // nothing is reported: the evaluation is just not constant, so the
+      // check is emitted and runs at run time.
+      if (!Info.InConstantContext) {
+        Info.FFDiag(E, diag::err_constexpr_contract_failure)
+            << HasMsg << UserMsg << E->getSourceRange();
+        return false;
+      }
       Info.report(E->getExprLoc(), diag::warn_constexpr_contract_failure)
           << HasMsg << UserMsg << E->getSourceRange();
       return true;

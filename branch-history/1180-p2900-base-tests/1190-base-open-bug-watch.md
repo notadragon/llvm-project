@@ -67,7 +67,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/clang-cl-std-latest.cpp : *
 - clang/test/Contracts/constexpr-ctor-contracts.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-observe-fold-drops-runtime-check.cpp : *
+- clang/test/Contracts/constexpr-observe-fold-drops-runtime-check.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-observe-nonconstant-predicate.cpp : *
 - clang/test/Contracts/constexpr-post-reference-result.cpp : *
 - clang/test/Contracts/constexpr-result-name-in-lambda.cpp : *
@@ -99,7 +99,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/module-template-contract-export.cpp : *
 - clang/test/Contracts/nested-assert-in-stmt-expr.cpp : *
 - clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
-- clang/test/Contracts/OpenBugs/observe-warning-unused-var-eval.cpp : *
+- clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/post-capture-kind-on-predicate.cpp : *

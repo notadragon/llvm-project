@@ -44,3 +44,9 @@ continues; a terminating semantic gives `err_constexpr_contract_failure`).
 `clang/test/Contracts/OpenBugs/constexpr-observe-nonconstant-predicate.cpp`
 (XFAIL), mirrored in the GCC fork by the expected pass
 `g++.dg/contracts/cpp26/open-bug-constexpr-observe-nonconstant-predicate.C`.
+
+## Held
+
+A fix is written and measured, but it breaks
+`clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp`, whose
+observe expectations encode the opposite reading; DECISIONS.md M1.
