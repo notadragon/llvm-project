@@ -1799,9 +1799,21 @@ struct ScopeEntry {
   }
 };
 
+/// The context a use in \p DC is judged from.  A requires-expression's body
+/// is a DeclContext of its own but pushes no function scope, so a use inside
+/// one (in a predicate, as `pre(!requires { ++x; })') is judged from the
+/// enclosing context; judged from the body it matches no contract scope, and
+/// the use is taken to be outside every contract.
+static const DeclContext *walkStartContext(const DeclContext *DC) {
+  while (DC && isa<RequiresExprBodyDecl>(DC))
+    DC = DC->getParent();
+  return DC;
+}
+
 struct ScopeWalker {
   explicit ScopeWalker(const Sema &S)
-      : S(S), CurCtx(S.CurContext), FunctionScopes(S.FunctionScopes),
+      : S(S), CurCtx(walkStartContext(S.CurContext)),
+        FunctionScopes(S.FunctionScopes),
         FunctionScopeIndex(FunctionScopes.size()),
         ContractScopeIndex(S.getContractScopes().size()) {
     for (auto &Item : S.getContractScopes())
@@ -3472,7 +3484,9 @@ bool Sema::isContractAssertionContext() const {
   if (!CR)
     return false;
 
-  return CR->ContextAtPush->Equals(CurContext);
+  // A requires-expression in the predicate has a body DeclContext of its own;
+  // a use inside it is still directly in the predicate.
+  return CR->ContextAtPush->Equals(walkStartContext(CurContext));
 }
 
 ArrayRef<Sema::ContractScopeRecord> Sema::getAllContractScopes() const {
