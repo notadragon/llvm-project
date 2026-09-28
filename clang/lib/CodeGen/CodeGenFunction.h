@@ -2782,6 +2782,11 @@ public:
   /// may have written to it and RV can be stale on return.
   llvm::Value *EmitPostContracts(llvm::Value *RV);
 
+  /// Whether the constructor or destructor variant being generated delegates
+  /// to another variant instead of running the user-written body, so that its
+  /// contracts are evaluated there and must not be evaluated here as well.
+  bool structorVariantDelegates() const;
+
   /// As EmitPostContracts, but with a cleanup that destroys the returned
   /// object if a violation handler throws out of the checks.  By then the
   /// object has been initialized ([stmt.return]/5 sequences postcondition

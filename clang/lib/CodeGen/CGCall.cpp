@@ -4687,7 +4687,7 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
   SmallVector<const ContractStmt *, 4> PostContracts;
   const FunctionDecl *FD = dyn_cast_or_null<FunctionDecl>(CurCodeDecl);
 
-  if (!FD || !FD->hasContracts())
+  if (!FD || !FD->hasContracts() || structorVariantDelegates())
     return RV;
 
   ContractSpecifierDecl *CSD = FD->getContracts();

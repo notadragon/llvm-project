@@ -30,6 +30,6 @@ static type's destructor contracts around the virtual call.
 `clang/test/Contracts/OpenBugs/p3097-virtual-dtor.cpp` (XFAIL), mirroring
 GCC's `p3097-virtual-dtor.C`.
 
-When this is fixed, `OpenBugs/dtor-contracts-deleting-dtor.cpp` (CLANG-484)
-needs the change GCC's `open-bug-dtor-contracts-per-variant.C` got: its
+When this is fixed, `dtor-contracts-deleting-dtor.cpp`
+needs the change GCC's `dtor-contracts-per-variant.C` got: its
 virtual `delete` evaluates the contracts twice under `-fcontracts-p3097`.

@@ -1781,8 +1781,10 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   StartFunction(GD, ResTy, Fn, FnInfo, Args, Loc, BodyRange.getBegin());
 
   // Emit preconditions and postcondition capture initializations in
-  // lexical order (P3098: captures are initialized at function entry).
-  if (FD->hasContracts()) {
+  // lexical order (P3098: captures are initialized at function entry).  A
+  // constructor or destructor variant that delegates to another evaluates
+  // none of them: the variant running the body does.
+  if (FD->hasContracts() && !structorVariantDelegates()) {
     bool EmittedAnyCapture = false;
     for (auto *CS : FD->getContracts()->contracts()) {
       if (CS->getContractKind() == ContractKind::Pre) {
