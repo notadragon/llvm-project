@@ -13367,6 +13367,8 @@ def err_contract_violation_handler_invalid : Error<
 
 def err_contract_result_name_shadows_param : Error<
   "declaration of result name %0 shadows parameter">;
+def err_contract_result_name_shadows_capture : Error<
+  "declaration of result name %0 shadows lambda capture">;
 def err_contract_result_name_void_return : Error<
   "result name %0 cannot appear in a postcondition for a function with a "
   "void return type">;

@@ -110,7 +110,6 @@ fix looks hard or invasive.
 | CLANG-532 | With libc++ linked statically, the default violation handler silently becomes libcontracts' fallback printer | defect | -- | [clang-532-static-libcxx-default-handler.md](clang-532/clang-532-static-libcxx-default-handler.md) |
 | CLANG-538 | libc++ `<contracts>` is a hard error below C++20 | defect | -- | [clang-538-libcxx-contracts-below-cxx20.md](clang-538/clang-538-libcxx-contracts-below-cxx20.md) |
 | CLANG-539 | libc++ depends on libcontracts.so.1 only transitively, so a non-contracts libc++ program does not load | defect | -- | [clang-539-libcxx-transitive-libcontracts.md](clang-539/clang-539-libcxx-transitive-libcontracts.md) |
-| CLANG-541 | A postcondition result name that conflicts with a lambda capture is accepted | defect | -- | [clang-541-result-name-shadows-lambda-capture.md](clang-541/clang-541-result-name-shadows-lambda-capture.md) |
 | CLANG-543 | A postcondition's odr-used parameter is not required to be const on non-first declarations | defect | -- | [clang-543-redecl-post-param-const.md](clang-543/clang-543-redecl-post-param-const.md) |
 | CLANG-544 | Contracts added or changed on an out-of-line destructor redeclaration are accepted | defect | -- | [clang-544-dtor-redecl-contracts-not-compared.md](clang-544/clang-544-dtor-redecl-contracts-not-compared.md) |
 | CLANG-547 | Implicit `this` in a constructor's postcondition capture initializer is accepted | defect | -- | [clang-547-ctor-capture-implicit-this-accepted.md](clang-547/clang-547-ctor-capture-implicit-this-accepted.md) |

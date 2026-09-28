@@ -1551,14 +1551,25 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
         // Just pretend that we didn't see the previous declaration.
         PrevDecl = nullptr;
       }
-      // FIXME: Diagnose lookup conflicts with lambda captures and
-      // parameter declarations.
       // NOTE: PrevDecl is deliberately cleared above for a shadowed template
       // parameter, so this must tolerate null.
       if (auto *PVD = dyn_cast_if_present<ParmVarDecl>(PrevDecl)) {
         Diag(IDLoc, diag::err_contract_result_name_shadows_param) << II;
         Diag(PVD->getLocation(), diag::note_previous_declaration);
         New->setInvalidDecl(true);
+      } else if (auto *VD = dyn_cast_if_present<VarDecl>(PrevDecl);
+                 VD && VD->isInitCapture()) {
+        // [basic.scope.contract]/2: for a lambda, a declaration whose target
+        // scope is the nearest enclosing lambda scope -- an init-capture of
+        // the lambda whose postcondition this is.  (A simple capture
+        // declares nothing.)
+        const LambdaScopeInfo *LSI = getCurLambda();
+        if (LSI && LSI->CallOperator &&
+            VD->getDeclContext() == LSI->CallOperator) {
+          Diag(IDLoc, diag::err_contract_result_name_shadows_capture) << II;
+          Diag(VD->getLocation(), diag::note_previous_declaration);
+          New->setInvalidDecl(true);
+        }
       }
     }
   }
