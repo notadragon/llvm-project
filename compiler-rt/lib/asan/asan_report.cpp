@@ -211,6 +211,7 @@ class ScopedInErrorReport {
   explicit ScopedInErrorReport(
       bool fatal = false, AsanContractCheck contract_check = kAsanCheckAddress)
       : halt_on_error_(fatal || flags()->halt_on_error),
+        fatal_(fatal),
         contract_check_(contract_check) {
     // Deadlock Prevention Between ASan and LSan
     //
@@ -330,14 +331,16 @@ class ScopedInErrorReport {
                                          /*line=*/0, kContractRoute,
                                          &report_populator);
       asanThreadRegistry().Unlock();
-      if (kContractRoute == kContractRouteObserve) {
+      if (kContractRoute == kContractRouteObserve && !fatal_) {
         // noexcept_observe = continue: reset the error object and return
         // without terminating, regardless of halt_on_error_.
         internal_memset(&current_error_, 0, sizeof(current_error_));
         return;
       }
-      // noexcept_enforce = terminate.  No "ABORTING" line: the handler owns all
-      // output on the routed path.
+      // noexcept_enforce = terminate, as does observe for a fatal report, which
+      // nothing can continue past (a deadly signal would re-fault, and the
+      // allocator would hand back memory its caller cannot use).  No
+      // "ABORTING" line: the handler owns all output on the routed path.
       Die();
     }
 
@@ -410,6 +413,9 @@ class ScopedInErrorReport {
   // with the debugger and point it to an error description.
   static ErrorDescription current_error_;
   bool halt_on_error_;
+  // The report was built fatal: its caller (the deadly-signal handler, the
+  // allocator, a non-recovering check) cannot continue past it.
+  bool fatal_;
   // Which routed check governs this report (selects the wire byte).  Defaults
   // to the address byte, so ordinary ASan reports are unchanged.
   AsanContractCheck contract_check_;
