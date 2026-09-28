@@ -105,9 +105,9 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/post-capture-kind-on-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-outer-local.cpp : *
-- clang/test/Contracts/OpenBugs/predicate-throw-constructor.cpp : *
-- clang/test/Contracts/OpenBugs/predicate-throw-default-arg.cpp : *
-- clang/test/Contracts/OpenBugs/predicate-throw-new-array.cpp : *
+- clang/test/Contracts/predicate-throw-constructor.cpp : *
+- clang/test/Contracts/predicate-throw-default-arg.cpp : *
+- clang/test/Contracts/predicate-throw-new-array.cpp : *
 - clang/test/Contracts/redecl-condition-folded.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-post-param-const-class-template.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-post-param-const.cpp : *

@@ -55,6 +55,10 @@ constexpr ContractEvaluationSemantic NoexceptObserve =
 
 constexpr ContractDetectionMode PredicateFailed =
     ContractDetectionMode::PredicateFailed;
+
+static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
+                                          const ContractStmt &S,
+                                          llvm::Value *BasicBlock);
 constexpr ContractDetectionMode ExceptionRaised =
     ContractDetectionMode::ExceptionRaised;
 
@@ -527,6 +531,30 @@ static bool StmtCanThrow(const Stmt *S) {
 
   if (isa<CXXThrowExpr>(S))
     return true;
+
+  // A constructor call can throw like any other call.
+  if (const auto *CE = dyn_cast<CXXConstructExpr>(S))
+    if (FunctionCanThrow(CE->getConstructor()))
+      return true;
+
+  // A new-expression can throw bad_alloc or bad_array_new_length, and a
+  // dynamic_cast to a reference type bad_cast; a potentially evaluated typeid
+  // can throw bad_typeid.
+  if (isa<CXXNewExpr>(S))
+    return true;
+  if (const auto *DC = dyn_cast<CXXDynamicCastExpr>(S);
+      DC && DC->getTypeAsWritten()->isReferenceType())
+    return true;
+  if (const auto *TI = dyn_cast<CXXTypeidExpr>(S);
+      TI && TI->isPotentiallyEvaluated())
+    return true;
+
+  // A default argument or default member initializer is evaluated here, but
+  // is not among the children.
+  if (const auto *DA = dyn_cast<CXXDefaultArgExpr>(S))
+    return StmtCanThrow(DA->getExpr());
+  if (const auto *DI = dyn_cast<CXXDefaultInitExpr>(S))
+    return StmtCanThrow(DI->getExpr());
 
   if (const auto *TE = dyn_cast<CXXBindTemporaryExpr>(S)) {
     // Special handling of CXXBindTemporaryExpr here as calling of Dtor of the
@@ -1554,11 +1582,10 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
   }
   // Unlike the predicate-throw path (emitCheckForSemantic), which uses
   // StmtCanThrow to avoid try/catch overhead on a condition expression,
-  // always wrap capture construction here: StmtCanThrow only special-cases
-  // CallExpr and CXXBindTemporaryExpr, not a plain CXXConstructExpr, so it
-  // false-negatives on the common "constructor body itself throws" case
-  // (e.g. `Bad(int) { throw 42; }`) and would let the exception propagate
-  // unguarded.
+  // always wrap capture construction here: a capture is constructed, which is
+  // the case StmtCanThrow recognises least reliably (it reads only the
+  // exception specification of the constructor it can see), and missing one
+  // would let the exception propagate unguarded.
 
   Address FailedFlag = CreateTempAlloca(Builder.getInt1Ty(), CharUnits::One(),
                                         "contract.capture.failed");
@@ -1807,14 +1834,28 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
       Switch->addCase(llvm::ConstantInt::get(IntTy, R), ArmBB);
     }
 
-    // Emit the enforced-violation block: hand off to the shared enforce block
-    // for this contract's kind (so the violation is reported as pre/post/assert
-    // rather than a single hardcoded kind).
+    // Emit the enforced-violation block.  With exceptions on, the entry-point
+    // call is an invoke into the EH scope it is emitted in, so it is emitted
+    // here, in this contract's scope: the shared block is built in the scope
+    // of whichever contract asks for it first, and a handler's exception from
+    // a later contract would unwind to that first contract's landing pad.
+    // Without exceptions, hand off to the shared enforce block for this
+    // contract's kind (so the violation is reported as pre/post/assert rather
+    // than a single hardcoded kind).
     EmitBlock(EnforceBB);
     ContractKind Kind = S.getContractKind();
-    ContractData->GetSharedEnforceBlock(*this, Kind)
-        .IncomingPHI->addIncoming(EnforceInfo, EnforceBB);
-    Builder.CreateBr(GetSharedContractViolationEnforceBlock(Kind));
+    if (getLangOpts().Exceptions) {
+      llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
+      EmitCxaContractViolationCall(Kind, ContractEvaluationSemantic::Enforce,
+                                   PredicateFailed, DataPtr,
+                                   /*IsNoExcept=*/false,
+                                   /*IsPostCapture=*/false);
+      EnsureInsertPoint();
+    } else {
+      ContractData->GetSharedEnforceBlock(*this, Kind)
+          .IncomingPHI->addIncoming(EnforceInfo, EnforceBB);
+      Builder.CreateBr(GetSharedContractViolationEnforceBlock(Kind));
+    }
 
     EmitBlock(Continue);
     return;

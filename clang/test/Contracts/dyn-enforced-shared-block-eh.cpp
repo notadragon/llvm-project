@@ -1,15 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-configuration-file=%S/dyn-enforced-shared-block-eh.json %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-486 in this fork's open-issues/): under P3595 dynamic
-// selection, a selector value with no arm is an enforced violation routed to
-// the function's shared enforce block.  The block is built lazily in the EH
-// scope of the first contract that needs it, so a later contract outside that
-// scope unwinds into the first one's landing pad: its exception is caught by
-// the wrong handler and ~D runs for a D that was never constructed.
+// Under P3595 dynamic selection, a selector value with no arm is an enforced
+// violation, and a throwing handler's exception unwinds from the contract that
+// reported it: each contract emits its own enforced call rather than sharing
+// one built in the first contract's EH scope.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-dyn-enforced-shared-block-eh.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/dyn-enforced-shared-block-eh.C
 
 #include <contracts>
 #include <cstdlib>

@@ -1,14 +1,10 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-485 in this fork's open-issues/): a predicate that can throw
-// only through a new-expression (std::bad_array_new_length) is emitted without
-// the evaluation_exception try/catch, because CodeGen's StmtCanThrow does not
-// recognise it, so the exception escapes the function instead of reaching the
-// violation handler.
+// A predicate that can throw only through a new-expression is emitted with the
+// evaluation_exception try/catch, so the exception reaches the violation
+// handler instead of escaping the function.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-predicate-throw-not-detected.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-not-detected.C
 
 #include <contracts>
 #include <new>
