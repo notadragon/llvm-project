@@ -2,14 +2,15 @@
 // XFAIL: *
 // expected-no-diagnostics
 
-// OPEN BUG (CLANG-502 in this fork's open-issues/; GCC has it too): an
+// OPEN BUG (CLANG-502 in this fork's open-issues/): an
 // unqualified call in a constructor precondition or destructor postcondition
 // is ill-formed only "if overload resolution selects a non-static member
 // function" ([over.call.func]/3).  Sema::BuildImplicitMemberExpr diagnoses
 // any implicit member reference there before overload resolution, so a call
 // that selects the static member of a mixed overload set is rejected.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ctor-pre-static-overload.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ctor-pre-static-overload.C,
+// which passes.
 
 struct S {
   bool mixed(int) const;

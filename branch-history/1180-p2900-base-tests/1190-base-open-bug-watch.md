@@ -80,7 +80,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/contract-explicit-copy-capture.cpp : *
 - clang/test/Contracts/contract-ref-capture-constify.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-contracts-no-ctor-aliases.cpp : *
-- clang/test/Contracts/OpenBugs/ctor-pre-member-in-lambda.cpp : *
+- clang/test/Contracts/ctor-pre-member-in-lambda.cpp : *
 - clang/test/Contracts/OpenBugs/ctor-pre-static-overload.cpp : *
 - clang/test/Contracts/decl-contract-lambda-default-arg.cpp : *
 - clang/test/Contracts/default-outofline-contract.cpp : *

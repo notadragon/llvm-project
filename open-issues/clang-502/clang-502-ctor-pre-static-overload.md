@@ -6,8 +6,7 @@
 precondition or a destructor's postcondition whose overload set mixes static
 and non-static member functions and resolves to a static one
 **Workaround:** qualify the call (`S::mixed(1.0)`)
-**GCC:** has the same defect, also on stock GCC (GCC-502 in that fork's
-bug-reports/)
+**GCC:** correct (`ctor-pre-static-overload.C`)
 
 ## Symptom
 
