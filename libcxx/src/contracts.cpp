@@ -71,7 +71,8 @@ void __run_violation_handler(const std::contracts::contract_violation& violation
   // via std::abort() (not std::terminate()): abort() is not affected by a
   // user-installed std::terminate handler, giving predictable, uniform
   // contract-termination (the P3290 assert integration relies on this).
-  if (violation.semantic() == evaluation_semantic::enforce)
+  if (violation.semantic() == evaluation_semantic::enforce ||
+      violation.semantic() == evaluation_semantic::noexcept_enforce)
     std::abort();
 }
 

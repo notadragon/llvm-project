@@ -176,7 +176,18 @@ void __dispatch_with_override_core(void *data, uint8_t kind, uint8_t semantic,
   ovr.kind = kind;
   ovr.semantic = semantic;
   ovr.mode = mode;
-  __contract_dispatch_core((const __cxa_contract_data_block *)&ovr, semantic);
+  /* A noexcept semantic must not let the handler's exception escape: this is
+     how C code reports one (it cannot name the C++ runtime's _noexcept entry
+     points), so dispatch through the C++ runtime's terminate-on-throw core
+     when it is linked, as __c_contract_check_noexcept does.  */
+  if ((semantic == CXA_ES_NOEXCEPT_OBSERVE
+       || semantic == CXA_ES_NOEXCEPT_ENFORCE)
+      && __contract_dispatch_core_noexcept)
+    __contract_dispatch_core_noexcept(
+        (const __cxa_contract_data_block *)&ovr, semantic);
+  else
+    __contract_dispatch_core((const __cxa_contract_data_block *)&ovr,
+                             semantic);
 }
 
 /* --------------------------------------------------------------------- */

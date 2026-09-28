@@ -107,7 +107,6 @@ fix looks hard or invasive.
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 | CLANG-524 | `-fcontracts` on a C input is accepted silently and links `-lcontracts` | defect | -- | [clang-524-c-input-fcontracts.md](clang-524/clang-524-c-input-fcontracts.md) |
-| CLANG-527 | libc++ nothrow enforced manual violation returns from a `[[noreturn]]` function under P4298 | defect | -- | [clang-527-p4298-nothrow-enforce-returns.md](clang-527/clang-527-p4298-nothrow-enforce-returns.md) |
 | CLANG-529 | ASan observe routing continues after fatal reports (deadly-signal loop, OOM and calloc overflow return memory) | defect | -- | [clang-529-asan-observe-fatal-reports.md](clang-529/clang-529-asan-observe-fatal-reports.md) |
 | CLANG-530 | A routed sanitizer runs the violation handler under its locks, so a handler that starts a thread deadlocks | defect | -- | [clang-530-sanitizer-handler-under-locks.md](clang-530/clang-530-sanitizer-handler-under-locks.md) |
 | CLANG-531 | MSan observe routing terminates under `halt_on_error=1`, and interceptor reports print stock text first | defect | -- | [clang-531-msan-observe-halt-on-error.md](clang-531/clang-531-msan-observe-halt-on-error.md) |
@@ -122,7 +121,6 @@ fix looks hard or invasive.
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 | CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
-| CLANG-604 | A noexcept semantic in C lets a throwing handler's exception escape (no terminate-on-throw barrier) | defect | -- | [clang-604-c-noexcept-no-throw-barrier.md](clang-604/clang-604-c-noexcept-no-throw-barrier.md) |
 | CLANG-606 | P3097 interface checks are not applied to a virtual destructor call (DECISIONS.md K8) | defect | -- | [clang-606-p3097-virtual-dtor.md](clang-606/clang-606-p3097-virtual-dtor.md) |
 
 ## Tasks

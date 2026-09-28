@@ -2,13 +2,10 @@
 // RUN: %clang -std=c23 -fexceptions -fcontracts-p4299 -fcontracts-p4298 -fcontract-evaluation-semantic=noexcept_observe %libcxx_flags -c %t/f.c -o %t/f.o
 // RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags %t/main.cpp %t/f.o -o %t/a
 // RUN: not --crash %t/a
-// XFAIL: *
 
-// OPEN BUG (CLANG-604 in this fork's open-issues/; GCC is correct): a noexcept
-// semantic in C must terminate when the violation handler throws.  Clang's C
-// code generation reports it through __dispatch_with_override_core, which
-// has no terminate-on-throw barrier, so the exception escapes to the C++
-// caller's catch.
+// A noexcept semantic in C terminates when the violation handler throws:
+// __dispatch_with_override_core, which C code generation reports it through,
+// dispatches through the C++ runtime's terminate-on-throw core.
 //
 // No GCC mirror: a mixed C/C++ link does not fit a DejaGnu test.
 

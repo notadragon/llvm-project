@@ -1,14 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3290 -fcontracts-p4298 %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-527 in this fork's open-issues/): under -fcontracts-p4298,
-// std::contracts::handle_enforced_contract_violation(std::nothrow, ...)
-// reports noexcept_enforce, and libc++ aborts after a returning handler only
-// for enforce.  The [[noreturn]] function returns (segfault at -O0).  A
-// SIGABRT handler turns the correct abort into success.
+// Under -fcontracts-p4298, std::contracts::handle_enforced_contract_violation
+// (std::nothrow, ...) reports noexcept_enforce, and a handler that returns is
+// followed by abort, as for enforce: the [[noreturn]] function does not
+// return.  A SIGABRT handler turns the abort into success.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4298-nothrow-enforce-returns.C
-// (expected pass: libstdc++ aborts).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4298-nothrow-enforce-returns.C
 
 #include <contracts>
 #include <csignal>
