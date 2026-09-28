@@ -84,7 +84,7 @@ later commit reopens it.
 - clang/test/Contracts/default-handler-manual-mode.cpp : *
 - clang/test/Contracts/ftm-replaceable-handler.cpp : *
 - clang/test/Contracts/ftm-without-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/handler-in-linkage-spec.cpp : *
+- clang/test/Contracts/Runnable/handler-in-linkage-spec.cpp : *
 - clang/test/Contracts/libcxx-contracts-below-cxx20.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-handler-precondition.cpp : *
 - clang/test/Contracts/OpenBugs/static-libcxx-default-handler.cpp : *

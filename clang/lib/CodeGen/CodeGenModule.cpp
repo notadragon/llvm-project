@@ -7580,10 +7580,13 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
     getOpenMPRuntime().emitDeclareTargetFunction(D, GV);
 
   // Emit __handle_contract_violation as a C-linkage alias for
-  // ::handle_contract_violation when defined at global scope.
+  // ::handle_contract_violation when defined at global scope -- including
+  // inside a linkage specification or export block, whose redeclaration
+  // context is the translation unit (as Sema's handler checks test).
   if (getLangOpts().Contracts && D->getDeclName().isIdentifier() &&
       D->getName() == "handle_contract_violation" &&
-      D->getDeclContext()->isTranslationUnit() && !D->isExternC()) {
+      D->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
+      !D->isExternC()) {
     llvm::GlobalAlias *Alias = llvm::GlobalAlias::create(
         Fn->getValueType(), 0, llvm::GlobalValue::ExternalLinkage,
         "__handle_contract_violation", Fn, &getModule());
@@ -7594,7 +7597,8 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
   // handle_contract_violation(const contract_violation_t*).
   if (getLangOpts().ContractsP4299 && D->getDeclName().isIdentifier() &&
       D->getName() == "handle_contract_violation" &&
-      D->getDeclContext()->isTranslationUnit() && D->isExternC()) {
+      D->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
+      D->isExternC()) {
     // Validate signature: void(const contract_violation_t*)
     const auto *FD = dyn_cast<FunctionDecl>(D);
     bool valid = false;
