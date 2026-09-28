@@ -9308,6 +9308,38 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   assert(getSema().getFunctionLevelDeclContext(true)->isFunctionOrMethod());
 
+  // P4283: the requires-clause is checked first, as constraints are, so that
+  // nothing else in an assertion it discards is substituted.  It is taken
+  // apart at && and ||, and each atomic constraint transformed in a SFINAE
+  // context: a substitution failure makes it not satisfied
+  // ([temp.constr.atomic]), and an operand that settles the result stops
+  // transformation of the other ([temp.constr.op]).  An unsatisfied clause
+  // discards the assertion (a NullStmt).
+  if (S->hasRequiresClause()) {
+    auto Satisfied = [&](auto &Self, Expr *E) -> bool {
+      E = E->IgnoreParens();
+      if (auto *BO = dyn_cast<BinaryOperator>(E)) {
+        if (BO->getOpcode() == BO_LAnd)
+          return Self(Self, BO->getLHS()) && Self(Self, BO->getRHS());
+        if (BO->getOpcode() == BO_LOr)
+          return Self(Self, BO->getLHS()) || Self(Self, BO->getRHS());
+      }
+      Sema::SFINAETrap Trap(SemaRef);
+      ExprResult Sub = getDerived().TransformExpr(E);
+      if (Sub.isInvalid() || !Sub.get() || Trap.hasErrorOccurred())
+        return false;
+      if (Sub.get()->isValueDependent())
+        return true;
+      if (auto *CSE = dyn_cast<ConceptSpecializationExpr>(Sub.get()))
+        return CSE->isSatisfied();
+      bool Result = false;
+      return Sub.get()->EvaluateAsBooleanCondition(Result, SemaRef.Context) &&
+             Result;
+    };
+    if (!Satisfied(Satisfied, S->getRequiresClause()))
+      return new (SemaRef.Context) NullStmt(S->getKeywordLoc());
+  }
+
   Sema::ContractScopeRAII ContractScope(getSema(), S->getContractKind(),
                                         ContractScopeOffset::FunctionContext,
                                         S->getKeywordLoc());
@@ -9466,23 +9498,17 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
     Label = LabelRes.get();
   }
 
+  // A satisfied requires-clause is kept as substituted, or as `true` where an
+  // operand the check never needed (one after a settled || or &&) cannot be.
   Expr *RequiresClause = nullptr;
   if (S->hasRequiresClause()) {
+    Sema::SFINAETrap Trap(SemaRef);
     ExprResult RCRes = getDerived().TransformExpr(S->getRequiresClause());
-    if (RCRes.isInvalid())
-      return StmtError();
-    RequiresClause = RCRes.get();
-    // P4283: If the requires clause is non-dependent and not satisfied,
-    // discard the contract (return a NullStmt).
-    if (RequiresClause && !RequiresClause->isValueDependent()) {
-      bool Satisfied = true;
-      if (auto *CSE = dyn_cast<ConceptSpecializationExpr>(RequiresClause))
-        Satisfied = CSE->isSatisfied();
-      else
-        RequiresClause->EvaluateAsBooleanCondition(Satisfied, SemaRef.Context);
-      if (!Satisfied)
-        return new (SemaRef.Context) NullStmt(S->getKeywordLoc());
-    }
+    if (RCRes.isInvalid() || !RCRes.get() || Trap.hasErrorOccurred())
+      RequiresClause = new (SemaRef.Context) CXXBoolLiteralExpr(
+          true, SemaRef.Context.BoolTy, S->getRequiresClause()->getBeginLoc());
+    else
+      RequiresClause = RCRes.get();
   }
 
   return getDerived().RebuildContractStmt(

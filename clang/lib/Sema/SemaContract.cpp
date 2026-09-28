@@ -2456,25 +2456,6 @@ void Sema::InstantiateContractSpecifier(
 
   SmallVector<ContractStmt *> NewContracts;
   for (auto *CS : PatternCSD->contracts()) {
-    // P4283: Check requires clause BEFORE substituting the contract.
-    // If the constraint is not satisfied, discard the contract entirely.
-    if (CS->hasRequiresClause()) {
-      Expr *RC = CS->getRequiresClause();
-      ExprResult SubstRC = SubstExpr(RC, TemplateArgs);
-      if (!SubstRC.isInvalid() && SubstRC.get()) {
-        Expr *SubRC = SubstRC.get();
-        if (!SubRC->isValueDependent()) {
-          bool Satisfied = true;
-          if (auto *CSE = dyn_cast<ConceptSpecializationExpr>(SubRC))
-            Satisfied = CSE->isSatisfied();
-          else
-            SubRC->EvaluateAsBooleanCondition(Satisfied, Context);
-          if (!Satisfied)
-            continue; // Discard this contract
-        }
-      }
-    }
-
     StmtResult NewStmt = SubstStmt(CS, TemplateArgs);
     if (NewStmt.isInvalid()) {
       IsInvalid = true;
