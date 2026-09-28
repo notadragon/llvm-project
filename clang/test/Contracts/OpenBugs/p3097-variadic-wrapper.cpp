@@ -1,12 +1,14 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3097 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 // XFAIL: *
 
-// OPEN BUG (CLANG-546 in this fork's open-issues/; GCC has it too): the
+// OPEN BUG (CLANG-546 in this fork's open-issues/): the
 // P3097 virtual-call wrapper of a C-variadic virtual function forwards only
 // the named parameters, so the final overrider reads garbage for the `...'
-// arguments.
+// arguments.  Per DECISIONS.md K12 Clang is to check such a call at the call
+// site.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3097-variadic-wrapper.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3097-variadic-wrapper.C,
+// which passes.
 
 #include <cstdarg>
 

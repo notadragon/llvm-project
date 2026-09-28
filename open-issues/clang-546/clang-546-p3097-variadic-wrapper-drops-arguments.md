@@ -5,8 +5,7 @@
 **Affects:** `-fcontracts-p3097`; a C-variadic virtual function with
 contracts, called virtually
 **Workaround:** avoid `...` on virtual functions with contracts
-**GCC:** has the same defect (and also for its P3595 caller-side wrapper,
-which Clang does not have)
+**GCC:** correct (its wrappers forward with `__builtin_va_arg_pack`)
 
 ## Symptom
 
@@ -25,6 +24,10 @@ reach the final overrider.  For a variadic method it should either be a
 musttail forwarding thunk (as `CodeGenFunction::GenerateVarArgsThunk` /
 CGVTables does for vararg thunks), or the interface contracts should be
 checked at the call site instead of through the wrapper.
+
+Decided (DECISIONS.md K12, a2): Clang checks such a call at the call site
+instead of through the wrapper; GCC's wrapper forwards the variadic
+arguments with `__builtin_va_arg_pack`, which Clang does not have.
 
 ## Watch test
 
