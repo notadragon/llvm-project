@@ -41,7 +41,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/noexcept-violation-handler.cpp : *
 - clang/test/Contracts/violation-handler-cv-param.cpp : *
 - clang/test/Contracts/OpenBugs/ast-traversal-skips-contract-parts.cpp : *
-- clang/test/Contracts/OpenBugs/astimporter-contracts-unimported.cpp : *
+- clang/test/Contracts/astimporter-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-contract-assert.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-pre-post-violation.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-delete-nonvirtual-dtor.cpp : *
