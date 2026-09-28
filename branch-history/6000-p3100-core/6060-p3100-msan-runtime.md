@@ -36,6 +36,9 @@ dependencies for that reason.
 - clang/test/Contracts/Runnable/p3100-msan-route-quick.cpp : *
 - clang/test/Contracts/p3100-msan-sanitize-semantic.cpp : *
 - compiler-rt/lib/msan/msan.cpp : *
-- clang/test/Contracts/OpenBugs/msan-observe-halt-on-error.cpp : *
-- clang/test/Contracts/OpenBugs/msan-observe-interceptor-stock-text.cpp : *
+- compiler-rt/lib/msan/msan.h : *
+- compiler-rt/lib/msan/msan_interceptors.cpp : *
+- compiler-rt/lib/msan/msan_report.cpp : *
+- clang/test/Contracts/Runnable/p3100-msan-observe-halt-on-error.cpp : *
+- clang/test/Contracts/Runnable/p3100-msan-interceptor-routed.cpp : *
 - clang/test/Contracts/Runnable/p3100-msan-guardrail-death-callback.cpp : *
