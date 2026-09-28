@@ -1,16 +1,14 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
 // RUN:   -fsanitize=thread -fsanitize-semantic=thread:noexcept_observe \
 // RUN:   %libcxx_flags -o %t && env TSAN_OPTIONS=exitcode=0 %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-562 in this fork's open-issues/; GCC has it too): TSan
-// contract routing sends every TSan report kind to the contract-violation
-// handler as "data-race", including a single-threaded lock-order inversion,
-// which is not undefined behaviour.  Only the undefined-behaviour kinds may
-// reach the handler; this one belongs on the stock path (a warning).
-// exitcode=0 keeps the stock warning from failing the run.
+// TSan contract routing sends only the report kinds that are undefined
+// behaviour to the contract-violation handler.  A single-threaded lock-order
+// inversion is not one: it stays on the stock path (a warning), and the
+// handler is not called.  exitcode=0 keeps the stock warning from failing the
+// run.
 //
-// Mirror: gcc/testsuite/g++.dg/tsan/open-bug-p3100-tsan-lock-order-routed.C
+// Mirror: gcc/testsuite/g++.dg/tsan/p3100-tsan-lock-order-not-routed.C
 
 #include <contracts>
 #include <mutex>

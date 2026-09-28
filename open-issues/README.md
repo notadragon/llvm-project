@@ -109,7 +109,6 @@ fix looks hard or invasive.
 | CLANG-538 | libc++ `<contracts>` is a hard error below C++20 | defect | -- | [clang-538-libcxx-contracts-below-cxx20.md](clang-538/clang-538-libcxx-contracts-below-cxx20.md) |
 | CLANG-539 | libc++ depends on libcontracts.so.1 only transitively, so a non-contracts libc++ program does not load | defect | -- | [clang-539-libcxx-transitive-libcontracts.md](clang-539/clang-539-libcxx-transitive-libcontracts.md) |
 | CLANG-543 | A postcondition's odr-used parameter is not required to be const on non-first declarations | defect | -- | [clang-543-redecl-post-param-const.md](clang-543/clang-543-redecl-post-param-const.md) |
-| CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
 
 ## Tasks
 

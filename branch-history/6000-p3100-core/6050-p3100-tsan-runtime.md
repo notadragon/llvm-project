@@ -35,4 +35,4 @@ None outward.
 - compiler-rt/lib/tsan/rtl/tsan_rtl_report.cpp : *
 - clang/test/Contracts/Runnable/p3100-tsan-guardrail-death-callback.cpp : *
 - clang/test/Contracts/OpenBugs/tsan-handler-creates-thread.cpp : *
-- clang/test/Contracts/OpenBugs/tsan-lock-order-routed.cpp : *
+- clang/test/Contracts/Runnable/p3100-tsan-lock-order-not-routed.cpp : *

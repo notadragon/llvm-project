@@ -98,11 +98,45 @@ struct TsanContractReportCtx {
   const ReportDesc* rep;
 };
 
-static const char* tsan_contract_report_populate(const void* ctx_v) {
-  const TsanContractReportCtx* ctx =
-      static_cast<const TsanContractReportCtx*>(ctx_v);
-  (void)ctx;
-  return "ThreadSanitizer: data race";
+// The report kinds that are undefined behaviour -- a data race, and a race
+// with a free or on a vptr -- are the ones the thread check routes; the others
+// (lock-order inversion, thread leak, mutex misuse, signal-handler hazards)
+// are diagnostics and stay on the stock path.  Returns the routed kind's
+// check name for the violation's comment and its report() description, or
+// false for a kind that is not routed.
+static bool TsanContractRoutedKind(ReportType typ, const char **comment,
+                                   const char **description) {
+  switch (typ) {
+    case ReportTypeRace:
+      *comment = "data-race";
+      *description = "ThreadSanitizer: data race";
+      return true;
+    case ReportTypeVptrRace:
+      *comment = "data-race";
+      *description =
+          "ThreadSanitizer: data race on vptr (ctor/dtor vs virtual call)";
+      return true;
+    case ReportTypeUseAfterFree:
+      *comment = "heap-use-after-free";
+      *description = "ThreadSanitizer: heap-use-after-free";
+      return true;
+    case ReportTypeVptrUseAfterFree:
+      *comment = "heap-use-after-free";
+      *description =
+          "ThreadSanitizer: heap-use-after-free (virtual call vs free)";
+      return true;
+    default:
+      return false;
+  }
+}
+
+static const char *tsan_contract_report_populate(const void *ctx_v) {
+  const TsanContractReportCtx *ctx =
+      static_cast<const TsanContractReportCtx *>(ctx_v);
+  const char *comment, *description;
+  if (!TsanContractRoutedKind(ctx->rep->typ, &comment, &description))
+    return "ThreadSanitizer: data race";
+  return description;
 }
 
 static void StackStripMain(SymbolizedStack *frames) {
@@ -769,7 +803,9 @@ bool OutputReport(ThreadState *thr, ScopedReport &srep) {
   // the code below is byte-for-byte unchanged.
   {
     const unsigned char route = TsanContractSemantic();
-    if (route != kContractRouteStock) {
+    const char *comment, *description;
+    if (route != kContractRouteStock &&
+        TsanContractRoutedKind(rep->typ, &comment, &description)) {
       const bool handler_linked =
           (&__cxa_contract_violation_sanitizer != nullptr);
       if (route == kContractRouteQuick) {
@@ -781,7 +817,7 @@ bool OutputReport(ThreadState *thr, ScopedReport &srep) {
         TsanContractReportCtx report_ctx = {rep};
         ContractReportPopulator report_populator = {
             &tsan_contract_report_populate, &report_ctx};
-        __cxa_contract_violation_sanitizer("data-race", /*file=*/"", /*line=*/0,
+        __cxa_contract_violation_sanitizer(comment, /*file=*/"", /*line=*/0,
                                            route, &report_populator);
         thr->current_report = nullptr;
         if (route == kContractRouteObserve)
