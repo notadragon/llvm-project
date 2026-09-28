@@ -1,13 +1,9 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontract-evaluation-semantic=noexcept_observe %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-86 in that fork): GCC declares the entry
-// point for a throwing postcondition capture initializer without its noexcept
-// suffix under noexcept_observe/noexcept_enforce, so the program fails to
-// link.  Clang links it, and this pins the behaviour too: the handler runs
-// once with detection_mode::evaluation_exception and, under noexcept_observe,
-// f returns.
+// A throwing postcondition capture initializer under noexcept_observe: the
+// handler runs once with detection_mode::evaluation_exception, and f returns.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-post-capture-noexcept-link.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/post-capture-noexcept.C
 
 #include <contracts>
 

@@ -1,13 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3098 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-532 in that fork): a postcondition capture
-// is initialized in lexical order with the preconditions, so when a lexically
-// later precondition fails and the violation handler throws (f), or a later
-// postcondition's capture initializer throws and the post_capture handler
-// throws (f2), the capture already constructed must be destroyed on the way
-// out.  GCC leaks it; Clang destroys it, and this pins that.
+// A postcondition capture is initialized in lexical order with the
+// preconditions, and is destroyed on the way out when a lexically later
+// precondition's handler throws (f), or a later postcondition's capture
+// initializer throws and the post_capture handler throws (f2).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-capture-leak-later-throw.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/capture-leak-later-throw.C
 
 #include <contracts>
 
