@@ -80,7 +80,6 @@ fix looks hard or invasive.
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
 | CLANG-28 | A substitution failure in a P4283 requires-clause is a hard error instead of "not satisfied" | defect | -- | [clang-28-p4283-substitution-failure-hard-error.md](clang-28/clang-28-p4283-substitution-failure-hard-error.md) |
 | CLANG-33 | The death-callback guardrail reads only the ASan routing state, so a UBSan/TSan/MSan-routed program can install a death callback | defect | -- | [clang-33-death-callback-guardrail-asan-only.md](clang-33/clang-33-death-callback-guardrail-asan-only.md) |
-| CLANG-37 | `post (r [[maybe_unused]] : r > 0)` is rejected ("an attribute list cannot appear here") | defect | -- | [clang-37-result-name-attributes.md](clang-37/clang-37-result-name-attributes.md) |
 | CLANG-38 | A const function-pointer parameter used in a postcondition is rejected, and function/function-pointer parameters are given each other's reason (two existing tests pin the wrong message) | defect | -- | [clang-38-postcondition-function-param.md](clang-38/clang-38-postcondition-function-param.md) |
 | CLANG-39 | `typedef int F (int) requires true;` is accepted (stock Clang too; not a contracts bug) | defect | None found (searched 2026-09-25) | [../bug-reports/clang-39/clang-39-typedef-requires-clause.md](../bug-reports/clang-39/clang-39-typedef-requires-clause.md) |
 | CLANG-40 | An init-capture pack `post [...c = t]` cannot be expanded in the predicate | defect | -- | [clang-40-init-capture-pack-in-predicate.md](clang-40/clang-40-init-capture-pack-in-predicate.md) |
@@ -106,7 +105,6 @@ fix looks hard or invasive.
 | CLANG-513 | Under observe, a non-constant predicate in a manifestly constant-evaluated context is a hard error | defect | -- | [clang-513-observe-nonconstant-predicate-hard-error.md](clang-513/clang-513-observe-nonconstant-predicate-hard-error.md) |
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
-| CLANG-524 | `-fcontracts` on a C input is accepted silently and links `-lcontracts` | defect | -- | [clang-524-c-input-fcontracts.md](clang-524/clang-524-c-input-fcontracts.md) |
 | CLANG-529 | ASan observe routing continues after fatal reports (deadly-signal loop, OOM and calloc overflow return memory) | defect | -- | [clang-529-asan-observe-fatal-reports.md](clang-529/clang-529-asan-observe-fatal-reports.md) |
 | CLANG-530 | A routed sanitizer runs the violation handler under its locks, so a handler that starts a thread deadlocks | defect | -- | [clang-530-sanitizer-handler-under-locks.md](clang-530/clang-530-sanitizer-handler-under-locks.md) |
 | CLANG-531 | MSan observe routing terminates under `halt_on_error=1`, and interceptor reports print stock text first | defect | -- | [clang-531-msan-observe-halt-on-error.md](clang-531/clang-531-msan-observe-halt-on-error.md) |
@@ -120,7 +118,6 @@ fix looks hard or invasive.
 | CLANG-548 | A dynamic selector returning `ignore` still runs the postcondition capture initializers | defect | -- | [clang-548-dynamic-ignore-runs-captures.md](clang-548/clang-548-dynamic-ignore-runs-captures.md) |
 | CLANG-561 | A routed UBSan check calls the handler only for the first violation at a source location | defect | -- | [clang-561-ubsan-routed-location-dedup.md](clang-561/clang-561-ubsan-routed-location-dedup.md) |
 | CLANG-562 | TSan routing sends every report type to the handler as "data-race", including a non-UB lock-order inversion | defect | -- | [clang-562-tsan-routes-every-report-as-data-race.md](clang-562/clang-562-tsan-routes-every-report-as-data-race.md) |
-| CLANG-563 | libcontracts is built without -fexceptions, so throwing handlers rely on default unwind tables | defect | -- | [clang-563-libcontracts-no-fexceptions.md](clang-563/clang-563-libcontracts-no-fexceptions.md) |
 | CLANG-606 | P3097 interface checks are not applied to a virtual destructor call (DECISIONS.md K8) | defect | -- | [clang-606-p3097-virtual-dtor.md](clang-606/clang-606-p3097-virtual-dtor.md) |
 
 ## Tasks

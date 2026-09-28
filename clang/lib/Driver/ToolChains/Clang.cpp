@@ -8090,7 +8090,17 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   // or by any per-paper C++ contracts sub-flag; an explicit -fno-contracts
   // suppresses it.  tools::wantsCxxContracts is the single predicate shared
   // with the link decision in Gnu.cpp so the two never disagree.
-  if (tools::wantsCxxContracts(Args)) {
+  //
+  // -fcontracts itself is the C++ option: on a C input say so, as for any
+  // option that does nothing there (C contracts are -fcontracts-p4299).  The
+  // per-paper sub-flags are left alone, since several of them apply to C.
+  if (!types::isCXX(InputType))
+    if (Arg *A = Args.getLastArg(options::OPT_fcontracts,
+                                 options::OPT_fno_contracts);
+        A && A->getOption().matches(options::OPT_fcontracts))
+      D.Diag(diag::warn_drv_unused_argument) << A->getAsString(Args);
+  const bool RenderCxxContracts = tools::wantsCxxContracts(Args);
+  if (RenderCxxContracts) {
     CmdArgs.push_back("-fcontracts");
     if (Arg *A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ))
       CmdArgs.push_back(Args.MakeArgString(
@@ -8148,7 +8158,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                                options::OPT_fno_contracts_p4299);
       A && A->getOption().matches(options::OPT_fcontracts_p4299)) {
     CmdArgs.push_back("-fcontracts-p4299");
-    if (!tools::wantsCxxContracts(Args)) {
+    if (!RenderCxxContracts) {
       if ((A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ)))
         CmdArgs.push_back(Args.MakeArgString(
             Twine("-fcontract-evaluation-semantic=") + A->getValue()));

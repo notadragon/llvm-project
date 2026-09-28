@@ -522,7 +522,10 @@ void tools::gnutools::Linker::ConstructJob(Compilation &C, const JobAction &JA,
       // forwarding); the C-only -fcontracts-p4299 independently needs
       // libcontracts too.  Placed before the runtime libs and -lc so
       // libcontracts' own libc references resolve.
-      if (wantsCxxContracts(Args) ||
+      // A link whose inputs are all C sources has no C++ contracts in it, and
+      // leaving the option unclaimed there lets it draw the usual "argument
+      // unused" warning, as the compile step does.
+      if ((linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args)) ||
           Args.hasFlag(options::OPT_fcontracts_p4299,
                        options::OPT_fno_contracts_p4299, false))
         CmdArgs.push_back("-lcontracts");

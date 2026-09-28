@@ -177,6 +177,10 @@ void addSeparateSectionFlags(const llvm::Triple &Triple,
                              const llvm::opt::ArgList &Args,
                              llvm::opt::ArgStringList &CmdArgs);
 
+/// Whether the inputs of action A, followed down to the source files, include
+/// C++ or anything whose language is unknown (an object file, a library).
+bool linksCxxOrUnknownInput(const Action &A);
+
 /// Returns true if the C++ contracts feature (-fcontracts) is effectively
 /// enabled for this compilation: explicitly via -fcontracts, implicitly via
 /// C++26 mode, or implicitly via any per-paper C++ contracts sub-flag

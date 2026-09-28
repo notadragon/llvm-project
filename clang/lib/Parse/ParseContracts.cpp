@@ -702,9 +702,25 @@ StmtResult Parser::ParseFunctionContractSpecifierImpl(
   // say so ("result name not allowed outside of post condition specifier");
   // leaving it to fall through to the predicate instead produces an unrelated
   // "use of undeclared identifier" for the result name and then a cascade.
-  if (Tok.is(tok::identifier) && NextToken().is(tok::colon)) {
+  //
+  // result-name-introducer: attributed-identifier `:', so the identifier may
+  // be followed by an attribute-specifier-seq before the colon; look past it
+  // to tell a result name from a predicate that starts with `x [['.
+  bool IsResultName = Tok.is(tok::identifier) && NextToken().is(tok::colon);
+  if (!IsResultName && Tok.is(tok::identifier) &&
+      NextToken().is(tok::l_square) && GetLookAheadToken(2).is(tok::l_square)) {
+    TentativeParsingAction TPA(*this);
+    ConsumeToken();
+    ParsedAttributes Probe(AttrFactory);
+    MaybeParseCXX11Attributes(Probe);
+    IsResultName = Tok.is(tok::colon);
+    TPA.Revert();
+  }
+  if (IsResultName) {
     IdentifierInfo *Id = Tok.getIdentifierInfo();
     SourceLocation IdLoc = ConsumeToken();
+    ParsedAttributes ResultNameAttrs(AttrFactory);
+    MaybeParseCXX11Attributes(ResultNameAttrs);
 
     ExprLoc = ConsumeToken();
     QualType ReturnType;
@@ -720,6 +736,19 @@ StmtResult Parser::ParseFunctionContractSpecifierImpl(
 
     if (RND->isInvalidDecl())
       IsInvalid = true;
+
+    // [[maybe_unused]] is what a result name is given in practice, and a
+    // result name is never diagnosed as unused, so it has nothing to do.
+    // Anything else goes through the usual attribute processing, which
+    // diagnoses what does not apply to it.
+    SmallVector<ParsedAttr *, 2> MaybeUnused;
+    for (ParsedAttr &A : ResultNameAttrs)
+      if (A.getKind() == ParsedAttr::AT_Unused)
+        MaybeUnused.push_back(&A);
+    for (ParsedAttr *A : MaybeUnused)
+      ResultNameAttrs.remove(A);
+    if (!ResultNameAttrs.empty())
+      Actions.ProcessDeclAttributeList(getCurScope(), RND, ResultNameAttrs);
 
     // Only a postcondition can hold a result name.  Sema has already
     // diagnosed the misplacement above, and the declaration stays in scope so

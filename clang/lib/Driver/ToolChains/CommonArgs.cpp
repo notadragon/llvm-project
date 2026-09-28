@@ -1015,6 +1015,18 @@ void tools::addSeparateSectionFlags(const llvm::Triple &Triple,
     CmdArgs.push_back("-fdata-sections");
 }
 
+bool tools::linksCxxOrUnknownInput(const Action &A) {
+  if (const auto *IA = dyn_cast<InputAction>(&A)) {
+    types::ID T = IA->getType();
+    // A source file tells its language; anything else (an object file, an
+    // archive, a library) may hold C++.
+    return types::isCXX(T) || !types::isSrcFile(T);
+  }
+  return llvm::any_of(A.inputs(), [](const Action *In) {
+    return linksCxxOrUnknownInput(*In);
+  });
+}
+
 bool tools::wantsCxxContracts(const ArgList &Args) {
   // An explicit -fno-contracts (as the last of the -f(no-)contracts pair)
   // suppresses contracts regardless of any implying flag.

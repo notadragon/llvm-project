@@ -53,6 +53,14 @@ set_target_properties(contracts_static PROPERTIES
   OUTPUT_NAME contracts
   ARCHIVE_OUTPUT_DIRECTORY "${LIBCONTRACTS_OUTPUT_DIR}")
 
+# The dispatch core calls the violation handler, which may throw through it,
+# so its frames need unwind information on every target, not only where C
+# gets it by default.
+if(NOT MSVC)
+  target_compile_options(contracts_shared PRIVATE -fexceptions)
+  target_compile_options(contracts_static PRIVATE -fexceptions)
+endif()
+
 # Install next to libc++ (mirroring the build-output layout above): with the
 # per-target runtime directory the toolchain's stdlib search path -- the only
 # -L the clang driver adds for -lcontracts -- is <prefix>/lib/<triple>, NOT the
