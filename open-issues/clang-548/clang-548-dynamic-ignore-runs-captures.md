@@ -6,7 +6,7 @@
 postcondition with a capture whose selector returns `ignore` (or `assume`)
 at run time
 **Workaround:** none under dynamic selection
-**GCC:** has the same defect
+**GCC:** correct (`p3098-dynamic-capture.C`)
 
 ## Symptom
 

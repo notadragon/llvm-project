@@ -1,12 +1,13 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3098 -fcontract-configuration-file=%S/dynamic-ignore-capture.json %libcxx_flags -o %t && %t
 // XFAIL: *
 
-// OPEN BUG (CLANG-548 in this fork's open-issues/; GCC has it too): a P3595
+// OPEN BUG (CLANG-548 in this fork's open-issues/): a P3595
 // dynamic selector that returns `ignore' must make the postcondition a single
 // evaluation with no effect (D3098R3 [basic.contract.eval]), so its capture
 // initializer must not run.  It runs anyway.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-dynamic-ignore-capture.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3098-dynamic-capture.C,
+// which passes.
 
 #include <contracts>
 
