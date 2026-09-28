@@ -1,12 +1,11 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontract-configuration-file=%S/p3100-bounds-flex-array.json %libcxx_flags -o %t && %t
 
-// Mirror of an open GCC bug (GCC-568 in that fork): the P3100 array-bounds
-// check must leave the flexible-array idioms -- a GNU zero-length trailing
-// array and a trailing [1] array -- alone; under `ignore' GCC replaces every
-// out-of-range index with 0.  Clang does not check them; this pins that.
+// The P3100 array-bounds check leaves the flexible-array idioms alone, as
+// stock -fsanitize=bounds does: a GNU zero-length trailing array and, at the
+// default -fstrict-flex-arrays, a trailing [1] array.  Under `ignore' the
+// accesses past the declared bound reach the elements they name.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p3100-bounds-flex-array.C
-// in the gnu_gcc fork, which is xfail.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-bounds-flex-array.C
 
 #include <cstdlib>
 struct Z { int n; __extension__ int a[0]; };
