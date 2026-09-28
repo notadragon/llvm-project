@@ -1,16 +1,14 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
 // RUN:   -fsanitize=thread -fsanitize-semantic=thread:noexcept_enforce \
 // RUN:   %libcxx_flags -o %t && not %t 2>&1 | FileCheck %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-33 in this fork's open-issues/; GCC has it too): the
-// runtime guardrail that refuses __sanitizer_set_death_callback under contract
-// routing reads only the ASan routing descriptor, so with TSan checks routed
-// to the contract-violation handler the callback is installed silently (and
-// runs on the enforce terminate path).  The setter must die with the
-// guardrail message instead, as it does under ASan routing.
+// Under contract routing the runtime guardrail refuses
+// __sanitizer_set_death_callback, whichever sanitizer's checks are routed: a
+// callback would interpose on the terminate path that contract enforcement
+// drives.  Here TSan checks are routed to the contract-violation handler, and
+// the setter dies with the guardrail message.
 //
-// Mirror: gcc/testsuite/g++.dg/tsan/open-bug-death-callback-guardrail-tsan.C
+// Mirror: gcc/testsuite/g++.dg/tsan/p3100-tsan-guardrail-death-callback.C
 
 #include <cstdio>
 

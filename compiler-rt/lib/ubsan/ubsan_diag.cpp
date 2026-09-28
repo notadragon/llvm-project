@@ -185,6 +185,23 @@ static unsigned char UbsanContractSemantic(int ruc) {
   return __ubsan_contract_semantic[ruc];
 }
 
+// Whether any check is routed to the violation handler (observe or enforce).
+// sanitizer_common's death-callback guardrail calls this through a weak
+// reference, since only this file knows the table's size.  A standalone
+// runtime initializes lazily, at its first report, so when routing is active
+// this initializes it: the guardrail's Report and Die then see the real flags
+// (Die with the flags still zeroed exits 0).
+extern "C" bool __ubsan_contract_routing_active() {
+  for (int ruc = 0; ruc < RUC_COUNT; ++ruc) {
+    const unsigned char route = UbsanContractSemantic(ruc);
+    if (route == kContractRouteObserve || route == kContractRouteEnforce) {
+      __ubsan::InitAsStandaloneIfNecessary();
+      return true;
+    }
+  }
+  return false;
+}
+
 // The lazy report populator ABI struct (mirror of
 // __cxa_contract_report_populator in libstdc++ bits/contracts_abi.h and the
 // AsanContractReportPopulator in asan_report.cpp).  Layout must be { const

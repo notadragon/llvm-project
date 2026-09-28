@@ -38,3 +38,4 @@ dependencies for that reason.
 - compiler-rt/lib/msan/msan.cpp : *
 - clang/test/Contracts/OpenBugs/msan-observe-halt-on-error.cpp : *
 - clang/test/Contracts/OpenBugs/msan-observe-interceptor-stock-text.cpp : *
+- clang/test/Contracts/Runnable/p3100-msan-guardrail-death-callback.cpp : *
