@@ -2968,6 +2968,92 @@ CodeGenModule::getOrEmitVirtualContractWrapper(const CXXMethodDecl *MD) {
   return WrapperFn;
 }
 
+void CodeGenFunction::EmitVirtualDtorCallWithContracts(
+    const CXXDestructorDecl *Dtor, llvm::Value *This,
+    llvm::function_ref<void()> EmitCall) {
+  bool AnyActive = false;
+  if (getLangOpts().ContractsP3097 && Dtor->hasContracts())
+    for (auto *CS : Dtor->getContracts()->contracts())
+      if (CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext()) !=
+          ContractEvaluationSemantic::Ignore) {
+        AnyActive = true;
+        break;
+      }
+  if (!AnyActive) {
+    EmitCall();
+    return;
+  }
+
+  // As EmitCallWithCallSiteContracts, with no parameters to bind: look at
+  // the call through the destructor for the state the contract emitters
+  // read, and give this call site captures and selections of its own.
+  SmallVector<std::pair<const Decl *, std::optional<Address>>, 4> SavedDecls;
+  SmallVector<std::pair<const ContractStmt *, std::optional<Address>>, 2>
+      SavedCaptureFlags, SavedSelections;
+  auto SaveAndErase = [](auto &Map, auto *Key, auto &Saved) {
+    auto It = Map.find(Key);
+    if (It == Map.end()) {
+      Saved.push_back({Key, std::nullopt});
+    } else {
+      Saved.push_back({Key, It->second});
+      Map.erase(It);
+    }
+  };
+  for (const ContractStmt *CS : Dtor->postconditions()) {
+    if (!CS->hasCaptures())
+      continue;
+    for (const Decl *D : CS->getCapturesDeclStmt()->decls())
+      SaveAndErase(LocalDeclMap, D, SavedDecls);
+    SaveAndErase(ContractData->CaptureInitFailed, CS, SavedCaptureFlags);
+    SaveAndErase(ContractData->DynSelection, CS, SavedSelections);
+  }
+
+  const Decl *SavedCodeDecl = CurCodeDecl;
+  const Decl *SavedFuncDecl = CurFuncDecl;
+  llvm::Value *SavedThis = CXXThisValue;
+  CharUnits SavedThisAlign = CXXThisAlignment;
+  auto EnterDtor = [&] {
+    CurCodeDecl = Dtor;
+    CurFuncDecl = Dtor;
+    CXXThisValue = This;
+    CXXThisAlignment = CharUnits();
+  };
+  auto LeaveDtor = [&] {
+    CurCodeDecl = SavedCodeDecl;
+    CurFuncDecl = SavedFuncDecl;
+    CXXThisValue = SavedThis;
+    CXXThisAlignment = SavedThisAlign;
+  };
+
+  RunCleanupsScope CaptureScope(*this);
+  EnterDtor();
+  EmitInterfacePreconditionsAndCaptures(Dtor);
+  LeaveDtor();
+  EmitCall();
+  if (HaveInsertPoint()) {
+    EnterDtor();
+    EmitPostContracts(nullptr);
+    LeaveDtor();
+  }
+  CaptureScope.ForceCleanup();
+
+  for (auto &[CS, Flag] : SavedCaptureFlags) {
+    ContractData->CaptureInitFailed.erase(CS);
+    if (Flag)
+      ContractData->CaptureInitFailed.insert({CS, *Flag});
+  }
+  for (auto &[CS, Sel] : SavedSelections) {
+    ContractData->DynSelection.erase(CS);
+    if (Sel)
+      ContractData->DynSelection.insert({CS, *Sel});
+  }
+  for (auto &[D, Addr] : llvm::reverse(SavedDecls)) {
+    LocalDeclMap.erase(D);
+    if (Addr)
+      LocalDeclMap.insert({D, *Addr});
+  }
+}
+
 RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     const CXXMethodDecl *MD, const CGFunctionInfo &FnInfo,
     const CGCallee &Callee, ReturnValueSlot Slot, CallArgList &Args,

@@ -4826,6 +4826,13 @@ public:
                                        const CallExpr *CE,
                                        llvm::CallBase **CallOrInvoke);
 
+  /// P3097 (DECISIONS.md K8): a virtually dispatched call of DTOR, the
+  /// static type's destructor, evaluates DTOR's contracts around the call
+  /// that EMITCALL emits, as for any virtual call; THIS is the object.
+  void EmitVirtualDtorCallWithContracts(const CXXDestructorDecl *Dtor,
+                                        llvm::Value *This,
+                                        llvm::function_ref<void()> EmitCall);
+
   /// Emit a virtual member call of MD with call-site contract checks; see
   /// EmitCallWithCallSiteContracts.
   RValue EmitCXXMemberCallWithCallSiteContracts(

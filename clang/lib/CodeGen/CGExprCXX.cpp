@@ -404,9 +404,11 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
            "Destructor shouldn't have explicit parameters");
     assert(ReturnValue.isNull() && "Destructor shouldn't have return value");
     if (UseVirtualCall) {
-      CGM.getCXXABI().EmitVirtualDestructorCall(
-          *this, Dtor, Dtor_Complete, This.getAddress(),
-          cast<CXXMemberCallExpr>(CE), CallOrInvoke);
+      EmitVirtualDtorCallWithContracts(Dtor, This.getPointer(*this), [&] {
+        CGM.getCXXABI().EmitVirtualDestructorCall(
+            *this, Dtor, Dtor_Complete, This.getAddress(),
+            cast<CXXMemberCallExpr>(CE), CallOrInvoke);
+      });
     } else {
       GlobalDecl GD(Dtor, Dtor_Complete);
       CGCallee Callee;
@@ -2110,8 +2112,11 @@ static bool EmitObjectDelete(CodeGenFunction &CGF, const CXXDeleteExpr *DE,
                 TryDevirtualizeDtorCall(DE, Dtor, CGF.CGM.getLangOpts())) {
           Dtor = DevirtualizedDtor;
         } else {
-          CGF.CGM.getCXXABI().emitVirtualObjectDelete(CGF, DE, Ptr, ElementType,
-                                                      Dtor);
+          CGF.EmitVirtualDtorCallWithContracts(
+              Dtor, Ptr.emitRawPointer(CGF), [&] {
+                CGF.CGM.getCXXABI().emitVirtualObjectDelete(CGF, DE, Ptr,
+                                                            ElementType, Dtor);
+              });
           return false;
         }
       }
