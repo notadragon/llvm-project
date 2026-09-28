@@ -219,6 +219,11 @@ struct ReportOptions {
 
 bool ignoreReport(SourceLocation SLoc, ReportOptions Opts, ErrorType ET);
 
+/// Whether reports of type ET are routed to the contract-violation handler.
+/// A routed report is a contract violation, evaluated on every execution, so
+/// neither per-location dedup nor a suppressions file may drop it.
+bool IsContractRouted(ErrorType ET);
+
 #define GET_REPORT_OPTIONS(unrecoverable_handler)                              \
   GET_CALLER_PC_BP;                                                            \
   ReportOptions Opts = {};                                                     \

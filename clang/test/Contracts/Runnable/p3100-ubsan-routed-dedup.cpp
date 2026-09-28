@@ -2,15 +2,15 @@
 // RUN:   -fsanitize=signed-integer-overflow \
 // RUN:   -fsanitize-semantic=signed-integer-overflow:noexcept_observe \
 // RUN:   %libcxx_flags -o %t && %t
-// XFAIL: *
+// RUN: echo "signed-integer-overflow:*" > %t.supp
+// RUN: env UBSAN_OPTIONS=suppressions=%t.supp %t
 
-// OPEN BUG (CLANG-561 in this fork's open-issues/; GCC has it too): a UBSan
-// check routed to the contract-violation handler at noexcept_observe calls
-// the handler only for the first violation at a source location, because
-// UBSan's per-location dedup (SourceLocation::acquire, ignoreReport) runs
-// before the report is routed.  Each violation must call the handler.
+// A UBSan check routed to the contract-violation handler calls the handler for
+// every violation, not only the first at a source location: UBSan's
+// per-location dedup (SourceLocation::acquire, ignoreReport) does not apply to
+// a routed report, and neither does a suppressions file (second RUN).
 //
-// Mirror: gcc/testsuite/g++.dg/ubsan/open-bug-p3100-ubsan-routed-dedup.C
+// Mirror: gcc/testsuite/g++.dg/ubsan/p3100-ubsan-routed-dedup.C
 
 #include <contracts>
 #include <climits>

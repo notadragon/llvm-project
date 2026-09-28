@@ -45,5 +45,6 @@ it is easy to miss.
 - clang/lib/CodeGen/CodeGenModule.cpp : @emitUbsanContractSemanticDescriptor
 - compiler-rt/lib/ubsan/ubsan_diag.cpp : *
 - compiler-rt/lib/ubsan/ubsan_diag.h : *
+- compiler-rt/lib/ubsan/ubsan_handlers.cpp : *
 - clang/test/Contracts/Runnable/p3100-ubsan-guardrail-death-callback.cpp : *
-- clang/test/Contracts/OpenBugs/ubsan-routed-dedup.cpp : *
+- clang/test/Contracts/Runnable/p3100-ubsan-routed-dedup.cpp : *

@@ -202,6 +202,10 @@ extern "C" bool __ubsan_contract_routing_active() {
   return false;
 }
 
+bool __ubsan::IsContractRouted(ErrorType ET) {
+  return UbsanContractSemantic(ErrorTypeToRoutedId(ET)) != kContractRouteStock;
+}
+
 // The lazy report populator ABI struct (mirror of
 // __cxa_contract_report_populator in libstdc++ bits/contracts_abi.h and the
 // AsanContractReportPopulator in asan_report.cpp).  Layout must be { const
