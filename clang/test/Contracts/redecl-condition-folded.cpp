@@ -1,12 +1,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (GCC-521 in that fork, reproduces on stock GCC):
-// the predicates of two declarations' contracts must satisfy the
-// one-definition rule, so `x > 1 - 1' and `x > z' do not match `x > 0'.  GCC
-// compares the conditions after constant folding and accepts both; Clang
-// rejects both, and this pins that.
+// The predicates of two declarations' contracts must satisfy the
+// one-definition rule: `x > 1 - 1' and `x > z' do not match `x > 0'.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-redecl-condition-folded.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-condition-folded.C
 
 constexpr int z = 0;
 void f(int x) pre(x > 0); // expected-note {{contract previously specified with a non-equivalent condition}}

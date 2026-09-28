@@ -1,13 +1,10 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify %s
 
-// Mirror of an open GCC bug (GCC-520 in that fork): the assertion-control
-// specifiers of two declarations must satisfy the ODR as contract-control
-// expressions (D3400R5), so a redeclaration naming a different constexpr
-// object, or a temporary, is ill-formed even when the values are equal.  GCC
-// compares the labels after constant folding and accepts both; Clang rejects
-// both, and this pins that.
+// The assertion-control specifiers of two declarations must satisfy the ODR
+// as contract-control expressions (D3400R5): a different constexpr object, or
+// a temporary, does not match even when the values are equal.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-redecl-label-folded.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-label-folded.C
 
 #include <contracts>
 struct L { using assertion_control_object = L; };

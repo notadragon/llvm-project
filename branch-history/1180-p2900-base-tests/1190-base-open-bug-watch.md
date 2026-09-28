@@ -108,10 +108,10 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/predicate-throw-constructor.cpp : *
 - clang/test/Contracts/OpenBugs/predicate-throw-default-arg.cpp : *
 - clang/test/Contracts/OpenBugs/predicate-throw-new-array.cpp : *
-- clang/test/Contracts/OpenBugs/redecl-condition-folded.cpp : *
+- clang/test/Contracts/redecl-condition-folded.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-post-param-const-class-template.cpp : *
 - clang/test/Contracts/OpenBugs/redecl-post-param-const.cpp : *
-- clang/test/Contracts/OpenBugs/redecl-result-name-presence.cpp : *
+- clang/test/Contracts/redecl-result-name-presence.cpp : *
 - clang/test/Contracts/result-binding-lambda-capture.cpp : *
 - clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : *
 - clang/test/Contracts/result-binding-lambda-ref-constify.cpp : *
