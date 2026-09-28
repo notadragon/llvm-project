@@ -3124,6 +3124,9 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
         Var->getStorageDuration() == SD_Static ||
         Var->getStorageDuration() == SD_Thread)
       return true;
+  // Nor is a template parameter captured.
+  if (isa<NonTypeTemplateParmDecl>(VD))
+    return true;
 
   // Nothing has pushed a function scope, so there is no scope stack to walk
   // and nothing can lie between this use and the contract.  A contract scope
@@ -3230,6 +3233,14 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
       return CC_None;
     return CC_ApplyConst;
   }
+
+  // -- a template parameter of type "reference to T", which names an object
+  //  declared outside of C as a reference variable does ([expr.prim.id.unqual]
+  //  example, `R' in the pre of f).
+  if (auto *NTTP = dyn_cast<NonTypeTemplateParmDecl>(VD))
+    if (NTTP->getType()->isReferenceType() &&
+        NTTP->getType().getNonReferenceType()->isObjectType())
+      return CC_ApplyConst;
 
   // Postcondition captures are not constified (P3098 Section 4.4.1)
   if (isa<PostconditionCaptureDecl>(VD))

@@ -2548,8 +2548,16 @@ TemplateInstantiator::TransformDeclRefExpr(DeclRefExpr *E) {
   // Handle references to non-type template parameters and non-type template
   // parameter packs.
   if (NonTypeTemplateParmDecl *NTTP = dyn_cast<NonTypeTemplateParmDecl>(D)) {
-    if (NTTP->getDepth() < TemplateArgs.getNumLevels())
-      return TransformTemplateParmRefExpr(E, NTTP);
+    if (NTTP->getDepth() < TemplateArgs.getNumLevels()) {
+      ExprResult R = TransformTemplateParmRefExpr(E, NTTP);
+      // A reference template parameter constified in a contract predicate
+      // stays const once its argument is substituted.
+      if (!R.isInvalid() && E->isConstified() && R.get()->isLValue() &&
+          !R.get()->getType().isConstQualified())
+        R = SemaRef.ImpCastExprToType(R.get(), R.get()->getType().withConst(),
+                                      CK_NoOp, VK_LValue);
+      return R;
+    }
 
     // We have a non-type template parameter that isn't fully substituted;
     // FindInstantiatedDecl will find it in the local instantiation scope.

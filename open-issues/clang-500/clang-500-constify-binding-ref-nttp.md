@@ -1,7 +1,10 @@
-# CLANG-500: Structured bindings and reference template parameters are not constified in a predicate
+# CLANG-500: Structured bindings that are not tuple-like are not constified in a predicate
 
 **Kind:** defect (accepts invalid)
-**Status:** Open -- found 2026-09-25 (review round #12 fan-out, c-b-1)
+**Status:** Open -- found 2026-09-25 (review round #12 fan-out, c-b-1).
+Reference template parameters fixed 2026-09-28 (batch 84); the binding half
+is held on DECISIONS.md M4: `Contracts/constification.cpp` expects
+`auto [a, b] = x; contract_assert(++a);` to be accepted.
 **Affects:** `-fcontracts`; a structured binding (array or aggregate form, by
 value or by reference) or a template parameter of reference type named in a
 precondition, postcondition or `contract_assert` predicate
@@ -47,3 +50,10 @@ substituted.
 `clang/test/Contracts/OpenBugs/constify-ref-nttp.cpp` (both XFAIL), mirrored in
 the GCC fork by the expected pass
 `g++.dg/contracts/cpp26/open-bug-constify-binding-ref-nttp.C`.
+
+## Held fix (2026-09-28)
+
+Dropping `if (!Bound->getHoldingVar()) return CC_None;` fixes every binding
+shape (the watch test XPASSes) and breaks only `Contracts/constification.cpp`,
+namespace `DecompDecl`, whose `contract_assert(++a)` on an aggregate binding
+has no expected diagnostic.  Held per DECISIONS.md M4.
