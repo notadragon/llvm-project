@@ -86,7 +86,7 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CGStmt.cpp : #0, #1, #3
 - clang/lib/CodeGen/CMakeLists.txt : *
 - clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #2, #3, #5, #7, #10
-- clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2, #3, #4, #7, #8, #9
+- clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2, #3, #6, #7, #8
 - clang/lib/CodeGen/CodeGenModule.cpp : #2, #3
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/debug-info.cpp : *

@@ -55,7 +55,7 @@ CodeGen one.
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
-- clang/lib/CodeGen/CodeGenFunction.h : #5, #6
+- clang/lib/CodeGen/CodeGenFunction.h : #4, #5
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #1
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
