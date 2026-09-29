@@ -1167,6 +1167,7 @@ private:
   const Attr **getAttrPtr() { return getTrailingObjects<const Attr *>(); }
 
   SourceLocation KeywordLoc;
+  SourceLocation RParenLoc;
 
   StringRef TransformedComment;
   StringRef TransformedMessage;
@@ -1567,10 +1568,16 @@ public:
     return getCond()->getBeginLoc();
   }
   SourceLocation getEndLoc() const LLVM_READONLY {
-    assert(!KeywordLoc.isInvalid() &&
-           "Trying to get end location on an invalid node");
+    // The closing parenthesis, when the parser recorded it; otherwise the
+    // last sub-statement ends the range, which stops short of it.
+    if (RParenLoc.isValid())
+      return RParenLoc;
     return getSubStmts().back()->getEndLoc();
   }
+
+  /// The closing parenthesis of the predicate (or of the message).
+  SourceLocation getRParenLoc() const { return RParenLoc; }
+  void setRParenLoc(SourceLocation L) { RParenLoc = L; }
 
   child_range children() { return getSubStmts(); }
   const_child_range children() const { return getSubStmts(); }

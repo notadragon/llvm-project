@@ -816,6 +816,8 @@ StmtResult Parser::ParseFunctionContractSpecifierImpl(
       LabelExpr.get(), CapturesDeclStmt, RequiresClauseExpr.get());
   if (Res.isInvalid())
     IsInvalid = true;
+  else if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get()))
+    CS->setRParenLoc(T.getCloseLocation());
   return Res;
 }
 

@@ -7584,6 +7584,7 @@ ExpectedStmt ASTNodeImporter::VisitCXXForRangeStmt(CXXForRangeStmt *S) {
 ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   Error Err = Error::success();
   auto ToKeywordLoc = importChecked(Err, S->getKeywordLoc());
+  auto ToRParenLoc = importChecked(Err, S->getRParenLoc());
   auto ToCond = importChecked(Err, S->getCond());
   auto ToResultName = importChecked(Err, S->getResultNameDeclStmt());
   auto ToMessage = importChecked(Err, S->getMessageExpr());
@@ -7610,6 +7611,7 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
 
   // What Sema computed for the assertion -- its semantics, the label facets'
   // results, P3595 dynamic selection -- cannot be recomputed without Sema.
+  ToCS->setRParenLoc(ToRParenLoc);
   ToCS->setAllowedMask(S->getAllowedMask());
   if (S->hasTransformedSemantic())
     ToCS->setTransformedSemantic(S->getTransformedSemantic());

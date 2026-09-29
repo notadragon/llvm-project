@@ -152,7 +152,7 @@ P3400 -- the label expression is simply absent -- so it is imprecision
 rather than breakage.
 
 - +/^  Expr \*RequiresClause = nullptr;$/
-- +/^  return getDerived\(\)\.RebuildContractStmt\($/
+- +/^  StmtResult Result = getDerived\(\)\.RebuildContractStmt\($/
 
 ## clang/lib/Frontend/InitPreprocessor.cpp#0
 

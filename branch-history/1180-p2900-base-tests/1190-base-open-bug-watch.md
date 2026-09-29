@@ -48,7 +48,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
 - clang/test/Contracts/contract-on-deleted-or-defaulted.cpp : *
-- clang/test/Contracts/OpenBugs/contract-stmt-end-loc.cpp : *
+- clang/test/Contracts/contract-stmt-end-loc.cpp : *
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
 - clang/test/Contracts/OpenBugs/generic-lambda-modifies-param.cpp : *

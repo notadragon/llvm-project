@@ -9511,10 +9511,13 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
       RequiresClause = RCRes.get();
   }
 
-  return getDerived().RebuildContractStmt(
+  StmtResult Result = getDerived().RebuildContractStmt(
       S->getContractKind(), S->getKeywordLoc(), Cond,
       cast_or_null<DeclStmt>(NewResultName.get()), Message, Label, Captures,
       NewAttrs, RequiresClause);
+  if (auto *CS = dyn_cast_if_present<ContractStmt>(Result.get()))
+    CS->setRParenLoc(S->getRParenLoc());
+  return Result;
 }
 
 // Objective-C Statements.
