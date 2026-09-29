@@ -442,8 +442,8 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     // Check if any interface contract is active (non-ignore).
     bool AnyActive = false;
     for (auto *CS : MD->getContracts()->contracts()) {
-      ContractEvaluationSemantic Sem = CS->ensureRuntimeSemantic(
-          getContext(), MD ? MD->getDeclContext() : nullptr);
+      ContractEvaluationSemantic Sem =
+          CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
       if (Sem != ContractEvaluationSemantic::Ignore) {
         AnyActive = true;
         break;

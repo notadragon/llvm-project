@@ -4690,7 +4690,7 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
     return RV;
 
   ContractSpecifierDecl *CSD = FD->getContracts();
-  assert(CSD);
+  assert(CSD && "hasContracts() without a contract specifier");
 
   std::optional<OpaqueValueExpr> OVEStore;
   std::optional<OpaqueValueMapping> OVEBind;

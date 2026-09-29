@@ -9210,7 +9210,6 @@ public:
   mutable IdentifierInfo *Ident___post = nullptr;
 
   enum ContractEnterScopeKind {
-    CES_None = 0,
     CES_Prototype = 0x1,
     CES_Parameters = 0x2,
     CES_CXXThis = 0x4,
@@ -9220,9 +9219,6 @@ public:
   };
 
   std::optional<ContractKind> getContractKeyword(const Token &Token) const;
-  std::optional<ContractKind> getContractKeyword() const {
-    return getContractKeyword(Tok);
-  }
   bool isFunctionContractKeyword() const {
     return isFunctionContractKeyword(Tok);
   }
@@ -9252,7 +9248,7 @@ private:
   bool LateParseFunctionContractSpecifier(CachedTokens &ContractToks);
   bool LateParseContractRequiresClause(CachedTokens &ContractToks);
 
-  bool ParseLexedFunctionContracts(CachedTokens &Toks, Decl *FD,
+  void ParseLexedFunctionContracts(CachedTokens &Toks, Decl *FD,
                                    ContractEnterScopeKind EnterScopeKinds);
 
   void DiagnoseUnattachedLateParsedContracts(Declarator &D, unsigned DiagID);

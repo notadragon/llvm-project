@@ -1549,14 +1549,9 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
       return Lambda;
     }
 
-    if (!D.LateParsedContracts.empty()) {
-      assert(false);
-      ParseLexedFunctionContracts(D.LateParsedContracts, LE->getCallOperator(),
-                                  CES_AllScopes);
-    }
-    assert(LE->getCallOperator() && "LambdaExpr has no call operator");
-    assert(!LE->getCallOperator()->getReturnType().isNull() &&
-           "Should not be null");
+    // A lambda's contracts are parsed where they appear (above), never cached.
+    assert(D.LateParsedContracts.empty() &&
+           "late-parsed contracts on a lambda declarator");
 
     return Lambda;
   }

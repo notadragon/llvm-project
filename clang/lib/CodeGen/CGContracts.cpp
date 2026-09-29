@@ -6,27 +6,22 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// This contains code to emit blocks.
+// This contains code to emit contract assertions.
 //
 //===----------------------------------------------------------------------===//
 
 #include "CGCXXABI.h"
 #include "CGCall.h"
+#include "CGCleanup.h"
 #include "CGDebugInfo.h"
-#include "CGObjCRuntime.h"
-#include "CGOpenCLRuntime.h"
 #include "CodeGenFunction.h"
 #include "CodeGenModule.h"
 #include "ConstantEmitter.h"
 #include "TargetInfo.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
-#include "clang/AST/DeclObjC.h"
 #include "clang/AST/StmtCXX.h"
-#include "clang/CodeGen/ConstantInitBuilder.h"
 #include "llvm/ADT/DenseMap.h"
-#include "llvm/ADT/ScopeExit.h"
-#include "llvm/ADT/SmallSet.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/DataLayout.h"
 #include "llvm/IR/Intrinsics.h"
@@ -78,13 +73,6 @@ enum class ContractEmissionStyle {
   /// may throw from the violation handler.
   Shared
 };
-
-template <class T>
-static llvm::Constant *CreateConstantInt(CodeGenFunction &CGF, T Sem) {
-  static_assert(std::is_same_v<T, ContractEvaluationSemantic> ||
-                std::is_same_v<T, ContractDetectionMode>);
-  return llvm::ConstantInt::get(CGF.IntTy, (int)Sem);
-}
 
 struct CurrentContractInfo {
 
@@ -239,9 +227,7 @@ struct CurrentContractRAII {
 
 CGContractData *CGContractDataDeleter::Create() { return new CGContractData(); }
 void CGContractDataDeleter::operator()(CGContractData *Data) const {
-
-  if (Data)
-    delete Data;
+  delete Data;
 }
 
 llvm::BasicBlock *
@@ -2555,7 +2541,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
       if (!getLangOpts().Exceptions)
         return ContractEmissionStyle::Shared;
     }
-      LLVM_FALLTHROUGH;
+      [[fallthrough]];
     case Observe:
     case NoexceptEnforce:
     case NoexceptObserve:
@@ -2707,7 +2693,9 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   }
 
   if (Style == ContractEmissionStyle::Shared && Semantic == Enforce) {
-    // assert(!getLangOpts().Exceptions);
+    assert(!getLangOpts().Exceptions &&
+           "an enforce check shares its violation block only without "
+           "exceptions");
     EnsureInsertPoint();
     ContractData->GetSharedEnforceBlock(*this, S.getContractKind())
         .IncomingPHI->addIncoming(ViolationInfo, Builder.GetInsertBlock());
@@ -2748,9 +2736,9 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     Builder.CreateBr(ContinueBlock);
 }
 
-// ===----------------------------------------------------------------------===//
+//===----------------------------------------------------------------------===//
 // P3097: Virtual Function Contract Wrappers
-// ===----------------------------------------------------------------------===//
+//===----------------------------------------------------------------------===//
 
 void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
     const CXXMethodDecl *MD) {

@@ -7587,10 +7587,9 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
       D->getName() == "handle_contract_violation" &&
       D->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
       !D->isExternC()) {
-    llvm::GlobalAlias *Alias = llvm::GlobalAlias::create(
-        Fn->getValueType(), 0, llvm::GlobalValue::ExternalLinkage,
-        "__handle_contract_violation", Fn, &getModule());
-    (void)Alias;
+    llvm::GlobalAlias::create(Fn->getValueType(), 0,
+                              llvm::GlobalValue::ExternalLinkage,
+                              "__handle_contract_violation", Fn, &getModule());
   }
 
   // D4299: Emit __handle_contract_violation alias for C-defined
@@ -7601,7 +7600,7 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
       D->isExternC()) {
     // Validate signature: void(const contract_violation_t*)
     const auto *FD = dyn_cast<FunctionDecl>(D);
-    bool valid = false;
+    bool Valid = false;
     if (FD && FD->getReturnType()->isVoidType() && FD->getNumParams() == 1) {
       QualType PT = FD->getParamDecl(0)->getType();
       if (PT->isPointerType()) {
@@ -7610,15 +7609,15 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
             Qualifiers::fromCVRMask(Qualifiers::Const)) {
           const RecordType *RT = Pointee->getAs<RecordType>();
           if (RT && RT->getDecl()->getName() == "contract_violation_t")
-            valid = true;
+            Valid = true;
         }
       }
     }
-    if (valid) {
-      llvm::GlobalAlias *Alias = llvm::GlobalAlias::create(
-          Fn->getValueType(), 0, llvm::GlobalValue::ExternalLinkage,
-          "__handle_contract_violation", Fn, &getModule());
-      (void)Alias;
+    if (Valid) {
+      llvm::GlobalAlias::create(Fn->getValueType(), 0,
+                                llvm::GlobalValue::ExternalLinkage,
+                                "__handle_contract_violation", Fn,
+                                &getModule());
     } else if (FD) {
       getDiags().Report(FD->getLocation(),
                         diag::err_c_contract_handler_signature);

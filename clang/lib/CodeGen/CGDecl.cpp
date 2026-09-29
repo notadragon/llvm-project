@@ -108,6 +108,7 @@ void CodeGenFunction::EmitDecl(const Decl &D, bool EvaluateConditionDecl) {
   case Decl::UnresolvedUsingIfExists:
   case Decl::HLSLBuffer:
   case Decl::ContractSpecifier:
+  case Decl::ResultName:
   case Decl::HLSLRootSignature:
     llvm_unreachable("Declaration should not be in declstmts!");
   case Decl::Record:    // struct/union/class X;
@@ -155,10 +156,6 @@ void CodeGenFunction::EmitDecl(const Decl &D, bool EvaluateConditionDecl) {
     EmitStmt(ESD->getInstantiations());
     return;
   }
-  case Decl::ResultName:
-    // A result name is never emitted as a function-body declaration.
-    llvm_unreachable("result name in function");
-
   case Decl::NamespaceAlias:
     if (CGDebugInfo *DI = getDebugInfo())
         DI->EmitNamespaceAlias(cast<NamespaceAliasDecl>(D));

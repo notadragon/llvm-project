@@ -4467,8 +4467,7 @@ void Parser::PopParsingClass(Sema::ParsingClassState state) {
   ClassStack.pop();
   if (Victim->TopLevelClass) {
     // Deallocate all of the nested classes of this class,
-    // recursively: we don't need
-    // to keep any of this information.
+    // recursively: we don't need to keep any of this information.
     DeallocateParsedClasses(Victim);
     return;
   }

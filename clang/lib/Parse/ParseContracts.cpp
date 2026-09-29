@@ -931,7 +931,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
   return false;
 }
 
-bool Parser::ParseLexedFunctionContracts(
+void Parser::ParseLexedFunctionContracts(
     CachedTokens &ContractToks, Decl *FD,
     Parser::ContractEnterScopeKind ScopesToEnter) {
 
@@ -1038,5 +1038,4 @@ bool Parser::ParseLexedFunctionContracts(
     ConsumeAnyToken();
 
   ContractToks.clear();
-  return true;
 }

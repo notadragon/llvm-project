@@ -1805,13 +1805,12 @@ bool CodeGenFunction::IsWrappedCXXThis(const Expr *Obj) {
 
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
+  // Mark the subscript as accessed so the P3100 implicit bounds guard (like
+  // the array-bounds sanitizer) treats index == bound as a violation for a
+  // dereference; a one-past address &a[N] is formed elsewhere and stays legal.
   if ((SanOpts.has(SanitizerKind::ArrayBounds) ||
        getLangOpts().ContractsP3100) &&
       isa<ArraySubscriptExpr>(E))
-    // Mark the subscript as accessed so the P3100 implicit bounds guard (like
-    // the array-bounds sanitizer) treats index == bound as a violation for a
-    // dereference; a one-past address &a[N] is formed elsewhere and stays
-    // legal.
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
   else
     LV = EmitLValue(E);
@@ -3800,7 +3799,6 @@ LValue CodeGenFunction::EmitDeclRefLValue(const DeclRefExpr *E) {
   assert(E->isNonOdrUse() != NOUR_Unevaluated &&
          "should not emit an unevaluated operand");
 
-  // FIXME: There's got to be more to this.
   if (const auto *RND = dyn_cast<ResultNameDecl>(ND)) {
     // In a lambda in the postcondition, the result name is a capture.
     if (E->refersToEnclosingVariableOrCapture())

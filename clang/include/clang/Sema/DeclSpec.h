@@ -2774,13 +2774,8 @@ public:
     return TrailingRequiresClause != nullptr;
   }
 
-  /// \brief Add a pre contract for this declarator
-  /// \brief Get all pre contracts for this declarator
+  /// The contract specifier parsed with this declarator, if any.
   ContractSpecifierDecl *getContracts() const { return Contracts; }
-
-  void addLateParsedContract(CachedTokens &Toks) {
-    LateParsedContracts.append(Toks);
-  }
 
   const CachedTokens &getLateParsedContracts() const {
     return LateParsedContracts;

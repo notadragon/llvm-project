@@ -57,51 +57,24 @@ observation still holds; check before acting.
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
 | CLANG-242 | Shared-enforce-block kind count spelled three ways (array[4], assert <4, assert <3, 3-kind loop) | `CGContracts.cpp:174`, `CodeGenFunction.cpp:505` |
 | CLANG-243 | Internal plan labels (`Task N.N`, `CL1`/`CL2`) and `p3100-check-table.md` reference in CodeGen comments; more sites than the source listed | `CGContracts.cpp:1213`, `CodeGenFunction.cpp:884` |
-| CLANG-250 | message-less `assert(CSD)` in EmitPostContracts | `CGCall.cpp:4629` |
 | CLANG-251 | EmitPostContracts both scope_exit and explicit `enableDebugInfo()`, and neither saves/restores the prior DisableDebugInfo value | `CGCall.cpp:4663-4664`, `CodeGenFunction.h:2250-2251` |
-| CLANG-252 | Content-free `// FIXME: There's got to be more to this.` on ResultNameDecl hunk | `CGExpr.cpp:3706` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
-| CLANG-254 | CGContracts.cpp banner "This contains code to emit blocks." copied from CGBlocks.cpp | `CGContracts.cpp:9`, `CGContracts.cpp` |
-| CLANG-255 | Six unused includes in CGContracts.cpp (ObjC/OpenCL runtime, DeclObjC, ConstantInitBuilder, ScopeExit, SmallSet) | `CGContracts.cpp:17`, `CGContracts.cpp` |
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
-| CLANG-257 | Dead `MD ? MD->getDeclContext() : nullptr` after MD already dereferenced, two copies | `CGExprCXX.cpp:425`, `CGContracts.cpp:2674` |
 | CLANG-258 | Signed-overflow P3100 hook pasted 4x (Mul/Add/Sub/IncDec) and recomputes `hasSan` | `CGExprScalar.cpp:864` |
 | CLANG-259 | P3100 shift guard duplicated in EmitShl/EmitShr | `CGExprScalar.cpp:5378-5385` |
 | CLANG-260 | Empty then-branch with work in else, driven by side-effecting `EmitImplicitFlowOffReaction` in condition | `CodeGenFunction.cpp:1891-1893` |
 | CLANG-261 | `GetCxaEntryPointName` uses `snprintf` into `char Buf[128]` instead of Twine; `<cstdio>` include | `CGContracts.cpp:37` |
 | CLANG-262 | `int Linkage` with magic `1` for C linkage in dynamic selector | `CGContracts.cpp:1634`, `StmtCXX.h:1444` |
-| CLANG-263 | Dead template `CreateConstantInt` | `CGContracts.cpp:76` |
-| CLANG-264 | Commented-out `// assert(!getLangOpts().Exceptions);` | `CGContracts.cpp:2560` |
-| CLANG-265 | P3097 banner written `// ===---...` (space), non-LLVM form, 81 columns | `CGContracts.cpp:2601` |
-| CLANG-266 | Comment claims a cast; none happens; pointless alias `ViolationArg = CvPtrArg` | `CGContracts.cpp:639-641` |
-| CLANG-267 | `CGContractDataDeleter::operator()` leading blank line and redundant `if (Data)` before delete | `CGContracts.cpp:223-226` |
-| CLANG-268 | Only `LLVM_FALLTHROUGH` left in clang/lib/CodeGen | `CGContracts.cpp:2410` |
-| CLANG-269 | `CGContracts.cpp` listed after `CGCoroutine.cpp`, breaking alphabetical order | `clang/lib/CodeGen/CMakeLists.txt:74-75`, `CGContracts.cpp` |
-| CLANG-270 | `Decl::ResultName` has its own unreachable case instead of joining the shared "should not be in declstmts" group where `ContractSpecifier` is | `CGDecl.cpp:110` |
 | CLANG-271 | Two `SaveAndRestore` of `CurrentFuncletPad` in one scope; second is a no-op renamed to dodge shadowing | `CGException.cpp:1377` |
-| CLANG-272 | Four-line comment between unbraced `if` and its statement, before `else` | `CGExpr.cpp:1757-1764` |
-| CLANG-273 | Unbraced `if (ArrayBounds) EmitBoundsCheck` with braced `else if (ContractsP3100)` | `CGExpr.cpp:5208-5210` |
 | CLANG-274 | `auto it` (LLVM `It`) and hand-rolled find/assign/insert instead of `insert_or_assign`, with the "(Address is not default-constructible...)" aside | `CGCoroutine.cpp:564-568` |
-| CLANG-275 | `GlobalAlias *Alias = ...; (void)Alias;` twice | `CodeGenModule.cpp:7587` |
-| CLANG-276 | `bool valid` (LLVM naming `Valid`) | `CodeGenModule.cpp:7597` |
 | CLANG-277 | Two comment paragraphs mangled by clang-format need hand rewrap | `CodeGenModule.cpp:3947-3949`, `CodeGenFunction.cpp:884-886` |
 | CLANG-278 | Blank line added / removed in upstream code, diff noise | `CodeGenFunction.h`, `CodeGenFunction.cpp` |
-| CLANG-279 | Typo "C Languaa Family Parser" introduced into upstream Parser.cpp file banner | `clang/lib/Parse/Parser.cpp:1`, `Parser.cpp` |
-| CLANG-280 | `assert(false);` with no message guards a live late-parse call in the lambda hook (aborts in +asserts, runs in NDEBUG) -- decide reachable vs unreachable | `clang/lib/Parse/ParseExprCXX.cpp:1526-1529` |
-| CLANG-281 | Debug-scaffold assert `!getReturnType().isNull() && "Should not be null"` after lambda build | `clang/lib/Parse/ParseExprCXX.cpp:1531-1533` |
-| CLANG-282 | `Declarator::addLateParsedContract` has zero callers | `clang/include/clang/Sema/DeclSpec.h:2721` |
-| CLANG-283 | No-arg `Parser::getContractKeyword()` overload has zero callers | `clang/include/clang/Parse/Parser.h:9159` |
-| CLANG-284 | `ContractEnterScopeKind::CES_None` enumerator unused | `clang/include/clang/Parse/Parser.h:9149` |
 | CLANG-285 | `ParseContractSpecifierSequence`'s defaulted `QualType TrailingReturnType` never passed; makes the non-null branch of ReturnTypeResolver unreachable | `Parser.h:9177-9179`, `ParseExprCXX.cpp:1474` |
 | CLANG-286 | New defaulted `bool AddConst` grafted onto upstream `InitCXXThisScopeForDeclaratorIfRelevant`; no caller passes it | `Parser.h:2774`, `ParseDecl.cpp:7303` |
-| CLANG-287 | `ParseLexedFunctionContracts` returns bool, only `return true;`, never read by its 4 callers | `ParseContracts.cpp:886`, `ParseDecl.cpp:2424` |
-| CLANG-288 | Orphaned doc comment: two `\brief` lines, first documents a nonexistent "add pre contract" setter, above `getContracts()` | `clang/include/clang/Sema/DeclSpec.h:2717-2719` |
 | CLANG-289 | Angle-bracket label caching hand-rolled twice (label path and `cacheAngles` in requires-clause caching, whose comment admits it is "modelled on" the first) | `clang/lib/Parse/ParseContracts.cpp:118-160` |
 | CLANG-290 | Specifier tail (requires/attrs/captures/predicate caching) written twice verbatim on both sides of an early return in `LateParseFunctionContractSpecifier` | `ParseContracts.cpp` |
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
-| CLANG-292 | Comment cites a gnu_gcc commit hash ("Mirrors gnu_gcc b6648b3d7d4") | `clang/lib/Parse/ParseDecl.cpp:81` |
 | CLANG-293 | Remaining `unsigned ScopeFlags` locals would silently drop a Scope bit >31 (ContractAssertScope is bit 32); mixed pattern | `ParseStmt.cpp:1800`, `ParseExprCXX.cpp:1468` |
-| CLANG-294 | Upstream comment rewrapped worse ("we don't need" / "to keep any of this information.") | `clang/lib/Parse/ParseDeclCXX.cpp:4453-4454` |
 | CLANG-295 | Doc comment re-added in .cpp duplicating Parser.h, on an upstream function we don't modify | `ParseDeclCXX.cpp:4274-4275`, `Parser.h:2999` |
 | CLANG-296 | Braces added around single upstream statement, no other change | `clang/lib/Parse/ParseDecl.cpp:7056-7058` |
 | CLANG-297 | Blank line inserted between upstream `init-declarator` comment and the `kw_requires` test it documents | `ParseDecl.cpp:2493-2495` |
