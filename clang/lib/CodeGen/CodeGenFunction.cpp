@@ -1910,9 +1910,9 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
     // ({stmt.return.flow.off}) assertion resolves to a non-"assume" semantic,
     // emit its reaction (terminate / handler / defined return) and skip the
     // default missing-return handling below.
-    if (getLangOpts().ContractsP3100 && EmitImplicitFlowOffReaction(FD)) {
-      // Handled by the implicit contract assertion.
-    } else {
+    bool HandledByContract =
+        getLangOpts().ContractsP3100 && EmitImplicitFlowOffReaction(FD);
+    if (!HandledByContract) {
       bool ShouldEmitUnreachable =
           CGM.getCodeGenOpts().StrictReturn ||
           !CGM.MayDropFunctionReturn(FD->getASTContext(), FD->getReturnType());

@@ -561,12 +561,7 @@ namespace {
         // it would name the frame copy while the precondition -- emitted
         // before addCopy runs -- names the parameter, making one name mean
         // two objects on one declaration.
-        // (Address is not default-constructible, so not operator[].)
-        auto it = LocalDeclMap.find(SavedLocal.first);
-        if (it != LocalDeclMap.end())
-          it->second = SavedLocal.second;
-        else
-          LocalDeclMap.insert({SavedLocal.first, SavedLocal.second});
+        LocalDeclMap.insert_or_assign(SavedLocal.first, SavedLocal.second);
       }
     }
   };

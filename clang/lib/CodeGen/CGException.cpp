@@ -1232,8 +1232,11 @@ void CodeGenFunction::ExitCXXTryStmtWithCatchIR(
   if (HaveInsertPoint())
     Builder.CreateBr(ContBB);
 
-  // Wasm merges all catch clauses into one big catchpad, so save/restore the
-  // funclet pad and point it at that catchpad (mirrors ExitCXXTryStmt).
+  // Wasm merges all catch clauses into one big catchpad, so point the funclet
+  // pad at that catchpad (mirrors ExitCXXTryStmt).  This also restores the pad
+  // that emitBeginCatch sets below: with a single handler there is no next
+  // handler to reset it for, so ExitCXXTryStmt's per-handler save is not
+  // needed.
   SaveAndRestore RestoreCurrentFuncletPad(CurrentFuncletPad);
   if (getEHPersonality(*this).isWasmPersonality()) {
     auto *CatchSwitch =
@@ -1253,7 +1256,6 @@ void CodeGenFunction::ExitCXXTryStmtWithCatchIR(
 
   // Set up the catch (begin-catch, end-catch cleanup, funclet pad), then emit
   // the handler body as direct IR instead of via EmitStmt.
-  SaveAndRestore RestoreCurrentFuncletPadForHandler(CurrentFuncletPad);
   CGM.getCXXABI().emitBeginCatch(*this, S.getHandler(0));
   incrementProfileCounter(S.getHandler(0));
   EmitCatchBody();
