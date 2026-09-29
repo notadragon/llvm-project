@@ -15447,9 +15447,10 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
     //     semantics. If it fails, we need to diagnose the failure instead
     //     of falling back to dynamic initializer.
     //
-    // FIXME: Technically we're required to do this check for constexpr
-    // variables too, since the initializer may be non-constant only when
-    // contracts are enabled.
+    // A variable that requires a constant initializer gets one evaluation,
+    // with contracts enabled.  The ignore semantic evaluates no predicate, so
+    // enabling contracts can only make an initializer fail, never succeed:
+    // that single evaluation accepts exactly what the two phases would.
     bool ConstantInitializerIsRequired =
         var->isConstexpr() || (GlobalStorage && var->hasAttr<ConstInitAttr>());
 
@@ -15509,12 +15510,9 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
       EvalProxy SProxy(*this);
       if (!var->recheckForConstantInitialization(Notes, SProxy,
                                                  /*EnableContracts=*/true)) {
-        // If we have a contract failure, we need to diagnose it.
-        // We need to clear the notes, as we will re-diagnose the contract
-        // failure.
+        // The variable would silently fall back to dynamic initialization, so
+        // say that it was a contract, not the initializer, that failed.
         SourceLocation DiagLoc = var->getLocation();
-        // FIXME: This diagnostic is bad. What do we say here? Normally
-        // this error would have been eaten.
         Diag(DiagLoc,
              diag::err_contract_constant_initialization_failed)
             << var;
