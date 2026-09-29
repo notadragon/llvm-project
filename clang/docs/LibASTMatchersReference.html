@@ -692,9 +692,9 @@ Example matches integral
 
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1Decl.html">Decl</a>&gt;</td><td class="name" onclick="toggle('contractSpecifierDecl0')"><a name="contractSpecifierDecl0Anchor">contractSpecifierDecl</a></td><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractSpecifierDecl.html">ContractSpecifierDecl</a>&gt;...</td></tr>
-<tr><td colspan="4" class="doc" id="contractSpecifierDecl0"><pre>Matches C++ contract statements.
+<tr><td colspan="4" class="doc" id="contractSpecifierDecl0"><pre>Matches the contract specifier sequence of a function declaration.
 
-Example matches the node containing both pre(x) and post(x), but not
+Example matches the declaration holding pre(x) and post(x), but not
 contract_assert(x)
   void f(int x) pre(x) post(x) { contract_assert(x); }
 </pre></td></tr>
@@ -4294,7 +4294,7 @@ stringLiteral(hasSize(4))
 
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractStmt.html">ContractStmt</a>&gt;</td><td class="name" onclick="toggle('isContractAssert0')"><a name="isContractAssert0Anchor">isContractAssert</a></td><td></td></tr>
-<tr><td colspan="4" class="doc" id="isContractAssert0"><pre>Matches a contract postcondition.
+<tr><td colspan="4" class="doc" id="isContractAssert0"><pre>Matches a contract assertion statement.
 
 Example matches contract_assert(x) but not pre(x) or post(x) (matcher =
 contractStmt(isContractAssert()))
@@ -4307,7 +4307,7 @@ int f(int x) pre(x) post(x) { contract_assert(x); }
 
 Example matches post(x) but not pre(x) or contract_assert(x) (matcher =
 contractStmt(isPostcondition()))
-auto f = [x=3]() { return x; };
+auto f = [x=3] () pre(x) post(x) { contract_assert(x); return x; };
 </pre></td></tr>
 
 
@@ -4776,7 +4776,7 @@ functionDecl(hasDynamicExceptionSpec()) and
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1FunctionDecl.html">FunctionDecl</a>&gt;</td><td class="name" onclick="toggle('hasFunctionContracts0')"><a name="hasFunctionContracts0Anchor">hasFunctionContracts</a></td><td></td></tr>
 <tr><td colspan="4" class="doc" id="hasFunctionContracts0"><pre>Matches a function declaration that contains either pre or post conditions.
-It does not match functions whos body contain `contract_assert` statements.
+It does not match functions whose bodies contain `contract_assert` statements.
 
 Example matches 'f' but not 'g' (matcher =
 functionDecl(hasFunctionContracts()))
@@ -8486,11 +8486,11 @@ with compoundStmt()
 
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractSpecifierDecl.html">ContractSpecifierDecl</a>&gt;</td><td class="name" onclick="toggle('forEachContract0')"><a name="forEachContract0Anchor">forEachContract</a></td><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractStmt.html">ContractStmt</a>&gt; InnerMatcher</td></tr>
-<tr><td colspan="4" class="doc" id="forEachContract0"><pre>Matches each method overridden by the given method. This matcher may
-produce multiple matches.
+<tr><td colspan="4" class="doc" id="forEachContract0"><pre>Matches each contract in a contract specifier sequence that matches. This
+matcher may produce multiple matches.
 
 Given
- int f() pre(x) post(x) post(r: r) { contract_assert(x); return x; }
+ int f(int x) pre(x) post(x) post(r: r) { contract_assert(x); return x; }
 functionDecl(hasContractSpecifier(forEachContract(isPostcondition().bind("post"))))
   matches 'post(x)' and 'post(r: r)'
 
@@ -8498,11 +8498,11 @@ functionDecl(hasContractSpecifier(forEachContract(isPostcondition().bind("post")
 
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractSpecifierDecl.html">ContractSpecifierDecl</a>&gt;</td><td class="name" onclick="toggle('hasAnyContract0')"><a name="hasAnyContract0Anchor">hasAnyContract</a></td><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractStmt.html">ContractStmt</a>&gt; InnerMatcher</td></tr>
-<tr><td colspan="4" class="doc" id="hasAnyContract0"><pre>Matches a contract that's part of a function contract specifier
+<tr><td colspan="4" class="doc" id="hasAnyContract0"><pre>Matches a contract specifier sequence any of whose contracts matches.
 
 Given
   int foo(int x) post(r : r) { return x; }
-functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("b")))))
+functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("r")))))
   matches post(r : r) </pre></td></tr>
 
 
@@ -8516,11 +8516,11 @@ Example matches true (matcher = hasCondition(cxxBoolLiteral(equals(true))))
 
 
 <tr><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ContractStmt.html">ContractStmt</a>&gt;</td><td class="name" onclick="toggle('hasResultName0')"><a name="hasResultName0Anchor">hasResultName</a></td><td>Matcher&lt;<a href="https://clang.llvm.org/doxygen/classclang_1_1ResultNameDecl.html">ResultNameDecl</a>&gt; InnerMatcher</td></tr>
-<tr><td colspan="4" class="doc" id="hasResultName0"><pre>Matches any using shadow declaration.
+<tr><td colspan="4" class="doc" id="hasResultName0"><pre>Matches a postcondition whose result name matches.
 
 Given
   int foo(int x) post(r : r) { return x; }
-functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("b")))))
+contractStmt(hasResultName(hasName("r")))
   matches post(r : r) </pre></td></tr>
 
 

@@ -2916,9 +2916,9 @@ extern const internal::VariadicDynCastAllOfMatcher<Stmt, DesignatedInitExpr>
 extern const internal::VariadicDynCastAllOfMatcher<Stmt, ContractStmt>
     contractStmt;
 
-/// Matches C++ contract statements.
+/// Matches the contract specifier sequence of a function declaration.
 ///
-/// Example matches the node containing both pre(x) and post(x), but not
+/// Example matches the declaration holding pre(x) and post(x), but not
 /// contract_assert(x)
 /// \code
 ///   void f(int x) pre(x) post(x) { contract_assert(x); }
@@ -2941,13 +2941,13 @@ AST_MATCHER_P(FunctionDecl, hasContractSpecifier,
   return false;
 }
 
-/// Matches a contract that's part of a function contract specifier
+/// Matches a contract specifier sequence any of whose contracts matches.
 ///
 /// Given
 /// \code
 ///   int foo(int x) post(r : r) { return x; }
 /// \endcode
-/// functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("b")))))
+/// functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("r")))))
 ///   matches \code post(r : r) \endcode
 AST_MATCHER_P(ContractSpecifierDecl, hasAnyContract,
               internal::Matcher<ContractStmt>, InnerMatcher) {
@@ -2956,13 +2956,13 @@ AST_MATCHER_P(ContractSpecifierDecl, hasAnyContract,
                                     Builder) != Node.contracts().end();
 }
 
-/// Matches any using shadow declaration.
+/// Matches a postcondition whose result name matches.
 ///
 /// Given
 /// \code
 ///   int foo(int x) post(r : r) { return x; }
 /// \endcode
-/// functionDecl(hasContractSpecifier(hasAnyContract(hasResultName(hasName("b")))))
+/// contractStmt(hasResultName(hasName("r")))
 ///   matches \code post(r : r) \endcode
 AST_MATCHER_P(ContractStmt, hasResultName, internal::Matcher<ResultNameDecl>,
               InnerMatcher) {
@@ -2971,12 +2971,12 @@ AST_MATCHER_P(ContractStmt, hasResultName, internal::Matcher<ResultNameDecl>,
   return false;
 }
 
-/// Matches each method overridden by the given method. This matcher may
-/// produce multiple matches.
+/// Matches each contract in a contract specifier sequence that matches. This
+/// matcher may produce multiple matches.
 ///
 /// Given
 /// \code
-///  int f() pre(x) post(x) post(r: r) { contract_assert(x); return x; }
+///  int f(int x) pre(x) post(x) post(r: r) { contract_assert(x); return x; }
 /// \endcode
 /// functionDecl(hasContractSpecifier(forEachContract(isPostcondition().bind("post"))))
 ///   matches 'post(x)' and 'post(r: r)'
@@ -3014,13 +3014,13 @@ AST_MATCHER(ContractStmt, isPrecondition) {
 /// Example matches post(x) but not pre(x) or contract_assert(x) (matcher =
 /// contractStmt(isPostcondition()))
 /// \code
-/// auto f = [x=3]() { return x; };
+/// auto f = [x=3] () pre(x) post(x) { contract_assert(x); return x; };
 /// \endcode
 AST_MATCHER(ContractStmt, isPostcondition) {
   return Node.getContractKind() == ContractKind::Post;
 }
 
-/// Matches a contract postcondition.
+/// Matches a contract assertion statement.
 ///
 /// Example matches contract_assert(x) but not pre(x) or post(x) (matcher =
 /// contractStmt(isContractAssert()))
@@ -3032,7 +3032,7 @@ AST_MATCHER(ContractStmt, isContractAssert) {
 }
 
 /// Matches a function declaration that contains either pre or post conditions.
-/// It does not match functions whos body contain `contract_assert` statements.
+/// It does not match functions whose bodies contain `contract_assert` statements.
 ///
 /// Example matches 'f' but not 'g' (matcher =
 /// functionDecl(hasFunctionContracts()))

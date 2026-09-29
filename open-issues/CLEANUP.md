@@ -49,7 +49,6 @@ observation still holds; check before acting.
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
 | CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
 | CLANG-316 | Three error-return conventions in ParseContracts.cpp (false-on-error swallowed by void caller; true-on-error in ParsePostconditionCaptures, itself inconsistent; always-true) | `ParseContracts.cpp:75-81`, `ParseContracts.cpp` |
-| CLANG-326 | Contract AST-matcher doc comments pasted from unrelated matchers / wrong examples (hasResultName "using shadow", forEachContract "method overridden", contractSpecifierDecl heading, isContractAssert "postcondition", isPostcondition example has no post, hasName("b") vs `r`, "whos") | `ASTMatchers.h:2919` |
 | CLANG-331 | Pre/post filter predicate and filter-range typedef duplicated in FunctionDecl and ContractSpecifierDecl | `Decl.h:3313`, `Decl.cpp:3836-3848` |
 | CLANG-332 | Violation-object field layout written 3x in ASTContext (block comment, FieldInfo array, string `if Name ==` chain ending in llvm_unreachable) | `ASTContext.cpp:10449` |
 | CLANG-335 | Non-LLVM naming: trailing-underscore members in ContractStmt, UpperCamel free fns GetContractViolationDescriptorType*, `BuildViolationObject` member (x2) | `StmtCXX.h:1168`, `ASTContext.cpp:10309,10325` |
