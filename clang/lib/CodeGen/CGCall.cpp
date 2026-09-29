@@ -40,7 +40,6 @@
 #include "llvm/ABI/TargetInfo.h"
 #include "llvm/ABI/Types.h"
 #include "llvm/ADT/STLExtras.h"
-#include "llvm/ADT/ScopeExit.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/Assumptions.h"
@@ -4724,8 +4723,10 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
   }
   ContractResultBoundToReturnSlot = BoundToReturnSlot;
 
+  // Restore the caller's setting afterwards rather than forcing debug info
+  // back on.
+  bool SavedDisableDebugInfo = DisableDebugInfo;
   disableDebugInfo();
-  auto Reenabler = llvm::scope_exit([this]() { enableDebugInfo(); });
   for (auto *CA : FD->postconditions()) {
     // P3098: a postcondition whose capture construction threw under
     // 'observe' must have its predicate skipped entirely, not evaluated
@@ -4745,7 +4746,7 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
       Builder.CreateBr(SkipBB);
     EmitBlock(SkipBB);
   }
-  enableDebugInfo();
+  DisableDebugInfo = SavedDisableDebugInfo;
 
   // The result binding names the return slot -- OVEBind above bound it to
   // ReturnValue, after storing RV there -- so a predicate that mutates it

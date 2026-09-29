@@ -42,13 +42,11 @@ observation still holds; check before acting.
 | CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
 | CLANG-242 | Shared-enforce-block kind count spelled three ways (array[4], assert <4, assert <3, 3-kind loop) | `CGContracts.cpp:174`, `CodeGenFunction.cpp:505` |
-| CLANG-251 | EmitPostContracts both scope_exit and explicit `enableDebugInfo()`, and neither saves/restores the prior DisableDebugInfo value | `CGCall.cpp:4663-4664`, `CodeGenFunction.h:2250-2251` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
 | CLANG-277 | Two comment paragraphs mangled by clang-format need hand rewrap | `CodeGenModule.cpp:3947-3949`, `CodeGenFunction.cpp:884-886` |
 | CLANG-278 | Blank line added / removed in upstream code, diff noise | `CodeGenFunction.h`, `CodeGenFunction.cpp` |
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
-| CLANG-293 | Remaining `unsigned ScopeFlags` locals would silently drop a Scope bit >31 (ContractAssertScope is bit 32); mixed pattern | `ParseStmt.cpp:1800`, `ParseExprCXX.cpp:1468` |
 | CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
 | CLANG-316 | Three error-return conventions in ParseContracts.cpp (false-on-error swallowed by void caller; true-on-error in ParsePostconditionCaptures, itself inconsistent; always-true) | `ParseContracts.cpp:75-81`, `ParseContracts.cpp` |
 | CLANG-326 | Contract AST-matcher doc comments pasted from unrelated matchers / wrong examples (hasResultName "using shadow", forEachContract "method overridden", contractSpecifierDecl heading, isContractAssert "postcondition", isPostcondition example has no post, hasName("b") vs `r`, "whos") | `ASTMatchers.h:2919` |
