@@ -864,6 +864,25 @@ public:
   }
 
   // Binary Operators.
+  /// P3100: whether an implicit ub:expr.expr.eval.signed.integer contract
+  /// assertion guards the signed arithmetic at Loc.  It takes precedence over
+  /// the overflow-behavior and sanitizer handling.
+  bool implicitSignedOverflowContractApplies(SourceLocation Loc) {
+    return CGF.getLangOpts().ContractsP3100 &&
+           (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
+            CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
+                                        Loc));
+  }
+
+  /// P3100: emit Op on LHS and RHS behind that assertion.
+  Value *EmitImplicitSignedOverflow(QualType Ty, SourceLocation Loc,
+                                    CodeGenFunction::ImplicitOverflowOp Op,
+                                    Value *LHS, Value *RHS) {
+    return CGF.EmitImplicitSignedOverflowOp(
+        Ty, Loc, "ub:expr.expr.eval.signed.integer", "signed integer overflow",
+        Op, LHS, RHS);
+  }
+
   Value *EmitMul(const BinOpInfo &Ops) {
     if (Ops.Ty->isSignedIntegerOrEnumerationType() ||
         Ops.Ty->isUnsignedIntegerType()) {
@@ -871,16 +890,11 @@ public:
       const bool hasSan =
           isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                    : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-      // P3100: an implicit ub:expr.expr.eval.signed.integer contract assertion
-      // takes precedence over the overflow-behavior/sanitizer handling.
-      if (isSigned && CGF.getLangOpts().ContractsP3100 &&
-          (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
-           CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
-                                       Ops.E->getExprLoc())))
-        return CGF.EmitImplicitSignedOverflowOp(
-            Ops.Ty, Ops.E->getExprLoc(), "ub:expr.expr.eval.signed.integer",
-            "signed integer overflow", CodeGenFunction::ImplicitOverflowOp::Mul,
-            Ops.LHS, Ops.RHS);
+      if (isSigned &&
+          implicitSignedOverflowContractApplies(Ops.E->getExprLoc()))
+        return EmitImplicitSignedOverflow(
+            Ops.Ty, Ops.E->getExprLoc(),
+            CodeGenFunction::ImplicitOverflowOp::Mul, Ops.LHS, Ops.RHS);
       switch (getOverflowBehaviorConsideringType(CGF, Ops.Ty)) {
       case LangOptions::OB_Wrap:
         return Builder.CreateMul(Ops.LHS, Ops.RHS, "mul");
@@ -944,6 +958,9 @@ public:
 
   Value *EmitDiv(const BinOpInfo &Ops);
   Value *EmitRem(const BinOpInfo &Ops);
+  Value *EmitP3100GuardedDivRem(const BinOpInfo &Ops, StringRef Name,
+                                StringRef What,
+                                llvm::function_ref<Value *()> EmitRaw);
   Value *EmitAdd(const BinOpInfo &Ops);
   Value *EmitSub(const BinOpInfo &Ops);
   Value *EmitShl(const BinOpInfo &Ops);
@@ -3417,18 +3434,14 @@ llvm::Value *ScalarExprEmitter::EmitIncDecConsiderOverflowBehavior(
       isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
 
-  // P3100: an implicit ub:expr.expr.eval.signed.integer assertion also covers
-  // ++/-- on a signed operand (expressed as an add of +/-1); instrumenting the
-  // induction variable is what makes the codegen difference visible in loops.
-  if (CGF.getLangOpts().ContractsP3100 &&
-      E->getType()->isSignedIntegerOrEnumerationType() && E->canOverflow() &&
-      (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
-       CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
-                                   E->getExprLoc())))
-    return CGF.EmitImplicitSignedOverflowOp(
-        E->getType(), E->getExprLoc(), "ub:expr.expr.eval.signed.integer",
-        "signed integer overflow", CodeGenFunction::ImplicitOverflowOp::Add,
-        InVal, Amount);
+  // P3100: the signed-overflow assertion also covers ++/-- on a signed
+  // operand (expressed as an add of +/-1); instrumenting the induction
+  // variable is what makes the codegen difference visible in loops.
+  if (E->getType()->isSignedIntegerOrEnumerationType() && E->canOverflow() &&
+      implicitSignedOverflowContractApplies(E->getExprLoc()))
+    return EmitImplicitSignedOverflow(E->getType(), E->getExprLoc(),
+                                      CodeGenFunction::ImplicitOverflowOp::Add,
+                                      InVal, Amount);
 
   switch (getOverflowBehaviorConsideringType(CGF, Ty)) {
   case LangOptions::OB_Wrap:
@@ -4514,34 +4527,44 @@ Value *ScalarExprEmitter::EmitDiv(const BinOpInfo &Ops) {
       return Builder.CreateUDiv(Ops.LHS, Ops.RHS, "div");
     return Builder.CreateSDiv(Ops.LHS, Ops.RHS, "div");
   };
-  // P3100: guard integer division by zero, and signed division overflow
-  // (INT_MIN / -1).  The divide-by-zero guard is outermost so it is tested
-  // first; the overflow guard wraps the raw division.
+  return EmitP3100GuardedDivRem(Ops, "div", "division", emitRawIntDiv);
+}
+
+/// P3100: emit EmitRaw -- the integer division or remainder of Ops, whose
+/// value names start with Name and whose diagnostics call it What -- behind
+/// the guards for division by zero and for signed overflow (INT_MIN / -1).
+/// The divide-by-zero guard is outermost, so it is tested first; the
+/// overflow guard wraps the raw operation.
+Value *ScalarExprEmitter::EmitP3100GuardedDivRem(
+    const BinOpInfo &Ops, StringRef Name, StringRef What,
+    llvm::function_ref<Value *()> EmitRaw) {
   bool P3100 = CGF.getLangOpts().ContractsP3100 && Ops.Ty->isIntegerType();
   bool DoZero = P3100 && Ops.mayHaveIntegerDivisionByZero();
   bool DoOvf = P3100 && Ops.Ty->hasSignedIntegerRepresentation() &&
                Ops.mayHaveIntegerOverflow();
+  std::string OvfComment = ("signed " + What + " overflow").str();
+  std::string ZeroComment = ("integer " + What + " by zero").str();
   auto withOverflow = [&]() -> llvm::Value * {
     if (!DoOvf)
-      return emitRawIntDiv();
+      return EmitRaw();
     llvm::Type *ITy = Ops.LHS->getType();
     llvm::Value *IsMin = Builder.CreateICmpEQ(
         Ops.LHS, llvm::ConstantInt::get(ITy, llvm::APInt::getSignedMinValue(
                                                  ITy->getScalarSizeInBits())));
     llvm::Value *IsNegOne =
         Builder.CreateICmpEQ(Ops.RHS, llvm::ConstantInt::getSigned(ITy, -1));
-    llvm::Value *IsOvf = Builder.CreateAnd(IsMin, IsNegOne, "div.ovf");
+    llvm::Value *IsOvf = Builder.CreateAnd(IsMin, IsNegOne, Name + ".ovf");
     return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsOvf, Ops.E->getExprLoc(),
                                       "ub:expr.mul.representable.type.result",
-                                      "signed division overflow",
-                                      emitRawIntDiv);
+                                      OvfComment, EmitRaw);
   };
   if (DoZero) {
     llvm::Value *IsZero = Builder.CreateICmpEQ(
-        Ops.RHS, llvm::Constant::getNullValue(Ops.RHS->getType()), "div.zero");
+        Ops.RHS, llvm::Constant::getNullValue(Ops.RHS->getType()),
+        Name + ".zero");
     return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsZero, Ops.E->getExprLoc(),
                                       "ub:expr.mul.div.by.zero.int",
-                                      "integer division by zero", withOverflow);
+                                      ZeroComment, withOverflow);
   }
   return withOverflow();
 }
@@ -4567,34 +4590,7 @@ Value *ScalarExprEmitter::EmitRem(const BinOpInfo &Ops) {
       return Builder.CreateFRem(Ops.LHS, Ops.RHS, "rem");
     return Builder.CreateSRem(Ops.LHS, Ops.RHS, "rem");
   };
-  // P3100: guard remainder by zero, and signed remainder overflow
-  // (INT_MIN % -1).  Divide-by-zero guard is outermost (tested first).
-  bool P3100 = CGF.getLangOpts().ContractsP3100 && Ops.Ty->isIntegerType();
-  bool DoZero = P3100 && Ops.mayHaveIntegerDivisionByZero();
-  bool DoOvf = P3100 && Ops.Ty->hasSignedIntegerRepresentation() &&
-               Ops.mayHaveIntegerOverflow();
-  auto withOverflow = [&]() -> llvm::Value * {
-    if (!DoOvf)
-      return emitRawRem();
-    llvm::Type *ITy = Ops.LHS->getType();
-    llvm::Value *IsMin = Builder.CreateICmpEQ(
-        Ops.LHS, llvm::ConstantInt::get(ITy, llvm::APInt::getSignedMinValue(
-                                                 ITy->getScalarSizeInBits())));
-    llvm::Value *IsNegOne =
-        Builder.CreateICmpEQ(Ops.RHS, llvm::ConstantInt::getSigned(ITy, -1));
-    llvm::Value *IsOvf = Builder.CreateAnd(IsMin, IsNegOne, "rem.ovf");
-    return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsOvf, Ops.E->getExprLoc(),
-                                      "ub:expr.mul.representable.type.result",
-                                      "signed remainder overflow", emitRawRem);
-  };
-  if (DoZero) {
-    llvm::Value *IsZero = Builder.CreateICmpEQ(
-        Ops.RHS, llvm::Constant::getNullValue(Ops.RHS->getType()), "rem.zero");
-    return CGF.EmitImplicitIntOpGuard(
-        Ops.Ty, IsZero, Ops.E->getExprLoc(), "ub:expr.mul.div.by.zero.int",
-        "integer remainder by zero", withOverflow);
-  }
-  return withOverflow();
+  return EmitP3100GuardedDivRem(Ops, "rem", "remainder", emitRawRem);
 }
 
 Value *ScalarExprEmitter::EmitOverflowCheckedBinOp(const BinOpInfo &Ops) {
@@ -5000,15 +4996,9 @@ Value *ScalarExprEmitter::EmitAdd(const BinOpInfo &op) {
     const bool hasSan =
         isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                  : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-    // P3100: an implicit ub:expr.expr.eval.signed.integer contract assertion
-    // takes precedence over the overflow-behavior/sanitizer handling.
-    if (isSigned && CGF.getLangOpts().ContractsP3100 &&
-        (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
-         CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
-                                     op.E->getExprLoc())))
-      return CGF.EmitImplicitSignedOverflowOp(
-          op.Ty, op.E->getExprLoc(), "ub:expr.expr.eval.signed.integer",
-          "signed integer overflow", CodeGenFunction::ImplicitOverflowOp::Add,
+    if (isSigned && implicitSignedOverflowContractApplies(op.E->getExprLoc()))
+      return EmitImplicitSignedOverflow(
+          op.Ty, op.E->getExprLoc(), CodeGenFunction::ImplicitOverflowOp::Add,
           op.LHS, op.RHS);
     switch (getOverflowBehaviorConsideringType(CGF, op.Ty)) {
     case LangOptions::OB_Wrap:
@@ -5170,15 +5160,10 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
       const bool hasSan =
           isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                    : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-      // P3100: implicit ub:expr.expr.eval.signed.integer assertion (also covers
-      // unary minus, which is emitted as 0 - x through EmitSub).
-      if (isSigned && CGF.getLangOpts().ContractsP3100 &&
-          (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
-           CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
-                                       op.E->getExprLoc())))
-        return CGF.EmitImplicitSignedOverflowOp(
-            op.Ty, op.E->getExprLoc(), "ub:expr.expr.eval.signed.integer",
-            "signed integer overflow", CodeGenFunction::ImplicitOverflowOp::Sub,
+      // P3100: this also covers unary minus, emitted as 0 - x through EmitSub.
+      if (isSigned && implicitSignedOverflowContractApplies(op.E->getExprLoc()))
+        return EmitImplicitSignedOverflow(
+            op.Ty, op.E->getExprLoc(), CodeGenFunction::ImplicitOverflowOp::Sub,
             op.LHS, op.RHS);
       switch (getOverflowBehaviorConsideringType(CGF, op.Ty)) {
       case LangOptions::OB_Wrap:
