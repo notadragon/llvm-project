@@ -86,11 +86,11 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/contract-classtemplate-outofline.cpp : *
 - clang/test/Contracts/Runnable/contract-declarator-positions.cpp : *
 - clang/test/Contracts/Runnable/contract-dependent-predicate-temporary.cpp : *
-- clang/test/Contracts/Runnable/contract-exceptions.cpp : *
+- clang/test/Contracts/contract-assert-lambda-cleanups.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-identity.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-mutation-class.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-mutation.cpp : *
-- clang/test/Contracts/Runnable/contract-result-name.cpp : *
+- clang/test/Contracts/Sema/postcondition-result-name-return-type.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind.cpp : *
 - clang/test/Contracts/Runnable/contracts-runtime.h : *
 - clang/test/Contracts/Runnable/contracts-support.h : *

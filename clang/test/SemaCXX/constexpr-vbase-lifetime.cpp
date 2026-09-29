@@ -7,6 +7,10 @@
 // begun -- is undefined behavior and is not a constant expression. A
 // non-virtual base conversion uses a static offset and does not access the
 // object, so it remains valid.
+//
+// The evaluator fix this tests is independent of contracts; the contracts
+// branch carries it for separate upstreaming.  -std=c++26 because a constexpr
+// constructor of a class with a virtual base is a C++26 feature.
 
 namespace DeletedGlvalueToVirtualBase {
 struct B {};

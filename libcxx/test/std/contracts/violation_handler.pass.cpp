@@ -24,12 +24,12 @@
 
 using namespace std::contracts;
 
-static int handler_calls          = 0;
-static assertion_kind seen_kind   = assertion_kind::unspecified;
+static int handler_calls                 = 0;
+static assertion_kind seen_kind          = assertion_kind::unspecified;
 static evaluation_semantic seen_semantic = evaluation_semantic::unspecified;
-static detection_mode seen_mode   = detection_mode::unspecified;
-static const char* seen_comment   = nullptr;
-static int seen_line              = 0;
+static detection_mode seen_mode          = detection_mode::unspecified;
+static const char* seen_comment          = nullptr;
+static int seen_line                     = 0;
 
 // A local definition, rather than relying on weak-symbol interposition of the
 // library's default handler, which is unreliable against a shared libc++.

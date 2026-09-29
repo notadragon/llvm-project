@@ -91,10 +91,7 @@ observation still holds; check before acting.
 | CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
 | CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
 | CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
-| CLANG-452 | `SemaCXX/constexpr-vbase-lifetime.cpp` has no note on why a contracts branch adds it (its `-std=c++26` is right: constexpr constructors of classes with virtual bases are C++26) | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:1` |
 | CLANG-453 | `Runnable/` has four failure idioms (`__builtin_abort`, `abort`, `assert`, `return 1`) | -- |
-| CLANG-456 | (unverified) `=` alignment break in `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` | `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` |
-| CLANG-457 | Three `Runnable/` tests never run anything (`contract-exceptions.cpp` emits an object; `contract-result-name.cpp` has a bare `// TODO: Fix me` main; `p3400-label-library.cpp` pairs `-o %t` with `-fsyntax-only`) | `contract-exceptions.cpp`, `contract-result-name.cpp` |
 | CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |

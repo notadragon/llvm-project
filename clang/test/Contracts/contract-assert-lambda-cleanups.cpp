@@ -1,7 +1,10 @@
-// RUN: %clang_cc1 -std=c++26  %s -fcontracts -fcontract-evaluation-semantic=enforce
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce \
+// RUN:   -emit-llvm -o /dev/null %s
 
-// Initially this caused a crash because we were failing to take into account
-// the cleanups that are required for the contract evaluation.
+// A contract_assert in a lambda in a member of a class template, whose
+// predicate creates a temporary with a nontrivial destructor, once crashed
+// code generation because the cleanups the evaluation needs were not taken
+// into account.
 
 __attribute__((weak)) void unknown();
 struct S {
@@ -32,4 +35,3 @@ void f() {
   x.foo();
 
 }
-
