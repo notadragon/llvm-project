@@ -79,7 +79,7 @@ namespace {
     void VisitDecompositionDecl(DecompositionDecl *D);
     void VisitLabelDecl(LabelDecl *D);
     void VisitParmVarDecl(ParmVarDecl *D);
-    void VisitResultNameDecl(ResultNameDecl *D);
+    void VisitResultNameDecl(ResultNameDecl *RND);
     void VisitFileScopeAsmDecl(FileScopeAsmDecl *D);
     void VisitTopLevelStmtDecl(TopLevelStmtDecl *D);
     void VisitImportDecl(ImportDecl *D);

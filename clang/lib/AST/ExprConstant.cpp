@@ -9974,7 +9974,7 @@ public:
 
   bool VisitCallExpr(const CallExpr *E);
   bool VisitDeclRefExpr(const DeclRefExpr *E);
-  bool VisitResultNameDecl(const DeclRefExpr *DE, const ResultNameDecl *E);
+  bool VisitResultNameDecl(const DeclRefExpr *E, const ResultNameDecl *RND);
   bool VisitPredefinedExpr(const PredefinedExpr *E) { return Success(E); }
   bool VisitMaterializeTemporaryExpr(const MaterializeTemporaryExpr *E);
   bool VisitCompoundLiteralExpr(const CompoundLiteralExpr *E);
@@ -10185,7 +10185,7 @@ bool LValueExprEvaluator::VisitVarDecl(const Expr *E, const VarDecl *VD) {
 }
 
 bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
-                                              const ResultNameDecl *VD) {
+                                              const ResultNameDecl *RND) {
   // Checking whether a function is potentially constant runs it with no
   // return value for the result name to denote.
   if (Info.checkingPotentialConstantExpression())
@@ -10194,7 +10194,7 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
   auto *Frame = Info.CurrentCall;
   assert(Frame && "a result name outside any call");
   // A reference result: the call's value is the lvalue it returned.
-  if (VD->getType()->isReferenceType()) {
+  if (RND->getType()->isReferenceType()) {
     if (!Frame->ResultValue || !Frame->ResultValue->isLValue())
       return Error(E);
     Result.setFrom(Info.Ctx, *Frame->ResultValue);
@@ -10207,8 +10207,8 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     return true;
   } else {
     APValue::LValueBase Base(
-        VD->getCanonicalResultName(), Frame->Index,
-        Frame->getCurrentTemporaryVersion(VD->getCanonicalResultName()));
+        RND->getCanonicalResultName(), Frame->Index,
+        Frame->getCurrentTemporaryVersion(RND->getCanonicalResultName()));
     return Success(Base);
   }
 }

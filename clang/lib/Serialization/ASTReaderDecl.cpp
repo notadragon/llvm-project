@@ -902,13 +902,13 @@ void ASTDeclReader::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
   D->setIsPackExpansion(Record.readInt());
 }
 
-void ASTDeclReader::VisitResultNameDecl(ResultNameDecl *VD) {
+void ASTDeclReader::VisitResultNameDecl(ResultNameDecl *RND) {
   // Must mirror the writer (VisitValueDecl) so the result type is restored.
-  VisitValueDecl(VD);
-  VD->setFunctionScopeDepth(Record.readInt());
+  VisitValueDecl(RND);
+  RND->setFunctionScopeDepth(Record.readInt());
   bool IsCanonical = Record.readInt();
   if (!IsCanonical) {
-    VD->setCanonicalResultName(readDeclAs<ResultNameDecl>());
+    RND->setCanonicalResultName(readDeclAs<ResultNameDecl>());
   }
 }
 

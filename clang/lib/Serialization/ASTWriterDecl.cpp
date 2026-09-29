@@ -123,7 +123,7 @@ namespace clang {
     void VisitConceptDecl(ConceptDecl *D);
     void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
     void VisitResultNameDecl(ResultNameDecl *D);
-    void VisitContractSpecifierDecl(ContractSpecifierDecl *D);
+    void VisitContractSpecifierDecl(ContractSpecifierDecl *CSD);
     void VisitImplicitConceptSpecializationDecl(
         ImplicitConceptSpecializationDecl *D);
     void VisitRequiresExprBodyDecl(RequiresExprBodyDecl *D);
