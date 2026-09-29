@@ -76,7 +76,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/Runnable/constify-requires-expr.cpp : *
 - clang/test/Contracts/constify-structured-binding.cpp : *
 - clang/test/Contracts/contract-assert-cxx98.cpp : *
-- clang/test/Contracts/OpenBugs/contract-explicit-copy-capture.cpp : *
+- clang/test/Contracts/contract-explicit-copy-capture.cpp : *
 - clang/test/Contracts/contract-ref-capture-constify.cpp : *
 - clang/test/Contracts/ctor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/ctor-pre-member-in-lambda.cpp : *
