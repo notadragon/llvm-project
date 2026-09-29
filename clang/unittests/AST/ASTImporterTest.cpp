@@ -10597,7 +10597,18 @@ TEST_P(ImportTemplateParmDeclDefaultValue,
       FromD, FromDInherited);
 }
 
-TEST_P(ASTImporterOptionSpecificTestBase, BasicImportTest) {
+// The contract tests need contracts enabled, which the extension spellings
+// (__pre, __post) they use require as the standard ones do.
+class ASTImporterContractsTest : public ASTImporterOptionSpecificTestBase {
+protected:
+  std::vector<std::string> getExtraArgs() const override {
+    std::vector<std::string> Args = GetParam();
+    Args.push_back("-fcontracts");
+    return Args;
+  }
+};
+
+TEST_P(ASTImporterContractsTest, BasicImportTest) {
   Decl *FromTU = getTuDecl(
       "int foo(const int x) __pre(x) __post(x) { return x; }", Lang_CXX23);
   auto From = FirstDeclMatcher<FunctionDecl>().match(
@@ -10607,7 +10618,7 @@ TEST_P(ASTImporterOptionSpecificTestBase, BasicImportTest) {
   ASSERT_TRUE(To->hasContracts());
 }
 
-TEST_P(ASTImporterOptionSpecificTestBase, ImportDeclarationWithContracts) {
+TEST_P(ASTImporterContractsTest, ImportDeclarationWithContracts) {
   Decl *FromTU =
       getTuDecl("int foo(const int x) __pre(x) __post(x);", Lang_CXX23);
   auto From = FirstDeclMatcher<FunctionDecl>().match(
@@ -10620,7 +10631,7 @@ TEST_P(ASTImporterOptionSpecificTestBase, ImportDeclarationWithContracts) {
 // Test that a non-template function with an placeholder return type has its
 // return type and contracts rebuilt prior to export (because we can't/don't
 // export that representation).
-TEST_P(ASTImporterOptionSpecificTestBase, AutoResultName) {
+TEST_P(ASTImporterContractsTest, AutoResultName) {
   Decl *FromTU = getTuDecl("auto foo(const int x) __post(r : r) { return x; }",
                            Lang_CXX23);
   auto From = FirstDeclMatcher<FunctionDecl>().match(
@@ -10637,7 +10648,7 @@ TEST_P(ASTImporterOptionSpecificTestBase, AutoResultName) {
 
 // Ensure we correctly import result names with the reference to the canonical
 // result name for the contract specifier.
-TEST_P(ASTImporterOptionSpecificTestBase, CanonicalResultName) {
+TEST_P(ASTImporterContractsTest, CanonicalResultName) {
   Decl *FromTU = getTuDecl(
       "int foo(const int x) __post(r : r) __post(r1 : r1) { return x; }",
       Lang_CXX23);
@@ -11074,6 +11085,9 @@ INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ImportDecl,
                          DefaultTestValuesForRunOptions);
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ASTImporterOptionSpecificTestBase,
+                         DefaultTestValuesForRunOptions);
+
+INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ASTImporterContractsTest,
                          DefaultTestValuesForRunOptions);
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ErrorHandlingTest,

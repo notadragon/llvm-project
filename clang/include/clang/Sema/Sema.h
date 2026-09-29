@@ -3472,6 +3472,15 @@ public:
                                        SourceLocation Loc, bool IsInvalid);
 
   void ActOnContractsOnFinishFunctionDecl(FunctionDecl *FD, bool IsDefinition);
+
+  /// Whether the function being declared has contracts the parser will attach
+  /// once it is declared, so that the declaration-time contract checks wait
+  /// for ActOnLateParsedFunctionContracts.
+  bool FunctionContractsPending = false;
+
+  /// Check the contracts the parser attached to FD, a C++ function declared
+  /// before they were parsed, against its earlier declarations.
+  void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
   void ActOnContractsOnFinishFunctionBody(FunctionDecl *FD);
 
   /// Rebuild the contract specifier against another declaration of the function
@@ -7363,8 +7372,6 @@ public:
     sema::FunctionScopeInfo *FunctionScopeAtPush = nullptr;
     bool AddedConstToCXXThis = false;
     bool WasInContractContext = false;
-    bool HadNoFunctionScope = false;
-    unsigned FunctionScopeStartAtPush = 0;
     /// The scope this one displaced -- in ContractScopeIndexMap for
     /// ContextAtPush, and as FunctionScopeAtPush's ContractScopeIndex -- when
     /// it is nested in another contract assertion of the same context (a

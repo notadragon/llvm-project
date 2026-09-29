@@ -2773,8 +2773,26 @@ Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
   return BuildContractSpecifierDecl(Contracts, CurContext, Loc, IsInvalid);
 }
 
+void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
+                                            bool IsDefinition) {
+  FunctionDecl *Prev = FD->getPreviousDecl();
+  // As MergeFunctionDecl does for contracts parsed with the declarator, a
+  // redeclaration whose contracts differ is invalid and goes no further.
+  if (Prev && !FD->isInvalidDecl() &&
+      CheckEquivalentContractSequence(Prev, FD)) {
+    FD->setInvalidDecl();
+    return;
+  }
+  ActOnContractsOnFinishFunctionDecl(FD, IsDefinition);
+  if (!IsDefinition && Prev && !FD->isInvalidDecl())
+    CheckPostconditionParamsOnRedecl(Prev, FD);
+}
+
 void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
                                               bool IsDefinition) {
+  // Checked with the contracts, once the parser attaches them.
+  if (FunctionContractsPending)
+    return;
 
   FunctionDecl *FD;
   if (FunctionTemplateDecl *FunTmpl = dyn_cast<FunctionTemplateDecl>(D))
@@ -3139,11 +3157,11 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // and nothing can lie between this use and the contract.  A contract scope
   // is current -- checked at the top -- so the use is inside a predicate.
   //
-  // This is the eager path: a free function's contracts are parsed in its
-  // declarator, and unlike the late-parsed path taken by a member function's
-  // (ParseContracts.cpp, CES_Function) nothing pushes a FunctionScopeInfo for
-  // it.  RebuildContractSpecifierForDecl asserts the same emptiness and pushes
-  // a scope of its own before it does any work.
+  // A function's contracts are late-parsed (ParseContracts.cpp, CES_Function),
+  // which pushes a FunctionScopeInfo, so this is only a contract parsed where
+  // it appears on a declarator that declares no function, which is diagnosed
+  // and discarded.  RebuildContractSpecifierForDecl asserts the same emptiness
+  // and pushes a scope of its own before it does any work.
   //
   // Reaching here at all requires an unevaluated operand in the predicate: the
   // isContractAssertionContext() fast path above answers every use that is
@@ -3152,39 +3170,6 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // stack and fails ScopeWalker::nextFuncScope's assertion.
   if (FunctionScopes.empty())
     return true;
-
-  // Still the eager path, now inside a lambda in the predicate: the contract
-  // was entered with no function scope, so every function scope open now is a
-  // lambda pushed after it, and a variable of the function is named across
-  // the contract -- unless one of those lambdas copies it, and the name is
-  // then the copy's.  An implicit copy under a [=] default counts although it
-  // is not yet recorded when this is asked.  Not for a generic lambda there,
-  // whose captures of the declarator's entities are rebuilt on instantiation
-  // by other means (CLANG-608).
-  const ContractScopeRecord *CSR = getCurrentContractEntry();
-  if (CSR->HadNoFunctionScope && !inTemplateInstantiation() &&
-      llvm::none_of(llvm::drop_begin(FunctionScopes,
-                                     CSR->FunctionScopeStartAtPush),
-                    [](const sema::FunctionScopeInfo *FSI) {
-                      auto *LSI = dyn_cast<sema::LambdaScopeInfo>(FSI);
-                      return LSI && LSI->isGenericLambda();
-                    })) {
-    auto *V = const_cast<ValueDecl *>(VD);
-    for (unsigned I = CSR->FunctionScopeStartAtPush; I < FunctionScopes.size();
-         ++I) {
-      auto *CSI = dyn_cast<CapturingScopeInfo>(FunctionScopes[I]);
-      if (!CSI)
-        continue;
-      if (CSI->isCaptured(V)) {
-        if (CSI->getCapture(V).isCopyCapture())
-          return false;
-        continue;
-      }
-      if (CSI->ImpCaptureStyle == CapturingScopeInfo::ImpCap_LambdaByval)
-        return false;
-    }
-    return true;
-  }
 
   assert(VD);
   return getInterveningContractEntry(*this, VD) != nullptr;
@@ -3724,8 +3709,6 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   Record.FunctionScopeAtPush = getCurFunction();
   Record.AddedConstToCXXThis = false;
   Record.WasInContractContext = ExprEvalContexts.back().InContractAssertion;
-  Record.HadNoFunctionScope = FunctionScopes.empty();
-  Record.FunctionScopeStartAtPush = FunctionScopesStart;
 
   // Setup the constification context when building declref expressions.
   ExprEvalContexts.back().InContractAssertion = true;

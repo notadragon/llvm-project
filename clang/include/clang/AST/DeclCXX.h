@@ -4603,9 +4603,7 @@ class PostconditionCaptureDecl : public VarDecl {
                            const IdentifierInfo *Id, QualType T,
                            TypeSourceInfo *TInfo, StorageClass SC)
       : VarDecl(Decl::PostconditionCapture, Ctx, DC, StartLoc, IdLoc, Id, T,
-                TInfo, SC) {
-    setImplicit();
-  }
+                TInfo, SC) {}
 
 public:
   static PostconditionCaptureDecl *

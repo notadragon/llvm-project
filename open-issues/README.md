@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-610
+**Next ID:** CLANG-611
 
 ## Layout
 
@@ -80,16 +80,14 @@ fix looks hard or invasive.
 | CLANG-19 | The four contract attributes carry no `Documentation`, so `undocumented-attrs.cpp` fails | deferred | -- | [clang-19-contract-attributes-undocumented.md](clang-19/clang-19-contract-attributes-undocumented.md) |
 | CLANG-38 | A const function-pointer parameter used in a postcondition is rejected, and function/function-pointer parameters are given each other's reason (two existing tests pin the wrong message) | defect | -- | [clang-38-postcondition-function-param.md](clang-38/clang-38-postcondition-function-param.md) |
 | CLANG-39 | `typedef int F (int) requires true;` is accepted (stock Clang too; not a contracts bug) | defect | None found (searched 2026-09-25) | [../bug-reports/clang-39/clang-39-typedef-requires-clause.md](../bug-reports/clang-39/clang-39-typedef-requires-clause.md) |
-| CLANG-47 | RecursiveASTVisitor/ASTNodeTraverser skip a ContractStmt's message, label, captures and requires-clause | defect | -- | [clang-47-ast-traversal-skips-contract-parts.md](clang-47/clang-47-ast-traversal-skips-contract-parts.md) |
-| CLANG-52 | The bytecode interpreter has no contract support: it rejects a valid `contract_assert` and ignores violated pre/post | defect | -- | [clang-52-bytecode-interpreter-contracts.md](clang-52/clang-52-bytecode-interpreter-contracts.md) |
 | CLANG-71 | Route libc++ hardening assertions through contracts (keep the mode cascade and messages, no GNU statement expression, re-point `check_assertion.h`). Requested by the user 2026-08-12, design approved, implementation parked by the user 2026-08-13 | deferred | -- | `libcxx/include/__assert`, `libcxx/test/support/check_assertion.h` |
 | CLANG-72 | Extension: an additional caller-side check when calling through a virtual function's interface. Deferred by the paper author as a possible future extension | deferred | -- | -- |
 | CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
 | CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-607 | `[[clang::contract_semantic]]` has no effect: it is parsed and stored but nothing reads it (and `contract_message`'s `IncludeSourceText` is not read either) | defect | -- | [clang-607-contract-semantic-attr-no-effect.md](clang-607/clang-607-contract-semantic-attr-no-effect.md) |
-| CLANG-608 | A generic lambda in a free function's contract can modify a parameter or the result name through a by-reference capture | defect | -- | [clang-608-generic-lambda-modifies-param.md](clang-608/clang-608-generic-lambda-modifies-param.md) |
-| CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
+| CLANG-608 | A generic lambda in a contract can modify a parameter or the result name through a by-reference capture | defect | -- | [clang-608-generic-lambda-modifies-param.md](clang-608/clang-608-generic-lambda-modifies-param.md) |
+| CLANG-610 | Modifying the result name through a by-reference lambda capture in a late-parsed contract (member or, since CLANG-519, free function) gets the generic "read-only variable" error, not the contract one | defect | -- | [clang-610-late-parse-result-name-lambda-diag.md](clang-610/clang-610-late-parse-result-name-lambda-diag.md) |
 
 ## Tasks
 

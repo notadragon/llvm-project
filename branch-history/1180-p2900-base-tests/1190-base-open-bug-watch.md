@@ -40,10 +40,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/deleted-violation-handler.cpp : *
 - clang/test/Contracts/noexcept-violation-handler.cpp : *
 - clang/test/Contracts/violation-handler-cv-param.cpp : *
-- clang/test/Contracts/OpenBugs/ast-traversal-skips-contract-parts.cpp : *
 - clang/test/Contracts/astimporter-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/bytecode-contract-assert.cpp : *
-- clang/test/Contracts/OpenBugs/bytecode-pre-post-violation.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
@@ -52,6 +49,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
 - clang/test/Contracts/OpenBugs/generic-lambda-modifies-param.cpp : *
+- clang/test/Contracts/OpenBugs/late-parse-result-name-lambda-diag.cpp : *
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/OpenBugs/postcondition-const-function-pointer-param.cpp : *
 - clang/test/Contracts/OpenBugs/postcondition-function-param-reason.cpp : *
@@ -122,7 +120,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/p3400-rethrow-bypass-volatile-read.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-weak-callee.cpp : *
 - clang/test/Contracts/retval-leak-throwing-post-capture.cpp : *
-- clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/stmt-expr-local-constified.cpp : *
 - clang/test/Contracts/template-decl-contract-lambda.cpp : *
 - clang/test/Contracts/ce-assume-false-predicate.cpp : *

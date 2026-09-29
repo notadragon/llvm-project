@@ -1362,10 +1362,16 @@ Decl *Parser::ParseFunctionDefinition(ParsingDeclarator &D,
                                                   : MultiTemplateParamsArg(),
                                               &SkipBody, BodyKind);
 
-  // D4299: replay late-parsed C contract specifiers.
-  if (!D.LateParsedContracts.empty() && getLangOpts().ContractsP4299) {
-    if (auto *FD = dyn_cast_or_null<FunctionDecl>(Res))
-      ParseLexedFunctionContracts(D.LateParsedContracts, FD, CES_AllScopes);
+  // Replay the late-parsed contract specifiers: C's (D4299), and a C++
+  // function's, which ParseDeclGroup caches so that the function can be named
+  // in its own contracts.
+  if (!D.LateParsedContracts.empty() &&
+      (getLangOpts().CPlusPlus || getLangOpts().ContractsP4299)) {
+    if (FunctionDecl *FD = Res ? Res->getAsFunction() : nullptr) {
+      ParseLexedFunctionContracts(D.LateParsedContracts, Res, CES_AllScopes);
+      if (getLangOpts().CPlusPlus)
+        Actions.ActOnLateParsedFunctionContracts(FD, /*IsDefinition=*/true);
+    }
     D.LateParsedContracts.clear();
   }
 

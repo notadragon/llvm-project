@@ -9256,6 +9256,8 @@ private:
                                    ContractEnterScopeKind EnterScopeKinds);
 
   void DiagnoseUnattachedLateParsedContracts(Declarator &D, unsigned DiagID);
+  void ParseOrCacheDeclaratorContracts(Declarator &D);
+  void ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl);
 };
 
 } // end namespace clang

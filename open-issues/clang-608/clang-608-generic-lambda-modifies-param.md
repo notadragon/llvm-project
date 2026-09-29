@@ -1,9 +1,10 @@
-# CLANG-608: A generic lambda in a free function's contract can modify a parameter or the result name
+# CLANG-608: A generic lambda in a contract can modify a parameter or the result name
 
 **Kind:** defect (accepts-invalid)
 **Status:** Open -- found 2026-09-28 (batch 85, the residue of CLANG-41)
 **Affects:** `-fcontracts`; a generic lambda with a by-reference capture in
-the precondition or postcondition of a free function (the eagerly parsed path)
+the precondition or postcondition of a function (all of which are late-parsed
+since CLANG-519, 2026-09-29)
 **Workaround:** none needed for valid code
 **GCC:** correct ("increment of read-only reference")
 
@@ -15,21 +16,23 @@ accepted.  The non-generic forms are rejected (CLANG-41).
 
 ## Cause
 
-CLANG-41 is fixed in `Sema::isUsageAcrossContract`
-(`clang/lib/Sema/SemaContract.cpp`) by a branch for the eager path that walks
-the lambda scopes opened after the contract.  It skips a generic lambda:
-constifying the result name while the generic lambda's body is parsed makes
-its instantiation fail to capture it ("reference to local variable 'r'
-declared in enclosing context", `Contracts/generic-lambda-free-function-
-capture.cpp`), since a generic lambda's captures of the declarator's entities
-are rebuilt on instantiation by other means.
+A by-reference capture in a non-generic lambda in a predicate is rejected by
+way of the capture (`Capture::ContractLoc`).  Whether a name used inside a
+lambda there crosses the contract is otherwise decided by
+`Sema::isUsageAcrossContract` (`clang/lib/Sema/SemaContract.cpp`) through
+`getInterveningContractEntry`, and `ScopeWalker::doIt` returns its
+moved-from, empty result, so `getInterveningScopeEntries` never walks and the
+question is always answered no.  A generic lambda's captures of the
+function's entities are rebuilt on instantiation, and nothing marks them.
 
-Behind both: `ScopeWalker::doIt` returns its moved-from, empty result, so
-`getInterveningScopeEntries` never walks and the intervening-scope question
-is always answered no.  Returning the real entries trips assertions in
-`getInterveningScopeEntries` (`!CSI->isCaptured(OldVD)`,
-`VarCtx->isFunctionOrMethod()`) in 10 lambda tests: that code has never run.
-Making it work would decide generic and non-generic lambdas alike.
+Returning the real entries trips assertions in `getInterveningScopeEntries`
+(`!CSI->isCaptured(OldVD)`, `VarCtx->isFunctionOrMethod()`) in 10 lambda
+tests: that code has never run.  Making it work would decide generic and
+non-generic lambdas alike, and CLANG-610 (the result name's diagnostic in a
+late-parsed contract) with them.  (CLANG-41 was fixed by a branch for the
+eager path that walked the lambda scopes opened after the contract, skipping
+generic lambdas; CLANG-519 made every function's contracts late-parsed and
+that branch was removed.)
 
 ## Watch test
 

@@ -32,3 +32,10 @@ and feed it into the resolution, or remove the attribute.
 
 `clang/test/Contracts/OpenBugs/contract-semantic-attr-no-effect.cpp` (XFAIL).
 No GCC mirror.
+
+## Documentation
+
+`ContractSemanticDocs` and `ContractMessageDocs`
+(`clang/include/clang/Basic/AttrDocs.td`) say the semantic is "not yet
+applied" and the message's second argument "does not yet have an effect";
+update both with the fix.

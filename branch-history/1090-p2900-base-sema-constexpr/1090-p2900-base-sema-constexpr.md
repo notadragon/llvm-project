@@ -51,6 +51,17 @@ evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
 an initializer is constant.
 
+The bytecode interpreter (`-fexperimental-new-constant-interpreter`) gets
+the same behaviour in `ByteCode/Compiler.cpp`: a `ContractStmt` compiles to
+a predicate test and a `ContractFailed` op that reports as
+`EvaluateContract` does, preconditions and postcondition captures are
+emitted at function entry, and when a function has postconditions every
+return jumps to one epilogue that checks them.  A scalar or reference result
+is kept in a local the result name denotes; a class result is the object
+behind the RVO pointer.  `emitCleanup` stops at the scope holding the
+captures, which a return must not destroy before the postconditions read
+them.
+
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and `ResultNameDecl`,
 `1060-p2900-base-sema-core` for the semantic resolution `ensureCESemantic`
@@ -72,6 +83,12 @@ violates is accepted silently and then checked -- correctly -- only when
 the same function runs.
 
 ## Contents
+- clang/lib/AST/ByteCode/Compiler.cpp : *
+- clang/lib/AST/ByteCode/Compiler.h : *
+- clang/lib/AST/ByteCode/Interp.cpp : *
+- clang/lib/AST/ByteCode/Interp.h : *
+- clang/lib/AST/ByteCode/InterpState.cpp : *
+- clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : *
 - clang/lib/AST/ExprConstant.cpp : @namespace, #25, #30, @evaluateVarDeclInit, @findCompleteObject, @CheckLocalVariableDeclaration, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #13:0, #16:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl
 - clang/test/Contracts/Sema/expr.const.cpp : *

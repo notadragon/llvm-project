@@ -2177,6 +2177,54 @@ void Parser::SkipMalformedDecl() {
   }
 }
 
+/// Parse the contract specifiers of a declarator in a declaration group, or,
+/// for a C++ function declarator, cache them to be parsed once the function
+/// is declared: [basic.scope.pdecl] puts the locus of the function's name
+/// right after its declarator, so the function can be named in its own
+/// contracts (a recursion check), which the eager parse, run before the
+/// declaration exists, cannot see.  A declarator that declares no function
+/// keeps the eager parse, which diagnoses the specifier and discards it.
+void Parser::ParseOrCacheDeclaratorContracts(Declarator &D) {
+  if (!getLangOpts().CPlusPlus || !D.isFunctionDeclarator() ||
+      D.getDeclSpec().getStorageClassSpec() == DeclSpec::SCS_typedef ||
+      !D.getLateParsedContracts().empty()) {
+    ParseContractSpecifierSequenceWithScope(D);
+    return;
+  }
+  LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
+}
+
+/// Parse the cached contract specifiers of a function declaration that is not
+/// a definition (a definition replays them in ParseFunctionDefinition), or
+/// diagnose them if the declarator declared no function after all.
+void Parser::ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl) {
+  if (D.LateParsedContracts.empty())
+    return;
+  FunctionDecl *FD = ThisDecl ? ThisDecl->getAsFunction() : nullptr;
+  if (FD && !FD->isInvalidDecl()) {
+    // A contract on a non-defining function declaration (a prototype, e.g. in
+    // a header).  In C its predicates are parsed so an ill-formed one is
+    // diagnosed; they attach to this declaration only and are not merged onto
+    // a later definition (P4299 N-1: no cross-declaration contract merge for
+    // C).  In C++ this is where they are attached, and Sema then checks them
+    // against the earlier declarations.
+    assert(!FD->isThisDeclarationADefinition());
+    ParseLexedFunctionContracts(D.LateParsedContracts, ThisDecl, CES_AllScopes);
+    if (getLangOpts().CPlusPlus)
+      Actions.ActOnLateParsedFunctionContracts(FD, /*IsDefinition=*/false);
+    return;
+  }
+  // Nothing to replay the tokens against.  The declarator was cached on the
+  // strength of carrying a function chunk, which a typedef of function type
+  // and a pointer-to-function variable both do without declaring a function;
+  // those get told so, while a declaration that simply failed has been
+  // diagnosed already.
+  DiagnoseUnattachedLateParsedContracts(
+      D, ThisDecl && !ThisDecl->isInvalidDecl()
+             ? diag::err_contract_on_non_function
+             : diag::err_contract_on_invalid_declaration);
+}
+
 Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
                                               DeclaratorContext Context,
                                               ParsedAttributes &Attrs,
@@ -2228,7 +2276,7 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
   }
 
   if (isFunctionContractKeyword(Tok)) {
-    ParseContractSpecifierSequenceWithScope(D);
+    ParseOrCacheDeclaratorContracts(D);
 
     // [dcl.decl]: a requires-clause precedes the contracts.  The clause is
     // looked for above, before the contract, so the only way to be sitting on
@@ -2428,28 +2476,7 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       ParseDeclarationAfterDeclaratorAndAttributes(D, TemplateInfo, FRI);
   if (LateParsedAttrs.size() > 0)
     ParseLexedAttributeList(LateParsedAttrs, FirstDecl, true, false);
-  if (!D.LateParsedContracts.empty()) {
-    auto *FD = dyn_cast_or_null<FunctionDecl>(FirstDecl);
-    if (FD && !FD->isInvalidDecl()) {
-      // A contract on a non-defining function declaration (a prototype, e.g. in
-      // a header).  Parse its late-parsed contract predicates so an ill-formed
-      // predicate is diagnosed; they attach to this declaration only and are
-      // not merged onto a later definition (P4299 N-1: no cross-declaration
-      // contract merge for C).
-      assert(!FD->isThisDeclarationADefinition());
-      ParseLexedFunctionContracts(D.LateParsedContracts, FD, CES_AllScopes);
-    } else {
-      // Nothing to replay the tokens against.  The declarator was cached on
-      // the strength of carrying a function chunk, which a typedef of function
-      // type and a pointer-to-function variable both do without declaring a
-      // function; those get told so, while a declaration that simply failed
-      // has been diagnosed already.
-      DiagnoseUnattachedLateParsedContracts(
-          D, FirstDecl && !FirstDecl->isInvalidDecl()
-                 ? diag::err_contract_on_non_function
-                 : diag::err_contract_on_invalid_declaration);
-    }
-  }
+  ReplayDeclaratorContracts(D, FirstDecl);
   D.complete(FirstDecl);
   if (FirstDecl)
     DeclsInGroup.push_back(FirstDecl);
@@ -2523,13 +2550,14 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       // well-formed here is ParseContractSpecifierSequence's question, not
       // this one's; what matters is that it is asked at all.
       if (isFunctionContractKeyword(Tok)) {
-        ParseContractSpecifierSequenceWithScope(D);
+        ParseOrCacheDeclaratorContracts(D);
         if (Tok.is(tok::kw_requires) &&
             DiagnoseSpecifierAfterContract(D, Tok.getLocation(), "requires"))
           ParseTrailingRequiresClauseWithScope(D);
       }
 
       ThisDecl = ParseDeclarationAfterDeclarator(D, TemplateInfo);
+      ReplayDeclaratorContracts(D, ThisDecl);
     }
     if (LateParsedAttrs.size() > 0)
       ParseLexedAttributeList(LateParsedAttrs, ThisDecl, true, false);

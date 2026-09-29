@@ -10371,6 +10371,15 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
                               bool &AddToScope) {
   QualType R = TInfo->getType();
 
+  // A C++ function whose contracts the parser cached, to parse once the
+  // function is declared (so that they can name it): their checks wait for
+  // ActOnLateParsedFunctionContracts.  A member's contracts are late-parsed
+  // at the end of the class instead.
+  llvm::SaveAndRestore ContractsPending(
+      FunctionContractsPending, getLangOpts().CPlusPlus &&
+                                    !D.getLateParsedContracts().empty() &&
+                                    !D.areContractsLateParsed());
+
   assert(R->isFunctionType());
   if (R.getCanonicalType()->castAs<FunctionType>()->getCmseNSCallAttr())
     Diag(D.getIdentifierLoc(), diag::err_function_decl_cmse_ns_call);
@@ -11592,9 +11601,10 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
     OpenACC().ActOnFunctionDeclarator(NewFD);
 
   // A redeclaration that is not a definition: a definition's parameters are
-  // checked with the contracts rebuilt for it.
+  // checked with the contracts rebuilt for it, and a declaration whose
+  // contracts are still to be parsed, with them.
   if (getLangOpts().Contracts && !D.isFunctionDefinition() &&
-      !NewFD->isInvalidDecl())
+      !NewFD->isInvalidDecl() && !FunctionContractsPending)
     if (FunctionDecl *Prev = NewFD->getPreviousDecl())
       CheckPostconditionParamsOnRedecl(Prev, NewFD);
 

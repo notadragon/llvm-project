@@ -3888,7 +3888,7 @@ def ContractGroup : StmtAttr {
   let Spellings = [CXX11<"clang", "contract_group">];
   let Args = [ StringArgument<"Group"> ];
   let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
-  let Documentation = [Undocumented];
+  let Documentation = [ContractGroupDocs];
 }
 
 def ContractSemantic : StmtAttr {
@@ -3905,7 +3905,7 @@ def ContractSemantic : StmtAttr {
     FakeExprArgument<"DependentCondition">
   ];
   let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
-  let Documentation = [Undocumented];
+  let Documentation = [ContractSemanticDocs];
 }
 
 
@@ -3916,7 +3916,7 @@ def ContractMessage : StmtAttr {
                  // instantiation.
                  FakeExprArgument<"DependentCondition"> ];
     let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
-    let Documentation = [Undocumented];
+    let Documentation = [ContractMessageDocs];
 }
 
 def DiagnoseIf : InheritableAttr {

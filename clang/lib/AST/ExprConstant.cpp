@@ -23110,6 +23110,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   if (Ctx.getLangOpts().EnableNewConstInterp) {
     interp::EvalSettings Settings(EvalMode, EStatus, SProxy);
     Settings.InConstantContext = IsConstantInitialization;
+    Settings.EvaluateContracts = EvaluateContracts;
     return Ctx.getInterpContext().evaluateAsInitializer(Settings, VD, E,
                                                         EStatus.Val);
   }

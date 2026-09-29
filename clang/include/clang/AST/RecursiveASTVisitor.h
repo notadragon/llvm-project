@@ -2632,10 +2632,20 @@ DEF_TRAVERSE_STMT(ObjCAutoreleasePoolStmt, {})
 // FIXME: This may have a declaration with a body eventually.
 // Will that need a different implementation.
 DEF_TRAVERSE_STMT(ContractStmt, {
+  // Every part, in source order: the result name is traversed as a decl,
+  // not through the DeclStmt that holds it.
+  if (Expr *Label = S->getLabelExpr())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Label);
+  if (Expr *Req = S->getRequiresClause())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Req);
+  if (DeclStmt *Captures = S->getCapturesDeclStmt())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Captures);
   if (S->hasResultName()) {
     TRY_TO(TraverseDecl(S->getResultName()));
   }
   TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(S->getCond());
+  if (Expr *Msg = S->getMessageExpr())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Msg);
   ShouldVisitChildren = false;
 })
 

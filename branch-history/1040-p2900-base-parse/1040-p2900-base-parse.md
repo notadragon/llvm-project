@@ -29,6 +29,18 @@ late-parsed method state, `LateParseFunctionContractSpecifier{,Seq}`,
 are for, and `contract-complete-class-late-parse.cpp` is its 152-line
 exercise.
 
+A namespace- or block-scope function's contracts are cached too, by
+`ParseDeclGroup`, and parsed once the function is declared
+(`ReplayDeclaratorContracts`, or `ParseFunctionDefinition` for a
+definition).  The locus of a function's name is right after its declarator
+([basic.scope.pdecl]) and the contracts follow the declarator, so a function
+can be named in its own contracts -- a recursion check -- which a parse run
+before the declaration exists cannot see.  Sema defers its declaration-time
+contract checks while the declarator carries cached contracts
+(`FunctionContractsPending`) and runs them in
+`ActOnLateParsedFunctionContracts` once they are attached.
+`self-name-in-own-contract.cpp` covers both halves.
+
 Re-parsing later means **rebuilding the scopes the contract was written
 in**, which is what `ContractEnterScopeKind` enumerates: the prototype
 scope, the parameter scope, `this`, and the function scope, entered in
@@ -71,7 +83,8 @@ supplies them for real, with the `static_assert`s and the non-nesting
 semantics the flag actually has.
 
 Everything the parser calls into Sema -- `ActOnContractAssert`,
-`ActOnResultNameDeclarator`, `ActOnContractsOnFinishFunctionDecl` -- is
+`ActOnResultNameDeclarator`, `ActOnContractsOnFinishFunctionDecl`,
+`ActOnLateParsedFunctionContracts` -- is
 `1060-p2900-base-sema-core`, which comes **after** this commit.  Standing
 alone, that is what this needs stubbed: each as a declaration in `Sema.h`
 plus a definition returning `ExprError()` / `StmtError()` / nothing, all of
@@ -98,7 +111,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
 - clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractS*, @ParseLexedFunctionCont*
-- clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #19
+- clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #20
 - clang/lib/Parse/ParseDeclCXX.cpp : #0, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17
 - clang/lib/Parse/ParseExprCXX.cpp : *
 - clang/lib/Parse/ParseStmt.cpp : *
@@ -115,3 +128,4 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/result-name-misplaced.cpp : *
 - clang/test/Parser/contract-inline-methods.cpp : *
 - clang/test/Parser/cxx-contracts.cpp : *
+- clang/test/Contracts/self-name-in-own-contract.cpp : *

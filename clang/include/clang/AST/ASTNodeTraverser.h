@@ -775,9 +775,17 @@ public:
   }
 
   void VisitContractStmt(const ContractStmt *S) {
+    if (const Expr *Label = S->getLabelExpr())
+      Visit(Label);
+    if (const Expr *Req = S->getRequiresClause())
+      Visit(Req);
+    if (const DeclStmt *Captures = S->getCapturesDeclStmt())
+      Visit(Captures);
     if (S->hasResultName())
       Visit(S->getResultName());
     Visit(S->getCond());
+    if (const Expr *Msg = S->getMessageExpr())
+      Visit(Msg);
   }
 
   void VisitImplicitConceptSpecializationDecl(

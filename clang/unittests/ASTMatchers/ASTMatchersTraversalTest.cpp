@@ -6709,18 +6709,22 @@ TEST(ContractSpecificMatcher, breathingTest) {
         return z;
       }
   )cpp";
+  // The extension spellings need contracts enabled, as the standard ones do.
+  std::vector<std::string> Args = getCommandLineArgsForTesting(Lang_CXX23);
+  Args.push_back("-fcontracts");
 
-  EXPECT_TRUE(matches(
+  EXPECT_TRUE(matchesConditionally(
       Code,
       functionDecl(hasName("f"),
                    hasContractSpecifier(hasAnyContract(contractStmt(
                        isPostcondition(), hasResultName(hasName("r")))))),
-      {Lang_CXX23}));
+      true, Args));
 
-  EXPECT_TRUE(matches(Code,
-                      functionDecl(hasContractSpecifier(
-                          hasAnyContract(hasResultName(hasName("r"))))),
-                      {Lang_CXX23}));
+  EXPECT_TRUE(matchesConditionally(
+      Code,
+      functionDecl(
+          hasContractSpecifier(hasAnyContract(hasResultName(hasName("r"))))),
+      true, Args));
 }
 
 } // namespace ast_matchers
