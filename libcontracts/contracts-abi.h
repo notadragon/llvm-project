@@ -213,7 +213,7 @@ void stdc_handle_quick_enforced_contract_violation_explicit(const char *comment,
                                                             unsigned line)
     __attribute__((noreturn));
 
-/* P3100 Task 2.2 / CL2: sanitizer-report routing entry point.
+/* P3100: sanitizer-report routing entry point.
 
    Called from inside a sanitizer runtime (e.g. compiler-rt asan), which
    detected an error but -- unlike in-code implicit checks -- has no

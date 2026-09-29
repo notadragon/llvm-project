@@ -2161,12 +2161,12 @@ private:
   /// Emit the llvm.used and llvm.compiler.used metadata.
   void emitLLVMUsed();
 
-  /// P3100 Task 2.1 (CL2): emit the per-TU AddressSanitizer contract-routing
+  /// P3100: emit the per-TU AddressSanitizer contract-routing
   /// descriptor (__asan_contract_semantic) when -fcontracts-p3100 routes the
   /// address check to the contract-violation handler.
   void emitAsanContractSemanticDescriptor();
 
-  /// P3100 Task 4.1 (CL2): emit the per-TU UBSan runtime-routing descriptor
+  /// P3100: emit the per-TU UBSan runtime-routing descriptor
   /// table (__ubsan_contract_semantic[], one wire byte per routed check, e.g.
   /// vptr) when -fcontracts-p3100 routes a UBSan runtime check to the handler.
   void emitUbsanContractSemanticDescriptor();

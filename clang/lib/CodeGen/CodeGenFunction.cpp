@@ -886,7 +886,7 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
     }
   }
 
-  // P3100 Task 2.1 (CL2, assume): when -fcontracts-p3100 resolves the
+  // P3100 (assume): when -fcontracts-p3100 resolves the
   // user-space address check to assume, AddressSanitizer must not instrument
   // this function
   // -- byte-identical to a build without -fsanitize=address for that check.

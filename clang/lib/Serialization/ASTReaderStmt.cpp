@@ -558,7 +558,7 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   bool IsDynamic = Record.readInt();
   if (IsDynamic) {
     std::string DynName = Record.readString();
-    int DynLinkage = Record.readInt();
+    auto DynLinkage = static_cast<ContractDynamicLinkage>(Record.readInt());
     bool DynProvideWeak = Record.readInt();
     uint8_t Table[ContractStmt::NumDynRawSemantics];
     for (unsigned I = 0; I < ContractStmt::NumDynRawSemantics; ++I)

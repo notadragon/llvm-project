@@ -60,7 +60,7 @@ struct ContractConfigEntry {
 
   // output.dynamic descriptor.  DynName empty means no dynamic selection.
   std::string DynName;
-  int DynLinkage = 0; // 0 = "C++", 1 = "C"
+  ContractDynamicLinkage DynLinkage = ContractDynamicLinkage::CXX;
   bool DynProvideWeak = true;
   bool HasSemantic = false; // was "semantic" explicitly given?
 };

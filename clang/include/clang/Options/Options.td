@@ -3041,7 +3041,7 @@ def fno_sanitize_recover : Flag<["-"], "fno-sanitize-recover">,
 // and "all" expand to their members); <semantic> is a contract evaluation
 // semantic name (e.g. observe, noexcept_enforce, quick_enforce).  Parsed and
 // validated in the driver (SanitizerArgs); the driver re-renders the resolved
-// per-check semantics to cc1 for CodeGen (CL2) to consume.  RejectNegative:
+// per-check semantics to cc1 for CodeGen to consume.  RejectNegative:
 // there is no -fno- form (a check can never be silently skipped).
 def fsanitize_semantic_EQ : CommaJoined<["-"], "fsanitize-semantic=">,
                             Group<f_clang_Group>,
@@ -3059,13 +3059,13 @@ def fsanitize_semantic_print : Flag<["-"], "fsanitize-semantic-print">,
                                HelpText<"Print the resolved contract evaluation "
                                         "semantic for each enabled sanitizer "
                                         "check (debug seam)">;
-// P3100 Task 3.1: global opt-out.  When set, the compiler does not emit the
-// ASan contract-routing descriptor (__asan_contract_semantic, CL2), so the
+// P3100: global opt-out.  When set, the compiler does not emit the
+// ASan contract-routing descriptor (__asan_contract_semantic), so the
 // runtime reads stock (0) and takes its stock report path; the runtime
-// guardrail (Task 3.2), which keys off the same descriptor, is disengaged
+// guardrail, which keys off the same descriptor, is disengaged
 // too.  Orthogonal to assume (still realized per-function by clearing the
 // SanitizeAddress attribute) and to the -fsanitize-semantic= allowed-set
-// validation (CL1), which still applies during option processing; it only
+// validation, which still applies during option processing; it only
 // affects runtime report routing and the guardrail.
 def fsanitize_noncontract_callbacks
     : Flag<["-"], "fsanitize-noncontract-callbacks">,

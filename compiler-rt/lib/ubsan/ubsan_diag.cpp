@@ -253,7 +253,7 @@ static void ContractCaptureAppend(const char *s) {
   g_contract_capture[g_contract_capture_len] = '\0';
 }
 
-// RF5 lazy populator: the text was already captured live (cheap string append),
+// Lazy populator: the text was already captured live (cheap string append),
 // so this just returns it.  Only ever runs if the handler calls report().
 static const char *ubsan_contract_report_populate(const void *ctx_v) {
   const UbsanContractReportCtx *ctx =

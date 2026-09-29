@@ -92,7 +92,7 @@ void NORETURN CheckFailed(const char *file, int line, const char *cond,
 
 using namespace __sanitizer;
 
-// P3100 Task 3.2: runtime guardrail for the shared death-callback setter.
+// P3100: runtime guardrail for the shared death-callback setter.
 //
 // __sanitizer_set_death_callback lives in sanitizer_common (shared by every
 // sanitizer), and each routing runtime conveys its state through a descriptor

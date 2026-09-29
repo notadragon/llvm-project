@@ -1393,12 +1393,12 @@ void CodeGenModule::Release() {
     getSanitizerMetadata()->disableSanitizerForGlobal(GV);
     addCompilerUsedGlobal(GV);
   }
-  // P3100 Task 2.1 (CL2): emit the per-TU AddressSanitizer contract-routing
+  // P3100: emit the per-TU AddressSanitizer contract-routing
   // descriptor while the front-end flags are still live, so it streams through
   // LTO like any preserved global.  Emitted before emitLLVMUsed() so it can be
   // added to llvm.used and survive whole-program elimination.
   emitAsanContractSemanticDescriptor();
-  // P3100 Task 4.1: likewise the per-check UBSan runtime-routing descriptor
+  // P3100: likewise the per-check UBSan runtime-routing descriptor
   // table (vptr, ...).
   emitUbsanContractSemanticDescriptor();
   // Likewise the ThreadSanitizer routing descriptor (its own single wire byte,
@@ -4088,7 +4088,7 @@ void CodeGenModule::emitLLVMUsed() {
   emitUsed(*this, "llvm.compiler.used", LLVMCompilerUsed);
 }
 
-// P3100 ASan contract routing (Task 2.1 / CL2).
+// P3100 ASan contract routing.
 //
 // Under -fcontracts-p3100 the resolved contract-evaluation semantic for the
 // user-space address check (SanitizerKind::Address) controls how a detected
@@ -4102,7 +4102,7 @@ void CodeGenModule::emitLLVMUsed() {
 //
 // assume is realized separately, per function, by clearing the SanitizeAddress
 // function attribute in StartFunction (see CodeGenFunction.cpp); plain throwing
-// enforce/observe and ignore are hard-errored during option processing (CL1),
+// enforce/observe and ignore are hard-errored during option processing,
 // so they never reach here.
 //
 // The AddressSanitizer instrumentation itself is semantic-INDEPENDENT: every
@@ -4123,13 +4123,13 @@ void CodeGenModule::emitLLVMUsed() {
 // user global -- the LTO and non-LTO paths are identical and no LTO-time flag
 // state is needed.
 //
-// -fsanitize-noncontract-callbacks is the global opt-out (Task 3.1): when set,
+// -fsanitize-noncontract-callbacks is the global opt-out: when set,
 // we emit no descriptor, so the runtime reads stock (0) and takes its stock
-// report path -- and, because the runtime guardrail (Task 3.2) keys off the
+// report path -- and, because the runtime guardrail keys off the
 // same descriptor, the guardrail disengages too.  The opt-out is orthogonal to
 // the instrument/allowed-set decisions: assume is still realized per function
 // via clearing the SanitizeAddress attribute (StartFunction), and the
-// -fsanitize-semantic= allowed-set validation (CL1) still applies during
+// -fsanitize-semantic= allowed-set validation still applies during
 // option processing.  It affects only the runtime report routing and the
 // guardrail.
 void CodeGenModule::emitAsanContractSemanticDescriptor() {
@@ -4169,7 +4169,7 @@ void CodeGenModule::emitAsanContractSemanticDescriptor() {
       break;
     default:
       // assume is realized via the per-function SanitizeAddress attribute;
-      // ignore and plain throwing enforce/observe are hard-errored (CL1).  Emit
+      // ignore and plain throwing enforce/observe are hard-errored.  Emit
       // nothing so the runtime keeps stock behavior.
       return;
     }
@@ -4272,7 +4272,7 @@ void CodeGenModule::emitMsanContractSemanticDescriptor() {
   addUsedGlobal(GV);
 }
 
-// P3100 Task 4.1 (UBSan runtime routing): the per-check analog of the ASan
+// P3100 (UBSan runtime routing): the per-check analog of the ASan
 // descriptor above.  Whereas ASan has a single whole-program check (one byte),
 // UBSan has many independently-configurable runtime checks, so the conveyance
 // is a weak ARRAY, __ubsan_contract_semantic[RUC_COUNT], one wire byte per

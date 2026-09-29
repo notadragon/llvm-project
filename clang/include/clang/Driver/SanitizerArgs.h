@@ -36,18 +36,18 @@ class SanitizerArgs {
   /// check via -fsanitize-semantic=.  Each entry's mask is a single sanitizer
   /// bit; a check with no explicit request has no entry (its semantic is
   /// derived, see resolvedSanitizerSemantic).  A validated request is never
-  /// out of the check's allowed set (see the P3100 Task 1.3/4.1 checks), so
-  /// this store never holds an illegal semantic for any bit.
+  /// out of the check's allowed set, so this store never holds an illegal
+  /// semantic for any bit.
   std::vector<std::pair<SanitizerMask, ContractEvaluationSemantic>>
       ExplicitSemantics;
   /// Whether -fsanitize-semantic-print was requested (debug testing seam).
   bool SanitizeSemanticPrint = false;
-  /// P3100 Task 3.1: whether -fsanitize-noncontract-callbacks was requested --
+  /// P3100: whether -fsanitize-noncontract-callbacks was requested --
   /// the global opt-out that restores the sanitizer's stock reporting and
   /// callback behavior instead of contract routing.
   bool SanitizeNoncontractCallbacks = false;
   /// Whether -fcontracts-p4298 is in effect (gates the noexcept semantics for
-  /// a routed sanitizer check; see the P3100 Task 4.1 model).
+  /// a routed sanitizer check; see isRoutedSanitizerCheck).
   bool ContractsP4298 = false;
   /// Whether -fcontracts-p3100 is in effect (routing to the contract-violation
   /// handler is only active under it).
@@ -121,7 +121,7 @@ class SanitizerArgs {
   void storeExplicitSemantic(SanitizerMask Bit,
                              ContractEvaluationSemantic Semantic);
 
-  /// P3100 Task 4.1: without -fcontracts-p4298, a routed check that resolves to
+  /// P3100: without -fcontracts-p4298, a routed check that resolves to
   /// a noexcept_* semantic -- explicit or derived from -fsanitize-recover= --
   /// is a hard error (a throwing handler cannot propagate).  Applied after all
   /// masks and explicit semantics are known, so the derived case is covered.
@@ -196,7 +196,7 @@ public:
     return Sanitizers.has(SanitizerKind::ShadowCallStack);
   }
 
-  /// P3100 Task 4.1: TRUE iff a check whose flag mask includes Bit is ROUTED
+  /// P3100: TRUE iff a check whose flag mask includes Bit is ROUTED
   /// to the C++ contract-violation handler at run time (today only the address
   /// check).  A routed check's handler runs inside libasan's
   /// implicitly-noexcept error-report path, so a throwing handler can never
@@ -204,18 +204,18 @@ public:
   /// / the P4298 noexcept_* semantics).
   static bool isRoutedSanitizerCheck(SanitizerMask Bit);
 
-  /// P3100 Task 1.1: the contract evaluation semantic explicitly requested for
+  /// P3100: the contract evaluation semantic explicitly requested for
   /// the single-bit check Bit via -fsanitize-semantic=, or Ignore (used as the
   /// "no explicit request" sentinel; Ignore itself is never a legal stored
   /// value) if none.  Returns true and sets Out when an explicit entry exists.
   bool explicitSanitizerSemantic(SanitizerMask Bit,
                                  ContractEvaluationSemantic &Out) const;
 
-  /// P3100 Task 1.2/4.1: the final resolved contract evaluation semantic for
+  /// P3100: the final resolved contract evaluation semantic for
   /// the single-bit check Bit -- the explicit -fsanitize-semantic= value if
   /// set, else derived from -fsanitize/-fsanitize-recover/-fsanitize-trap
   /// (routed checks use the p4298-gated non-throwing derivation).  This is the
-  /// value CodeGen (CL2) consumes; the driver re-renders it to cc1.
+  /// value CodeGen consumes; the driver re-renders it to cc1.
   ContractEvaluationSemantic resolvedSanitizerSemantic(SanitizerMask Bit) const;
 
   bool requiresPIE() const;

@@ -1853,7 +1853,7 @@ void CompilerInvocationBase::GenerateCodeGenArgs(const CodeGenOptions &Opts,
   if (Opts.SanitizeSemanticPrint)
     GenerateArg(Consumer, OPT_fsanitize_semantic_print);
 
-  // P3100 Task 3.1: round-trip the global opt-out.
+  // P3100: round-trip the global opt-out.
   if (Opts.SanitizeNoncontractCallbacks)
     GenerateArg(Consumer, OPT_fsanitize_noncontract_callbacks);
 
@@ -2355,7 +2355,7 @@ bool CompilerInvocation::ParseCodeGenArgs(CodeGenOptions &Opts, ArgList &Args,
   parseSanitizerSemantics(Args.getAllArgValues(OPT_fsanitize_semantic_EQ),
                           Diags, Opts.SanitizeSemantics);
   Opts.SanitizeSemanticPrint = Args.hasArg(OPT_fsanitize_semantic_print);
-  // P3100 Task 3.1: the global opt-out; gates descriptor emission in CodeGen
+  // P3100: the global opt-out; gates descriptor emission in CodeGen
   // (CodeGenModule::emitAsanContractSemanticDescriptor).
   Opts.SanitizeNoncontractCallbacks =
       Args.hasArg(OPT_fsanitize_noncontract_callbacks);

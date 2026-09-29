@@ -1191,7 +1191,7 @@ private:
   // It holds the selector function's name (possibly a qualified C++ name, or a
   // verbatim C symbol).
   StringRef DynName_;
-  uint8_t DynLinkage_ = 0; // 0 = "C++", 1 = "C"
+  ContractDynamicLinkage DynLinkage_ = ContractDynamicLinkage::CXX;
   bool DynProvideWeak_ = false;
   bool DynIsDynamic_ = false; // true once a dynamic descriptor was resolved
   // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
@@ -1468,14 +1468,11 @@ public:
   // to emit the dispatch switch instead of a single-semantic check body.
   bool isDynamic() const { return DynIsDynamic_; }
 
-  // The selector function's name.  May be a qualified C++ name (when
-  // getDynLinkage() == 0) or a verbatim C symbol (when == 1).  Empty unless
-  // isDynamic().
+  // The selector function's name, as getDynLinkage() says to read it: a
+  // qualified C++ name or a verbatim C symbol.  Empty unless isDynamic().
   StringRef getDynName() const { return DynName_; }
 
-  // Selector linkage: 0 = "C++" (name is mangled / qualified), 1 = "C" (name is
-  // the verbatim symbol).
-  int getDynLinkage() const { return DynLinkage_; }
+  ContractDynamicLinkage getDynLinkage() const { return DynLinkage_; }
 
   // Whether the compiler should emit a weak definition of the selector that
   // returns the compile-time default semantic (design "provideweak").
@@ -1496,10 +1493,11 @@ public:
   // by Sema once the runtime resolution reports a dynamic match.  Table entries
   // are ContractEvaluationSemantic values or 0 for the sentinel, indexed by
   // rawSem-1 for rawSem in 1..NumDynRawSemantics.
-  void setDynamicInfo(StringRef Name, int Linkage, bool ProvideWeak,
+  void setDynamicInfo(StringRef Name, ContractDynamicLinkage Linkage,
+                      bool ProvideWeak,
                       const uint8_t Table[NumDynRawSemantics]) {
     DynName_ = Name;
-    DynLinkage_ = static_cast<uint8_t>(Linkage);
+    DynLinkage_ = Linkage;
     DynProvideWeak_ = ProvideWeak;
     DynIsDynamic_ = true;
     for (unsigned I = 0; I < NumDynRawSemantics; ++I)

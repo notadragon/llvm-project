@@ -50,20 +50,16 @@ observation still holds; check before acting.
 | CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |
 | CLANG-235 | `CodeGenFunction.h` now includes `CGDebugInfo.h` (upstream uses only an incomplete type) | `CodeGenFunction.h:18`, `CodeGenFunction.h` |
 | CLANG-237 | Local-handler and query trampoline builders are ~50-line near-copies (style drift Int32Ty vs SizeTy) | `CGContracts.cpp:598` |
-| CLANG-238 | Implicit-guard reaction tail pasted at 5 sites beside `emitImplicitGuardReaction`; 4 paste sites add a dead `Builder.CreateUnreachable()` after `CreateTrap` (which already does it) | `CGContracts.cpp:1064`, `Builder.C` |
 | CLANG-239 | `EmitDiv`/`EmitRem` P3100 scaffolding is the same ~35 lines twice | `CGExprScalar.cpp:4484-4513` |
 | CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
 | CLANG-242 | Shared-enforce-block kind count spelled three ways (array[4], assert <4, assert <3, 3-kind loop) | `CGContracts.cpp:174`, `CodeGenFunction.cpp:505` |
-| CLANG-243 | Internal plan labels (`Task N.N`, `CL1`/`CL2`) and `p3100-check-table.md` reference in CodeGen comments; more sites than the source listed | `CGContracts.cpp:1213`, `CodeGenFunction.cpp:884` |
 | CLANG-251 | EmitPostContracts both scope_exit and explicit `enableDebugInfo()`, and neither saves/restores the prior DisableDebugInfo value | `CGCall.cpp:4663-4664`, `CodeGenFunction.h:2250-2251` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
 | CLANG-258 | Signed-overflow P3100 hook pasted 4x (Mul/Add/Sub/IncDec) and recomputes `hasSan` | `CGExprScalar.cpp:864` |
 | CLANG-259 | P3100 shift guard duplicated in EmitShl/EmitShr | `CGExprScalar.cpp:5378-5385` |
 | CLANG-260 | Empty then-branch with work in else, driven by side-effecting `EmitImplicitFlowOffReaction` in condition | `CodeGenFunction.cpp:1891-1893` |
-| CLANG-261 | `GetCxaEntryPointName` uses `snprintf` into `char Buf[128]` instead of Twine; `<cstdio>` include | `CGContracts.cpp:37` |
-| CLANG-262 | `int Linkage` with magic `1` for C linkage in dynamic selector | `CGContracts.cpp:1634`, `StmtCXX.h:1444` |
 | CLANG-271 | Two `SaveAndRestore` of `CurrentFuncletPad` in one scope; second is a no-op renamed to dodge shadowing | `CGException.cpp:1377` |
 | CLANG-274 | `auto it` (LLVM `It`) and hand-rolled find/assign/insert instead of `insert_or_assign`, with the "(Address is not default-constructible...)" aside | `CGCoroutine.cpp:564-568` |
 | CLANG-277 | Two comment paragraphs mangled by clang-format need hand rewrap | `CodeGenModule.cpp:3947-3949`, `CodeGenFunction.cpp:884-886` |
@@ -103,7 +99,6 @@ observation still holds; check before acting.
 | CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
 | CLANG-399 | Config-source generator loop pasted twice; the copy in the Precompiled/IR early-return branch is dead | `CompilerInvocation.cpp:3829` |
 | CLANG-400 | `-fcontract-evaluation-semantic=` hand-rendered via `Twine` instead of `AddLastArg`; block pasted into the P4299 path reusing `A` | `Clang.cpp:7982` |
-| CLANG-401 | Internal plan labels (`Task N.N`, `CL2`/`CL3`) in driver/codegen option sources | `SanitizerArgs.h:39,45`, `SanitizerArgs.cpp:381,467` |
 | CLANG-402 | Comments narrating a fixed bug, comparing against GCC, ALL-CAPS emphasis | `CommonArgs.cpp:1018-1024`, `SanitizerArgs.cpp:1495-1497` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
 | CLANG-410 | `const_cast<ContractOptions *>(this)` twice inside `initConfig() const` | `ContractOptions.cpp:502` |
@@ -118,7 +113,6 @@ observation still holds; check before acting.
 | CLANG-421 | P3290 descriptor/data block built twice (libcontracts `c_api.c` and `libcxx/src/contracts.cpp`); comment names GCC's copy instead | `libcxx/src/contracts.cpp:107`, `c_api.c` |
 | CLANG-422 | `libcxx/src/contracts.cpp` has no licence banner, uses `<iostream>`/`std::cerr`, redundant decl, duplicate `using namespace`, `static` in anon namespace | `libcxx/src/contracts.cpp:1`, `libcxx/src/contracts.cpp` |
 | CLANG-423 | compiler-rt routing comments are GCC's (keep in sync with `gcc/cp/decl2.cc`, "on GCC", runtime is libstdc++) | `compiler-rt/lib/ubsan/ubsan_diag.cpp:61`, `sanitizer_contract_routing.h:55` |
-| CLANG-424 | Internal plan labels (`Task N.N`, `CLn`, `RFn`, `Bug #3`, `Option 2`) in shipping runtime source | `asan_report.cpp:51,60`, `sanitizer_termination.cpp:95` |
 | CLANG-425 | `clang/lib/Headers/contracts.h` uses C23 `[[noreturn]]` in a C header; libc++-prefixed include guards and `-*- C++ -*-` in Clang resource headers | `contracts.h:1,12`, `stdcontracts.h:1,12` |
 | CLANG-426 | Unconditional `__is_empty_` `const_cast` helper in `view_interface.h` with no comment | `libcxx/include/__ranges/view_interface.h:119-122`, `view_interface.h` |
 | CLANG-427 | `source_location` "terrible hack" comment misplaced, typo; `__create_from_pointer` lacks HIDE_FROM_ABI/constexpr/noexcept, takes `const void*`, double `public:` | -- |
@@ -143,7 +137,6 @@ observation still holds; check before acting.
 | CLANG-457 | Three `Runnable/` tests never run anything (`contract-exceptions.cpp` emits an object; `contract-result-name.cpp` has a bare `// TODO: Fix me` main; `p3400-label-library.cpp` pairs `-o %t` with `-fsyntax-only`) | `contract-exceptions.cpp`, `contract-result-name.cpp` |
 | CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
-| CLANG-460 | `P3100 Task N.N (CL2)` labels in CodeGen source (outside 10g/10h; likely 10c's area) | `clang/lib/CodeGen/CodeGenFunction.cpp:884`, `CodeGenModule.cpp:1339` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
 | CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
 | CLANG-465 | Canonicalize result names at the postcondition level; drop `CanonicalResultName` (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/DeclCXX.h:4608-4612` |

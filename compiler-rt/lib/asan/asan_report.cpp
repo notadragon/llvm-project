@@ -48,7 +48,7 @@ static __sanitizer::atomic_uintptr_t AsanBuggyPcPool[kAsanBuggyPcPoolSize];
 
 // -------------------- P3100 contract-routing ------------------- {{{1
 //
-// Task 2.1 (CL2): the compiler emits a per-TU weak byte
+// P3100: the compiler emits a per-TU weak byte
 // __asan_contract_semantic when -fcontracts-p3100 routes the address check to
 // the contract-violation handler.  Wire encoding: 0 = stock (routing off /
 // symbol absent), 1 = observe (report + call handler + continue), 2 = enforce
@@ -57,7 +57,7 @@ static __sanitizer::atomic_uintptr_t AsanBuggyPcPool[kAsanBuggyPcPoolSize];
 // such symbol) reads as 0 = stock and the runtime keeps its existing behavior
 // untouched.
 //
-// Task 4.1: the handler is invoked below from inside this file's implicitly-
+// P3100: the handler is invoked below from inside this file's implicitly-
 // noexcept ScopedInErrorReport destructor, so a throwing handler can never
 // propagate -- it would hit "exception escaping a noexcept function" and
 // std::terminate() several frames below any user catch/RAII.  That is why the
@@ -67,7 +67,7 @@ static __sanitizer::atomic_uintptr_t AsanBuggyPcPool[kAsanBuggyPcPoolSize];
 // entering the handler.
 extern "C" SANITIZER_WEAK_ATTRIBUTE unsigned char __asan_contract_semantic;
 
-// Option 2 (pointer-pair checks): the two ASan checks that report an invalid
+// Pointer-pair checks: the two ASan checks that report an invalid
 // pointer pair -- pointer-compare ([expr.rel]) and pointer-subtract
 // (expr.add.sub.diff.pointers) -- flow through the SAME ScopedInErrorReport
 // path as ordinary address errors, but are governed by their OWN wire bytes so
@@ -112,7 +112,7 @@ static unsigned char AsanContractSemantic(
 // sanitizer_contract_routing.h.  The handler always returns; termination for
 // the enforce route is performed here.
 
-// RF5: lazy populator context.  Caches the rendered report so repeat report()
+// Lazy populator context.  Caches the rendered report so repeat report()
 // calls within one handler invocation are cheap.  Lives on the dtor stack frame
 // (still alive for the whole handler call), and references the still-live
 // current error via ScopedInErrorReport::CurrentError().
@@ -121,7 +121,7 @@ struct AsanContractReportCtx {
 };
 
 // Renders the current ASan error into a NUL-terminated, producer-owned buffer
-// WITHOUT writing to stderr / the report fd (RF1 mechanism).  Returns the
+// WITHOUT writing to stderr / the report fd.  Returns the
 // cached pointer on repeat calls.  Only ever runs when the handler calls
 // report().
 static const char* asan_contract_report_populate(const void* ctx);
@@ -245,7 +245,7 @@ class ScopedInErrorReport {
     // We can lock them only here to avoid self-deadlock in case of
     // recursive reports.
     asanThreadRegistry().Lock();
-    // RF5: on the contract-routed path (observe/enforce/quick) the handler owns
+    // On the contract-routed path (observe/enforce/quick) the handler owns
     // all output -- the sanitizer must emit NOTHING before it.  This "=====\n"
     // banner is the first Printf of any report, so suppress it when routing is
     // active.  Stock behavior (routing off) is byte-for-byte unchanged.
@@ -256,7 +256,7 @@ class ScopedInErrorReport {
   }
 
   ~ScopedInErrorReport() {
-    // P3100 Task 2.2 / Task 4.1 / RF5: decide whether this report is
+    // P3100: decide whether this report is
     // contract-routed and, if so, whether the handler is invoked.
     // observe/enforce (wire 1/2) call the handler and require the C++ runtime's
     // report entry point to be linked.  quick_enforce (wire 3) terminates
@@ -273,7 +273,7 @@ class ScopedInErrorReport {
     const bool contract_route_quick = (kContractRoute == kContractRouteQuick);
     const bool contract_routed = (kContractRoute != kContractRouteStock);
 
-    // P3100 Bug #3: on the contract-routed path the configured semantic ALONE
+    // P3100: on the contract-routed path the configured semantic ALONE
     // decides behavior -- it must not depend on ASAN_OPTIONS.  So skip the
     // halt_on_error_ / __sanitizer_acquire_crash_state() gate here when routing
     // is active: consuming the process-wide crash-state latch would make a
@@ -303,7 +303,7 @@ class ScopedInErrorReport {
     else if (contract_check_ == kAsanCheckPointerSubtract)
       contract_comment = "pointer-subtract";
 
-    // RF5: on the contract-routed path (observe/enforce/quick) the handler owns
+    // On the contract-routed path (observe/enforce/quick) the handler owns
     // ALL output.  Emit NOTHING here -- no current_error_.Print(), no
     // DescribeThread, no stats, no LogFullErrorReport, no stock
     // error_report_callback.  Instead, for the handler routes, register a lazy
@@ -422,7 +422,7 @@ class ScopedInErrorReport {
 
 ErrorDescription ScopedInErrorReport::current_error_(LINKER_INITIALIZED);
 
-// RF5 lazy report populator (RF1 buffer-only render mechanism).  Renders the
+// Lazy report populator (buffer-only render).  Renders the
 // current ASan error into the file-local error_message_buffer with sink 1 (the
 // report fd) temporarily redirected to /dev/null, so nothing reaches stderr
 // where that redirect is available (see below);
@@ -774,7 +774,7 @@ void ReportMacMzReallocUnknown(uptr addr, uptr zone_ptr, const char *zone_name,
 // -------------- SuppressErrorReport -------------- {{{1
 // Avoid error reports duplicating for ASan recover mode.
 static bool SuppressErrorReport(uptr pc) {
-  // P3100 Bug #3: on the contract-routed path, per-PC dedup is applied
+  // P3100: on the contract-routed path, per-PC dedup is applied
   // DETERMINISTICALLY (report once per site; subsequent same-PC violations
   // continue silently, per "continue as if the check were not present"),
   // regardless of the suppress_equal_pcs flag -- so behavior depends only on
@@ -855,7 +855,7 @@ void __asan_report_error(uptr pc, uptr bp, uptr sp, uptr addr, int is_write,
 }
 
 void NOINLINE __asan_set_error_report_callback(void (*callback)(const char*)) {
-  // P3100 Task 3.2: runtime guardrail.  When contract routing is active the
+  // P3100: runtime guardrail.  When contract routing is active the
   // detected-error report is dispatched through the C++ contract-violation
   // handler, not this stock callback; silently registering it would let the
   // program mix stock ASan callbacks with contract routing.  Refuse with a

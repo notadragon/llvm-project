@@ -256,9 +256,14 @@ struct ContractConfigSource;
 /// never invoked at compile time, so no descriptor is surfaced there (the
 /// entry's Semantic is used instead; see the constant-evaluation rule in
 /// resolveContractSemantic's implementation).
+/// The linkage a P3595 dynamic selector is named with: a qualified C++ name,
+/// which is mangled, or a verbatim C symbol.
+enum class ContractDynamicLinkage : uint8_t { CXX, C };
+
 struct ContractDynamicResult {
   std::string Name;
-  int Linkage = 0; // 0 = "C++", 1 = "C"; meaningful only when Found
+  // Meaningful only when Found.
+  ContractDynamicLinkage Linkage = ContractDynamicLinkage::CXX;
   bool ProvideWeak = false;
   bool Found = false;
 };

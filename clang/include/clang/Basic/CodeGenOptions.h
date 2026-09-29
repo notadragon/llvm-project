@@ -531,9 +531,9 @@ public:
 
   /// P3100: the resolved contract evaluation semantic per sanitizer check,
   /// fully resolved by the driver and passed via -fsanitize-semantic=.  Each
-  /// entry's mask is a single sanitizer bit.  This is the representation CL2
-  /// (ASan routing / descriptor emission in CodeGen) consumes; query it with
-  /// getSanitizerSemantic().
+  /// entry's mask is a single sanitizer bit.  This is the representation the
+  /// sanitizer routing and descriptor emission in CodeGen consume; query it
+  /// with getSanitizerSemantic().
   std::vector<std::pair<SanitizerMask, ContractEvaluationSemantic>>
       SanitizeSemantics;
 
@@ -541,10 +541,10 @@ public:
   /// (-fsanitize-semantic-print).
   bool SanitizeSemanticPrint = false;
 
-  /// P3100 Task 3.1: the global opt-out (-fsanitize-noncontract-callbacks).
+  /// P3100: the global opt-out (-fsanitize-noncontract-callbacks).
   /// When set, CodeGen does not emit the ASan contract-routing descriptor
   /// (__asan_contract_semantic), so the runtime keeps its stock reporting and
-  /// callback behavior; the runtime guardrail (Task 3.2), which keys off the
+  /// callback behavior; the runtime guardrail, which keys off the
   /// same descriptor, is disengaged too.
   bool SanitizeNoncontractCallbacks = false;
 

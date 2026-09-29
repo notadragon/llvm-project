@@ -385,7 +385,7 @@ static SanitizerMask parseSanitizeTrapArgs(const Driver &D,
 //===----------------------------------------------------------------------===//
 
 /// The sanitizer checks whose detected error is ROUTED to the C++
-/// contract-violation handler at run time (P3100 Task 4.1).  The user-space
+/// contract-violation handler at run time (P3100).  The user-space
 /// address check (ASan) and a growing set of UBSan runtime checks (vptr,
 /// function, alignment, object-size, nonnull-attribute,
 /// returns-nonnull-attribute, pointer-overflow) are wired; new routed checks OR
@@ -471,7 +471,7 @@ static StringRef canonicalSanitizerName(SanitizerMask Bit) {
 /// The allowed contract-evaluation semantics (as a bit N == semantic value N
 /// mask) for a single non-routed sanitizer bit: {assume, enforce} always, plus
 /// observe iff the bit can recover, plus quick_enforce iff it can trap; never
-/// ignore.  Mirrors GCC's per-member-bit allowed-set (P3100 Task 1.3).
+/// ignore.  Mirrors GCC's per-member-bit allowed-set (P3100).
 static unsigned genericAllowedSemantics(SanitizerMask Bit) {
   unsigned Allowed =
       (1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume)) |
@@ -490,7 +490,7 @@ static unsigned genericAllowedSemantics(SanitizerMask Bit) {
 
 /// The allowed contract-evaluation semantics for a ROUTED sanitizer bit: the
 /// non-throwing set {assume, quick_enforce, noexcept_enforce, noexcept_observe}
-/// (P3100 Task 4.1).  The noexcept_* semantics are accepted and stored here
+/// (P3100).  The noexcept_* semantics are accepted and stored here
 /// regardless of -fcontracts-p4298; the p4298 gate is applied separately so a
 /// tailored diagnostic can be produced.  Plain throwing enforce/observe and
 /// ignore are never in the set.
@@ -1514,10 +1514,10 @@ SanitizerArgs::SanitizerArgs(const ToolChain &TC,
                                 options::OPT_fno_contracts_p4298,
                                 ContractsP3850);
   SanitizeSemanticPrint = Args.hasArg(options::OPT_fsanitize_semantic_print);
-  // P3100 Task 3.1: the global opt-out.  Parsed unconditionally (like GCC's
+  // P3100: the global opt-out.  Parsed unconditionally (like GCC's
   // Common Driver flag_sanitize_noncontract_callbacks); it only has an effect
   // when routing would otherwise be active (-fcontracts-p3100 with a routed
-  // check), realized in CodeGen (CL2/CL3) and the compiler-rt guardrail.
+  // check), realized in CodeGen and the compiler-rt guardrail.
   SanitizeNoncontractCallbacks =
       Args.hasArg(options::OPT_fsanitize_noncontract_callbacks);
   parseSanitizeSemanticArgs(D, Args, DiagnoseErrors);
@@ -1732,7 +1732,7 @@ SanitizerArgs::resolvedSanitizerSemantic(SanitizerMask Bit) const {
   if (explicitSanitizerSemantic(Bit, Explicit))
     return Explicit;
 
-  // P3100 Task 4.1: a routed check uses the p4298-gated non-throwing
+  // P3100: a routed check uses the p4298-gated non-throwing
   // derivation.  (The "recover without p4298" combination is a hard error
   // caught in applyRoutedSemanticP4298Gate; here it maps to noexcept_observe
   // for the print seam, but the compile is already doomed in that case.)
@@ -1749,7 +1749,7 @@ SanitizerArgs::resolvedSanitizerSemantic(SanitizerMask Bit) const {
                           : ContractEvaluationSemantic::QuickEnforce;
   }
 
-  // Generic derivation (P3100 Task 1.2): not enabled -> assume; trap -> quick;
+  // Generic derivation (P3100): not enabled -> assume; trap -> quick;
   // recover -> observe; else enforce.
   if (!Sanitizers.has(Bit))
     return ContractEvaluationSemantic::Assume;
@@ -1993,7 +1993,7 @@ void SanitizerArgs::addArgs(const ToolChain &TC, const llvm::opt::ArgList &Args,
         Args.MakeArgString("-fsanitize-trap=" + toString(TrapSanitizers)));
 
   // P3100: re-render the resolved per-check contract evaluation semantic for
-  // every enabled sanitizer check to cc1, so CodeGen (CL2) consumes the fully
+  // every enabled sanitizer check to cc1, so CodeGen consumes the fully
   // resolved value without re-deriving it.  Only checks visited under their
   // canonical name are emitted (each shared-bit group once).
   if (ContractsP3100) {
@@ -2011,7 +2011,7 @@ void SanitizerArgs::addArgs(const ToolChain &TC, const llvm::opt::ArgList &Args,
       CmdArgs.push_back("-fsanitize-semantic-print");
   }
 
-  // P3100 Task 3.1: re-render the global opt-out to cc1 unconditionally (not
+  // P3100: re-render the global opt-out to cc1 unconditionally (not
   // gated on ContractsP3100), mirroring GCC's plain Common Driver flag; it is
   // a strict no-op unless routing would otherwise be active.
   if (SanitizeNoncontractCallbacks)

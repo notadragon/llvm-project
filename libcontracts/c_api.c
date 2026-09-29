@@ -130,7 +130,7 @@ void stdc_handle_quick_enforced_contract_violation_explicit(const char *comment,
 }
 
 /* --------------------------------------------------------------------- */
-/* P3100 Task 2.2 / CL2: sanitizer-report routing entry point            */
+/* P3100: sanitizer-report routing entry point                           */
 /* --------------------------------------------------------------------- */
 
 /* A sanitizer runtime (compiler-rt asan) detected an error and calls this to
@@ -143,7 +143,7 @@ void stdc_handle_quick_enforced_contract_violation_explicit(const char *comment,
    anything else (1 = noexcept_observe, 0 = stock) => noexcept_observe (the
    non-terminating default).  Routing to the handler is only ever the NON-
    throwing (D4298 noexcept) semantics -- a throwing handler cannot propagate
-   from asan's noexcept report path (P3100 Task 4.1) -- so the block records the
+   from asan's noexcept report path (P3100) -- so the block records the
    NOEXCEPT ABI semantic (CXA_ES_NOEXCEPT_ENFORCE = 7 / CXA_ES_NOEXCEPT_OBSERVE
    = 6), NOT the plain throwing CXA_ES_ENFORCE/OBSERVE, so
    contract_violation.semantic() reports what the routed check actually is.

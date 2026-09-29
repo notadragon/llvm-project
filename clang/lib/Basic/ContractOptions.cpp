@@ -352,9 +352,9 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           continue;
         }
         if (*LinkageStr == "C++") {
-          E.DynLinkage = 0;
+          E.DynLinkage = ContractDynamicLinkage::CXX;
         } else if (*LinkageStr == "C") {
-          E.DynLinkage = 1;
+          E.DynLinkage = ContractDynamicLinkage::C;
         } else {
           Diags.Report(diag::err_contract_config_dynamic_invalid_linkage)
               << *LinkageStr << static_cast<unsigned>(I) << SourceDesc;
@@ -364,7 +364,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
 
       // A "C++" name is a qualified name: a leading `::' names the global
       // namespace and is dropped, and any other empty component is an error.
-      if (E.DynLinkage == 0) {
+      if (E.DynLinkage == ContractDynamicLinkage::CXX) {
         llvm::StringRef Name = E.DynName;
         Name.consume_front("::");
         if (Name.empty() || Name.starts_with("::") ||

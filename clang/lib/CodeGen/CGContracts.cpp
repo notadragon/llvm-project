@@ -28,7 +28,6 @@
 #include "llvm/IR/Module.h"
 #include "llvm/Support/ScopedPrinter.h"
 #include <algorithm>
-#include <cstdio>
 #include <optional>
 
 using namespace clang;
@@ -54,8 +53,8 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
                                           const ContractStmt &S,
                                           llvm::Value *BasicBlock);
 static llvm::Function *
-getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name, int Linkage,
-                           bool ProvideWeak,
+getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
+                           ContractDynamicLinkage Linkage, bool ProvideWeak,
                            ContractEvaluationSemantic DefaultSem);
 constexpr ContractDetectionMode ExceptionRaised =
     ContractDetectionMode::ExceptionRaised;
@@ -294,27 +293,11 @@ static std::string GetCxaEntryPointName(ContractKind Kind,
     llvm_unreachable("bad semantic for cxa entry point");
   }
 
-  const char *ModeStr;
-  switch (Mode) {
-  case PredicateFailed:
-    ModeStr = "pf";
-    break;
-  case ExceptionRaised:
-    ModeStr = "ex";
-    break;
-  default:
-    llvm_unreachable("bad detection mode for cxa entry point");
-  }
+  const char *ModeStr = Mode == PredicateFailed ? "pf" : "ex";
 
-  char Buf[128];
-  if (IsNoExcept)
-    std::snprintf(Buf, sizeof(Buf),
-                  "__cxa_contract_violation_%s_%s_%s_noexcept", KindStr, SemStr,
-                  ModeStr);
-  else
-    std::snprintf(Buf, sizeof(Buf), "__cxa_contract_violation_%s_%s_%s",
-                  KindStr, SemStr, ModeStr);
-  return std::string(Buf);
+  return (llvm::Twine("__cxa_contract_violation_") + KindStr + "_" + SemStr +
+          "_" + ModeStr + (IsNoExcept ? "_noexcept" : ""))
+      .str();
 }
 
 // Get or create the per-TU descriptor table global constant.
@@ -922,7 +905,6 @@ llvm::Value *CodeGenFunction::EmitImplicitIntOpGuard(
   llvm::BasicBlock *ViolExit = nullptr;
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
-    Builder.CreateUnreachable();
   } else if (Sem == CES::Ignore) {
     ViolVal = llvm::Constant::getNullValue(ResTy); // defined (erroneous) 0
   } else {
@@ -1112,7 +1094,7 @@ void CodeGenFunction::EmitCXXAssumeAttr(const CXXAssumeAttr *AA) {
     // A checkable (side-effect-free) predicate is a distinct,
     // separately-matchable subset of this check -- same pattern as e.g.
     // ub:expr.unary.dereference.nullptr -- so it gets its own qualified group
-    // id; see p3100-check-table.md.
+    // id.
     std::string GroupStr = HasSideEffects ? "ub:dcl.attr.assume.false.nonpure"
                                           : "ub:dcl.attr.assume.false.pure";
     ContractQuery Q;
@@ -1224,7 +1206,6 @@ llvm::Value *CodeGenFunction::EmitImplicitSignedOverflowOp(
   EmitBlock(ViolBB);
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
-    Builder.CreateUnreachable();
   } else {
     bool IsNoExcept =
         (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
@@ -1321,7 +1302,6 @@ CodeGenFunction::EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
   EmitBlock(ViolBB);
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
-    Builder.CreateUnreachable();
   } else {
     bool IsNoExcept =
         (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
@@ -1385,7 +1365,6 @@ llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(llvm::Value *Idx,
   EmitBlock(ViolBB);
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
-    Builder.CreateUnreachable();
   } else {
     bool IsNoExcept =
         (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
@@ -1481,8 +1460,8 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
   // Alloca/Init/Cleanups steps ExitCXXTryStmt normally performs together via
   // EmitAutoVarDecl. This matters because the catch teardown requires the catch
   // scope it pushed to still be the top of the EHScopeStack -- but a
-  // capture's destructor cleanup must persist past this function (Task 2's
-  // ordering fix and the body-throws path both depend on it living until
+  // capture's destructor cleanup must persist past this function (the
+  // destruction order and the body-throws path both depend on it living until
   // the real function exit), so it cannot be pushed until after the catch
   // scope is torn down. Deferring EmitAutoVarCleanups until after the catch
   // teardown satisfies both constraints; a still-throwing later
@@ -1688,11 +1667,11 @@ static const FunctionDecl *lookupDeclaredDynamicSelector(ASTContext &Ctx,
 // compatible across toolchains (GCC likewise uses a 16-bit return type here).
 // (The return type is not part of the mangled name.)
 static llvm::Function *
-getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name, int Linkage,
-                           bool ProvideWeak,
+getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
+                           ContractDynamicLinkage Linkage, bool ProvideWeak,
                            ContractEvaluationSemantic DefaultSem) {
   std::string Symbol;
-  if (Linkage == 1)
+  if (Linkage == ContractDynamicLinkage::C)
     Symbol = Name.str(); // C linkage: verbatim symbol.
   else if (const FunctionDecl *FD =
                lookupDeclaredDynamicSelector(CGM.getContext(), Name))
@@ -1730,7 +1709,7 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
   // P3595 dynamic selection: when the contract's runtime semantic is chosen by
   // a selector function at link/run time, emit the selector call plus a switch
   // that dispatches, per raw return value, to the precomputed effective
-  // semantic's check body.  Task 3 already folded the label transform into the
+  // semantic's check body.  Sema already folded the label transform into the
   // per-value table (getDynTransform); codegen just consumes it.
   if (S.isDynamic()) {
     // A postcondition with captures chose its semantic where the captures
