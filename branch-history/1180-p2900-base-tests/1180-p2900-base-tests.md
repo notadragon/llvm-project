@@ -93,12 +93,11 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/contract-result-name.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind.cpp : *
 - clang/test/Contracts/Runnable/contracts-runtime.h : *
-- clang/test/Contracts/Runnable/contracts.h : *
+- clang/test/Contracts/Runnable/contracts-support.h : *
 - clang/test/Contracts/Runnable/coroutine-contract-parameters.cpp : *
 - clang/test/Contracts/Runnable/decl.contracts.res.cpp : *
 - clang/test/Contracts/Runnable/deducing-this-runtime.cpp : *
 - clang/test/Contracts/Runnable/evaluation-order.cpp : *
-- clang/test/Contracts/Runnable/event_sequence.h : *
 - clang/test/Contracts/Runnable/function-try-block-no-catch.cpp : *
 - clang/test/Contracts/Runnable/lambda-capture-contract-in-template.cpp : *
 - clang/test/Contracts/Runnable/lambda-capture-in-contract.cpp : *

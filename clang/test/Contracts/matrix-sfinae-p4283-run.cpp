@@ -1,7 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4283 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
-// GENERATED from a contract-feature cross-product specification.
-// Do not edit by hand -- regeneration discards any change made here.
+// Generated from a contract-feature cross-product specification.
 //
 // Contracts and the immediate context: deduction, overload resolution, concepts and unevaluated operands.
 //

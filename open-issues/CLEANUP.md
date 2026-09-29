@@ -112,7 +112,6 @@ observation still holds; check before acting.
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
 | CLANG-415 | `evaluation_semantic_set::all()` spelled as bare `0x1Eu`, uncommented | -- |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
-| CLANG-417 | Deleted blank line between top-level defs in `params.py` | `libcxx/utils/libcxx/test/params.py:134-136`, `params.py` |
 | CLANG-418 | Comment after the de-dup still cites the deleted `AsanContractReportPopulator` and libstdc++'s header | `compiler-rt/lib/ubsan/ubsan_diag.cpp:188-191` |
 | CLANG-419 | `libcxx/include/contracts` not in libc++ style: no banner, bare `namespace std::contracts` (no versioning namespace), zero `_LIBCPP_HIDE_FROM_ABI`, libstdc++ `_M_` member names, public headers included (the std-version guard landed with CLANG-538), format drift | -- |
 | CLANG-420 | LLVM libcontracts stamps `CXA_VENDOR_GCC` in its descriptors while libc++ stamps `CXA_VENDOR_CLANG` | `libcontracts/c_api.c:33`, `libcxx/src/contracts.cpp:130` |
@@ -131,31 +130,20 @@ observation still holds; check before acting.
 | CLANG-433 | `TsanContractReportCtx::rep` written and never read; populator returns a constant | `compiler-rt/lib/tsan/rtl/tsan_rtl_report.cpp:97-105` |
 | CLANG-434 | Eight scratch-named tests remain: `constexpr.cpp`, `debug-info.cpp`, `friendship.cpp`, `initialization.cpp`, `inline-methods.cpp`, `lambda-templ.cpp`, `scope-rules.cpp`, `sfinae-test.cpp` | `constexpr.cpp`, `debug-info.cpp` |
 | CLANG-435 | Tests with no prose comment saying what they test | `debug-info.cpp`, `p3097-no-flag.cpp` |
-| CLANG-436 | Ten RUN lines pass `-o %t` (and `%libcxx_flags`) with `-fsyntax-only` | -- |
 | CLANG-437 | `p3100-flow-off-throw-noexcept-{enforce,observe}.cpp` are one test in two files | -- |
-| CLANG-438 | Five tests still carry undefined GCC-ledger labels (`F18`,`F19`,`F20`,`F30`) with bare `gnu_gcc` commit hashes | `contract-constexpr-multi-observe.cpp:7`, `contract-constexpr-observe-masks-enforce.cpp:12` |
-| CLANG-439 | `-fcolor-diagnostics` forced in RUN lines for no reason | `nested-lambda-contract-capture-depth.cpp`, `p3098-capture-member-template.cpp` |
 | CLANG-440 | `over.call.func.p3.1.cpp` is a one-member standard-clause naming family | `over.call.func.p3.1.cpp` |
-| CLANG-441 | `-fcolor-diagnostics` bundled inside the contracts action; mixed quote styles | `params.py:500` |
 | CLANG-442 | Six dead entities added to shared `check_assertion.h` (`MatchAnyMessage`, `ContainsMessage`, `MakeAnyMessageMatcher`, `ReplaceWhitespaceAndQuotes`, `MakeContainsMessageMatcher`, `AnyDeathCause`) with copied false comments | `libcxx/test/support/check_assertion.h:92`, `check_assertion.h` |
 | CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
 | CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
-| CLANG-445 | New tests cite the GCC fork's tracker ids, breaking the clang-phase2-deferred.md #17 rule ("every cross-fork citation went") | `OpenBugs/postcondition-undeduced-result.cpp:18`, `OpenBugs/dynamic-selection-late-include.cpp:3` |
-| CLANG-447 | `Runnable/` helper headers unused (`source-location.h`, `event_sequence.h`) or single-use (`contracts-runtime.h`, `contracts.h`, shadowing the real `<contracts.h>` name) | `source-location.h`, `event_sequence.h` |
 | CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
-| CLANG-449 | `-fcolor-diagnostics` forced in tests with no colour subject; `-fcontracts` in three RUN-line positions in `Sema/` | `basic.c`, `decl.c` |
-| CLANG-450 | `Parser/cxx-contracts.cpp`, `Parser/contract-inline-methods.cpp` have no comment saying what or why | `cxx-contracts.cpp`, `Parser/cxx-contracts.cpp` |
-| CLANG-451 | `Modules/contracts.cppm` has no leading comment and trailing whitespace | `Modules/contracts.cpp` |
-| CLANG-452 | `constexpr-vbase-lifetime` tests pinned to `-std=c++26` for a C++20 feature; Clang test lacks a note on why a contracts branch adds it | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:1` |
+| CLANG-452 | `SemaCXX/constexpr-vbase-lifetime.cpp` has no note on why a contracts branch adds it (its `-std=c++26` is right: constexpr constructors of classes with virtual bases are C++26) | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:1` |
 | CLANG-453 | `Runnable/` has four failure idioms (`__builtin_abort`, `abort`, `assert`, `return 1`) | -- |
-| CLANG-454 | `OpenBugs/address-before-ctor-vbase.cpp` is a passing pin duplicating `SemaCXX/constexpr-vbase-lifetime.cpp` | `OpenBugs/address-before-ctor-vbase.cpp`, `SemaCXX/constexpr-vbase-lifetime.cpp` |
 | CLANG-455 | Bare `// LINKAGE:` labels read like FileCheck prefixes | -- |
 | CLANG-456 | (unverified) `=` alignment break in `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` | `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` |
 | CLANG-457 | Three `Runnable/` tests never run anything (`contract-exceptions.cpp` emits an object; `contract-result-name.cpp` has a bare `// TODO: Fix me` main; `p3400-label-library.cpp` pairs `-o %t` with `-fsyntax-only`) | `contract-exceptions.cpp`, `contract-result-name.cpp` |
 | CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
 | CLANG-460 | `P3100 Task N.N (CL2)` labels in CodeGen source (outside 10g/10h; likely 10c's area) | `clang/lib/CodeGen/CodeGenFunction.cpp:884`, `CodeGenModule.cpp:1339` |
-| CLANG-462 | Test-file whitespace nits "absorbed by the A8 clang-format pass" were not absorbed | `clang/test/Contracts/Runnable/source-location.h:53`, `Runnable/contract-exceptions.cpp` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
 | CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
 | CLANG-465 | Canonicalize result names at the postcondition level; drop `CanonicalResultName` (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/DeclCXX.h:4608-4612` |

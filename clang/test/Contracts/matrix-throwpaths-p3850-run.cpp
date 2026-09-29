@@ -1,7 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts-p3850 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
-// GENERATED from a contract-feature cross-product specification.
-// Do not edit by hand -- regeneration discards any change made here.
+// Generated from a contract-feature cross-product specification.
 //
 // Exceptions raised from every way a contract assertion can materialise.
 //

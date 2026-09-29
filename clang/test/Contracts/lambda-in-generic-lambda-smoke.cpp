@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts  -fcolor-diagnostics -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts  -fsyntax-only -verify %s
 
 // Smoke test: a contract_assert inside a generic lambda, naming a local and
 // the lambda's own parameter.  Small on purpose -- it is the first thing to

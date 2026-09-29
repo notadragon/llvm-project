@@ -3,7 +3,7 @@
 // Links only because -fcontracts auto-links libcontracts, which is where the
 // __cxa_contract_violation_*_observe_pf symbols live.
 
-#include "contracts.h"
+#include "contracts-support.h"
 #include "contracts-runtime.h"
 #include "my_assert.h"
 

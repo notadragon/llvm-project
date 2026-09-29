@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fsyntax-only -fcolor-diagnostics -verify %s -fcontracts
+// RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s -fcontracts
 // expected-no-diagnostics
 
 // Regression: instantiating a constructor contract whose predicate calls a

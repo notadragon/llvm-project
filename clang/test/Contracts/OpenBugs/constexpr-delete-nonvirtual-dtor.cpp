@@ -1,6 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (GCC-69 in that fork, upstream PR97647): deleting
+// Mirror of an open GCC bug (upstream PR97647): deleting
 // an object through a pointer to a base class whose destructor is not virtual
 // is undefined ([expr.delete]/3) and so not a core constant expression, but
 // GCC's constant evaluation accepts it.  Clang rejects it, and this pins that.

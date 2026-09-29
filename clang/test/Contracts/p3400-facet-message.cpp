@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p3099 %libcxx_flags -o %t -fcontract-evaluation-semantic=observe -fsyntax-only
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p3099 %libcxx_flags -fcontract-evaluation-semantic=observe -fsyntax-only
 
 // Test that compute_message facet compiles with various label types,
 // both with and without explicit P3099 messages.

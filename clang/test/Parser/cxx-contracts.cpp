@@ -1,5 +1,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts %s -verify
 
+// pre and post, with and without a result name, parse on a free function, a
+// constructor, a member function and a lambda.
+
 // expected-no-diagnostics
 
 int f(const int x) pre(x != 0)

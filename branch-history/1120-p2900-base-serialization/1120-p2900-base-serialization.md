@@ -48,9 +48,10 @@ contract specifiers" as the first difference, so two modules that define an
 inline function with different contracts no longer merge silently
 (`odr-hash-contracts.cpp`).
 
-`clang/test/Modules/contracts.cppm` is the round-trip test and is the real
-coverage for all of it: everything here is invisible until something is
-written out and read back.
+The round-trip tests are the real coverage for all of it -- everything here
+is invisible until something is written out and read back: the
+`clang/test/Contracts/pch-*.cpp` and `module-*.cpp` tests write contracts
+through a PCH or a module and check what comes back.
 
 ## Compile gap
 Needs `1020-p2900-base-ast` for every node it serializes and
@@ -78,4 +79,3 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/Serialization/ASTWriter.cpp : #0, #1
 - clang/lib/Serialization/ASTWriterDecl.cpp : *
 - clang/lib/Serialization/ASTWriterStmt.cpp : *
-- clang/test/Modules/contracts.cppm : *

@@ -1,6 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fsyntax-only -verify %s
-// GENERATED from a contract-feature cross-product specification.
-// Do not edit by hand -- regeneration discards any change made here.
+// Generated from a contract-feature cross-product specification.
 //
 // Contracts must never change a function's exception specification.
 //

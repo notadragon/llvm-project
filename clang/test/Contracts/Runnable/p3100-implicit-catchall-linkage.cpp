@@ -10,7 +10,7 @@
 // with an inline <contracts> referrer, leaving the check's data block with a
 // dangling descriptor -> link error; this exercises that end-to-end.  No Clang
 // bug found (Clang's descriptor emission does not have the reclamation exposure;
-// GCC F19/3866c160464 did not reproduce).
+// the GCC defect this mirrors did not reproduce).
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-implicit-catchall-linkage.C.)
 
 #include <contracts>

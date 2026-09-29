@@ -9,7 +9,7 @@
 // Namespace A resolves to observe (config file); B is enforce.  Evaluating
 // A::obs(-1) (observe, fails) first must NOT swallow the subsequent B::enf(-1)
 // enforce failure -- the initializer must still be ill-formed.  No Clang bug
-// found (GCC F30/de95760e316 did not reproduce).
+// found (the GCC defect this mirrors did not reproduce).
 // (GCC mirror: g++.dg/contracts/cpp26/contract-constexpr-observe-masks-enforce.C.)
 
 #include <contracts>

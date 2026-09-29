@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 %libcxx_flags -o %t -fcontract-evaluation-semantic=enforce -fsyntax-only
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 %libcxx_flags -fcontract-evaluation-semantic=enforce -fsyntax-only
 
 // allowed_semantics facet: restricts which semantics are acceptable.
 // When configured semantic is not in the set, it's silently adjusted.

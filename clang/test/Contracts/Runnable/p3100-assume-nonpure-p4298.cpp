@@ -8,7 +8,7 @@
 // checking semantic clamps to ignore (drop the assumption).  This must hold even
 // under -fcontracts-p4298: the noexcept-variant widening of the allowed set must
 // not re-admit a checking semantic the predicate's own allowed set excludes.
-// No Clang bug found (GCC F18/d21082bae53 did not reproduce here).
+// No Clang bug found (the GCC defect this mirrors did not reproduce here).
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-assume-nonpure-p4298.C.)
 
 #include <contracts>

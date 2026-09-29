@@ -23,7 +23,7 @@
 // parameter-declaration-clause is a separate parameter scope and does not
 // reach here at all.
 //
-// This is GCC-45 / PR127572 on the GCC side: stock g++ checks the classic
+// This is PR127572 on the GCC side: stock g++ checks the classic
 // spelling, drops both trailing-return spellings, and resolves d1's predicate
 // against the return type's parameter.  Clang has all three right; this file
 // is the regression pin.

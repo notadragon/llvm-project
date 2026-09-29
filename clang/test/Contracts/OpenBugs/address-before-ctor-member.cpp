@@ -8,8 +8,8 @@
 // [class.cdtor]/1 makes it undefined, so `f()` is not a core constant
 // expression and the static_assert must be an error.
 //
-// BOTH compilers accept this, so both mirrors are xfailed -- unlike the
-// virtual-base shape in address-before-ctor-vbase.cpp, which Clang gets
+// Both compilers accept this, so both mirrors are xfailed -- unlike the
+// virtual-base shape (SemaCXX/constexpr-vbase-lifetime.cpp), which Clang gets
 // right.  When this starts being diagnosed the XFAIL becomes an XPASS, which
 // lit reports, and that is the signal to close the bug.
 //

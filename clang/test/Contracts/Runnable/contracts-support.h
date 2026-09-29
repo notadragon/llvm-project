@@ -1,5 +1,5 @@
-#ifndef CONTRACTS_CONTRACTS_H
-#define CONTRACTS_CONTRACTS_H
+#ifndef CONTRACTS_SUPPORT_H
+#define CONTRACTS_SUPPORT_H
 
 #include "source-location.h"
 #include <stdio.h>
@@ -101,4 +101,4 @@ evaluation_semantic contract_violation::semantic() const noexcept { return __imp
 
 //
 
-#endif  // CONTRACTS_CONTRACTS_H
+#endif  // CONTRACTS_SUPPORT_H

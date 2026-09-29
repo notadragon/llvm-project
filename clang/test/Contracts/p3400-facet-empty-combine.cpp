@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 %libcxx_flags -o %t -fcontract-evaluation-semantic=enforce -fsyntax-only
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 %libcxx_flags -fcontract-evaluation-semantic=enforce -fsyntax-only
 
 // empty | empty has no compute_semantic (constraint not satisfied),
 // so semantic is left unchanged.

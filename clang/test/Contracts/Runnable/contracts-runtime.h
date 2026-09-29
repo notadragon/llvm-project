@@ -1,7 +1,7 @@
 #ifndef CONTRACTS_CONTRACTS_RUNTIME_H
 #define CONTRACTS_CONTRACTS_RUNTIME_H
 
-#include "contracts.h"
+#include "contracts-support.h"
 
 namespace __cxxabi {
 namespace {

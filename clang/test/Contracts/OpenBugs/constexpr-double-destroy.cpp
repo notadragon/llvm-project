@@ -1,6 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (GCC-70 in that fork, upstream PR126425): after
+// Mirror of an open GCC bug (upstream PR126425): after
 // an explicit destructor call has ended an object's lifetime, a
 // delete-expression destroys it again.  That is not a core constant
 // expression, but GCC's constant evaluation accepts it.  Clang rejects it,

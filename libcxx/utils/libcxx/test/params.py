@@ -137,6 +137,7 @@ def testClangTidy(cfg, version, executable):
     except ConfigurationRuntimeError:
         return None
 
+
 def getSuitableClangTidy(cfg):
     # If we didn't build the libcxx-tidy plugin via CMake, we can't run the clang-tidy tests.
     if (
@@ -483,7 +484,7 @@ DEFAULT_PARAMETERS = [
         ]
     ),
     Parameter(
-        name="use-contracts",
+        name='use-contracts',
         type=bool,
         default=False,
         help="Whether to compile the whole test suite with contracts enabled. "
@@ -501,10 +502,9 @@ DEFAULT_PARAMETERS = [
             # legitimately cannot satisfy (a contract firing during constant
             # evaluation changes their expected diagnostics).  They gate on this,
             # not on `contracts`.
-            AddFeature("contracts-enabled"),
-            AddCompileFlag("-fcontracts"),
-            AddCompileFlag('-fcolor-diagnostics'),
-            AddCompileFlag("-fcontract-group-evaluation-semantic=std:enforce"),
+            AddFeature('contracts-enabled'),
+            AddCompileFlag('-fcontracts'),
+            AddCompileFlag('-fcontract-group-evaluation-semantic=std:enforce'),
         ]
     ),
     Parameter(

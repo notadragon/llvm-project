@@ -1,6 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-configuration-file=%S/matrix-readers-caller.json -fsyntax-only -verify %s
-// GENERATED from a contract-feature cross-product specification.
-// Do not edit by hand -- regeneration discards any change made here.
+// Generated from a contract-feature cross-product specification.
 //
 // Who needs a function's contracts, crossed with what state they are in and what the predicate contains.
 //

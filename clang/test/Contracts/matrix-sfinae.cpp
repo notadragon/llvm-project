@@ -1,6 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// GENERATED from a contract-feature cross-product specification.
-// Do not edit by hand -- regeneration discards any change made here.
+// Generated from a contract-feature cross-product specification.
 //
 // Contracts and the immediate context: deduction, overload resolution, concepts and unevaluated operands.
 //

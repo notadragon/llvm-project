@@ -9,7 +9,7 @@
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture.C,
 // lambda-contract-only-capture-generic.C and
-// lambda-contract-only-capture-nested.C in the gnu_gcc fork (GCC-503 there).
+// lambda-contract-only-capture-nested.C in the gnu_gcc fork.
 
 struct S {
   int m;

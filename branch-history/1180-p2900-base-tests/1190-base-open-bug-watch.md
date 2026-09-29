@@ -26,7 +26,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 
 ## Contents
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
-- clang/test/Contracts/OpenBugs/address-before-ctor-vbase.cpp : *
 - clang/test/Contracts/OpenBugs/deferred-friend-contract-mismatch.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *

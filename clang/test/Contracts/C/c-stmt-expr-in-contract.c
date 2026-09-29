@@ -4,7 +4,7 @@
 // _Post predicate, and evaluated; on a prototype it is accepted too.
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/c-stmt-expr-in-contract.c, and for
-// the prototype open-bug-c-stmt-expr-in-prototype.c (GCC-617, which GCC
+// the prototype open-bug-c-stmt-expr-in-prototype.c (which GCC
 // rejects), in the gnu_gcc fork.
 
 #include <contracts.h>

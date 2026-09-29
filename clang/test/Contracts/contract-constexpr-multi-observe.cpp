@@ -4,7 +4,7 @@
 
 // In constant evaluation, every non-terminating (observe) contract violation is
 // reported, not just the first.  No Clang bug found (Clang has no single-slot
-// masking; GCC F30 pt2/5cdefd11880 did not reproduce).
+// masking; the GCC defect this mirrors did not reproduce).
 // (GCC mirror: g++.dg/contracts/cpp26/contract-constexpr-multi-observe.C.)
 
 #include <contracts>
