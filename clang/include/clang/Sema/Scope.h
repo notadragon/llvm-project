@@ -328,13 +328,6 @@ public:
     return getFlags() & Scope::ExpansionStmtScope;
   }
 
-  void setIsContractScope(bool InContractScope) {
-    Flags = (Flags & ~ContractAssertScope) |
-            (InContractScope ? ContractAssertScope : NoScope);
-  }
-
-  bool isContractScope() const { return Flags & ContractAssertScope; }
-
   /// getBreakParent - Return the closest scope that a break statement
   /// would be affected by.
   Scope *getBreakParent() {
@@ -699,10 +692,6 @@ public:
 
   /// Init - This is used by the parser to implement scope caching.
   void Init(Scope *parent, uint64_t flags);
-
-  /// Sets up the specified scope flags and adjusts the scope state
-  /// variables accordingly.
-  void AddFlags(uint64_t Flags);
 
   void dumpImpl(raw_ostream &OS) const;
   void dump() const;

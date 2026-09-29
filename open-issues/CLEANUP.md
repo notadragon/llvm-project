@@ -95,32 +95,15 @@ observation still holds; check before acting.
 | CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |
 | CLANG-339 | Parameter names differ decl vs def for 5 visitors; ExprConstant's VisitResultNameDecl swaps `E` between params; unused DeclRefExpr param; redundant `clang::` | `ASTReaderDecl.cpp:459`, `ASTWriterDecl.cpp:126` |
 | CLANG-340 | Class-body style: redundant second `public:`, friend placement split, `friend class TrailingObjects` vs `friend TrailingObjects`, anchor spelled two ways, `LLVM_PREFERRED_TYPE(unsigned)` on unsigned fields, ContractStmt lacks `///` class doc and accessor docs | `StmtCXX.h:1296,1475`, `DeclCXX.h:4780,4788` |
-| CLANG-341 | Assert message names nonexistent class "ContractSpecifierSequence" | `DeclCXX.cpp:4055` |
 | CLANG-342 | Public-API names: `hasInventedPlaceholdersTypes` (sb PlaceholderTypes); `ContractAssertBitfields`/`ContractAssertBits` for ContractStmt | `DeclCXX.h:4818`, `DeclCXX.cpp:4101` |
 | CLANG-343 | STMT_CXX_CONTRACT inserted mid-StmtCode enum, renumbering later codes (Decl codes correctly appended) | `ASTBitCodes.h:2082` |
 | CLANG-344 | `case Decl::ContractSpecifier:` (returns false) placed in the `return true` group with a 4-line excuse comment instead of with the other never-redeclarable cases | `ASTCommon.cpp:407-409` |
-| CLANG-345 | Include hygiene: StmtCXX.cpp includes Preprocessor.h (Lexer.h suffices); blank line inserted in ASTContext.cpp sorted include block | `StmtCXX.cpp:19`, `ASTContext.cpp` |
 | CLANG-346 | ContractStmt NumAttrs bitfield is 6 bits (max 63) with no check on store | `Stmt.h:958`, `StmtCXX.h:1264,1291` |
-| CLANG-347 | Comment added by the CR-21 fix narrates history ("Until 2026-09-20 ...") instead of describing the code | `ExprConstant.cpp:7318-7323` |
-| CLANG-348 | Six dead `Sema` contract-scope accessors (`get{First,Last}EnclosedContractScopeForContext`, `getContractScopeForContext`, `getInterveningContractScopes`, `getInterveningFunctionScopesForContracts`, `getFunctionScopeIndexForDeclaration`) plus `ContractScopeRecord::getFunctionContext` | `SemaContract.cpp` |
-| CLANG-349 | Public `Sema::ContractAddedConstToCXXThis` never read or written | `Sema.h:8743` |
-| CLANG-350 | `ContractScopeRecord::StartFunctionIndex`, `HadNoFunctionScope`, `FunctionScopeStartAtPush` written, never read | -- |
-| CLANG-351 | Debug routine `WalkUpContractScopesTest` in public `Sema` interface; only call commented out | `Sema.h:3376`, `SemaContract.cpp:3416` |
-| CLANG-352 | `getContractScopes()` is a pure pass-through to `getAllContractScopes()` | -- |
-| CLANG-353 | `Scope::isContractScope()`/`setIsContractScope()` dead and duplicate `isContractAssertScope()` | `Scope.h:328` |
-| CLANG-354 | `Scope::AddFlags` has no callers | `Scope.h:702`, `Scope.cpp:137` |
-| CLANG-355 | Dead `Capture::setIsCapturedAcrossContract(bool value = true)` returning `bool` | `ScopeInfo.h:703` |
-| CLANG-356 | `SemaTemplateInstantiate.cpp` diff is two undefined, uncalled declarations (`TransformResultNameDecl`, `RebuildResultName`) plus a stray blank line | `SemaTemplateInstantiate.cpp:1555`, `SemaTemplateInstantiate.cpp` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-358 | `[dcl.contract.func]/9` rationale written three times, diverged; dated core-issue reference inside upstream `MarkFunctionReferenced` | `Sema.h:3345`, `SemaExpr.cpp:19344` |
-| CLANG-359 | Stray characters typed into two upstream comments (`// type.f`, `[temp.dep.expr]p3:u`) | `SemaExpr.cpp:20987`, `temp.dep.exp` |
-| CLANG-360 | Commented-out `TypeWasSetByLambdaCapture` lines in `BuildDeclarationNameExpr` | `SemaExpr.cpp:3494` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
 | CLANG-362 | `RebuildContractStmt` doc comment is `///` + two empty `//`, no boilerplate; `RebuildContractSpecifierDecl` undocumented | `TreeTransform.h:1634-1636` |
-| CLANG-363 | Message-free assert in `TransformContractStmt` | `TreeTransform.h:9238` |
-| CLANG-364 | U+2014 em dash in a comment | `TreeTransform.h:9251` |
 | CLANG-365 | Contract policy in upstream files (`CheckHandleContractViolation`, `InstantiateFunctionContractsOnUse`, `ActOnContractControlUsingDirective` duplicating `PushUsingDirective`, ctor-pre/dtor-post rule in `BuildImplicitMemberExpr`); string compare against `"std::contracts::contract_violation"` | `SemaDecl.cpp:10244`, `SemaTemplateInstantiateDecl.cpp:5966` |
-| CLANG-366 | `// Being declared in an export context is fine.` over no check | `SemaDecl.cpp:10261` |
 | CLANG-367 | Four guard styles for "TU has contracts"; `ActOnContractsOnFinishFunctionDecl` guarded at one call site only | `SemaDeclCXX.cpp:11140`, `SemaDecl.cpp:12872` |
 | CLANG-368 | `ContractMessage` body indented 4 spaces; `SubjectList<..., "contract_assert">` names only `contract_assert` although attributes also sit on `pre`/`post` | `Attr.td:3834-3838` |
 | CLANG-369 | Contract attribute handlers pasted (lowercase unused `st`, shared `Cond`/`CondValue` block for unrelated `Override`/`IncludeSourceText`), message-free asserts, unused `SourceManager.h` include, permanent `TODO`, O(n^2) scan | `SemaStmtAttr.cpp:16`, `SourceManager.h` |

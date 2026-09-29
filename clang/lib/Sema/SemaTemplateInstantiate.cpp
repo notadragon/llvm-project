@@ -1579,13 +1579,6 @@ namespace {
                                 SmallVectorImpl<QualType> &Exceptions,
                                 bool &Changed);
 
-    ResultNameDecl *TransformResultNameDecl(ResultNameDecl *RND);
-
-    /// Rebuild the result name declaration and register the declaration
-    /// as an instantiated local.
-    ResultNameDecl *RebuildResultName(ResultNameDecl *Old,
-                                      const FunctionDecl *NewFD);
-
     /// Rebuild the exception declaration and register the declaration
     /// as an instantiated local.
     VarDecl *RebuildExceptionDecl(VarDecl *ExceptionDecl,
@@ -2412,6 +2405,7 @@ TemplateInstantiator::TransformCodeAlignAttr(const CodeAlignAttr *CA) {
   Expr *TransformedExpr = getDerived().TransformExpr(CA->getAlignment()).get();
   return getSema().BuildCodeAlignAttr(*CA, TransformedExpr);
 }
+
 /// The value of the dependent condition COND of contract attribute A,
 /// substituted and checked as SemaStmtAttr's checkBoolArg checks a written
 /// one, or std::nullopt after a diagnostic.

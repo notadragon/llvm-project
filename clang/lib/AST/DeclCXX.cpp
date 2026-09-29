@@ -4112,7 +4112,7 @@ ContractSpecifierDecl::ContractSpecifierDecl(DeclContext *DC,
   if (IsInvalid)
     this->setInvalidDecl(true);
   assert((Contracts.size() > 0 || IsInvalid) &&
-         "ContractSpecifierSequence must have at least one contract");
+         "ContractSpecifierDecl must have at least one contract");
   setContracts(Contracts);
 }
 

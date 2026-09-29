@@ -9306,7 +9306,8 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
                          Qualifiers());
   }
 
-  assert(getSema().getFunctionLevelDeclContext(true)->isFunctionOrMethod());
+  assert(getSema().getFunctionLevelDeclContext(true)->isFunctionOrMethod() &&
+         "a contract is transformed inside its function");
 
   // P4283: the requires-clause is checked first, as constraints are, so that
   // nothing else in an assertion it discards is substituted.  It is taken
@@ -9351,7 +9352,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
       return StmtError();
   }
 
-  // Transform captures before the condition — the condition may
+  // Transform captures before the condition -- the condition may
   // reference capture variables via DeclRefExpr.
   // Pack captures need explicit expansion since TransformDeclStmt
   // doesn't handle pack expansion of VarDecls.

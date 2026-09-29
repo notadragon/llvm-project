@@ -707,9 +707,6 @@ public:
   }
 
   bool isCapturedAcrossContract() const { return CapturedAcrossContract; }
-  bool setIsCapturedAcrossContract(bool value = true) {
-    return (CapturedAcrossContract = value);
-  }
 
   /// Retrieve the location at which this variable was captured.
   SourceLocation getLocation() const { return Loc; }

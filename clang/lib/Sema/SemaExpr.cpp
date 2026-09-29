@@ -3505,8 +3505,6 @@ ExprResult Sema::BuildDeclarationNameExpr(
   // is expanded by some outer '...' in the context of the use.
   type = type.getNonPackExpansionType();
 
-  // bool TypeWasSetByLambdaCapture = false;
-
   switch (D->getKind()) {
     // Ignore all the non-ValueDecl kinds.
 #define ABSTRACT_DECL(kind)
@@ -3599,7 +3597,6 @@ ExprResult Sema::BuildDeclarationNameExpr(
       QualType CapturedType = getCapturedDeclRefType(cast<ValueDecl>(VD), Loc);
       if (!CapturedType.isNull())
         type = CapturedType;
-      // TypeWasSetByLambdaCapture = true;
     }
     break;
   }
@@ -21506,7 +21503,7 @@ static ExprResult rebuildPotentialResultsAsNonOdrUsed(Sema &S, Expr *E,
 
 ExprResult Sema::CheckLValueToRValueConversionOperand(Expr *E) {
   // Check whether the operand is or contains an object of non-trivial C union
-  // type.f
+  // type.
   if (E->getType().isVolatileQualified() &&
       (E->getType().hasNonTrivialToPrimitiveDestructCUnion() ||
        E->getType().hasNonTrivialToPrimitiveCopyCUnion()))
@@ -21831,7 +21828,7 @@ void Sema::MarkVariableReferenced(SourceLocation Loc, VarDecl *Var) {
   DoMarkVarDeclReferenced(*this, Loc, Var, nullptr, RefsMinusAssignments);
 }
 
-// C++ [temp.dep.expr]p3:u
+// C++ [temp.dep.expr]p3:
 //   An id-expression is type-dependent if it contains:
 //     - an identifier associated by name lookup with an entity captured by copy
 //       in a lambda-expression that has an explicit object parameter whose type

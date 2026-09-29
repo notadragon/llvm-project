@@ -47,7 +47,6 @@ void Scope::setFlags(Scope *parent, uint64_t flags) {
     // transmit the parent's 'order' flag, if exists
     if (parent->getFlags() & OpenMPOrderClauseScope)
       Flags |= OpenMPOrderClauseScope;
-
   } else {
     Depth = 0;
     PrototypeDepth = 0;
@@ -132,22 +131,6 @@ void Scope::LeaveLoopBody() {
   BreakParent = getParent()->BreakParent;
   ContinueParent = getParent()->ContinueParent;
   PrecedingLabels.clear();
-}
-
-void Scope::AddFlags(uint64_t FlagsToSet) {
-  assert((FlagsToSet & ~(BreakScope | ContinueScope | ContractAssertScope)) ==
-             0 &&
-         "Unsupported scope flags");
-  if (FlagsToSet & BreakScope) {
-    assert((Flags & BreakScope) == 0 && "Already set");
-    BreakParent = this;
-  }
-  if (FlagsToSet & ContinueScope) {
-    assert((Flags & ContinueScope) == 0 && "Already set");
-    ContinueParent = this;
-  }
-
-  Flags |= FlagsToSet;
 }
 
 // The algorithm for updating NRVO candidate is as follows:

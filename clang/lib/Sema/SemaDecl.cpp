@@ -10331,8 +10331,6 @@ static void CheckHandleContractViolation(Sema &S, FunctionDecl *FD) {
   if (FD->isExternC())
     S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 1;
 
-  // Being declared in an export context is fine.
-
   if (FD->getOwningModule() && FD->getOwningModule()->isNamedModule())
     S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 2;
 

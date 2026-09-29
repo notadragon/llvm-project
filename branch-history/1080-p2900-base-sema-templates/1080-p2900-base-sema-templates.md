@@ -32,7 +32,7 @@ It is inert without P3400 -- there is no label expression to transform -- so
 it is imprecision in the mapping rather than a compile or behaviour gap.
 
 ## Contents
-- clang/lib/Sema/SemaTemplateInstantiate.cpp : /ResultNameDecl \*TransformResultNameDecl\(ResultNameDecl \*RND\);/, @getCanonicalParmVarDecl, @TransformDeclRefExpr
+- clang/lib/Sema/SemaTemplateInstantiate.cpp : @getCanonicalParmVarDecl, @TransformDeclRefExpr
 - clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : *
 - clang/lib/Sema/TreeTransform.h : #0, #1, #2:0, #2:2, #3, #4, #5, #6, #7
 - clang/test/Contracts/Sema/contract-unexpanded-pack.cpp : *

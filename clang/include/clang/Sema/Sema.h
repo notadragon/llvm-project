@@ -8979,7 +8979,6 @@ public:
   /// Whether the current CXXThisTypeOverride has `const` added to it by a
   /// contract constification context when the current 'this' type would have
   /// otherwise been non-const. Used when issuing diagnostics.
-  bool ContractAddedConstToCXXThis = false;
 
   /// RAII object used to temporarily allow the C++ 'this' expression
   /// to be used, with the given qualifiers on the current class type.
