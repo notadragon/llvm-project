@@ -43,3 +43,4 @@ its `depends`, matching what GCC's `6900` records.
 ## Contents
 - clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @ConstructJob
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
+- clang/test/Contracts/std-module-contracts-names.cpp : *
