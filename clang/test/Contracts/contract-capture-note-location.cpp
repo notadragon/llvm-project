@@ -12,9 +12,10 @@
 // went wrong would stop matching.  Two and three levels of nesting are
 // covered because a one-level-only fix would still be wrong at three, and
 // generic lambdas are covered because the original upstream report blamed
-// them and they are in fact irrelevant to the GCC bug.  Clang reaches a
-// different diagnostic for the generic case -- the odr-usable rule, at
-// instantiation -- and that one does carry "'x' declared here" notes, which
+// them and they are in fact irrelevant to the GCC bug.  In the generic case
+// the outer lambda's parameter gets the same contract-capture diagnostic at
+// instantiation, and the function's local, which neither lambda captured,
+// the odr-usable rule once per level -- with "'x' declared here" notes, which
 // is the exact note class GCC got wrong, so it is worth pinning here too.
 //
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
@@ -59,14 +60,18 @@ void three_levels() {
 }
 
 void two_levels_generic() {
-  int x = 1;                   // expected-note {{'x' declared here}}
-  auto outer = [&](auto f) {   // expected-note {{'f' declared here}}
+  int x = 1;                   // expected-note 2 {{'x' declared here}}
+  auto outer = [&](auto f) {
     auto inner = [&](auto g) { contract_assert(x + f + g > 0); };
-    // expected-error@-1 {{reference to local variable 'x' declared in enclosing function 'two_levels_generic'}}
-    // expected-error@-2 {{reference to local variable 'f' declared in enclosing lambda expression}}
+    // expected-error@-1 2 {{reference to local variable 'x' declared in enclosing function 'two_levels_generic'}}
+    // expected-error@-2 {{local entity 'f' is used only in contract assertions and must be captured explicitly}}
+    // expected-note@-3 {{while substituting into a lambda expression here}}
+    // expected-note@-4 {{capture of local entity 'f' is required here}}
+    // expected-note@-5 {{within contract context introduced here}}
+    // expected-note@-6 {{add 'f' to the capture list}}
     inner(1);
     // expected-note@-1 {{in instantiation of function template specialization}}
   };
   outer(1);
-  // expected-note@-1 {{in instantiation of function template specialization}}
+  // expected-note@-1 3 {{in instantiation of function template specialization}}
 }

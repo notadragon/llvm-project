@@ -7850,10 +7850,6 @@ static void CheckIfAnyEnclosingLambdasMustCaptureAnyPotentialCaptures(
         !IsFullExprInstantiationDependent)
       return;
 
-    if (auto *DRE = dyn_cast<DeclRefExpr>(VarExpr))
-      if (DRE->isInContractContext())
-        return;
-
     // A result name has no underlying variable and is never a constant
     // expression.
     VarDecl *UnderlyingVar = isa<ResultNameDecl>(Var)

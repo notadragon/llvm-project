@@ -1,13 +1,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-610 in this fork's open-issues/): in a late-parsed contract
-// -- a member function's, and a free function's -- modifying the result name
-// through a by-reference lambda capture is rejected with the generic
-// "read-only variable is not assignable" instead of the contract diagnostic
-// the result name itself gets.  The intervening-scope walk that would mark the
-// use as across the contract (getInterveningScopeEntries) never runs; see
-// CLANG-608.
+// Modifying the result name through a by-reference lambda capture in a
+// postcondition gets the contract diagnostic, in a free function's and in a
+// member function's.
 //
 // No GCC mirror: GCC's diagnostic ("increment of read-only reference") has
 // no contract-specific form.

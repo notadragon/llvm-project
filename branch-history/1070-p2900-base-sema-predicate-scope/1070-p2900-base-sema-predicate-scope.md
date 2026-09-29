@@ -49,7 +49,13 @@ a lambda naming its own capture, a capture crossing a contract boundary
 kind of non-const capture -- each is a case where the ordinary rule gives
 the wrong answer and the contract rule has to override it.  The
 capture-depth, capture-scope and capture-note-location tests are pinning
-diagnostics that were wrong in observable ways before.
+diagnostics that were wrong in observable ways before.  Whether a name used
+inside a lambda in a predicate crosses the contract is decided by walking the
+scopes between the use and the variable or result name
+(`getInterveningScopeEntries`): a copy capture on the way, including an
+implicit one under `[=]`, makes the name the closure's own; by reference it
+stays the entity's, and const.  A generic lambda's potential captures of
+such names are resolved like any other, so it captures what it names.
 
 `SemaCoroutine.cpp` carries [dcl.fct.def.coroutine]/5: an odr-use of a
 non-reference parameter in a coroutine's postcondition is ill-formed.
@@ -85,6 +91,9 @@ specific things are *rejected*.
 - clang/lib/Sema/SemaLambda.cpp : *
 - clang/lib/Sema/SemaLookup.cpp : *
 - clang/test/Contracts/lambda-modifies-param-in-pre.cpp : *
+- clang/test/Contracts/generic-lambda-modifies-param.cpp : *
+- clang/test/Contracts/result-name-lambda-diag.cpp : *
+- clang/test/Contracts/generic-lambda-contract-capture.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *

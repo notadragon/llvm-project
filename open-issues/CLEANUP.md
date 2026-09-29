@@ -35,8 +35,6 @@ observation still holds; check before acting.
 | CLANG-192 | Two comments say `1..7` ends at NoexceptObserve (=6); 7 is NoexceptEnforce | `SemaContract.cpp:606` |
 | CLANG-193 | `RebuildAutoResultName` (TreeTransform subclass, ~31 lines, copied FIXME) is dead | `SemaContract.cpp:117-153`, `SemaTemplateDeduction.cpp:5282` |
 | CLANG-194 | Six helpers at global scope with external linkage and generic names (`ScopeEntry`, `getScopeEntries`, `FacetProbeArgs`...) | `SemaContract.cpp:268` |
-| CLANG-195 | `ScopeEntry` has 2 dead methods (`capturesVariable`, `getCaptureIfCaptured`) and 2 write-only fields; `ScopeWalker::Scopes` write-only | `SemaContract.cpp:1653-1677` |
-| CLANG-196 | `OldVD` used only in an assert (unused-variable under NDEBUG); redundant `CSI &&` after early continue | `SemaContract.cpp:1767` |
 | CLANG-197 | ~15 unused includes copied from SemaStmt.cpp (ObjC, OpenMP, CUDA, CharUnits, TypeOrdering, StructuralEquivalence, TargetInfo, SmallString, SmallPtrSet, ScopeExit, StringExtras, STLForwardCompat, CXXInheritance...) | `SemaContract.cpp:13-56`, `SemaStmt.cpp` |
 | CLANG-198 | 16 of 18 asserts in 1st half lack messages; commented-out assert beside weaker live one; dead `CSR &&`; `std::any_of` by-value lambda | `SemaContract.cpp:1573` |
 | CLANG-199 | Change-log comments and internal plan labels (T4, T6) remain; partly reworded since | `SemaContract.cpp:878` |

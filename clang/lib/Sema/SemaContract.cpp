@@ -1778,32 +1778,12 @@ using ContractScopeRecord = Sema::ContractScopeRecord;
 
 struct ScopeEntry {
   const DeclContext *Ctx = nullptr;
-
-  unsigned FunctionScopeIndex = -1;
   const FunctionScopeInfo *FSI = nullptr;
-
-  unsigned ContractScopeIndex = 0;
   const ContractScopeRecord *CSR = nullptr;
 
-  ScopeEntry(const DeclContext *DC, unsigned FSII, const FunctionScopeInfo *FSI,
-             unsigned CSII, const ContractScopeRecord *CSR)
-      : Ctx(DC), FunctionScopeIndex(FSII), FSI(FSI), ContractScopeIndex(CSII),
-        CSR(CSR) {}
-
-  bool capturesVariable(const ValueDecl *VD) const {
-    return getCaptureIfCaptured(VD).has_value();
-  }
-
-  std::optional<Capture> getCaptureIfCaptured(const ValueDecl *VD) const {
-    assert(FSI);
-    auto *CSI = dyn_cast<CapturingScopeInfo>(FSI);
-    if (!CSI)
-      return std::nullopt;
-
-    if (CSI->isCaptured(const_cast<ValueDecl *>(VD)))
-      return CSI->getCapture(const_cast<ValueDecl *>(VD));
-    return std::nullopt;
-  }
+  ScopeEntry(const DeclContext *DC, const FunctionScopeInfo *FSI,
+             const ContractScopeRecord *CSR)
+      : Ctx(DC), FSI(FSI), CSR(CSR) {}
 };
 
 /// The context a use in \p DC is judged from.  A requires-expression's body
@@ -1821,10 +1801,7 @@ struct ScopeWalker {
   explicit ScopeWalker(const Sema &S)
       : S(S), CurCtx(walkStartContext(S.CurContext)),
         FunctionScopes(S.FunctionScopes),
-        FunctionScopeIndex(FunctionScopes.size()),
-        ContractScopeIndex(S.getContractScopes().size()) {
-    for (auto &Item : S.getContractScopes())
-      ContractScopes.push_back(&Item);
+        FunctionScopeIndex(FunctionScopes.size()) {
     assert(CurCtx);
   }
 
@@ -1837,12 +1814,6 @@ struct ScopeWalker {
     return FunctionScopes[FunctionScopeIndex];
   }
 
-  const ContractScopeRecord *nextContractScope() {
-    --ContractScopeIndex;
-    assert(ContractScopeIndex < ContractScopes.size());
-    return ContractScopes[ContractScopeIndex];
-  }
-
   SmallVector<ScopeEntry> doIt() {
     while (CurCtx) {
       auto *FSI = nextFuncScope();
@@ -1851,11 +1822,8 @@ struct ScopeWalker {
       if (FSI->ContractScopeIndex != unsigned(-1)) {
         CSR = &S.ContractScopeStack[FSI->ContractScopeIndex];
         assert(CSR && CSR->FunctionScopeAtPush == FSI);
-        Scopes.emplace_back(CurCtx, FunctionScopeIndex, FSI, ContractScopeIndex,
-                            CSR);
-      } else {
-        Scopes.emplace_back(CurCtx, FunctionScopeIndex, FSI, 0, nullptr);
       }
+      Scopes.emplace_back(CurCtx, FSI, CSR);
 
       // We must be in a function declaration
       if (!CurCtx->isFunctionOrMethod()) {
@@ -1877,10 +1845,9 @@ struct ScopeWalker {
     assert((Scopes.size() <= FunctionScopes.size() &&
             Scopes.size() >= S.getFunctionScopes().size()) ||
            (Scopes.size() < FunctionScopes.size() && StoppedAtClass));
-    assert(Scopes.size() >= ContractScopes.size() || StoppedAtClass);
-    SmallVector<ScopeEntry> Result{Scopes.rbegin(), Scopes.rend()};
-    Scopes = std::move(Result);
-    return Result;
+    assert(Scopes.size() >= S.getContractScopes().size() || StoppedAtClass);
+    std::reverse(Scopes.begin(), Scopes.end());
+    return Scopes;
   }
 
   const Sema &S;
@@ -1888,9 +1855,6 @@ struct ScopeWalker {
 
   SmallVector<FunctionScopeInfo *, 4> FunctionScopes;
   unsigned FunctionScopeIndex;
-
-  SmallVector<const ContractScopeRecord *> ContractScopes;
-  unsigned ContractScopeIndex;
 
   SmallVector<ScopeEntry> Scopes;
 };
@@ -1902,14 +1866,17 @@ SmallVector<ScopeEntry> getScopeEntries(const Sema &S) {
 
 SmallVector<ScopeEntry> getInterveningScopeEntries(const Sema &S,
                                                    const ValueDecl *Var) {
-  VarDecl *VD = const_cast<VarDecl *>(dyn_cast<VarDecl>(Var));
-  if (!VD)
+  // A local variable or parameter, or a result name, which a lambda in a
+  // postcondition captures as it would a parameter.
+  ValueDecl *VD = const_cast<ValueDecl *>(Var);
+  if (auto *V = dyn_cast<VarDecl>(VD)) {
+    if (!V->isLocalVarDeclOrParm())
+      return {};
+    VD = V->getCanonicalDecl();
+  } else if (!isa<ResultNameDecl>(VD)) {
     return {};
-  if (!VD->isLocalVarDeclOrParm())
-    return {};
-
-  auto *OldVD = VD;
-  VD = VD->getCanonicalDecl();
+  }
+  [[maybe_unused]] ValueDecl *OldVD = const_cast<ValueDecl *>(Var);
 
   SmallVector<ScopeEntry> Result = getScopeEntries(S);
   if (Result.empty())
@@ -1940,12 +1907,19 @@ SmallVector<ScopeEntry> getInterveningScopeEntries(const Sema &S,
     auto *CSI = dyn_cast<CapturingScopeInfo>(Pos->FSI);
     if (!CSI)
       continue;
-    assert(!CSI->isCaptured(OldVD));
-    if (CSI && CSI->isCaptured(VD)) {
+    // A capture is recorded against the canonical declaration.
+    assert(OldVD == VD || !CSI->isCaptured(OldVD));
+    if (CSI->isCaptured(VD)) {
       Capture C = CSI->getCapture(VD);
       if (C.isCopyCapture()) {
         LastCopyCaptureIdx = Idx;
       }
+    } else if (Idx != 0 &&
+               CSI->ImpCaptureStyle == CapturingScopeInfo::ImpCap_LambdaByval) {
+      // An implicit capture under a [=] default is a copy, although it is not
+      // yet recorded when this is asked.  (Not in the variable's own scope,
+      // where it is a local and nothing captures it.)
+      LastCopyCaptureIdx = Idx;
     }
   }
   if (LastCopyCaptureIdx) {

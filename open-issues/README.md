@@ -86,8 +86,6 @@ fix looks hard or invasive.
 | CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-607 | `[[clang::contract_semantic]]` has no effect: it is parsed and stored but nothing reads it (and `contract_message`'s `IncludeSourceText` is not read either) | defect | -- | [clang-607-contract-semantic-attr-no-effect.md](clang-607/clang-607-contract-semantic-attr-no-effect.md) |
-| CLANG-608 | A generic lambda in a contract can modify a parameter or the result name through a by-reference capture | defect | -- | [clang-608-generic-lambda-modifies-param.md](clang-608/clang-608-generic-lambda-modifies-param.md) |
-| CLANG-610 | Modifying the result name through a by-reference lambda capture in a late-parsed contract (member or, since CLANG-519, free function) gets the generic "read-only variable" error, not the contract one | defect | -- | [clang-610-late-parse-result-name-lambda-diag.md](clang-610/clang-610-late-parse-result-name-lambda-diag.md) |
 
 ## Tasks
 
