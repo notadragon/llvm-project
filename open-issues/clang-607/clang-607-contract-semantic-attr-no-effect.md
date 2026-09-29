@@ -1,7 +1,10 @@
 # CLANG-607: `[[clang::contract_semantic]]` has no effect
 
 **Kind:** defect (wrong code: the attribute is silently ignored)
-**Status:** Open -- found 2026-09-28 (batch 82, while fixing CLANG-508)
+**Status:** Open, ready to fix (DECISIONS.md M6, answered 2026-09-29: b --
+remove `[[clang::contract_semantic]]` entirely, and `contract_message`'s unread
+`IncludeSourceText` argument) -- found 2026-09-28 (batch 82, while fixing
+CLANG-508)
 **Affects:** `-fcontracts`; every use of `[[clang::contract_semantic("...")]]`
 on a contract assertion, with or without its condition argument
 **Workaround:** select the semantic through the configuration file or the
@@ -33,9 +36,11 @@ and feed it into the resolution, or remove the attribute.
 `clang/test/Contracts/OpenBugs/contract-semantic-attr-no-effect.cpp` (XFAIL).
 No GCC mirror.
 
-## Documentation
+## Fix (per M6 = b)
 
-`ContractSemanticDocs` and `ContractMessageDocs`
-(`clang/include/clang/Basic/AttrDocs.td`) say the semantic is "not yet
-applied" and the message's second argument "does not yet have an effect";
-update both with the fix.
+Remove the `ContractSemantic` attribute (`Attr.td`, its handler in
+`SemaStmtAttr.cpp`, `TemplateInstantiator::TransformContractSemanticAttr`,
+serialization, and `ContractSemanticDocs` in `AttrDocs.td`) and
+`ContractMessage`'s `IncludeSourceText`/`DependentCondition` arguments (and
+the sentence about them in `ContractMessageDocs`).  Tests that use
+`contract_semantic` change or go; the watch test above goes with the fix.
