@@ -10203,9 +10203,10 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     return true;
   }
   if (Frame->ResultSlot) {
-    return Success(Frame->ResultSlot->getLValueBase());
-
-    // return Success(Frame->ResultSlot;
+    // The object the call initializes in place, with its designator: a
+    // member or array element of a larger object, not the complete object.
+    Result = *Frame->ResultSlot;
+    return true;
   } else {
     APValue::LValueBase Base(
         VD->getCanonicalResultName(), Frame->Index,

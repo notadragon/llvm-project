@@ -91,7 +91,6 @@ fix looks hard or invasive.
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-607 | `[[clang::contract_semantic]]` has no effect: it is parsed and stored but nothing reads it (and `contract_message`'s `IncludeSourceText` is not read either) | defect | -- | [clang-607-contract-semantic-attr-no-effect.md](clang-607/clang-607-contract-semantic-attr-no-effect.md) |
 | CLANG-608 | A generic lambda in a free function's contract can modify a parameter or the result name through a by-reference capture | defect | -- | [clang-608-generic-lambda-modifies-param.md](clang-608/clang-608-generic-lambda-modifies-param.md) |
-| CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |
 
 ## Tasks

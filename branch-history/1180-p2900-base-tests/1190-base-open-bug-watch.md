@@ -71,7 +71,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-observe-nonconstant-predicate.cpp : *
 - clang/test/Contracts/constexpr-post-reference-result.cpp : *
 - clang/test/Contracts/constexpr-result-name-in-lambda.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-result-name-subobject.cpp : *
+- clang/test/Contracts/constexpr-result-name-subobject.cpp : *
 - clang/test/Contracts/constify-ref-nttp.cpp : *
 - clang/test/Contracts/Runnable/constify-requires-expr.cpp : *
 - clang/test/Contracts/constify-structured-binding.cpp : *

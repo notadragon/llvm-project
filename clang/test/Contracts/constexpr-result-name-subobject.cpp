@@ -1,16 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-516 in this fork's open-issues/; GCC is correct): in
-// constant evaluation, a postcondition's result name for a class result
-// constructed in place into a subobject designates the complete object:
-// LValueExprEvaluator::VisitResultNameDecl keeps only the result slot's
-// LValueBase and drops its designator.  So o and arr are rejected (r.v reads
-// Outer::a, or one past the end), and the violated o2 is accepted (r.v reads
-// Outer::a == 7).
+// In constant evaluation, a postcondition's result name for a class result
+// constructed in place into a subobject -- a member, an array element --
+// designates that subobject: o and arr are constant, and the violated o2 is
+// not.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-result-name-subobject.C
-// (expected pass).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-result-name-subobject.C
 
 struct S { int v; };
 constexpr S make(const int x) post(r : r.v == x) { return S{x}; }
