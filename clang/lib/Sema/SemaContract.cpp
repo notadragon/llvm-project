@@ -78,7 +78,7 @@ template <class T> struct ValueRAII {
   ValueRAII &operator=(ValueRAII const &) = delete;
 
   void push(T const &Value) {
-    assert(!Entered);
+    assert(!Entered && "a ValueRAII sets its value once");
     OldValue = *Dest;
     *Dest = Value;
     Entered = true;
@@ -113,7 +113,7 @@ ExprResult Sema::ActOnContractAssertCondition(Expr *Cond) {
   if (Res.isInvalid())
     return ExprError();
   Cond = Res.get().second;
-  assert(Cond);
+  assert(Cond && "a usable condition has an expression");
   return Cond;
 }
 
@@ -1706,7 +1706,8 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
     }
   }
 
-  assert(!S || S->isContractAssertScope());
+  assert((!S || S->isContractAssertScope()) &&
+         "a contract scope is a contract-assertion scope");
 
   // Add the parameter declaration into this scope.
   if (S)
@@ -1748,7 +1749,7 @@ struct ScopeWalker {
       : S(S), CurCtx(walkStartContext(S.CurContext)),
         FunctionScopes(S.FunctionScopes),
         FunctionScopeIndex(FunctionScopes.size()) {
-    assert(CurCtx);
+    assert(CurCtx && "the walk starts in a context");
   }
 
   ScopeWalker(ScopeWalker const &) = delete;
@@ -1756,18 +1757,20 @@ struct ScopeWalker {
 
   FunctionScopeInfo *nextFuncScope() {
     --FunctionScopeIndex;
-    assert(FunctionScopeIndex < FunctionScopes.size());
+    assert(FunctionScopeIndex < FunctionScopes.size() &&
+           "more contexts than function scopes");
     return FunctionScopes[FunctionScopeIndex];
   }
 
   SmallVector<ScopeEntry> doIt() {
     while (CurCtx) {
       auto *FSI = nextFuncScope();
-      assert(FSI);
+      assert(FSI && "every function scope is live");
       const ContractScopeRecord *CSR = nullptr;
       if (FSI->ContractScopeIndex != unsigned(-1)) {
         CSR = &S.ContractScopeStack[FSI->ContractScopeIndex];
-        assert(CSR && CSR->FunctionScopeAtPush == FSI);
+        assert(CSR->FunctionScopeAtPush == FSI &&
+               "a contract scope belongs to the function scope that pushed it");
       }
       Scopes.emplace_back(CurCtx, FSI, CSR);
 
@@ -1830,7 +1833,8 @@ getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
     return Result;
 
   const DeclContext *VarCtx = VD->getDeclContext();
-  assert(VarCtx && VarCtx->isFunctionOrMethod());
+  assert(VarCtx && VarCtx->isFunctionOrMethod() &&
+         "a local variable belongs to a function");
 
   // A use from a local class's member function does not reach the variable's
   // scope at all (the walk stops at the class).  Such a use is ill-formed,
@@ -1850,12 +1854,14 @@ getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
   for (auto Pos = ScopeEntries.begin(); Pos != ScopeEntries.end();
        ++Pos, ++Idx) {
 
-    assert(VarCtx->Encloses(Pos->Ctx));
+    assert(VarCtx->Encloses(Pos->Ctx) &&
+           "the walk visits contexts inside the variable's");
     auto *CSI = dyn_cast<CapturingScopeInfo>(Pos->FSI);
     if (!CSI)
       continue;
     // A capture is recorded against the canonical declaration.
-    assert(OldVD == VD || !CSI->isCaptured(OldVD));
+    assert((OldVD == VD || !CSI->isCaptured(OldVD)) &&
+           "a capture is recorded against the canonical declaration");
     if (CSI->isCaptured(VD)) {
       Capture C = CSI->getCapture(VD);
       if (C.isCopyCapture()) {
@@ -2127,7 +2133,7 @@ public:
 public:
   ParamReferenceChecker(Sema &S, const FunctionDecl *FD)
       : Actions(S), FD(FD), CSD(FD->getContracts()) {
-    assert(CSD);
+    assert(CSD && "only functions with contracts are checked");
   }
 
   bool TraverseContractStmt(ContractStmt *CS) {
@@ -2271,7 +2277,6 @@ public:
     // that parameter shall not have an array type...
     if (PVDType->isArrayType() || PVDType->isArrayParameterType())
       return DS_Array;
-    assert(!PVD->getOriginalType()->isArrayType());
 
     // or function type...
     if (PVDType->isFunctionType())
@@ -2565,7 +2570,8 @@ void Sema::DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD) {
 
 void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
                                   bool IsInstantiation) {
-  assert(FD && FD->hasContracts());
+  assert(FD && FD->hasContracts() &&
+         "only functions with contracts are checked");
 
   DiagnoseContractOnDeletedOrDefaulted(FD);
 
@@ -2668,7 +2674,7 @@ void Sema::InstantiateContractSpecifier(
   ContractSpecifierDecl *NewCSD = ContractSpecifierDecl::Create(
       Context, Instantiation, PatternCSD->getLocation(), NewContracts,
       IsInvalid);
-  assert(NewCSD);
+  assert(NewCSD && "building a contract specifier cannot fail");
 
   Instantiation->setContracts(NewCSD);
   if (!Instantiation->isDependentContext())
@@ -2776,7 +2782,7 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   if (!FD->hasContracts())
     return;
 
-  assert(FD->hasContracts());
+  assert(FD->hasContracts() && "only functions with contracts are checked");
 
   ContractSpecifierDecl *CSD = FD->getContracts();
 
@@ -2828,10 +2834,12 @@ struct RebuildFunctionContracts
 ContractSpecifierDecl *
 Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
 
-  assert(Def->getContracts() == First->getContracts() || !Def->hasContracts());
+  assert((Def->getContracts() == First->getContracts() ||
+          !Def->hasContracts()) &&
+         "the definition shares or lacks the first declaration's contracts");
   Def->setContracts(nullptr);
   Sema::ContextRAII SavedContext(*this, Def);
-  assert(FunctionScopes.empty());
+  assert(FunctionScopes.empty() && "no function is being parsed");
 
   FunctionScopeRAII SavedFunctionContext(*this);
   PushFunctionScope();
@@ -2929,13 +2937,16 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
       return false;
 
     if (FD->getReturnType()->isUndeducedType()) {
-      assert(!FD->isInvalidDecl());
-      assert(!CSD->isInvalidDecl());
+      assert(!FD->isInvalidDecl() &&
+             "an invalid function has no undeduced return type to wait for");
+      assert(!CSD->isInvalidDecl() &&
+             "an invalid specifier has no placeholder to rebuild");
       // DeduceReturnType emits its own diagnostic on failure.
       if (DeduceReturnType(FD, Loc, true))
         return true;
     }
-    assert(!FD->getReturnType()->isUndeducedType());
+    assert(!FD->getReturnType()->isUndeducedType() &&
+           "the return type is deduced by now");
     Replacement = FD->getReturnType();
     return false;
   };
@@ -2949,7 +2960,7 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
         return DeclResult(/*IsInvalid*/ true);
       }
     }
-    assert(!Replacement.isNull());
+    assert(!Replacement.isNull() && "every placeholder has a replacement");
     auto *NewRND = ActOnResultNameDeclarator(
         ContractKind::Post, nullptr, Replacement, RND->getLocation(),
         RND->getIdentifier(), RND->getFunctionScopeDepth());
@@ -3006,7 +3017,7 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 // This is important because the definition's parameters are the ones
 // evaluated by ExprConstant/CodeGen.
 void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
-  assert(Def);
+  assert(Def && "the function has a definition");
   // If we had a deduced return type on a non-template function, we can now
   // attempt to deduce the return type and rebuild the contracts with the
   // deduced return type.
@@ -3085,7 +3096,7 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   if (FunctionScopes.empty())
     return true;
 
-  assert(VD);
+  assert(VD && "only a declaration is asked about");
   return getInterveningContractEntry(*this, VD) != nullptr;
 }
 
@@ -3103,7 +3114,7 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   if (!S.LangOpts.ContractConstification)
     return CC_None;
 
-  assert(VD);
+  assert(VD && "only a declaration is asked about");
   const ContractScopeRecord *CSR = S.getCurrentContractEntry();
 
   // Only constify entities that are declared *outside* the contract predicate
@@ -3218,7 +3229,8 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
 static const DeclContext *
 walkUpDeclContextToFunction(const DeclContext *DC, bool AllowLambda = false) {
   while (true) {
-    assert(DC);
+    assert(DC &&
+           "the walk ends at a function before leaving the translation unit");
     if (isa<BlockDecl>(DC) || isa<EnumDecl>(DC) || isa<CapturedDecl>(DC) ||
         isa<RequiresExprBodyDecl>(DC) || isa<LinkageSpecDecl>(DC) ||
         (isa<CXXRecordDecl>(DC) && cast<CXXRecordDecl>(DC)->isLambda())) {
@@ -3232,7 +3244,8 @@ walkUpDeclContextToFunction(const DeclContext *DC, bool AllowLambda = false) {
   }
   if (DC) {
     if (!DC->isFunctionOrMethod()) {
-      assert(!DC->getParent() || !DC->getParent()->isFunctionOrMethod());
+      assert((!DC->getParent() || !DC->getParent()->isFunctionOrMethod()) &&
+             "a non-function context is outside every function");
       assert(!DC->getLexicalParent() ||
              !DC->getLexicalParent()->isFunctionOrMethod());
     }
@@ -3326,7 +3339,7 @@ private:
     // Traverse the lambdas function-level contracts and body to find the bad
     // captures.
     FunctionDecl *FD = CurLambda->getCallOperator();
-    assert(FD->getBody());
+    assert(FD->getBody() && "a lambda is checked once its body is parsed");
     if (FD->hasContracts())
       TraverseDecl(FD->getContracts());
     TraverseStmt(CurLambda->getBody());
@@ -3384,7 +3397,7 @@ public:
   bool shouldVisitLambdaBody() const { return false; }
 
   bool TraverseContractStmt(ContractStmt *CS) {
-    assert(CS->getCond());
+    assert(CS->getCond() && "a contract has a predicate");
     const ContractStmt *Prev = CurContract;
     CurContract = CS;
     TraverseStmt(CS->getCond());
@@ -3408,7 +3421,8 @@ public:
       if (C.capturesVLAType())
         continue;
 
-      assert(C.capturesThis() || C.capturesVariable());
+      assert((C.capturesThis() || C.capturesVariable()) &&
+             "the remaining captures are of this or a variable");
       observeUsage(C.capturesThis() ? nullptr : C.getCapturedVar(), LE,
                    C.getLocation());
     }
@@ -3504,7 +3518,7 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
 
   // Setup the constification context when building declref expressions.
   ExprEvalContexts.back().InContractAssertion = true;
-  assert(CurContext);
+  assert(CurContext && "a contract is parsed in a context");
 
   if (auto Pos = ContractScopeIndexMap.find(CurContext);
       Pos != ContractScopeIndexMap.end())
@@ -3519,7 +3533,7 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   //  const is combined with the cv-qualifier-seq used to generate the resulting
   //  type (see below
   if (!CXXThisTypeOverride.isNull()) {
-    assert(CXXThisTypeOverride->isPointerType());
+    assert(CXXThisTypeOverride->isPointerType() && "'this' has pointer type");
     QualType ClassType = CXXThisTypeOverride->getPointeeType();
     if (!ClassType.isConstQualified() && LangOpts.ContractConstification) {
       // In the predicate `*this` is const: add the qualifier (popping the
@@ -3542,7 +3556,8 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
 }
 
 ContractScopeRecord Sema::PopContractScope() {
-  assert(!ContractScopeStack.empty());
+  assert(!ContractScopeStack.empty() &&
+         "a contract scope is popped only after it was pushed");
 
   auto Record = ContractScopeStack.back();
   ContractScopeStack.pop_back();
@@ -3554,14 +3569,16 @@ ContractScopeRecord Sema::PopContractScope() {
   else
     ContractScopeIndexMap.erase(Record.ContextAtPush);
 
-  assert(ExprEvalContexts.back().InContractAssertion == true);
+  assert(ExprEvalContexts.back().InContractAssertion == true &&
+         "a contract scope is popped in its own evaluation context");
   ExprEvalContexts.back().InContractAssertion = Record.WasInContractContext;
   CXXThisTypeOverride = Record.PreviousCXXThisType;
 
   if (Record.FunctionScopeAtPush) {
 
     if (FunctionScopes.back() == Record.FunctionScopeAtPush) {
-      assert(FunctionScopes.back()->ContractScopeIndex != unsigned(-1));
+      assert(FunctionScopes.back()->ContractScopeIndex != unsigned(-1) &&
+             "the function scope records the contract scope it pushed");
       FunctionScopes.back()->ContractScopeIndex =
           Record.PrevFunctionScopeContractIndex;
     } else {
@@ -3593,7 +3610,8 @@ Sema::getLastEnclosingContractScopeForContext(const DeclContext *DC) const {
   }
   if (LastEnclosingIdx == unsigned(-1))
     return nullptr;
-  assert(ContractScopeStack.size() > LastEnclosingIdx);
+  assert(ContractScopeStack.size() > LastEnclosingIdx &&
+         "the enclosing contract scope is on the stack");
   return &ContractScopeStack[LastEnclosingIdx];
 }
 
@@ -3609,8 +3627,9 @@ Sema::getFirstEnclosedContractScopeForContext(const DeclContext *DC) const {
 
 SourceLocation
 Sema::getContractLocForFunctionScope(const sema::FunctionScopeInfo *FSI) const {
-  assert(FSI->isInContract());
-  assert(FSI->ContractScopeIndex < ContractScopeStack.size());
+  assert(FSI->isInContract() && "the function scope is inside a contract");
+  assert(FSI->ContractScopeIndex < ContractScopeStack.size() &&
+         "the function scope's contract is on the stack");
   return ContractScopeStack[FSI->ContractScopeIndex].KeywordLoc;
 }
 

@@ -28,7 +28,6 @@ observation still holds; check before acting.
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
 | CLANG-194 | `FacetProbeArgs` is a struct at global scope with a generic name; an anonymous namespace would split its opening line into the P2900 base commit in the generated history, so it wants a rename or a home inside an existing anonymous namespace | `SemaContract.cpp` (`FacetProbeArgs`) |
-| CLANG-198 | 16 of 18 asserts in 1st half lack messages; dead `CSR &&`; `std::any_of` by-value lambda | `SemaContract.cpp:1573` |
 | CLANG-200 | Three different tests for "has compute_semantic" (lookup w/o accessibility filter, range, -1 sentinel) | `SemaContract.cpp:930-939` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
 | CLANG-202 | `///` vs `//` doc style split; `applyLabelFacets` undocumented; `populateContractSemanticState` doc duplicated on decl and def | `SemaContract.cpp:977`, `Sema.h:3280-3282` |
@@ -37,7 +36,6 @@ observation still holds; check before acting.
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
 | CLANG-218 | Open design TODO "Revisit whether the contract specifier needs rebuilding" in shipping code | `SemaContract.cpp:2610-2611` |
 | CLANG-221 | Idioms spelled 2-3 ways: base alias (`inherited`/`super`/`Inherited`, two unused), `dyn_cast_or_null`/`cast_or_null` vs `dyn_cast_if_present`, `*this`/`SemaRef`/`auto &S = *this`, `-1`/`unsigned(-1)` sentinel, `not` | `SemaContract.cpp:123` |
-| CLANG-222 | Asserts without messages (66 of 70 from line 1648 on); dead assert restating the array early-return | `SemaContract.cpp` |
 | CLANG-226 | PostconditionCaptureDecl cloning hand-rolled at five sites with differing setter subsets; wants a CreateClone helper | `SemaContract.cpp:1274`, `TreeTransform.h:9333` |
 | CLANG-228 | Not clang-format clean -- now 5 hunks (was 2), two lines over 80 cols | `SemaContract.cpp:2272-2274` |
 | CLANG-230 | RebuildContractSpecifierForDecl clone of a capture does not copy access (sites 1274/1322 set AS_public) | `SemaContract.cpp:2712` |
