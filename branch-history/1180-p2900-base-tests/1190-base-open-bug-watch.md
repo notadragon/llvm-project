@@ -102,7 +102,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/post-capture-kind-on-predicate.cpp : *
-- clang/test/Contracts/OpenBugs/post-odr-use-template-shapes.cpp : *
+- clang/test/Contracts/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-outer-local.cpp : *
 - clang/test/Contracts/predicate-throw-constructor.cpp : *
 - clang/test/Contracts/predicate-throw-default-arg.cpp : *
