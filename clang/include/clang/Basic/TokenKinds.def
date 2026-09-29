@@ -40,15 +40,6 @@
 #ifndef MODULES_KEYWORD
 #define MODULES_KEYWORD(X) KEYWORD(X,KEYMODULES)
 #endif
-#ifndef CONTRACTS_KEYWORD
-#define CONTRACTS_KEYWORD(X) KEYWORD(X,KEYCONTRACTS)
-#endif
-#ifndef CONTRACTS_P3400_KEYWORD
-#define CONTRACTS_P3400_KEYWORD(X) KEYWORD(X,KEYCONTRACTSP3400)
-#endif
-#ifndef CONTRACTS_P4299_KEYWORD
-#define CONTRACTS_P4299_KEYWORD(X) KEYWORD(X,KEYCONTRACTSP4299)
-#endif
 #ifndef TYPE_TRAIT
 #define TYPE_TRAIT(N,I,K) KEYWORD(I,K)
 #endif
@@ -448,14 +439,14 @@ CXX20_KEYWORD(concept               , 0)
 CXX20_KEYWORD(requires              , 0)
 
 // C++ contracts keywords
-CONTRACTS_KEYWORD(contract_assert)
+KEYWORD(contract_assert             , KEYCONTRACTS)
 ALIAS("__contract_assert"        , contract_assert      , KEYCXX11)
-CONTRACTS_P3400_KEYWORD(contract_control)
+KEYWORD(contract_control            , KEYCONTRACTSP3400)
 
 // C contracts keywords (D4299)
-CONTRACTS_P4299_KEYWORD(_Pre)
-CONTRACTS_P4299_KEYWORD(_Post)
-CONTRACTS_P4299_KEYWORD(_ContractAssert)
+KEYWORD(_Pre                        , KEYCONTRACTSP4299)
+KEYWORD(_Post                       , KEYCONTRACTSP4299)
+KEYWORD(_ContractAssert             , KEYCONTRACTSP4299)
 
 // Not a CXX20_KEYWORD because it is disabled by -fno-char8_t.
 KEYWORD(char8_t                     , CHAR8SUPPORT)
@@ -958,9 +949,6 @@ ANNOTATION(embed)
 #undef TYPE_TRAIT_2
 #undef TYPE_TRAIT_1
 #undef TYPE_TRAIT
-#undef CONTRACTS_P3400_KEYWORD
-#undef CONTRACTS_P4299_KEYWORD
-#undef CONTRACTS_KEYWORD
 #undef MODULES_KEYWORD
 #undef CXX20_KEYWORD
 #undef CXX11_KEYWORD

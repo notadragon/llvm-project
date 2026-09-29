@@ -21,30 +21,21 @@ observation still holds; check before acting.
 | CLANG-177 | Consolidate Clang `p3100-p3850-implies.cpp` into `p3850-implies.cpp`, as GCC did | `p3850-implies.cpp`, `p3100-clang-implementation.md:175` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
 | CLANG-179 | Decide "C++26 or later" from the standard's value, not a hardcoded list of `-std` spellings (third instance of the bug) | `g++spec.cc:180-211`, `CommonArgs.cpp:1025-1029` |
-| CLANG-180 | `Runnable/p4283-constraint-forms.cpp:11-16` still claims "KNOWN DIVERGENCE: Clang requires an extra pair of parentheses", and the body uses `((...))`. That was fixed by llvm `b93b086df262` | `rq.cpp`, `Runnable/p4283-constraint-forms.cpp:11-16` |
 | CLANG-181 | Before upstreaming the CLANG-1 fix, give the implicit derived-to-virtual-base conversion its own note: it currently says "dynamic_cast of ..." | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-182 | "This is a terrible hack" comment in libc++ `source_location`, flagged as a code-quality item before upstreaming | -- |
-| CLANG-183 | `OpenBugs/postcondition-undeduced-result.cpp` narrates history ("That fork has now FIXED it"), shouts in caps, cites the other fork's GCC-49, and sits in `OpenBugs/` while pinning no Clang bug | `clang/test/Contracts/OpenBugs/postcondition-undeduced-result.cpp:3-23`, `OpenBugs/postcondition-undeduced-result.cpp` |
-| CLANG-184 | Clang tests cite CLANG-21 (no dir) and cross-fork GCC-3/GCC-45 | `Contracts/p3098-capture-destructible.cpp:8`, `Contracts/contract-constexpr-repeat-call-shapes.cpp:9` |
 | CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
 | CLANG-186 | Misalignment predicate restates the sanitizer's bit-test; reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
 | CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
 | CLANG-191 | Evaluation-semantic range `1..7` and dynamic-table `4` open-coded; no named First/Last constants | `SemaContract.cpp:611,944`, `StmtCXX.h:1466` |
-| CLANG-192 | Two comments say `1..7` ends at NoexceptObserve (=6); 7 is NoexceptEnforce | `SemaContract.cpp:606` |
-| CLANG-193 | `RebuildAutoResultName` (TreeTransform subclass, ~31 lines, copied FIXME) is dead | `SemaContract.cpp:117-153`, `SemaTemplateDeduction.cpp:5282` |
 | CLANG-194 | Six helpers at global scope with external linkage and generic names (`ScopeEntry`, `getScopeEntries`, `FacetProbeArgs`...) | `SemaContract.cpp:268` |
-| CLANG-197 | ~15 unused includes copied from SemaStmt.cpp (ObjC, OpenMP, CUDA, CharUnits, TypeOrdering, StructuralEquivalence, TargetInfo, SmallString, SmallPtrSet, ScopeExit, StringExtras, STLForwardCompat, CXXInheritance...) | `SemaContract.cpp:13-56`, `SemaStmt.cpp` |
 | CLANG-198 | 16 of 18 asserts in 1st half lack messages; commented-out assert beside weaker live one; dead `CSR &&`; `std::any_of` by-value lambda | `SemaContract.cpp:1573` |
 | CLANG-199 | Change-log comments and internal plan labels (T4, T6) remain; partly reworded since | `SemaContract.cpp:878` |
 | CLANG-200 | Three different tests for "has compute_semantic" (lookup w/o accessibility filter, range, -1 sentinel) | `SemaContract.cpp:930-939` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
 | CLANG-202 | `///` vs `//` doc style split; `applyLabelFacets` undocumented; `populateContractSemanticState` doc duplicated on decl and def | `SemaContract.cpp:977`, `Sema.h:3280-3282` |
 | CLANG-203 | `resolveContractConfig` takes `SmallVector<std::string> &` in-out; sibling takes `ArrayRef` | `SemaContract.cpp:835-837` |
-| CLANG-204 | Seven dead `Sema` contract-scope entry points (incl. stub `getInterveningFunctionScopesForContracts` returning `{}`) + `getDeclContextForFunctionScopeIndex` | `SemaContract.cpp:3397`, `Sema.h:3374-3376` |
-| CLANG-205 | Three write-only `ContractScopeRecord` fields (`StartFunctionIndex`, `HadNoFunctionScope`, `FunctionScopeStartAtPush`; two store same value) | `SemaContract.cpp:3449`, `Sema.h:7159` |
-| CLANG-206 | `-Wunused-variable` on `TestDC` under NDEBUG (goes away if CB-2 deletes the function) | `SemaContract.cpp:3305-3306` |
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
@@ -315,8 +306,6 @@ observation still holds; check before acting.
 | CLANG-475 | `err_contract_result_name_not_allowed` still says "post condition specifier" (two words), inconsistent with CR-27's "postcondition" | `include/clang/Basic/DiagnosticSemaKinds.td:13107-13108` |
 | CLANG-476 | CLANG-19 tracker row says "four contract attributes"; only three remain after CR-18 | `open-issues/README.md`, `Attr.td:3811-3837` |
 | CLANG-49 | `StmtProfiler::VisitContractStmt` omits the contract kind (and AllowedMask, attributes); no observable effect found, since redeclaration checks compare the kind directly | `clang/lib/AST/StmtProfile.cpp` (`VisitContractStmt`) |
-| CLANG-168 | Rename `ContractStmt::getAttrAs<T>()` to `getAttr<T>()`, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D6/G6) | `include/clang/AST/StmtCXX.h` |
-| CLANG-169 | Replace the `CONTRACTS_KEYWORD` macro with ordinary `KEYWORD(..., flags)` entries, per cor3ntin (decided 2026-09-25, `p3850impl/DECISIONS.md` D7/G6) | `include/clang/Basic/TokenKinds.def` |
 | CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
 | CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |

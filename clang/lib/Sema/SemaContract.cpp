@@ -16,23 +16,16 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ASTDiagnostic.h"
 #include "clang/AST/ASTLambda.h"
-#include "clang/AST/ASTStructuralEquivalence.h"
-#include "clang/AST/CXXInheritance.h"
 #include "clang/AST/CharUnits.h"
-#include "clang/AST/DeclObjC.h"
 #include "clang/AST/EvaluatedExprVisitor.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ExprConcepts.h"
-#include "clang/AST/ExprObjC.h"
 #include "clang/AST/IgnoreExpr.h"
 #include "clang/AST/Mangle.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/StmtCXX.h"
-#include "clang/AST/StmtObjC.h"
 #include "clang/AST/TypeLoc.h"
-#include "clang/AST/TypeOrdering.h"
 #include "clang/Basic/ContractOptions.h"
-#include "clang/Basic/TargetInfo.h"
 #include "clang/Lex/Preprocessor.h"
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
 #include "clang/Sema/Initialization.h"
@@ -40,21 +33,13 @@
 #include "clang/Sema/Ownership.h"
 #include "clang/Sema/Scope.h"
 #include "clang/Sema/ScopeInfo.h"
-#include "clang/Sema/SemaCUDA.h"
 #include "clang/Sema/SemaInternal.h"
-#include "clang/Sema/SemaObjC.h"
-#include "clang/Sema/SemaOpenMP.h"
 #include "clang/Sema/Template.h"
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
-#include "llvm/ADT/STLForwardCompat.h"
-#include "llvm/ADT/ScopeExit.h"
-#include "llvm/ADT/SmallPtrSet.h"
-#include "llvm/ADT/SmallString.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/ADT/StringExtras.h"
 
 using namespace clang;
 using namespace sema;
@@ -112,44 +97,6 @@ private:
 };
 
 template <class T> ValueRAII(T &, T const &) -> ValueRAII<T>;
-
-} // namespace
-
-namespace {
-
-/// Substitute the 'auto' specifier or deduced template specialization type
-/// specifier within a type for a given replacement type.
-class RebuildAutoResultName : public TreeTransform<RebuildAutoResultName> {
-  QualType Replacement;
-  using inherited = TreeTransform<RebuildAutoResultName>;
-
-public:
-  RebuildAutoResultName(Sema &SemaRef, QualType Replacement)
-      : TreeTransform<RebuildAutoResultName>(SemaRef),
-        Replacement(Replacement) {}
-
-  QualType TransformAutoType(TypeLocBuilder &TLB, AutoTypeLoc TL) {
-    // If we're building the type pattern to deduce against, don't wrap the
-    // substituted type in an AutoType. Certain template deduction rules
-    // apply only when a template type parameter appears directly (and not if
-    // the parameter is found through desugaring). For instance:
-    //   auto &&lref = lvalue;
-    // must transform into "rvalue reference to T" not "rvalue reference to
-    // auto type deduced as T" in order for [temp.deduct.call]p3 to apply.
-    //
-    // FIXME: Is this still necessary?
-
-    QualType Result = SemaRef.Context.getAutoType(
-        Replacement.isNull() ? DeducedKind::DeducedAsDependent
-                             : DeducedKind::Deduced,
-        Replacement, TL.getTypePtr()->getKeyword(),
-        TL.getTypePtr()->getTypeConstraintConcept(),
-        TL.getTypePtr()->getTypeConstraintArguments());
-    auto NewTL = TLB.push<AutoTypeLoc>(Result);
-    NewTL.copy(TL);
-    return Result;
-  }
-};
 
 } // namespace
 
@@ -936,7 +883,7 @@ static void resolveContractConfig(Sema &S, ContractStmt *CS,
                                   SmallVector<std::string> &Groups) {
   // Collect groups from [[clang::contract_group]] attribute as fallback.
   if (Groups.empty()) {
-    if (auto *A = CS->getAttrAs<ContractGroupAttr>())
+    if (auto *A = CS->getAttr<ContractGroupAttr>())
       Groups.push_back(A->getGroup().str());
   }
 
@@ -1003,7 +950,7 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
   // entry the scalar scan did.
   SmallVector<std::string> GroupsStorage(Groups.begin(), Groups.end());
   if (GroupsStorage.empty()) {
-    if (auto *A = CS->getAttrAs<ContractGroupAttr>())
+    if (auto *A = CS->getAttr<ContractGroupAttr>())
       GroupsStorage.push_back(A->getGroup().str());
   }
 
@@ -1057,7 +1004,7 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
 
     // Stage b: apply compute_semantic (if the label has it) to the clamped
     // value.  A result outside 1..7 means "no transform" -> keep the clamp.
-    // (1..7 spans ignore..noexcept_observe; the D4298 noexcept_* results are
+    // (1..7 spans ignore..noexcept_enforce; the D4298 noexcept_* results are
     // gated by the AllowedMask check in stage c below.)
     if (HasComputeSemantic) {
       int64_t Computed =
@@ -1346,7 +1293,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   {
     std::string Msg = CS->getUserMessage(S.Context);
     bool IsNull = Msg.empty() && !CS->hasMessage() &&
-                  !CS->getAttrAs<ContractMessageAttr>();
+                  !CS->getAttr<ContractMessageAttr>();
     if (std::optional<std::string> Result = callLabelStringMethod(
             S, LabelExpr, LabelTy, RD, "compute_message", Msg, IsNull, Loc))
       CS->setTransformedMessage(S.Context.backupStr(*Result));
@@ -3159,7 +3106,6 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
 /// paragraph's own example opens with a namespace-scope `int n` and
 /// `pre(++n) // error: attempting to modify const lvalue`.
 ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
-  // WalkUpContractScopesTest();
   auto &S = *this;
   if (!S.LangOpts.ContractConstification)
     return CC_None;
@@ -3509,53 +3455,6 @@ void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
   LambdaCaptureChecker::Check(*this, LE);
 }
 
-std::optional<unsigned>
-Sema::getFunctionScopeIndexForDeclaration(const ValueDecl *VD) {
-  const DeclContext *Ctx = CurContext;
-  assert(CurContext->isFunctionOrMethod());
-  if (FunctionScopes.size() == 0)
-    return std::nullopt;
-  if (auto *PVD = dyn_cast<ParmVarDecl>(VD)) {
-    assert(PVD->getDeclContext()->isFunctionOrMethod());
-  }
-
-  const DeclContext *const VarCtx = VD->getDeclContext();
-  if (!VarCtx->Encloses(Ctx)) {
-    assert(!VarCtx->Equals(Ctx));
-    return std::nullopt;
-  }
-  unsigned StartScope = FunctionScopes.size() - 1;
-  while (Ctx && !Ctx->Equals(VarCtx)) {
-    assert(StartScope > 0);
-    Ctx = walkUpDeclContextToFunction(Ctx, /*AllowLambda=*/true);
-    --StartScope;
-  }
-  if (!Ctx)
-    return std::nullopt;
-
-  auto TestDC = getDeclContextForFunctionScopeIndex(StartScope);
-  assert(TestDC && TestDC->Equals(Ctx));
-  return StartScope;
-}
-
-const DeclContext *
-Sema::getDeclContextForFunctionScopeIndex(unsigned ScopeIndex) {
-  const DeclContext *Ctx = CurContext;
-  assert(ScopeIndex < FunctionScopes.size());
-  unsigned ScopesToGo = FunctionScopes.size() - ScopeIndex - 1;
-  assert(Ctx->isFunctionOrMethod());
-  if (!Ctx->isFunctionOrMethod())
-    Ctx = walkUpDeclContextToFunction(Ctx, /*AllowLambda=*/true);
-  assert(Ctx);
-  while (ScopesToGo > 0) {
-    --ScopesToGo;
-    Ctx = walkUpDeclContextToFunction(Ctx, /*AllowLambda=*/true);
-    assert(Ctx && Ctx->isFunctionOrMethod());
-  }
-
-  return Ctx;
-}
-
 bool Sema::isContractAssertionContext() const {
   auto *CR = getCurrentContractEntry();
   if (!CR)
@@ -3573,64 +3472,6 @@ ArrayRef<Sema::ContractScopeRecord> Sema::getContractScopes() const {
   return getAllContractScopes();
 }
 
-ArrayRef<Sema::ContractScopeRecord>
-Sema::getInterveningContractScopes(const ValueDecl *ValueD) const {
-  assert(ValueD);
-
-  auto *VD = dyn_cast<VarDecl>(ValueD);
-  if (!VD)
-    return {};
-
-  if (!VD->isLocalVarDeclOrParm())
-    return {};
-
-  auto CScopes = [](auto CL) -> SmallVector<const ContractScopeRecord *> {
-    SmallVector<const ContractScopeRecord *> Out;
-    for (auto &CS : CL) {
-      Out.push_back(&CS);
-    }
-    return Out;
-  }(getContractScopes());
-  if (CScopes.empty())
-    return {};
-
-  VD = VD->getCanonicalDecl();
-  assert(VD && VD->getDeclContext());
-  const DeclContext *VarCtx = VD->getDeclContext();
-  assert(VarCtx);
-  auto Pos = CScopes.end();
-  auto LastPos = CScopes.end();
-
-  auto ReturnRef = [&](auto Start) -> ArrayRef<ContractScopeRecord> {
-    if (Start == CScopes.end())
-      return {};
-    unsigned StartIdx = (*Start)->Index;
-    return llvm::ArrayRef(ContractScopeStack.begin() + StartIdx,
-                          ContractScopeStack.end());
-  };
-
-  while (Pos != CScopes.begin()) {
-    --Pos;
-    const ContractScopeRecord *CS = *Pos;
-    assert(CS->ContextAtPush);
-    if (!CS->ContextAtPush->isFunctionOrMethod()) {
-      return ReturnRef(Pos);
-    }
-
-    auto CCtx = (*Pos)->ContextAtPush;
-    if (VarCtx->Encloses(CCtx) || VarCtx->Equals(CCtx))
-      LastPos = Pos;
-    else
-      break;
-  }
-  return ReturnRef(LastPos);
-}
-
-SmallVector<sema::FunctionScopeInfo *>
-Sema::getInterveningFunctionScopesForContracts(const ValueDecl *ValueD) const {
-  return {};
-}
-
 const DeclContext *
 Sema::ContractScopeRecord::getFunctionContext(bool AllowLambda) const {
   if (!ContextAtPush->isFunctionOrMethod() ||
@@ -3644,17 +3485,6 @@ const Sema::ContractScopeRecord *Sema::getCurrentContractEntry() const {
   if (EntryList.empty())
     return nullptr;
   return &EntryList.back();
-}
-
-void Sema::WalkUpContractScopesTest() const {
-
-  if (ContractScopeStack.empty())
-    return;
-  if (FunctionScopes.empty())
-    return;
-  ScopeWalker Walker(*this);
-  auto Scopes = Walker.doIt();
-  ((void)Scopes);
 }
 
 Sema::ContractScopeRAII::ContractScopeRAII(Sema &S, ContractKind CK,
@@ -3679,7 +3509,6 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   Record.PreviousCXXThisType = CXXThisTypeOverride;
   Record.FunctionIndex = static_cast<unsigned>(
       FunctionScopes.empty() ? 0ul : FunctionScopes.size() - 1);
-  Record.StartFunctionIndex = FunctionScopesStart;
   Record.FunctionScopeAtPush = getCurFunction();
   Record.AddedConstToCXXThis = false;
   Record.WasInContractContext = ExprEvalContexts.back().InContractAssertion;
@@ -3756,16 +3585,6 @@ ContractScopeRecord Sema::PopContractScope() {
 }
 
 const ContractScopeRecord *
-Sema::getContractScopeForContext(const DeclContext *DC) const {
-  auto Pos = ContractScopeIndexMap.find(DC);
-  if (Pos == ContractScopeIndexMap.end())
-    return nullptr;
-  unsigned Idx = Pos->second;
-  assert(Idx < ContractScopeStack.size());
-  return &ContractScopeStack[Idx];
-}
-
-const ContractScopeRecord *
 Sema::getFirstEnclosingContractScopeForContext(const DeclContext *DC) const {
   for (unsigned I = 0; I < ContractScopeStack.size(); ++I) {
     if (ContractScopeStack[I].ContextAtPush->Encloses(DC)) {
@@ -3797,22 +3616,6 @@ Sema::getFirstEnclosedContractScopeForContext(const DeclContext *DC) const {
       return &ContractScopeStack[I];
   }
   return nullptr;
-}
-
-const ContractScopeRecord *
-Sema::getLastEnclosedContractScopeForContext(const DeclContext *DC) const {
-  unsigned LastIdx = unsigned(-1);
-  for (unsigned I = 0; I < ContractScopeStack.size(); ++I) {
-    if (DC->Encloses(ContractScopeStack[I].ContextAtPush) ||
-        DC->Equals(ContractScopeStack[I].ContextAtPush)) {
-      if (I > LastIdx || LastIdx == unsigned(-1))
-        LastIdx = I;
-    }
-  }
-  if (LastIdx == unsigned(-1))
-    return nullptr;
-  assert(LastIdx < ContractScopeStack.size());
-  return &ContractScopeStack[LastIdx];
 }
 
 SourceLocation

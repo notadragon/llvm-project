@@ -119,3 +119,4 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/violation-template-function-name.cpp : *
 - clang/test/Contracts/Runnable/void-postcondition-explicit-return-test.cpp : *
 - clang/test/Contracts/Runnable/void-postcondition-test.cpp : *
+- clang/test/Contracts/postcondition-undeduced-result.cpp : *

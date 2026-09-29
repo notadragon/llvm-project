@@ -17,11 +17,6 @@ deliberately not filed against the features they touch, because they do not
 describe those features -- they describe what is broken.  `open-issues/`
 carries the writeups.
 
-One is the opposite and is not xfailed, because the defect it watches is
-GCC's: `postcondition-undeduced-result.cpp` pins behaviour that is correct
-here and wrong there, so a regression on this side is caught while the mirror
-on that side stays xfailed.  Same test content, per-compiler expectation.
-
 They come after `1180-p2900-base-tests` because several exercise the base
 facility end to end and need the same harness.
 
@@ -33,7 +28,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
 - clang/test/Contracts/OpenBugs/address-before-ctor-vbase.cpp : *
 - clang/test/Contracts/OpenBugs/deferred-friend-contract-mismatch.cpp : *
-- clang/test/Contracts/OpenBugs/postcondition-undeduced-result.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *

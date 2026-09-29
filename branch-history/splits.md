@@ -69,31 +69,15 @@ it.
 
 - +/^  \/\/\/ P3100: build a violation object/
 
-## clang/include/clang/Basic/TokenKinds.def#0
-
-The base facility's `CONTRACTS_KEYWORD` macro and P3400's
-`CONTRACTS_P3400_KEYWORD` are declared back to back.  They key different
-token flags -- `KEYCONTRACTS` against `KEYCONTRACTSP3400` -- so each belongs
-with the feature whose keywords it spells.
-
-- +/^#ifndef CONTRACTS_P3400_KEYWORD$/
-
-## clang/include/clang/Basic/TokenKinds.def#2
+## clang/include/clang/Basic/TokenKinds.def#1
 
 One hunk declares three features' keywords in a row: the base facility's
 `contract_assert` and its `__contract_assert` alias, P3400's
 `contract_control`, and P4299's C spellings `_Pre` / `_Post` /
 `_ContractAssert`.  Only adjacency joins them.
 
-- +/^CONTRACTS_P3400_KEYWORD\(contract_control\)$/
+- +/^KEYWORD\(contract_control /
 - +/^\/\/ C contracts keywords \(D4299\)$/
-
-## clang/include/clang/Basic/TokenKinds.def#3
-
-The matching `#undef`s, in the reverse order of the definitions: P3400's
-first, then the base facility's.
-
-- +/^#undef CONTRACTS_KEYWORD$/
 
 ## clang/lib/Basic/IdentifierTable.cpp#0
 

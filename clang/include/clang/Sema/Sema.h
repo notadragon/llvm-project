@@ -3541,10 +3541,6 @@ public:
   /// and the outer one it is already inside finishes the job.
   llvm::SmallPtrSet<const FunctionDecl *, 4> ContractInstantiationsInProgress;
 
-  std::optional<unsigned>
-  getFunctionScopeIndexForDeclaration(const ValueDecl *VD);
-  const DeclContext *getDeclContextForFunctionScopeIndex(unsigned ScopeIndex);
-  void WalkUpContractScopesTest() const;
   ///@}
 
   //
@@ -7367,7 +7363,6 @@ public:
     /// The _index_ of the current function scope when we entered the contract
     /// (or -1 if there was none?)
     unsigned FunctionIndex;
-    unsigned StartFunctionIndex;
 
     sema::FunctionScopeInfo *FunctionScopeAtPush = nullptr;
     bool AddedConstToCXXThis = false;
@@ -7409,9 +7404,6 @@ public:
   getLastEnclosingContractScopeForContext(const DeclContext *DC) const;
   const ContractScopeRecord *
   getFirstEnclosedContractScopeForContext(const DeclContext *DC) const;
-  const ContractScopeRecord *
-  getLastEnclosedContractScopeForContext(const DeclContext *DC) const;
-
   SourceLocation
   getContractLocForFunctionScope(const sema::FunctionScopeInfo *FSI) const;
 
@@ -7419,16 +7411,8 @@ public:
                          SourceLocation Loc);
   ContractScopeRecord PopContractScope();
 
-  const ContractScopeRecord *
-  getContractScopeForContext(const DeclContext *DC) const;
-
   ArrayRef<ContractScopeRecord> getContractScopes() const;
   ArrayRef<ContractScopeRecord> getAllContractScopes() const;
-
-  ArrayRef<ContractScopeRecord>
-  getInterveningContractScopes(const ValueDecl *VD) const;
-  SmallVector<sema::FunctionScopeInfo *>
-  getInterveningFunctionScopesForContracts(const ValueDecl *VD) const;
 
   struct ContractScopeRAII {
     ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,

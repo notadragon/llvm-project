@@ -38,7 +38,7 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.def : *
 - clang/include/clang/Basic/LangOptions.h : *
-- clang/include/clang/Basic/TokenKinds.def : #0:0, #1, #2:0, #3:1
+- clang/include/clang/Basic/TokenKinds.def : #0, #1:0
 - clang/include/clang/Basic/TokenKinds.h : *
 - clang/lib/Basic/CMakeLists.txt : *
 - clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, /Delegates to contractSemanticFromName/

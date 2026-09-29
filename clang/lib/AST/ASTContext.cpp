@@ -10602,7 +10602,7 @@ ASTContext::BuildViolationObject(const ContractStmt *CS,
   std::string MsgStorage;
   std::optional<StringRef> Message;
   if (CS->hasMessage() || CS->hasTransformedMessage() ||
-      CS->getAttrAs<ContractMessageAttr>() != nullptr) {
+      CS->getAttr<ContractMessageAttr>() != nullptr) {
     MsgStorage = CS->getUserMessage(*this);
     Message = MsgStorage;
   }

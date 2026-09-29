@@ -4,11 +4,9 @@
 // contract_assert whose predicate re-calls a constexpr function already
 // evaluated in the same constant evaluation.
 //
-// A REGRESSION PIN, not a fix.  Clang has never had this defect -- all of it
-// compiles and runs clean here, and did before the mirror was written.  It is
-// carried because GCC did have it, twice: once as PR125459 / GCC-3, and again
-// through postconditions in the 2026-09-21 follow-up on that PR, which is
-// what prompted this file.  The shapes are worth pinning on both evaluators.
+// A regression pin: the shapes, which GCC's constant evaluator once got
+// wrong (PR125459, including through postconditions), are worth pinning on
+// both evaluators.
 //
 // The GCC copy marks nine cases `[regresses]' -- the ones that fail on a
 // stock GCC without the fix -- and explains why a by-value parameter reaches

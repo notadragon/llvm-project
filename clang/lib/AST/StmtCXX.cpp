@@ -352,7 +352,7 @@ std::string ContractStmt::getUserMessage(const ASTContext &Ctx) const {
     if (auto *SL = dyn_cast<StringLiteral>(getMessageExpr()))
       return SL->getString().str();
   }
-  if (auto *A = getAttrAs<ContractMessageAttr>())
+  if (auto *A = getAttr<ContractMessageAttr>())
     return A->getMessage().str();
   return {};
 }
@@ -445,7 +445,7 @@ ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
   Q.InConstantEvaluation = false;
   Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
   llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttrAs<ContractGroupAttr>())
+  if (auto *A = getAttr<ContractGroupAttr>())
     GroupsVec.push_back(A->getGroup().str());
   Q.Groups = GroupsVec;
   Q.FnContext = FnCtx;
@@ -469,7 +469,7 @@ ContractStmt::ensureCESemantic(const ASTContext &Ctx,
   Q.InConstantEvaluation = true;
   Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
   llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttrAs<ContractGroupAttr>())
+  if (auto *A = getAttr<ContractGroupAttr>())
     GroupsVec.push_back(A->getGroup().str());
   Q.Groups = GroupsVec;
   Q.FnContext = FnCtx;
@@ -496,7 +496,7 @@ ContractStmt::ensureCallerSemantic(const ASTContext &Ctx,
           (1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore)),
       Ctx);
   llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttrAs<ContractGroupAttr>())
+  if (auto *A = getAttr<ContractGroupAttr>())
     GroupsVec.push_back(A->getGroup().str());
   Q.Groups = GroupsVec;
   Q.FnContext = FnCtx;

@@ -1560,7 +1560,7 @@ public:
                           ContractAssertBits.NumAttrs);
   }
   // Access attributes of a particular type.
-  template <class T> const T *getAttrAs() const;
+  template <class T> const T *getAttr() const;
 
   SourceLocation getKeywordLoc() const { return KeywordLoc; }
   SourceLocation getBeginLoc() const LLVM_READONLY { return KeywordLoc; }
@@ -1587,7 +1587,7 @@ public:
   }
 };
 
-template <class T> const T *ContractStmt::getAttrAs() const {
+template <class T> const T *ContractStmt::getAttr() const {
   for (auto *A : getAttrs()) {
     if (const T *TA = dyn_cast<T>(A)) {
       return TA;

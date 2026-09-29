@@ -5,15 +5,8 @@
 // P4283: a requires clause on a contract assertion may carry any
 // constraint-logical-or-expression, not just a single concept-check --
 // conjunction, disjunction, negation, and a lone atomic constraint all select
-// or discard the contract per the satisfaction result.  No Clang bug found (the
-// GCC ICE, F20/4de84a00652, did not reproduce).
-//
-// KNOWN DIVERGENCE: Clang requires an extra pair of
-// parentheses around a negation or a comparison constraint in a contract
-// requires-clause (e.g. requires ((!C<T>)) / requires ((sizeof(T) >= 4))),
-// applying the concepts primary-expression rule; GCC accepts them with just the
-// delimiting parens.  Conjunction/disjunction of concept-checks need no extra
-// parens on either compiler.
+// or discard the contract per the satisfaction result.  The parentheses
+// that delimit the requires-clause are enough for a negation or a comparison.
 // (GCC mirror: g++.dg/contracts/cpp26/p4283-constraint-forms.C.)
 
 #include <concepts>
@@ -32,13 +25,13 @@ template <class T> void f_and(T x)
 template <class T> void f_or(T x)
   pre requires (std::integral<T> || std::floating_point<T>) (x > 0) { }
 
-// Negation (extra parens required by Clang).
+// Negation.
 template <class T> void f_not(T x)
-  pre requires ((!std::integral<T>)) (x > 0) { }
+  pre requires (!std::integral<T>) (x > 0) { }
 
-// Lone atomic (non-concept) constraint (extra parens required by Clang).
+// Lone atomic (non-concept) constraint.
 template <class T> void f_sz(T x)
-  pre requires ((sizeof(T) >= 4)) (x > 0) { }
+  pre requires (sizeof(T) >= 4) (x > 0) { }
 
 // A single concept-check.
 template <class T> void f_one(T x)

@@ -5,11 +5,9 @@
 // pins the exact order -- so the captured type must be destructible from the
 // context of the capture, not merely copyable.
 //
-// Regression pin for CLANG-21: the capture's copy-initialization was performed
-// (which is what catches a non-copyable type) but nothing ever touched the
-// destructor, so an inaccessible one was accepted here and then called.  Both
-// GCC and Clang's own lambda captures diagnosed it; only the contract-capture
-// path did not.
+// The capture's copy-initialization catches a non-copyable type; its
+// destructor has to be checked as well, as for a lambda's capture, or an
+// inaccessible one is accepted and then called.
 //
 // Each group below pairs the destructibility case with the copyability case
 // that already worked, so a fix that accidentally routes both through the same

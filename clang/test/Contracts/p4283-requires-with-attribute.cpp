@@ -19,7 +19,7 @@
 // before the attributes are copied in, the attributes are written one slot
 // short of where every later read looks for them -- so the requires clause
 // overwrites the first attribute and getAttrs() returns uninitialized memory
-// (an assertion failure in getAttrAs<>, a wild pointer in a release build).
+// (an assertion failure in getAttr<>, a wild pointer in a release build).
 //
 // Note a requires clause is only permitted on a templated function, so every
 // case below is a template.
