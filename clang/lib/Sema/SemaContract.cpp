@@ -1635,7 +1635,6 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
                                                 SourceLocation IDLoc,
                                                 IdentifierInfo *II,
                                                 unsigned FunctionScopeDepth) {
-  // assert(S && S->isContractAssertScope() && "Invalid scope for result name");
   assert(II && "ResultName requires an identifier");
 
   bool IsInvalid = false;
@@ -2109,8 +2108,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
 }
 
 namespace {
-/// A checker which white-lists certain expressions whose conversion
-/// to or from retainable type would otherwise be forbidden in ARC.
+/// Finds, in the postcondition predicates of a function, the odr-uses of its
+/// non-reference parameters that [dcl.contract.func]/7 requires to be const.
 struct ParamReferenceChecker : RecursiveASTVisitor<ParamReferenceChecker> {
   typedef RecursiveASTVisitor<ParamReferenceChecker> super;
 
@@ -2140,7 +2139,7 @@ public:
   // expression, and the lvalue-to-rvalue conversion is applied to one only
   // when it is a volatile glvalue.  So by [basic.def.odr]/5 a parameter that
   // is among its POTENTIAL RESULTS is not odr-used, and
-  // [dcl.contract.func]/7 does not reach it -- PR126897,
+  // [dcl.contract.func]/7 does not reach it:
   // `void f (bool b) post ((b, true)) {}`.
   bool TraverseBinaryOperator(BinaryOperator *E) {
     if (E->getOpcode() != BO_Comma)
@@ -2421,7 +2420,8 @@ diagnoseRedeclParamConst(Sema &S, FunctionDecl *FD,
         continue;
 
       S.Diag(UseLoc, diag::err_contract_postcondition_parameter_type_invalid)
-          << FD->getParamDecl(Idx)->getIdentifier() << /*must be const*/ 2;
+          << FD->getParamDecl(Idx)->getIdentifier()
+          << ParamReferenceChecker::DS_NotConst;
       S.Diag(P->getTypeSpecStartLoc(), diag::note_parameter_type)
           << T << P->getSourceRange();
       FD->getContracts()->setInvalidDecl(true);
@@ -2486,7 +2486,7 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
       continue;
     Diag(P->getTypeSpecStartLoc(),
          diag::err_contract_postcondition_parameter_type_invalid)
-        << P->getIdentifier() << /*must be const*/ 2;
+        << P->getIdentifier() << ParamReferenceChecker::DS_NotConst;
     Diag(UseLoc, diag::note_contract_postcondition_parameter_use);
   }
 }
@@ -2625,7 +2625,7 @@ void Sema::InstantiateContractSpecifier(
       dyn_cast_if_present<CXXMethodDecl>(Instantiation));
 
   Sema::ContextRAII SavedContext(*this, Instantiation);
-  Sema::CXXThisScopeRAII ThisxScope(
+  Sema::CXXThisScopeRAII ThisScope(
       SemaRef, Method ? Method->getParent() : nullptr,
       Method ? Method->getMethodQualifiers().withConst() : Qualifiers{},
       Method != nullptr);
@@ -2639,10 +2639,10 @@ void Sema::InstantiateContractSpecifier(
       IsInvalid = true;
       continue;
     }
-    // dyn_cast, not ActionResult::getAs: the latter is a static_cast, so this
-    // test never actually filtered anything.  TransformContractStmt hands back
-    // a NullStmt for a contract P4283 discarded, and that must be dropped
-    // rather than reinterpreted as a ContractStmt.
+    // dyn_cast, not ActionResult::getAs, which is a static_cast:
+    // TransformContractStmt hands back a NullStmt for a contract P4283
+    // discarded, and that must be dropped rather than reinterpreted as a
+    // ContractStmt.
     if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
       NewContracts.push_back(NewCS);
   }
@@ -2662,8 +2662,9 @@ void Sema::InstantiateContractSpecifier(
     return;
   }
 
-  ContractSpecifierDecl *NewCSD = BuildContractSpecifierDecl(
-      NewContracts, Instantiation, PatternCSD->getLocation(), IsInvalid);
+  ContractSpecifierDecl *NewCSD = ContractSpecifierDecl::Create(
+      Context, Instantiation, PatternCSD->getLocation(), NewContracts,
+      IsInvalid);
   assert(NewCSD);
 
   Instantiation->setContracts(NewCSD);
@@ -2672,26 +2673,18 @@ void Sema::InstantiateContractSpecifier(
                            /*IsInstantiation=*/true);
 }
 
-ContractSpecifierDecl *
-Sema::BuildContractSpecifierDecl(ArrayRef<ContractStmt *> Contracts,
-                                 DeclContext *DC, SourceLocation Loc,
-                                 bool IsInvalid) {
-  ContractSpecifierDecl *CSD =
-      ContractSpecifierDecl::Create(Context, DC, Loc, Contracts, IsInvalid);
-  return CSD;
-}
-
 /// ActOnFinishContractSpecifierSequence - This is called after a
 /// contract-specifier-seq has been parsed.
 ///
-/// It's primary job is to set the canonical result name decl for each result
+/// Its primary job is to set the canonical result name decl for each result
 /// name.
 ContractSpecifierDecl *
 Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
                                            SourceLocation Loc, bool IsInvalid) {
   assert((!Contracts.empty() || IsInvalid) && "Expected at least one contract");
 
-  return BuildContractSpecifierDecl(Contracts, CurContext, Loc, IsInvalid);
+  return ContractSpecifierDecl::Create(Context, CurContext, Loc, Contracts,
+                                       IsInvalid);
 }
 
 void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
@@ -2746,8 +2739,8 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
     }
   }
 
-  // If the new declaration/definition doesn't have contracts, and it's previous
-  // declarations didn't have contracts or it's a specialiazation which doesn't
+  // If the new declaration/definition doesn't have contracts, and its previous
+  // declarations didn't have contracts or it's a specialization which doesn't
   // inherit the contracts, then there's nothing to do.
 
   if (!FD->hasContracts() && !First->hasContracts()) {
@@ -2773,10 +2766,8 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
     // requires-clause; RebuildContractSpecifierForDecl has already cleared the
     // definition's specifier in that case.
     if (ContractSpecifierDecl *NewCSD =
-            RebuildContractSpecifierForDecl(First, FD)) {
-      NewCSD->setOwningFunction(FD);
+            RebuildContractSpecifierForDecl(First, FD))
       FD->setContracts(NewCSD);
-    }
   }
 
   if (!FD->hasContracts())
@@ -2813,7 +2804,9 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
 
 namespace {
 
-// There's got to be a better way to do this.
+/// Rebuilds a contract specifier against another declaration of its function
+/// (RebuildContractSpecifierForDecl); AlwaysRebuild forces a fresh copy of
+/// every node rather than reusing unchanged ones.
 struct RebuildFunctionContracts
     : public TreeTransform<RebuildFunctionContracts> {
 
@@ -2905,8 +2898,9 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
     return nullptr;
   }
 
-  auto *CSD = BuildContractSpecifierDecl(
-      NewContracts, Def, First->getContracts()->getLocation(), IsInvalid);
+  auto *CSD = ContractSpecifierDecl::Create(
+      Context, Def, First->getContracts()->getLocation(), NewContracts,
+      IsInvalid);
   Def->setContracts(CSD);
 
   if (CSD->isInvalidDecl())
@@ -2981,8 +2975,9 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
     return DeclResult(/*IsInvalid*/ false);
   }
 
-  auto *NewCSD = BuildContractSpecifierDecl(
-      NewContracts, FD, FD->getContracts()->getLocation(), IsInvalid);
+  auto *NewCSD = ContractSpecifierDecl::Create(
+      Context, FD, FD->getContracts()->getLocation(), NewContracts,
+      IsInvalid);
 
   FD->setContracts(NewCSD);
   if (NewCSD->isInvalidDecl())
@@ -3005,11 +3000,8 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 // (1) attach them to the defining declaration.
 // (2) rebind any references to parameters contained within the contracts.
 //
-// This is important because the defining definitions parameters will
-// be the ones evaluated by ExprConstant/CodeGen.
-//
-// This is probably BAD BAD NOT GOOD.
-// But it works nicely.
+// This is important because the definition's parameters are the ones
+// evaluated by ExprConstant/CodeGen.
 void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
   assert(Def);
   // If we had a deduced return type on a non-template function, we can now
@@ -3029,7 +3021,6 @@ void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
     // Null when every contract was discarded by an unsatisfied P4283
     // requires-clause; the rebuild has already cleared the specifier.
     if (auto *NewCSD = dyn_cast_if_present<ContractSpecifierDecl>(Res.get())) {
-      NewCSD->setOwningFunction(Def);
       Def->setContracts(NewCSD);
       if (NewCSD->isInvalidDecl())
         Def->setInvalidDecl(true);
@@ -3060,11 +3051,10 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // no answer: it would be constified when named directly in a predicate (the
   // fast path above) and not when named from inside a lambda there.
   //
-  // The non-local half must answer true as well.  Answering false here is
-  // P2900's pre-R9 rule ("only variables with automatic storage duration") in
-  // its second hiding place, and would leave namespace-scope variables,
-  // thread_locals and static data members unconstified no matter what
-  // getContractConstification decided.
+  // The non-local half must answer true as well: P2900R9 constifies every
+  // variable, not only those with automatic storage duration, so
+  // namespace-scope variables, thread_locals and static data members named in
+  // a predicate are across the contract too.
   if (const auto *Var = dyn_cast<VarDecl>(VD))
     if (!Var->isLocalVarDeclOrParm() ||
         Var->getStorageDuration() == SD_Static ||
@@ -3164,7 +3154,7 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   if (getLastEnclosingContractScopeForContext(CurContext) == nullptr)
     return CC_None;
 
-  // Make sure that there's a contract scope interviening between the current
+  // Make sure that there's a contract scope intervening between the current
   // context and the declaration of the variable. If there isn't, we don't need
   // to constify the variable.
   if (!isUsageAcrossContract(VD))
@@ -3294,9 +3284,10 @@ struct CaptureUsage {
   CaptureUsage(clang::LambdaCapture Capture) : Capture(Capture) {}
 };
 
-/// TODO: Remove this and do it inline instead. We currently
-/// do this as a RecursiveASTVisitor because the changes to do it during
-/// the initial parsing pass are too invasive to do dur
+/// Diagnoses a lambda's implicit captures that are odr-used only in contract
+/// assertions (its own contracts or a contract_assert in its body), which
+/// [expr.prim.lambda.capture] makes ill-formed.  Run once the lambda is
+/// complete, since only then is it known whether a capture is used elsewhere.
 struct LambdaCaptureChecker : RecursiveASTVisitor<LambdaCaptureChecker> {
   typedef RecursiveASTVisitor<LambdaCaptureChecker> super;
 
@@ -3465,11 +3456,8 @@ bool Sema::isContractAssertionContext() const {
   return CR->ContextAtPush->Equals(walkStartContext(CurContext));
 }
 
-ArrayRef<Sema::ContractScopeRecord> Sema::getAllContractScopes() const {
-  return llvm::ArrayRef(ContractScopeStack.begin(), ContractScopeStack.end());
-}
 ArrayRef<Sema::ContractScopeRecord> Sema::getContractScopes() const {
-  return getAllContractScopes();
+  return llvm::ArrayRef(ContractScopeStack.begin(), ContractScopeStack.end());
 }
 
 const DeclContext *
@@ -3498,8 +3486,6 @@ Sema::ContractScopeRAII::~ContractScopeRAII() { S.PopContractScope(); }
 
 void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
                              SourceLocation Loc) {
-  //  assert(!FunctionScopes.empty());
-
   ContractScopeRecord Record{};
   Record.Index = static_cast<unsigned>(ContractScopeStack.size());
   Record.Kind = Kind;
@@ -3532,16 +3518,16 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   if (!CXXThisTypeOverride.isNull()) {
     assert(CXXThisTypeOverride->isPointerType());
     QualType ClassType = CXXThisTypeOverride->getPointeeType();
-    if ((not ClassType.isConstQualified()) && LangOpts.ContractConstification) {
-      // If the 'this' object is const-qualified, we need to remove the
-      // const-qualification for the contract check.
+    if (!ClassType.isConstQualified() && LangOpts.ContractConstification) {
+      // In the predicate `*this` is const: add the qualifier (popping the
+      // scope restores PreviousCXXThisType), and record that the contract
+      // added it, for the diagnostic when that const rejects a member call.
       ClassType.addConst();
       Record.AddedConstToCXXThis = true;
       CXXThisTypeOverride = Context.getPointerType(ClassType);
     }
   }
 
-  // assert(!S.FunctionScopes.empty());
 
   if (Record.FunctionScopeAtPush) {
     auto *LastScope = Record.FunctionScopeAtPush;

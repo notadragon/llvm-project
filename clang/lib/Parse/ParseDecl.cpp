@@ -77,8 +77,8 @@ TypeResult Parser::ParseTypeName(SourceRange *Range, DeclaratorContext Context,
   // the abstract-declarator, dropping the contract and leaving the enclosing
   // declarator unable to parse it. So do not attempt an abstract-declarator
   // when a contract introducer follows in a trailing-return context; the
-  // contract is parsed later by the enclosing declarator (see ParseDeclGroup,
-  // which calls ParseContractSpecifierSequence). Mirrors gnu_gcc b6648b3d7d4.
+  // contract belongs to the enclosing declarator (see ParseDeclGroup, which
+  // takes it there).
   Declarator DeclaratorInfo(DS, ParsedAttributesView::none(), Context);
   if (!((Context == DeclaratorContext::TrailingReturn ||
          Context == DeclaratorContext::TrailingReturnVar) &&

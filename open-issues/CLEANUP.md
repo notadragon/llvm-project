@@ -30,7 +30,7 @@ observation still holds; check before acting.
 | CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
 | CLANG-191 | Evaluation-semantic range `1..7` and dynamic-table `4` open-coded; no named First/Last constants | `SemaContract.cpp:611,944`, `StmtCXX.h:1466` |
 | CLANG-194 | Six helpers at global scope with external linkage and generic names (`ScopeEntry`, `getScopeEntries`, `FacetProbeArgs`...) | `SemaContract.cpp:268` |
-| CLANG-198 | 16 of 18 asserts in 1st half lack messages; commented-out assert beside weaker live one; dead `CSR &&`; `std::any_of` by-value lambda | `SemaContract.cpp:1573` |
+| CLANG-198 | 16 of 18 asserts in 1st half lack messages; dead `CSR &&`; `std::any_of` by-value lambda | `SemaContract.cpp:1573` |
 | CLANG-199 | Change-log comments and internal plan labels (T4, T6) remain; partly reworded since | `SemaContract.cpp:878` |
 | CLANG-200 | Three different tests for "has compute_semantic" (lookup w/o accessibility filter, range, -1 sentinel) | `SemaContract.cpp:930-939` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
@@ -39,33 +39,17 @@ observation still holds; check before acting.
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
-| CLANG-210 | `ParamReferenceChecker` doc comment is upstream's ARC-checker comment pasted whole | `SemaContract.cpp:2040-2041` |
-| CLANG-211 | Comment says "remove const" over code that adds const when not const-qualified; also `not` spelling | `SemaContract.cpp:3474-3475` |
-| CLANG-212 | Narrative "the latter is a static_cast, so this test never actually filtered anything" remains at the first site (other two sites reworded) | `SemaContract.cpp:2517-2520` |
-| CLANG-213 | `// There's got to be a better way to do this.` | `SemaContract.cpp:2660` |
-| CLANG-214 | `// This is probably BAD BAD NOT GOOD. / But it works nicely.` | `SemaContract.cpp:2855-2856` |
-| CLANG-215 | Changelog-style "P2900's pre-R9 rule ... in its second hiding place" paragraph survives a partial rewrite | `SemaContract.cpp:2907-2911` |
-| CLANG-216 | Bug-tracker number `PR126897` in a source comment | `SemaContract.cpp:2071` |
-| CLANG-217 | Truncated TODO ("too invasive to do dur") is the only doc on LambdaCaptureChecker | `SemaContract.cpp:3120-3122` |
 | CLANG-218 | Open design TODO "Revisit whether the contract specifier needs rebuilding" in shipping code | `SemaContract.cpp:2610-2611` |
-| CLANG-219 | Three commented-out statements (`// WalkUpContractScopesTest();`, two disabled copies of one assert, one with bogus `S.`) | `SemaContract.cpp:2950` |
 | CLANG-220 | Scope-walker block (ContractScopeRecord alias, ScopeEntry, ScopeWalker, getScopeEntries, getInterveningScopeEntries, getInterveningContractEntry) at external linkage, no anon namespace | `SemaContract.cpp:1648-1808` |
 | CLANG-221 | Idioms spelled 2-3 ways: base alias (`inherited`/`super`/`Inherited`, two unused), `dyn_cast_or_null`/`cast_or_null` vs `dyn_cast_if_present`, `*this`/`SemaRef`/`auto &S = *this`, `-1`/`unsigned(-1)` sentinel, `not` | `SemaContract.cpp:123` |
 | CLANG-222 | Asserts without messages (66 of 70 from line 1648 on); dead assert restating the array early-return | `SemaContract.cpp` |
-| CLANG-223 | Literal select index `/*must be const*/ 2` beside `DiagSelector::DS_NotConst` | `SemaContract.cpp:2343` |
-| CLANG-224 | `getAllContractScopes` is a forwarder alias of `getContractScopes`; adjacent getLast*ContractScopeForContext loops written two ways | `SemaContract.cpp:3336-3341`, `Sema.h:7199` |
-| CLANG-225 | Redundant `setOwningFunction` before `setContracts` (which already does it) at two sites | `SemaContract.cpp:2621-2622`, `Decl.cpp:3824-3828` |
 | CLANG-226 | PostconditionCaptureDecl cloning hand-rolled at five sites with differing setter subsets; wants a CreateClone helper | `SemaContract.cpp:1274`, `TreeTransform.h:9333` |
-| CLANG-227 | `Sema::BuildContractSpecifierDecl` is a two-line forwarder to `ContractSpecifierDecl::Create` | `SemaContract.cpp:2551-2557` |
 | CLANG-228 | Not clang-format clean -- now 5 hunks (was 2), two lines over 80 cols | `SemaContract.cpp:2272-2274` |
-| CLANG-229 | Typos: `ThisxScope`, "It's primary", "it's previous"/"it's a specialiazation", "interviening", "to do dur" (non-contrac fixed) | `SemaContract.cpp:2484` |
 | CLANG-230 | RebuildContractSpecifierForDecl clone of a capture does not copy access (sites 1274/1322 set AS_public) | `SemaContract.cpp:2712` |
 | CLANG-231 | `ContractAssertionKind` enum unused and lacks PostCapture=6/Implicit=7; `assertionKindValue` open-codes literals under a false "cannot drift" comment | `ContractOptions.h:92-101`, `CGContracts.cpp:1914` |
 | CLANG-232 | `FinishViolationInfo` factored out but the 47-line inline original in `emitCheckForSemantic` never deleted; helper comment calls the duplication a design | `CGContracts.cpp:752` |
 | CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |
-| CLANG-234 | Orphaned comment about exceptions-disabled shared block sits above `hasLabelBeenSeenInCurrentScope` | `CodeGenFunction.h:459-462` |
 | CLANG-235 | `CodeGenFunction.h` now includes `CGDebugInfo.h` (upstream uses only an incomplete type) | `CodeGenFunction.h:18`, `CodeGenFunction.h` |
-| CLANG-236 | `CGContracts.h` is an empty header (guard only) included from two places | `CGContracts.h`, `CodeGenFunction.h:17` |
 | CLANG-237 | Local-handler and query trampoline builders are ~50-line near-copies (style drift Int32Ty vs SizeTy) | `CGContracts.cpp:598` |
 | CLANG-238 | Implicit-guard reaction tail pasted at 5 sites beside `emitImplicitGuardReaction`; 4 paste sites add a dead `Builder.CreateUnreachable()` after `CreateTrap` (which already does it) | `CGContracts.cpp:1064`, `Builder.C` |
 | CLANG-239 | `EmitDiv`/`EmitRem` P3100 scaffolding is the same ~35 lines twice | `CGExprScalar.cpp:4484-4513` |
@@ -73,12 +57,6 @@ observation still holds; check before acting.
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
 | CLANG-242 | Shared-enforce-block kind count spelled three ways (array[4], assert <4, assert <3, 3-kind loop) | `CGContracts.cpp:174`, `CodeGenFunction.cpp:505` |
 | CLANG-243 | Internal plan labels (`Task N.N`, `CL1`/`CL2`) and `p3100-check-table.md` reference in CodeGen comments; more sites than the source listed | `CGContracts.cpp:1213`, `CodeGenFunction.cpp:884` |
-| CLANG-244 | emitContractDataBlock doc comment narrates the fixed exception-path bug ("always had it; the exception path did not ...") | `CGContracts.cpp:1747-1752` |
-| CLANG-245 | "Keep the historic name for the offset-zero case" narrates history | `CGContracts.cpp:608-609` |
-| CLANG-246 | Clang source cites a private `gnu_gcc` commit hash `20eed05e8c4` | `CGCall.cpp:4693-4694`, `CGContracts.cpp:1866` |
-| CLANG-247 | `CurrentContractRAII` defined at global namespace with external linkage | `CGContracts.cpp:202` |
-| CLANG-248 | Unscoped `enum ContractEmissionStyle { Inline, Shared }` leaks `Inline`/`Shared` into `clang::CodeGen` | `CGContracts.cpp:63-73` |
-| CLANG-249 | `EmitPostContracts` declares unused `SmallVector PostContracts` | `CGCall.cpp:4622` |
 | CLANG-250 | message-less `assert(CSD)` in EmitPostContracts | `CGCall.cpp:4629` |
 | CLANG-251 | EmitPostContracts both scope_exit and explicit `enableDebugInfo()`, and neither saves/restores the prior DisableDebugInfo value | `CGCall.cpp:4663-4664`, `CodeGenFunction.h:2250-2251` |
 | CLANG-252 | Content-free `// FIXME: There's got to be more to this.` on ResultNameDecl hunk | `CGExpr.cpp:3706` |

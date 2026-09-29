@@ -3434,11 +3434,6 @@ public:
   // called in a non-dependent context.
   void populateContractSemanticState(ContractStmt *CS);
 
-  ContractSpecifierDecl *
-  BuildContractSpecifierDecl(ArrayRef<ContractStmt *> Contracts,
-                             DeclContext *DC, SourceLocation Loc,
-                             bool IsInvalid);
-
   // Check two function declarations for equivalent contract sequences.
   // Return true if a diagnostic was issued, false otherwise.
   bool CheckEquivalentContractSequence(FunctionDecl *OrigDecl,
@@ -7412,7 +7407,6 @@ public:
   ContractScopeRecord PopContractScope();
 
   ArrayRef<ContractScopeRecord> getContractScopes() const;
-  ArrayRef<ContractScopeRecord> getAllContractScopes() const;
 
   struct ContractScopeRAII {
     ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,

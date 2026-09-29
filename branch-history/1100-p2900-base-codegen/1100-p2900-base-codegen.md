@@ -80,7 +80,6 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CGClass.cpp : *
 - clang/lib/CodeGen/CGCall.cpp : *
 - clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @T, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @FunctionCanThrow, @StmtCanThrow, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic
-- clang/lib/CodeGen/CGContracts.h : *
 - clang/lib/CodeGen/CGDebugInfo.cpp : *
 - clang/lib/CodeGen/CGDecl.cpp : *
 - clang/lib/CodeGen/CGException.cpp : *

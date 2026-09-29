@@ -10,7 +10,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "CGContracts.h"
 #include "CGCXXABI.h"
 #include "CGCall.h"
 #include "CGDebugInfo.h"
@@ -68,7 +67,7 @@ constexpr ContractDetectionMode ExceptionRaised =
 
 namespace clang::CodeGen {
 
-enum ContractEmissionStyle {
+enum class ContractEmissionStyle {
   /// Emit the contract violation as an inline basic block immediately following
   /// the predicate. The basic block is not shared by other contracts.
   Inline,
@@ -220,6 +219,7 @@ CurrentContractInfo *CodeGenFunction::CurContract() {
                                    : nullptr;
 }
 
+namespace {
 // Saves and restores the enclosing contract: a contract_assert in a statement
 // expression in another contract's predicate is emitted while the outer one
 // is current.
@@ -235,6 +235,7 @@ struct CurrentContractRAII {
   CodeGenFunction &CGF;
   std::optional<CurrentContractInfo> Outer;
 };
+} // namespace
 
 CGContractData *CGContractDataDeleter::Create() { return new CGContractData(); }
 void CGContractDataDeleter::operator()(CGContractData *Data) const {
@@ -1847,12 +1848,11 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
 /// pointer to hand the entry point: the extended block when the label carries
 /// a local handler or a query, and the plain global block otherwise.
 ///
-/// Both detection paths need this.  The predicate-false path always had it;
-/// the exception path did not, and passed the bare global block instead, so a
-/// throwing predicate reported through a block carrying neither facet -- the
-/// local violation handler was never dispatched to, and query_control_object
-/// answered null.  GCC has always passed one shared block to both entry
-/// points.
+/// Both detection paths need this -- the predicate-false path and the
+/// exception path -- or a throwing predicate is reported through a block
+/// carrying neither facet: the local violation handler is not dispatched to,
+/// and query_control_object answers null.  (GCC passes one shared block to
+/// both entry points.)
 ///
 /// Built at the use site rather than hoisted above the try: both callers are
 /// cold (a violation has already been detected), whereas hoisting would put
@@ -2553,15 +2553,15 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     switch (Semantic) {
     case Enforce: {
       if (!getLangOpts().Exceptions)
-        return Shared;
+        return ContractEmissionStyle::Shared;
     }
       LLVM_FALLTHROUGH;
     case Observe:
     case NoexceptEnforce:
     case NoexceptObserve:
-      return Inline;
+      return ContractEmissionStyle::Inline;
     case QuickEnforce:
-      return Shared;
+      return ContractEmissionStyle::Shared;
     case ContractEvaluationSemantic::Ignore:
     case ContractEvaluationSemantic::Assume:
       llvm_unreachable("unhandled semantic");
@@ -2571,9 +2571,9 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   auto Violation = [&]() {
     switch (Style) {
-    case Inline:
+    case ContractEmissionStyle::Inline:
       return createBasicBlock("contract.violation");
-    case Shared:
+    case ContractEmissionStyle::Shared:
       assert(Semantic == Enforce || Semantic == QuickEnforce);
       return Semantic == Enforce
                  ? GetSharedContractViolationEnforceBlock(S.getContractKind())
@@ -2706,7 +2706,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
       BranchOn = Builder.CreateIsNotNull(BranchOn, "contract.tobool");
   }
 
-  if (Style == Shared && Semantic == Enforce) {
+  if (Style == ContractEmissionStyle::Shared && Semantic == Enforce) {
     // assert(!getLangOpts().Exceptions);
     EnsureInsertPoint();
     ContractData->GetSharedEnforceBlock(*this, S.getContractKind())
@@ -2717,7 +2717,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   // If we're creating a trap, the violation block will be created once for the
   // function. Otherwise, we need to create a call to the violation handler.
-  if (Style == Inline) {
+  if (Style == ContractEmissionStyle::Inline) {
     EmitBlock(CurContract()->Violation);
     Builder.SetInsertPoint(CurContract()->Violation);
 

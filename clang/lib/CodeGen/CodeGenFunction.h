@@ -14,7 +14,6 @@
 #define LLVM_CLANG_LIB_CODEGEN_CODEGENFUNCTION_H
 
 #include "CGBuilder.h"
-#include "CGContracts.h"
 #include "CGDebugInfo.h"
 #include "CGLoopInfo.h"
 #include "CGValue.h"
@@ -471,11 +470,6 @@ public:
   /// cleanup. When set, EmitFunctionEpilog's own EmitPostContracts calls are
   /// skipped -- the cleanup already evaluated every postcondition.
   bool PostContractsHandledByPrologueCleanup = false;
-
-  // This is only used when exceptions are fully disabled. In this case,
-  // an enforced contract violation always terminates the program, so we
-  // can jump to a shared cleanup block without having to worry about continuing
-  // or cleanups;
 
   /// Return true if a label was seen in the current scope.
   bool hasLabelBeenSeenInCurrentScope() const {
@@ -4800,6 +4794,10 @@ public:
   LValue EmitObjCSelectorLValue(const ObjCSelectorExpr *E);
   void EmitDeclRefExprDbgValue(const DeclRefExpr *E, const APValue &Init);
 
+  /// Violation blocks shared by the function's contract checks: the trap every
+  /// quick_enforce check ends in, and -- only when exceptions are disabled, so
+  /// that an enforced violation always terminates and no cleanups or
+  /// continuation matter -- the enforce path for a contract kind.
   llvm::BasicBlock *GetSharedContractViolationTrapBlock(bool Create = true);
   llvm::BasicBlock *GetSharedContractViolationEnforceBlock(ContractKind Kind,
                                                            bool Create = true);
