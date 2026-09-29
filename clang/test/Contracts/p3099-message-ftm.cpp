@@ -6,13 +6,13 @@
 #ifndef __cpp_contracts_message
 #error "__cpp_contracts_message not defined"
 #endif
-static_assert(__cpp_contracts_message >= 202606L);
+static_assert(__cpp_contracts_message >= 202609L);
 
 #include <contracts>
 
 #ifndef __cpp_lib_contracts_message
 #error "__cpp_lib_contracts_message not defined"
 #endif
-static_assert(__cpp_lib_contracts_message >= 202606L);
+static_assert(__cpp_lib_contracts_message >= 202609L);
 
 int main() { }

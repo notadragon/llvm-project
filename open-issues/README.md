@@ -176,7 +176,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-171 | Upstreaming: move `[[clang::contract_group]]` and its sibling attributes out of the first PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D9) | task | `branch-history/`, `include/clang/Basic/Attr.td` |
 | CLANG-173 | `test/Parser/cxx-contracts.cpp` is still the 18-line original; source: "If that file ships in the series as-is, expect the comment again" | task | `test/Parser/cxx-contracts.cpp` |
 | CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
-| CLANG-480 | First refresh of the private feature-test-macro dates to 202609, per the list in `notadragon_wg21` `p3850impl/private-ftm-dates.md` (decided 2026-09-25, DECISIONS.md A9) | task | `clang/lib/Frontend/InitPreprocessor.cpp`, libc++ feature-test-macro generator |
 | CLANG-577 | 16 P3100 `not --crash` tests pass with P3100 switched off | task | -- |
 | CLANG-578 | `Runnable/postcondition-throw-noexcept-terminate.cpp` cannot tell terminate from a caught exception | task | -- |
 | CLANG-579 | `p3099-message-runtime.cpp` / `p3099-message-attribute.cpp` pass with no handler call | task | -- |

@@ -13,5 +13,5 @@
 #error "__cpp_lib_contracts_api not defined after including <contracts>"
 #endif
 
-static_assert(__cpp_lib_contracts_api >= 202606L,
+static_assert(__cpp_lib_contracts_api >= 202609L,
               "__cpp_lib_contracts_api value too low");

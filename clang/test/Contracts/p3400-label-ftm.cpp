@@ -5,5 +5,5 @@
 #error "__cpp_contracts_labels not defined"
 #endif
 
-static_assert(__cpp_contracts_labels >= 202606L,
+static_assert(__cpp_contracts_labels >= 202609L,
               "__cpp_contracts_labels value too low");

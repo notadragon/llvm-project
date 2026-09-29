@@ -6,13 +6,13 @@
 #ifndef __cpp_contracts_report
 #error "__cpp_contracts_report not defined"
 #endif
-static_assert(__cpp_contracts_report == 202607L);
+static_assert(__cpp_contracts_report == 202609L);
 
 #include <contracts>
 
 #ifndef __cpp_lib_contracts_report
 #error "__cpp_lib_contracts_report not defined"
 #endif
-static_assert(__cpp_lib_contracts_report == 202607L);
+static_assert(__cpp_lib_contracts_report == 202609L);
 
 int main() { }

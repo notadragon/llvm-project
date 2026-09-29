@@ -771,25 +771,25 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__CLANG_CXX_REFLECTION__");
 
   if (LangOpts.Contracts && LangOpts.ContractsP3097)
-    Builder.defineMacro("__cpp_contracts", "202606L");
+    Builder.defineMacro("__cpp_contracts", "202609L");
   else if (LangOpts.Contracts)
     Builder.defineMacro("__cpp_contracts", "202502L");
   if (LangOpts.ContractsP3099)
-    Builder.defineMacro("__cpp_contracts_message", "202606L");
+    Builder.defineMacro("__cpp_contracts_message", "202609L");
   if (LangOpts.ContractsP3098)
-    Builder.defineMacro("__cpp_contracts_postcondition_captures", "202606L");
+    Builder.defineMacro("__cpp_contracts_postcondition_captures", "202609L");
   if (LangOpts.ContractsP3290)
-    Builder.defineMacro("__clang_contracts_p3290", "202606L");
+    Builder.defineMacro("__clang_contracts_p3290", "202609L");
   if (LangOpts.ContractsP3400)
-    Builder.defineMacro("__cpp_contracts_labels", "202606L");
+    Builder.defineMacro("__cpp_contracts_labels", "202609L");
   if (LangOpts.ContractsP4283)
-    Builder.defineMacro("__cpp_contracts_requires", "202606L");
+    Builder.defineMacro("__cpp_contracts_requires", "202609L");
   if (LangOpts.ContractsP3100)
-    Builder.defineMacro("__clang_contracts_p3100", "202606L");
+    Builder.defineMacro("__clang_contracts_p3100", "202609L");
   if (LangOpts.ContractsP4298)
-    Builder.defineMacro("__cpp_contracts_nonthrowing_semantics", "202607L");
+    Builder.defineMacro("__cpp_contracts_nonthrowing_semantics", "202609L");
   if (LangOpts.ContractsP4301)
-    Builder.defineMacro("__cpp_contracts_report", "202607L");
+    Builder.defineMacro("__cpp_contracts_report", "202609L");
   if (LangOpts.ContractOpts.AllowAssume)
     Builder.defineMacro("__clang_contracts_allow_assume");
 
