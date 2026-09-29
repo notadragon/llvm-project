@@ -1428,6 +1428,13 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
     // In dependent context, just use the expression type as-is.
     DeducedType = Init->getType();
   }
+  // A pack init-capture [...c = e] is itself a pack, as a lambda's is: its
+  // type is a pack expansion, so a use of `c' contains an unexpanded pack and
+  // can be expanded in the predicate.  Instantiation (TransformContractStmt)
+  // expands it into one capture per element.
+  if (IsPackExpansion)
+    DeducedType = Context.getPackExpansionType(DeducedType, std::nullopt,
+                                               /*ExpectPackInType=*/false);
 
   TypeSourceInfo *TInfo = Context.getTrivialTypeSourceInfo(DeducedType, IdLoc);
   auto *Cap = PostconditionCaptureDecl::Create(Context, DC, IdLoc, IdLoc, Id,

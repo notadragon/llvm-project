@@ -1,7 +1,7 @@
 # CLANG-38: The postcondition parameter rule mistakes a function pointer for a function type
 
 **Kind:** defect (rejects-valid, and wrong diagnostic)
-**Status:** Open -- found 2026-09-25 (review round #12, C-bugtrail#62,
+**Status:** Open (fix held: DECISIONS.md M5) -- found 2026-09-25 (review round #12, C-bugtrail#62,
 F1-clang10ae#b29)
 **Affects:** `-fcontracts`; a postcondition that odr-uses a parameter of
 function or function-pointer type
