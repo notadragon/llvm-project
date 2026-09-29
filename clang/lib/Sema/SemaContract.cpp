@@ -2271,7 +2271,7 @@ public:
     assert(!PVD->getOriginalType()->isArrayType());
 
     // or function type...
-    if (PVDType->isFunctionPointerType())
+    if (PVDType->isFunctionType())
       return DS_Function;
 
     // ...and that parameter shall be declared const

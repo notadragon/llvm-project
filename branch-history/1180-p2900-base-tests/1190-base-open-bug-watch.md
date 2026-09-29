@@ -43,8 +43,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
 - clang/test/Contracts/odr-hash-contracts.cpp : *
-- clang/test/Contracts/OpenBugs/postcondition-const-function-pointer-param.cpp : *
-- clang/test/Contracts/OpenBugs/postcondition-function-param-reason.cpp : *
+- clang/test/Contracts/postcondition-const-function-pointer-param.cpp : *
+- clang/test/Contracts/postcondition-function-param-reason.cpp : *
 - clang/test/Contracts/result-name-attributes.cpp : *
 - clang/test/Contracts/result-name-decl-printed-twice.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *

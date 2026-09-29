@@ -25,9 +25,9 @@ int test_array(const int arr[]) // expected-note {{parameter of type 'const int[
     return arr[0];
 }
 
-// Test 4: Postcondition with function parameter (should fail)
+// Test 4: Postcondition with non-const function-pointer parameter (should fail)
 int test_function(int (*func)()) // expected-note {{parameter of type 'int (*)()' is declared here}}
-    post(r: r == func()) // expected-error {{parameter 'func' referenced in contract postcondition cannot have a function type}}
+    post(r: r == func()) // expected-error {{parameter 'func' referenced in contract postcondition must be declared const}}
 {
     return func();
 }

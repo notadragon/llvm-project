@@ -22,7 +22,7 @@ auto array = [](const int a[4])    // expected-note {{parameter of type 'const i
     post(a[0] > 0) { return a[0]; }; // expected-error {{parameter 'a' referenced in contract postcondition cannot have an array type}}
 
 auto function = [](int (*f)())     // expected-note {{parameter of type 'int (*)()' is declared here}}
-    post(f() > 0) { return f(); }; // expected-error {{parameter 'f' referenced in contract postcondition cannot have a function type}}
+    post(f() > 0) { return f(); }; // expected-error {{parameter 'f' referenced in contract postcondition must be declared const}}
 
 // A reference parameter is exempt -- the rule is about non-reference
 // parameters -- and so is a const one.
