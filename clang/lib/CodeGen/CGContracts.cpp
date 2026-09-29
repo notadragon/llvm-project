@@ -625,10 +625,7 @@ static CXXTryStmt *BuildContractCatchAllTry(SourceLocation Loc,
 // -------------------------------------------------------------------
 
 // Build the violation-info global constant (data block) for a contract, with
-// the descriptor-table pointer patched in.  This mirrors the inline
-// construction in emitCheckForSemantic below; it is factored out so the dynamic
-// dispatch's enforced-violation path can reuse it without re-running a
-// predicate check.
+// the descriptor-table pointer patched in.
 static llvm::Constant *
 FinishViolationInfo(CodeGenFunction &CGF,
                     UnnamedGlobalConstantDecl *ViolationGV) {
@@ -2549,54 +2546,13 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   llvm::BasicBlock *End = createBasicBlock("contract.end");
 
-  llvm::Constant *ViolationInfo = nullptr;
-  if (Semantic != ContractEvaluationSemantic::QuickEnforce) {
-    auto *ViolationGV = getContext().BuildViolationObject(
-        &S, dyn_cast_or_null<FunctionDecl>(CurFuncDecl));
-    llvm::Constant *DataGV =
-        CGM.GetAddrOfUnnamedGlobalConstantDecl(ViolationGV, "contract.loc")
-            .getPointer();
-
-    // Always use the basic (3-entry) descriptor for the global constant.
-    // If a local handler is present, the extended descriptor will be used
-    // in the stack-allocated data block instead.
-    llvm::Constant *DescTable =
-        getOrCreateDescriptorTable(CGM,
-                                   /*HasLocalHandler=*/false);
-    // We need to create a new global with the descriptor pointer filled in.
-    // The ViolationGV from AST has a null descriptor; we create a copy
-    // with the descriptor pointer patched.
-    if (auto *OrigGV = dyn_cast<llvm::GlobalVariable>(DataGV)) {
-      // Get the original initializer.
-      llvm::Constant *OrigInit = OrigGV->getInitializer();
-      if (auto *OrigStruct = dyn_cast<llvm::ConstantStruct>(OrigInit)) {
-        SmallVector<llvm::Constant *, 8> NewFields;
-        for (unsigned i = 0; i < OrigStruct->getNumOperands(); ++i) {
-          if (i == 0) {
-            // Replace null descriptor with actual descriptor pointer.
-            NewFields.push_back(DescTable);
-          } else {
-            NewFields.push_back(OrigStruct->getOperand(i));
-          }
-        }
-        llvm::Constant *NewInit =
-            llvm::ConstantStruct::get(OrigStruct->getType(), NewFields);
-
-        // Create a new global with the patched initializer.
-        auto *PatchedGV = new llvm::GlobalVariable(
-            CGM.getModule(), OrigStruct->getType(),
-            /*isConstant=*/true, llvm::GlobalValue::InternalLinkage, NewInit,
-            OrigGV->getName() + ".patched");
-        PatchedGV->setUnnamedAddr(llvm::GlobalValue::UnnamedAddr::Global);
-
-        ViolationInfo = PatchedGV;
-      } else {
-        ViolationInfo = DataGV;
-      }
-    } else {
-      ViolationInfo = DataGV;
-    }
-  }
+  // The violation's data block, with the basic descriptor-table pointer
+  // patched in; a local handler's extended descriptor is used in the stack
+  // data block instead.
+  llvm::Constant *ViolationInfo =
+      Semantic != ContractEvaluationSemantic::QuickEnforce
+          ? BuildContractViolationInfo(*this, S)
+          : nullptr;
 
   CurrentContractInfo CCInfo{};
   CCInfo.Contract = &S;
