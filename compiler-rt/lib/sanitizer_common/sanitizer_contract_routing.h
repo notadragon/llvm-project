@@ -51,9 +51,9 @@ struct ContractReportPopulator {
 
 }  // namespace __sanitizer
 
-// The contract-violation handler leg, provided by the C++ runtime (libc++ or
-// libstdc++).  Weak: when the C++ contracts runtime is not linked the address
-// is null, and every caller must test it before routing.
+// The contract-violation handler leg, provided by libcontracts.  Weak: when
+// libcontracts is not linked the address is null, and every caller must test
+// it before routing.
 extern "C" SANITIZER_WEAK_ATTRIBUTE void __cxa_contract_violation_sanitizer(
     const char *comment, const char *file, unsigned line,
     unsigned char semantic,

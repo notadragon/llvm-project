@@ -77,23 +77,12 @@ static unsigned char TsanContractSemantic() {
   return __tsan_contract_semantic;
 }
 
-// Lazy report populator ABI (mirror of __cxa_contract_report_populator in
-// libcontracts/contracts-abi.h; layout must match
-// { const char* (*)(const void*), const void* }).  libtsan stays free-standing,
-// so we redeclare rather than include the C++ runtime header.
-
-// The contract-violation report leg, provided by the C++ runtime (libstdc++/
-// libc++).  Weak: absent when the C++ contracts runtime is not linked, in which
-// case we fall back to stock behavior rather than call a null pointer.  Builds
-// an implicit contract_violation and invokes the handler; always returns
-// (termination for enforce is performed here by us).
-
-// v1 lazy populator: returns a concise, producer-owned description of the data
-// race on demand (only if the handler calls contract_violation::report()).
-// NOTE: unlike ASan, libtsan has no error-message buffer sink, so faithful
-// full multi-line PrintReport capture needs separate infrastructure; that is a
-// documented follow-up.  The routed sanitizer still emits nothing itself -- the
-// handler owns all output and gets this description via report().
+// Lazy populator context: a concise, producer-owned description of the data
+// race, returned on demand (only if the handler calls
+// contract_violation::report()).  Unlike ASan, libtsan has no error-message
+// buffer sink to capture the full multi-line PrintReport text from.  The
+// routed sanitizer emits nothing itself -- the handler owns all output and
+// gets this description via report().
 struct TsanContractReportCtx {
   const char *description;
 };
@@ -130,7 +119,7 @@ static bool TsanContractRoutedKind(ReportType typ, const char **comment,
   }
 }
 
-static const char *tsan_contract_report_populate(const void *ctx_v) {
+static const char *TsanContractReportPopulate(const void *ctx_v) {
   return static_cast<const TsanContractReportCtx *>(ctx_v)->description;
 }
 
@@ -152,8 +141,8 @@ void FlushPendingContractReport() {
     return;
   tsan_pending_contract.route = kContractRouteStock;
   TsanContractReportCtx report_ctx = {pending.description};
-  ContractReportPopulator report_populator = {&tsan_contract_report_populate,
-                                          &report_ctx};
+  ContractReportPopulator report_populator = {&TsanContractReportPopulate,
+                                              &report_ctx};
   __cxa_contract_violation_sanitizer(pending.comment, /*file=*/"", /*line=*/0,
                                      pending.route, &report_populator);
   if (pending.route == kContractRouteEnforce)

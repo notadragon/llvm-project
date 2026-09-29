@@ -57,16 +57,13 @@ SANITIZER_INTERFACE_WEAK_DEF(const char *, __ubsan_default_suppressions, void) {
 // handler.  Same rule and wire encoding as ASan (asan_report.cpp).
 // ---------------------------------------------------------------------------
 namespace {
-// Wire encoding, identical to __asan_contract_semantic (asan_report.cpp) and
-// the compiler side (gcc/cp/decl2.cc emit_ubsan_contract_semantic_descriptor).
 // Routed-check ids indexing the per-TU weak table __ubsan_contract_semantic[].
-// KEEP IN SYNC with gcc/cp/decl2.cc (the RUC_* / RUC_COUNT mirror).  Each entry
-// is one -fsanitize= runtime check routed to the contract-violation handler;
-// add a check by appending an id here and a case to ErrorTypeToRoutedId below
-// (and the matching entry in the compiler-side descriptor emitter).
-// RUC_FUNCTION is reserved for cross-compiler id alignment with Clang, which
-// routes -fsanitize=function; GCC never emits that check, so on GCC the slot is
-// always stock (but the ErrorType is still folded below, harmlessly).
+// Keep in sync with the compiler's copy in
+// CodeGenModule::emitUbsanContractSemanticDescriptor.  Each entry is one
+// -fsanitize= runtime check routed to the contract-violation handler; add a
+// check by appending an id here, a case to ErrorTypeToRoutedId below, and the
+// matching entry in the compiler's descriptor emitter.  The ids are shared
+// with GCC's copy of this runtime.
 enum {
   RUC_VPTR = 0,    // -fsanitize=vptr (ErrorType::DynamicTypeMismatch)
   RUC_FUNCTION,    // -fsanitize=function (ErrorType::FunctionTypeMismatch)
@@ -89,9 +86,8 @@ enum {
   RUC_VLA_BOUND,                 // -fsanitize=vla-bound
   RUC_BUILTIN,                   // -fsanitize=builtin
   RUC_FLOAT_DIVIDE_BY_ZERO,      // -fsanitize=float-divide-by-zero
-  // Clang-only checks (GCC has no -fsanitize= bit for them); reserved for
-  // cross-compiler id alignment.  Their ErrorTypes are still folded below, but
-  // on GCC their wire slots stay stock since the descriptor never sets them.
+  // Checks GCC has no -fsanitize= bit for; they come last so the ids of the
+  // others agree with GCC's.
   RUC_UNSIGNED_INTEGER_OVERFLOW, // -fsanitize=unsigned-integer-overflow
   RUC_IMPLICIT_CONVERSION,       // -fsanitize=implicit-* conversion checks
   RUC_LOCAL_BOUNDS,              // -fsanitize=local-bounds
@@ -206,22 +202,9 @@ bool __ubsan::IsContractRouted(ErrorType ET) {
   return UbsanContractSemantic(ErrorTypeToRoutedId(ET)) != kContractRouteStock;
 }
 
-// The lazy report populator ABI struct (mirror of
-// __cxa_contract_report_populator in libstdc++ bits/contracts_abi.h and the
-// AsanContractReportPopulator in asan_report.cpp).  Layout must be { const
-// char* (*)(const void*), const void* }.
 struct UbsanContractReportCtx {
   const char *rendered; // the already-captured NUL-terminated report text
 };
-
-// The contract-violation report leg, provided by the C++ runtime (libstdc++).
-// Declared weak: absent when the contracts runtime is not linked, in which case
-// we fall back to emitting the captured diagnostic (see ~ScopedReport).  Builds
-// an implicit contract_violation and invokes the handler; always returns
-// (termination for enforce is performed here).  The final argument is the lazy
-// report populator (CXA_FIELD_REPORT): the handler's
-// contract_violation::report() invokes populate(ctx) on demand.  Same
-// symbol/signature as the ASan path.
 
 // Live capture of the rendered UBSan text on the routed path.  Unlike ASan
 // (whose error object is replayable, so it renders on demand), a UBSan Diag
@@ -255,7 +238,7 @@ static void ContractCaptureAppend(const char *s) {
 
 // Lazy populator: the text was already captured live (cheap string append),
 // so this just returns it.  Only ever runs if the handler calls report().
-static const char *ubsan_contract_report_populate(const void *ctx_v) {
+static const char *UbsanContractReportPopulate(const void *ctx_v) {
   const UbsanContractReportCtx *ctx =
       static_cast<const UbsanContractReportCtx *>(ctx_v);
   if (!ctx)
@@ -721,8 +704,8 @@ ScopedReport::~ScopedReport() {
         }
       }
       UbsanContractReportCtx ctx = {/*rendered=*/g_contract_capture};
-      ContractReportPopulator pop = {&ubsan_contract_report_populate,
-                                          &ctx};
+      ContractReportPopulator pop = {&UbsanContractReportPopulate,
+                                     &ctx};
       __cxa_contract_violation_sanitizer(comment, file, line, route, &pop);
       if (route == kContractRouteObserve)
         return; // noexcept_observe: continue past the violation.

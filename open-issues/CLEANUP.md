@@ -107,12 +107,10 @@ observation still holds; check before acting.
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
 | CLANG-415 | `evaluation_semantic_set::all()` spelled as bare `0x1Eu`, uncommented | -- |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
-| CLANG-418 | Comment after the de-dup still cites the deleted `AsanContractReportPopulator` and libstdc++'s header | `compiler-rt/lib/ubsan/ubsan_diag.cpp:188-191` |
 | CLANG-419 | `libcxx/include/contracts` not in libc++ style: no banner, bare `namespace std::contracts` (no versioning namespace), zero `_LIBCPP_HIDE_FROM_ABI`, libstdc++ `_M_` member names, public headers included (the std-version guard landed with CLANG-538), format drift | -- |
 | CLANG-420 | LLVM libcontracts stamps `CXA_VENDOR_GCC` in its descriptors while libc++ stamps `CXA_VENDOR_CLANG` | `libcontracts/c_api.c:33`, `libcxx/src/contracts.cpp:130` |
 | CLANG-421 | P3290 descriptor/data block built twice (libcontracts `c_api.c` and `libcxx/src/contracts.cpp`); comment names GCC's copy instead | `libcxx/src/contracts.cpp:107`, `c_api.c` |
 | CLANG-422 | `libcxx/src/contracts.cpp` has no licence banner, uses `<iostream>`/`std::cerr`, redundant decl, duplicate `using namespace`, `static` in anon namespace | `libcxx/src/contracts.cpp:1`, `libcxx/src/contracts.cpp` |
-| CLANG-423 | compiler-rt routing comments are GCC's (keep in sync with `gcc/cp/decl2.cc`, "on GCC", runtime is libstdc++) | `compiler-rt/lib/ubsan/ubsan_diag.cpp:61`, `sanitizer_contract_routing.h:55` |
 | CLANG-425 | `clang/lib/Headers/contracts.h` uses C23 `[[noreturn]]` in a C header; libc++-prefixed include guards and `-*- C++ -*-` in Clang resource headers | `contracts.h:1,12`, `stdcontracts.h:1,12` |
 | CLANG-426 | Unconditional `__is_empty_` `const_cast` helper in `view_interface.h` with no comment | `libcxx/include/__ranges/view_interface.h:119-122`, `view_interface.h` |
 | CLANG-427 | `source_location` "terrible hack" comment misplaced, typo; `__create_from_pointer` lacks HIDE_FROM_ABI/constexpr/noexcept, takes `const void*`, double `public:` | -- |
@@ -121,7 +119,6 @@ observation still holds; check before acting.
 | CLANG-430 | `libcxx/include/__assert` diff is two blank lines only | -- |
 | CLANG-431 | Dead `_EvaluationSemantic`; `_DetectionMode`/`_AssertKind` aliases avoidable | -- |
 | CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
-| CLANG-433 | `TsanContractReportCtx::rep` written and never read; populator returns a constant | `compiler-rt/lib/tsan/rtl/tsan_rtl_report.cpp:97-105` |
 | CLANG-434 | Eight scratch-named tests remain: `constexpr.cpp`, `debug-info.cpp`, `friendship.cpp`, `initialization.cpp`, `inline-methods.cpp`, `lambda-templ.cpp`, `scope-rules.cpp`, `sfinae-test.cpp` | `constexpr.cpp`, `debug-info.cpp` |
 | CLANG-435 | Tests with no prose comment saying what they test | `debug-info.cpp`, `p3097-no-flag.cpp` |
 | CLANG-437 | `p3100-flow-off-throw-noexcept-{enforce,observe}.cpp` are one test in two files | -- |
@@ -148,7 +145,6 @@ observation still holds; check before acting.
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
 | CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
 | CLANG-474 | Rename to `ParseContractAfterKeyword`, pass kind + keyword loc | `lib/Parse/ParseContracts.cpp:577,581` |
-| CLANG-476 | CLANG-19 tracker row says "four contract attributes"; only three remain after CR-18 | `open-issues/README.md`, `Attr.td:3811-3837` |
 | CLANG-49 | `StmtProfiler::VisitContractStmt` omits the contract kind (and AllowedMask, attributes); no observable effect found, since redeclaration checks compare the kind directly | `clang/lib/AST/StmtProfile.cpp` (`VisitContractStmt`) |
 | CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
 | CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |

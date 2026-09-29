@@ -124,7 +124,7 @@ struct AsanContractReportCtx {
 // WITHOUT writing to stderr / the report fd.  Returns the
 // cached pointer on repeat calls.  Only ever runs when the handler calls
 // report().
-static const char* asan_contract_report_populate(const void* ctx);
+static const char* AsanContractReportPopulate(const void* ctx);
 
 void AppendToErrorMessageBuffer(const char *buffer) {
   Lock l(&error_message_buf_mutex);
@@ -325,7 +325,7 @@ class ScopedInErrorReport {
       // ScopedErrorReportLock still serializes all reporting.
       AsanContractReportCtx report_ctx = {/*rendered=*/nullptr};
       ContractReportPopulator report_populator = {
-          &asan_contract_report_populate, &report_ctx};
+          &AsanContractReportPopulate, &report_ctx};
       asanThreadRegistry().Unlock();
       __cxa_contract_violation_sanitizer(contract_comment, /*file=*/"",
                                          /*line=*/0, kContractRoute,
@@ -433,7 +433,7 @@ ErrorDescription ScopedInErrorReport::current_error_(LINKER_INITIALIZED);
 // It takes asanThreadRegistry() for the render, which
 // ErrorDescription::Print()/DescribeThread require; the dtor releases the
 // registry before calling the handler.
-static const char* asan_contract_report_populate(const void* ctx_v) {
+static const char* AsanContractReportPopulate(const void* ctx_v) {
   AsanContractReportCtx* ctx = const_cast<AsanContractReportCtx*>(
       static_cast<const AsanContractReportCtx*>(ctx_v));
   if (!ctx)
