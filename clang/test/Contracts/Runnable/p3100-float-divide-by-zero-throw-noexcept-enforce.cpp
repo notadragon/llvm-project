@@ -6,7 +6,7 @@
 // via __cxa_contract_violation_sanitizer) must catch the throw and call
 // std::terminate.
 //
-// LINKAGE: the barrier is defined in libc++ (contracts_abi.cpp) and referenced
+// Linkage: the barrier is defined in libc++ (contracts_abi.cpp) and referenced
 // as a weak undef by the shared libcontracts.so; libc++ DT_NEEDEDs libcontracts,
 // so the weak ref resolves to libc++'s definition at load time with no -Wl,-u
 // needed (unlike GCC's static-archive libstdc++exp).  A routed-only TU therefore

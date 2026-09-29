@@ -65,8 +65,7 @@ The IR verifier catches it; the contracts suite would not.
 - clang/test/Contracts/p3100-flow-off-throw-cleanup.cpp : *
 - clang/test/Contracts/p3100-flow-off-throw-enforce.json : *
 - clang/test/Contracts/p3100-flow-off-throw-no-return-dtor.cpp : *
-- clang/test/Contracts/p3100-flow-off-throw-noexcept-enforce.cpp : *
-- clang/test/Contracts/p3100-flow-off-throw-noexcept-observe.cpp : *
+- clang/test/Contracts/p3100-flow-off-throw-noexcept.cpp : *
 - clang/test/Contracts/p3100-flow-off-throw-nonnoexcept.cpp : *
 - clang/test/Contracts/p3100-flow-off-throw-nonnoexcept.json : *
 - clang/test/Contracts/p3100-flow-off-throw-observe.json : *

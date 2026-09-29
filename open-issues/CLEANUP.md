@@ -17,7 +17,6 @@ observation still holds; check before acting.
 |----|---------|-------|
 | CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
-| CLANG-177 | Consolidate Clang `p3100-p3850-implies.cpp` into `p3850-implies.cpp`, as GCC did | `p3850-implies.cpp`, `p3100-clang-implementation.md:175` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
 | CLANG-179 | Decide "C++26 or later" from the standard's value, not a hardcoded list of `-std` spellings (third instance of the bug) | `g++spec.cc:180-211`, `CommonArgs.cpp:1025-1029` |
 | CLANG-181 | Before upstreaming the CLANG-1 fix, give the implicit derived-to-virtual-base conversion its own note: it currently says "dynamic_cast of ..." | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
@@ -100,7 +99,6 @@ observation still holds; check before acting.
 | CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
 | CLANG-434 | Eight scratch-named tests remain: `constexpr.cpp`, `debug-info.cpp`, `friendship.cpp`, `initialization.cpp`, `inline-methods.cpp`, `lambda-templ.cpp`, `scope-rules.cpp`, `sfinae-test.cpp` | `constexpr.cpp`, `debug-info.cpp` |
 | CLANG-435 | Tests with no prose comment saying what they test | `debug-info.cpp`, `p3097-no-flag.cpp` |
-| CLANG-437 | `p3100-flow-off-throw-noexcept-{enforce,observe}.cpp` are one test in two files | -- |
 | CLANG-440 | `over.call.func.p3.1.cpp` is a one-member standard-clause naming family | `over.call.func.p3.1.cpp` |
 | CLANG-442 | Six dead entities added to shared `check_assertion.h` (`MatchAnyMessage`, `ContainsMessage`, `MakeAnyMessageMatcher`, `ReplaceWhitespaceAndQuotes`, `MakeContainsMessageMatcher`, `AnyDeathCause`) with copied false comments | `libcxx/test/support/check_assertion.h:92`, `check_assertion.h` |
 | CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
@@ -108,7 +106,6 @@ observation still holds; check before acting.
 | CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
 | CLANG-452 | `SemaCXX/constexpr-vbase-lifetime.cpp` has no note on why a contracts branch adds it (its `-std=c++26` is right: constexpr constructors of classes with virtual bases are C++26) | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:1` |
 | CLANG-453 | `Runnable/` has four failure idioms (`__builtin_abort`, `abort`, `assert`, `return 1`) | -- |
-| CLANG-455 | Bare `// LINKAGE:` labels read like FileCheck prefixes | -- |
 | CLANG-456 | (unverified) `=` alignment break in `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` | `libcxx/test/std/contracts/violation_handler.pass.cpp:27-32` |
 | CLANG-457 | Three `Runnable/` tests never run anything (`contract-exceptions.cpp` emits an object; `contract-result-name.cpp` has a bare `// TODO: Fix me` main; `p3400-label-library.cpp` pairs `-o %t` with `-fsyntax-only`) | `contract-exceptions.cpp`, `contract-result-name.cpp` |
 | CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |

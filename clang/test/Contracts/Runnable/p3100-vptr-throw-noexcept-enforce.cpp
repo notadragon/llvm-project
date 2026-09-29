@@ -6,7 +6,7 @@
 // __cxa_contract_violation_sanitizer) must catch the throw and call
 // std::terminate.
 //
-// LINKAGE: the barrier is defined in libc++ and referenced as a weak undef by
+// Linkage: the barrier is defined in libc++ and referenced as a weak undef by
 // the shared libcontracts.so; libc++ DT_NEEDEDs libcontracts, so the ref
 // resolves at load time with no -Wl,-u needed (unlike GCC).
 //

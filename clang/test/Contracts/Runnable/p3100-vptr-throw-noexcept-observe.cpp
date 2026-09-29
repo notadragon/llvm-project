@@ -8,7 +8,7 @@
 // handler returns, a handler that THROWS under the noexcept_ semantics must not
 // escape -- it terminates at the barrier.
 //
-// LINKAGE: see the -enforce companion; the weak ref in libcontracts.so resolves
+// Linkage: see the -enforce companion; the weak ref in libcontracts.so resolves
 // to libc++'s definition at load time (libc++ DT_NEEDEDs libcontracts).
 //
 // (GCC mirror: g++.dg/ubsan/p3100-vptr-throw-noexcept-observe.C.)
