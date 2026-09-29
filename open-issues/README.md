@@ -84,7 +84,6 @@ fix looks hard or invasive.
 | CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
 | CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
-| CLANG-607 | `[[clang::contract_semantic]]` has no effect: it is parsed and stored but nothing reads it (and `contract_message`'s `IncludeSourceText` is not read either); decided M6=b (remove both), ready | defect | -- | [clang-607-contract-semantic-attr-no-effect.md](clang-607/clang-607-contract-semantic-attr-no-effect.md) |
 
 ## Tasks
 

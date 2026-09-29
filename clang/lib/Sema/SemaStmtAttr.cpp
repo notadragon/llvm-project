@@ -325,28 +325,15 @@ static Attr *handleNoInlineAttr(Sema &S, Stmt *St, const ParsedAttr &A,
   return ::new (S.Context) NoInlineAttr(S.Context, A);
 }
 
-static bool isContractAttrIncompatible(const Attr *A1, const Attr *A2) {
-  switch (A1->getKind()) {
-  case attr::ContractGroup:
-    return isa<ContractSemanticAttr>(A2);
-  case attr::ContractSemantic:
-    return isa<ContractGroupAttr>(A2);
-  default:
-    return false;
-  }
-}
-
-static void
-CheckForDuplicateAndIncompatibleContractAttrs(Sema &S,
-                                              ArrayRef<const Attr *> Attrs) {
+static void CheckForDuplicateContractAttrs(Sema &S,
+                                           ArrayRef<const Attr *> Attrs) {
   if (Attrs.size() <= 1)
     return;
 
   SmallVector<const Attr *, 4> ContractAttrs(Attrs.begin(), Attrs.end());
 
-  // TODO: We don't issue diagnostics for duplicate contract attributes
-  // in the order they appear in source. The order is still correct relative to
-  // duplicate attributes, but not for incompatible ones.
+  // TODO: Duplicates are diagnosed grouped by attribute kind (in source order
+  // within a kind), not in overall source order.
   std::stable_sort(
       ContractAttrs.begin(), ContractAttrs.end(),
       [](const Attr *A, const Attr *B) { return A->getKind() < B->getKind(); });
@@ -362,17 +349,6 @@ CheckForDuplicateAndIncompatibleContractAttrs(Sema &S,
       A2 = I + 1 < ContractAttrs.size() ? ContractAttrs[I + 1] : nullptr;
     }
     assert(!A2 || A2->getKind() != A1->getKind());
-  }
-
-  for (unsigned I = 0; I < Attrs.size(); ++I) {
-    for (unsigned J = I + 1; J < Attrs.size(); ++J) {
-      if (isContractAttrIncompatible(Attrs[I], Attrs[J])) {
-        S.Diag(Attrs[J]->getLocation(),
-               diag::err_disallow_incompatible_attribute)
-            << 1 << Attrs[J] << Attrs[I];
-        S.Diag(Attrs[I]->getLocation(), diag::note_previous_attribute);
-      }
-    }
   }
 }
 
@@ -399,77 +375,16 @@ static Attr *handleContractGroupAttr(Sema &S, Stmt *st, const ParsedAttr &A,
   return ::new (S.Context) ContractGroupAttr(S.Context, A, GroupName);
 }
 
-static std::optional<bool> checkBoolArg(Sema &S, const ParsedAttr &AL,
-                                        Expr *&Cond) {
-  ExprResult Converted =
-      S.CheckBooleanCondition(Cond->getBeginLoc(), Cond, /*IsConstexpr=*/true);
-  if (Converted.isInvalid())
-    return std::nullopt;
-  Cond = Converted.get();
-
-  std::optional<llvm::APSInt> ArgVal = Cond->getIntegerConstantExpr(S.Context);
-  if (!ArgVal) {
-    S.Diag(Cond->getExprLoc(), diag::err_attribute_argument_type)
-        << AL << AANT_ArgumentIntegerConstant << Cond->getSourceRange();
-    return std::nullopt;
-  }
-  return ArgVal->getBoolValue();
-}
-
-static Attr *handleContractSemanticAttr(Sema &S, Stmt *st, const ParsedAttr &A,
-                                        SourceRange Range) {
-
-  assert(A.getNumArgs() == 1 || A.getNumArgs() == 2);
-  // Check that the argument is a string literal.
-  StringRef SemStr;
-  SourceLocation LiteralLoc;
-  if (!S.checkStringLiteralArgumentAttr(A, 0, SemStr, &LiteralLoc))
-    return nullptr;
-
-  ContractEvaluationSemantic Sem;
-  if (!ContractSemanticAttr::ConvertStrToContractEvaluationSemantic(SemStr,
-                                                                    Sem)) {
-    S.Diag(LiteralLoc, diag::warn_attribute_type_not_supported) << A << SemStr;
-    return nullptr;
-  }
-
-  Expr *Cond = A.getNumArgs() == 2 ? A.getArgAsExpr(1) : nullptr;
-  // A dependent condition is kept, and evaluated on instantiation
-  // (TemplateInstantiator::TransformContractSemanticAttr).
-  if (Cond && Cond->isValueDependent())
-    return ::new (S.Context)
-        ContractSemanticAttr(S.Context, A, Sem, /*Override=*/false, Cond);
-  std::optional<bool> CondValue = true;
-  if (Cond)
-    CondValue = checkBoolArg(S, A, Cond);
-  if (!CondValue)
-    return nullptr;
-  return ::new (S.Context) ContractSemanticAttr(S.Context, A, Sem, *CondValue);
-}
-
 static Attr *handleContractMessageAttr(Sema &S, Stmt *st, const ParsedAttr &A,
                                        SourceRange Range) {
 
-  assert(A.getNumArgs() == 1 || A.getNumArgs() == 2);
+  assert(A.getNumArgs() == 1);
   // Check that the argument is a string literal.
   StringRef MessageStr;
-  SourceLocation LiteralLoc;
-  if (!S.checkStringLiteralArgumentAttr(A, 0, MessageStr, &LiteralLoc))
+  if (!S.checkStringLiteralArgumentAttr(A, 0, MessageStr, nullptr))
     return nullptr;
 
-  Expr *Cond = A.getNumArgs() == 2 ? A.getArgAsExpr(1) : nullptr;
-  // A dependent condition is kept, and evaluated on instantiation
-  // (TemplateInstantiator::TransformContractMessageAttr).
-  if (Cond && Cond->isValueDependent())
-    return ::new (S.Context) ContractMessageAttr(
-        S.Context, A, MessageStr, /*IncludeSourceText=*/true, Cond);
-  std::optional<bool> CondValue = true;
-  if (Cond)
-    CondValue = checkBoolArg(S, A, Cond);
-  if (!CondValue)
-    return nullptr;
-  return ::new (S.Context)
-      ContractMessageAttr(S.Context, A, MessageStr, *CondValue);
+  return ::new (S.Context) ContractMessageAttr(S.Context, A, MessageStr);
 }
 
 static Attr *handleAlwaysInlineAttr(Sema &S, Stmt *St, const ParsedAttr &A,
@@ -961,8 +876,6 @@ static Attr *ProcessStmtAttribute(Sema &S, Stmt *St, const ParsedAttr &A,
     return handleMSConstexprAttr(S, St, A, Range);
   case ParsedAttr::AT_ContractGroup:
     return handleContractGroupAttr(S, St, A, Range);
-  case ParsedAttr::AT_ContractSemantic:
-    return handleContractSemanticAttr(S, St, A, Range);
   case ParsedAttr::AT_ContractMessage:
     return handleContractMessageAttr(S, St, A, Range);
   case ParsedAttr::AT_NoConvergent:
@@ -995,7 +908,7 @@ void Sema::ProcessStmtAttributes(Stmt *S, const ParsedAttributes &InAttrs,
   CheckForIncompatibleAttributes(*this, OutAttrs);
   CheckForDuplicateLoopAttrs<CodeAlignAttr>(*this, OutAttrs);
   if (isa<ContractStmt>(S))
-    CheckForDuplicateAndIncompatibleContractAttrs(*this, OutAttrs);
+    CheckForDuplicateContractAttrs(*this, OutAttrs);
 }
 
 bool Sema::CheckRebuiltStmtAttributes(ArrayRef<const Attr *> Attrs) {

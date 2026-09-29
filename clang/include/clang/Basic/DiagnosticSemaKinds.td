@@ -11787,9 +11787,6 @@ def err_duplicate_attribute
 def err_disallowed_duplicate_attribute : Error<
   "attribute %0 cannot appear more than once on a %select{declaration|contract specifier}1">;
 
-def err_disallow_incompatible_attribute : Error<
-    "attribute %1 cannot appear on a %select{declaration|contract specifier}0 with attribute %2">;
-
 def warn_sync_fetch_and_nand_semantics_change : Warning<
   "the semantics of this intrinsic changed with GCC "
   "version 4.4 - the newer semantics are provided here">,

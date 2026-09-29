@@ -2854,33 +2854,12 @@ at most once.
   }];
 }
 
-def ContractSemanticDocs : Documentation {
-  let Category = DocCatStmt;
-  let Heading = "clang::contract_semantic";
-  let Content = [{
-The ``clang::contract_semantic`` attribute names an evaluation semantic for the
-contract assertion it appertains to: ``ignore``, ``observe``, ``enforce``,
-``quick_enforce``, ``assume``, ``noexcept_observe`` or ``noexcept_enforce``.
-An optional second argument, a constant boolean expression, makes it
-conditional; in a template it may be dependent, and is evaluated on
-instantiation.  The semantic is checked and recorded on the assertion, but is
-not yet applied: the assertion is evaluated with the semantic the command line
-selects.
-
-.. code-block:: c++
-
-  void g(int x) pre [[clang::contract_semantic("observe")]] (x > 0);
-  }];
-}
-
 def ContractMessageDocs : Documentation {
   let Category = DocCatStmt;
   let Heading = "clang::contract_message";
   let Content = [{
 The ``clang::contract_message`` attribute gives a contract assertion the
 message reported when it is violated, in place of its source text.  An
-optional second argument, a constant boolean expression (which may be
-dependent in a template), is accepted but does not yet have an effect.  An
 assertion cannot have both this attribute and a diagnostic message written in
 its parentheses.
 

@@ -49,8 +49,6 @@ void assert_attr(T x) {
 }
 
 // More than one attribute, to catch an off-by-one that only shows past index 0.
-// (contract_group and contract_semantic are mutually exclusive, so pair the
-// group with a message instead.)
 template<typename T>
 T multi_attr(T x)
   pre requires(Integral<T>)
