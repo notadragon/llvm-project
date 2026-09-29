@@ -4097,8 +4097,8 @@ void CodeGenModule::emitLLVMUsed() {
 //   noexcept_observe -> the runtime reports via the contract-violation handler
 //                       and the program continues;
 //   noexcept_enforce -> the runtime reports via the handler and then
-//   terminates; quick_enforce    -> the runtime terminates WITHOUT calling the
-//   handler.
+//                       terminates;
+//   quick_enforce    -> the runtime terminates without calling the handler.
 //
 // assume is realized separately, per function, by clearing the SanitizeAddress
 // function attribute in StartFunction (see CodeGenFunction.cpp); plain throwing

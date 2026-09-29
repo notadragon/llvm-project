@@ -5959,7 +5959,6 @@ private:
 
 private:
   llvm::MDNode *getRangeForLoadFromType(QualType Ty);
-
   void EmitReturnOfRValue(RValue RV, QualType Ty);
 
   void deferPlaceholderReplacement(llvm::Instruction *Old, llvm::Value *New);

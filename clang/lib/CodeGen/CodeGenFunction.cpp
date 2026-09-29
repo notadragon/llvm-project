@@ -887,10 +887,9 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
     }
   }
 
-  // P3100 (assume): when -fcontracts-p3100 resolves the
-  // user-space address check to assume, AddressSanitizer must not instrument
-  // this function
-  // -- byte-identical to a build without -fsanitize=address for that check.
+  // P3100 (assume): when -fcontracts-p3100 resolves the user-space address
+  // check to assume, AddressSanitizer must not instrument this function --
+  // byte-identical to a build without -fsanitize=address for that check.
   // Clear the address bit so the SanitizeAddress attribute below is not
   // applied; the (missing) attribute streams through (Thin)LTO exactly like
   // GCC's per-function no_sanitize("address"), so the ASan pass honors it under
