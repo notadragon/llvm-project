@@ -965,6 +965,8 @@ public:
   Value *EmitSub(const BinOpInfo &Ops);
   Value *EmitShl(const BinOpInfo &Ops);
   Value *EmitShr(const BinOpInfo &Ops);
+  Value *EmitP3100GuardedShift(const BinOpInfo &Ops,
+                               llvm::function_ref<Value *()> EmitRaw);
   Value *EmitAnd(const BinOpInfo &Ops) {
     return Builder.CreateAnd(Ops.LHS, Ops.RHS, "and");
   }
@@ -5403,19 +5405,7 @@ Value *ScalarExprEmitter::EmitShl(const BinOpInfo &Ops) {
   auto emitRawShl = [&]() -> llvm::Value * {
     return Builder.CreateShl(Ops.LHS, RHS, "shl");
   };
-  // P3100: guard a shift whose amount is negative or >= the promoted left
-  // operand's width ({expr.shift.neg.and.width}).
-  if (CGF.getLangOpts().ContractsP3100 && !CGF.getLangOpts().OpenCL &&
-      !CGF.getLangOpts().HLSL && isa<llvm::IntegerType>(Ops.LHS->getType())) {
-    bool RHSIsSigned = Ops.rhsHasSignedIntegerRepresentation();
-    llvm::Value *WidthMinusOne =
-        GetMaximumShiftAmount(Ops.LHS, Ops.RHS, RHSIsSigned);
-    llvm::Value *IsViol = Builder.CreateICmpUGT(Ops.RHS, WidthMinusOne);
-    return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsViol, Ops.E->getExprLoc(),
-                                      "ub:expr.shift.neg.and.width",
-                                      "shift count out of range", emitRawShl);
-  }
-  return emitRawShl();
+  return EmitP3100GuardedShift(Ops, emitRawShl);
 }
 
 Value *ScalarExprEmitter::EmitShr(const BinOpInfo &Ops) {
@@ -5447,19 +5437,24 @@ Value *ScalarExprEmitter::EmitShr(const BinOpInfo &Ops) {
       return Builder.CreateLShr(Ops.LHS, RHS, "shr");
     return Builder.CreateAShr(Ops.LHS, RHS, "shr");
   };
-  // P3100: guard a shift whose amount is negative or >= the promoted left
-  // operand's width ({expr.shift.neg.and.width}).
-  if (CGF.getLangOpts().ContractsP3100 && !CGF.getLangOpts().OpenCL &&
-      !CGF.getLangOpts().HLSL && isa<llvm::IntegerType>(Ops.LHS->getType())) {
-    bool RHSIsSigned = Ops.rhsHasSignedIntegerRepresentation();
-    llvm::Value *WidthMinusOne =
-        GetMaximumShiftAmount(Ops.LHS, Ops.RHS, RHSIsSigned);
-    llvm::Value *IsViol = Builder.CreateICmpUGT(Ops.RHS, WidthMinusOne);
-    return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsViol, Ops.E->getExprLoc(),
-                                      "ub:expr.shift.neg.and.width",
-                                      "shift count out of range", emitRawShr);
-  }
-  return emitRawShr();
+  return EmitP3100GuardedShift(Ops, emitRawShr);
+}
+
+/// P3100: emit EmitRaw, the shift of Ops, behind the guard for a shift amount
+/// that is negative or >= the promoted left operand's width
+/// ({expr.shift.neg.and.width}).
+Value *ScalarExprEmitter::EmitP3100GuardedShift(
+    const BinOpInfo &Ops, llvm::function_ref<Value *()> EmitRaw) {
+  if (!CGF.getLangOpts().ContractsP3100 || CGF.getLangOpts().OpenCL ||
+      CGF.getLangOpts().HLSL || !isa<llvm::IntegerType>(Ops.LHS->getType()))
+    return EmitRaw();
+  bool RHSIsSigned = Ops.rhsHasSignedIntegerRepresentation();
+  llvm::Value *WidthMinusOne =
+      GetMaximumShiftAmount(Ops.LHS, Ops.RHS, RHSIsSigned);
+  llvm::Value *IsViol = Builder.CreateICmpUGT(Ops.RHS, WidthMinusOne);
+  return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsViol, Ops.E->getExprLoc(),
+                                    "ub:expr.shift.neg.and.width",
+                                    "shift count out of range", EmitRaw);
 }
 
 enum IntrinsicType { VCMPEQ, VCMPGT };

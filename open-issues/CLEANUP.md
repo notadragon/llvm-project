@@ -45,7 +45,6 @@ observation still holds; check before acting.
 | CLANG-251 | EmitPostContracts both scope_exit and explicit `enableDebugInfo()`, and neither saves/restores the prior DisableDebugInfo value | `CGCall.cpp:4663-4664`, `CodeGenFunction.h:2250-2251` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
-| CLANG-259 | P3100 shift guard duplicated in EmitShl/EmitShr | `CGExprScalar.cpp:5378-5385` |
 | CLANG-260 | Empty then-branch with work in else, driven by side-effecting `EmitImplicitFlowOffReaction` in condition | `CodeGenFunction.cpp:1891-1893` |
 | CLANG-271 | Two `SaveAndRestore` of `CurrentFuncletPad` in one scope; second is a no-op renamed to dodge shadowing | `CGException.cpp:1377` |
 | CLANG-274 | `auto it` (LLVM `It`) and hand-rolled find/assign/insert instead of `insert_or_assign`, with the "(Address is not default-constructible...)" aside | `CGCoroutine.cpp:564-568` |
