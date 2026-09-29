@@ -1116,9 +1116,8 @@ class ContractStmt final
   friend class SemaContractHelper;
 
 public:
-  // The raw selector values a P3595 dynamic table covers, Ignore (1) to
-  // NoexceptEnforce (7).
-  static constexpr unsigned NumDynRawSemantics = 7;
+  // The raw selector values a P3595 dynamic table covers: every semantic.
+  static constexpr unsigned NumDynRawSemantics = LastContractEvaluationSemantic;
 
 private:
 

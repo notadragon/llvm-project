@@ -749,13 +749,13 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   DeclarationName ContainsName = &S.Context.Idents.get("contains");
 
   unsigned Mask = 0;
-  // Query contains() for each valid evaluation-semantic value (Ignore=1 ..
-  // NoexceptObserve=7).  Bit N of the mask corresponds to semantic value N,
-  // matching resolveContractSemantic().  Assume and the P4298 noexcept_*
-  // variants are probed here too; the flag gates that may exclude them
-  // (-fcontracts-allow-assume / -fcontracts-p4298) are applied later, at
-  // query construction.
-  for (unsigned Sem = 1; Sem <= 7; ++Sem) {
+  // Query contains() for each evaluation-semantic value.  Bit N of the mask
+  // corresponds to semantic value N, matching resolveContractSemantic().
+  // Assume and the P4298 noexcept_* variants are probed here too; the flag
+  // gates that may exclude them (-fcontracts-allow-assume / -fcontracts-p4298)
+  // are applied later, at query construction.
+  for (unsigned Sem = FirstContractEvaluationSemantic;
+       Sem <= LastContractEvaluationSemantic; ++Sem) {
     Expr *Member = ASRef.get();
     ExprResult Init = S.ActOnInitList(Loc, Member, Loc);
     if (Init.isInvalid())
@@ -875,18 +875,11 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
   return Groups;
 }
 
-// Resolve contract config for any contract (with or without label).
-// Collects groups from label group_names and/or ContractGroupAttr,
-// then resolves via the P3595 ordered config system.
+// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
+// config system.
 static void resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
-                                  SmallVector<std::string> &Groups) {
-  // Collect groups from [[clang::contract_group]] attribute as fallback.
-  if (Groups.empty()) {
-    if (auto *A = CS->getAttr<ContractGroupAttr>())
-      Groups.push_back(A->getGroup().str());
-  }
-
+                                  ArrayRef<std::string> Groups) {
   ContractQuery Q;
   Q.Kind = CS->getContractKind();
   Q.CallerSide = false;
@@ -920,12 +913,12 @@ static void resolveContractConfig(Sema &S, ContractStmt *CS,
 // P3595 dynamic selection: when a labeled contract's runtime resolution matches
 // a config entry carrying an "output.dynamic" descriptor, precompute the per-
 // return-value transform table T(R) = compute_semantic(clamp_to_allowed(R)) for
-// R in Ignore..QuickEnforce (1..4) and cache it (plus the descriptor) on the
-// stmt.  Codegen (T4) turns this into a dispatch switch; it does no Sema work
-// of its own.
+// every selectable R (1..ContractStmt::NumDynRawSemantics) and cache it (plus
+// the descriptor) on the stmt.  Codegen turns this into a dispatch switch; it
+// does no Sema work of its own.
 //
 // This mirrors the eagerly-resolved scalar path (steps 3-5 below) but differs
-// in ONE way per P3595 design section 4: a compute_semantic result that lands
+// in one way per P3595 design section 4: a compute_semantic result that lands
 // outside the allowed set records the sentinel 0 for that R (-> runtime
 // enforced violation in codegen) instead of emitting the compile error.  The
 // scalar compile-error path (applyLabelFacets step 5) is unchanged for the
@@ -1003,14 +996,14 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
     ContractEvaluationSemantic Effective = Clamped;
 
     // Stage b: apply compute_semantic (if the label has it) to the clamped
-    // value.  A result outside 1..7 means "no transform" -> keep the clamp.
-    // (1..7 spans ignore..noexcept_enforce; the P4298 noexcept_* results are
-    // gated by the AllowedMask check in stage c below.)
+    // value.  A result that is not a semantic value means "no transform" ->
+    // keep the clamp.  (The P4298 noexcept_* results are gated by the
+    // AllowedMask check in stage c below.)
     if (HasComputeSemantic) {
       int64_t Computed =
           callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                           static_cast<unsigned>(Clamped), Loc);
-      if (Computed >= 1 && Computed <= 7)
+      if (isContractEvaluationSemanticValue(Computed))
         Effective = static_cast<ContractEvaluationSemantic>(Computed);
     }
 
@@ -1081,9 +1074,13 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // allowed_semantics facet.
   unsigned LabelMask = extractAllowedMask(S, LabelExpr, LabelTy, RD, Loc);
 
-  // Step 2: Extract group names from identification_label facet.
+  // Step 2: Extract group names from identification_label facet, falling back
+  // to the [[clang::contract_group]] attribute.
   SmallVector<std::string> LabelGroups =
       extractGroupNames(S, LabelExpr, LabelTy, RD, Loc);
+  if (LabelGroups.empty())
+    if (auto *A = CS->getAttr<ContractGroupAttr>())
+      LabelGroups.push_back(A->getGroup().str());
 
   // Step 3: Apply the -fcontracts-allow-assume gate to get the effective
   // allowed set (base gated by the flag, intersected with the label), then
@@ -1106,12 +1103,12 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   ContractEvaluationSemantic EffectiveSem = CS->getSemantic(S.Context);
 
   // Step 4: Apply compute_semantic transformation if present.  It may return
-  // any valid semantic, including assume and the P4298 noexcept_* variants
-  // (1..7); a result outside the allowed set is diagnosed in Step 5.
+  // any semantic, including assume and the P4298 noexcept_* variants; a result
+  // outside the allowed set is diagnosed in Step 5.
   int64_t ComputeResult =
       callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                       static_cast<unsigned>(EffectiveSem), Loc);
-  if (ComputeResult >= 1 && ComputeResult <= 7)
+  if (isContractEvaluationSemanticValue(ComputeResult))
     EffectiveSem = static_cast<ContractEvaluationSemantic>(ComputeResult);
 
   // Step 5: A compute_semantic result outside the effective allowed set is an
@@ -1154,7 +1151,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
       int64_t CECompute =
           callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                           static_cast<unsigned>(CESem), Loc);
-      if (CECompute >= 1 && CECompute <= 7 &&
+      if (isContractEvaluationSemanticValue(CECompute) &&
           (AllowedMask & (1u << static_cast<unsigned>(CECompute))))
         CESem = static_cast<ContractEvaluationSemantic>(CECompute);
     }
@@ -1457,7 +1454,7 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
   // InstantiateContractSpecifier), so without the !inTemplateInstantiation()
   // guard below WillBeRejectedByP4283 would be spuriously true and we would
   // skip population for a VALID instantiated contract -- leaving isDynamic()
-  // false and falling back to the static semantic (the T6 bug).  Restricting
+  // false and falling back to the static semantic.  Restricting
   // the skip to the primary parse keeps instantiations always populating.  The
   // predicate otherwise mirrors the P4283 check in ActOnContractAssert.
   if (auto *CS = Res.getAs<ContractStmt>()) {
@@ -1722,6 +1719,7 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
 
 using ContractScopeRecord = Sema::ContractScopeRecord;
 
+namespace {
 struct ScopeEntry {
   const DeclContext *Ctx = nullptr;
   const FunctionScopeInfo *FSI = nullptr;
@@ -1731,6 +1729,7 @@ struct ScopeEntry {
              const ContractScopeRecord *CSR)
       : Ctx(DC), FSI(FSI), CSR(CSR) {}
 };
+} // namespace
 
 /// The context a use in \p DC is judged from.  A requires-expression's body
 /// is a DeclContext of its own but pushes no function scope, so a use inside
@@ -1743,6 +1742,7 @@ static const DeclContext *walkStartContext(const DeclContext *DC) {
   return DC;
 }
 
+namespace {
 struct ScopeWalker {
   explicit ScopeWalker(const Sema &S)
       : S(S), CurCtx(walkStartContext(S.CurContext)),
@@ -1804,14 +1804,15 @@ struct ScopeWalker {
 
   SmallVector<ScopeEntry> Scopes;
 };
+} // namespace
 
-SmallVector<ScopeEntry> getScopeEntries(const Sema &S) {
+static SmallVector<ScopeEntry> getScopeEntries(const Sema &S) {
   ScopeWalker Walker(S);
   return Walker.doIt();
 }
 
-SmallVector<ScopeEntry> getInterveningScopeEntries(const Sema &S,
-                                                   const ValueDecl *Var) {
+static SmallVector<ScopeEntry>
+getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
   // A local variable or parameter, or a result name, which a lambda in a
   // postcondition captures as it would a parameter.
   ValueDecl *VD = const_cast<ValueDecl *>(Var);
@@ -1874,8 +1875,8 @@ SmallVector<ScopeEntry> getInterveningScopeEntries(const Sema &S,
   return SmallVector<ScopeEntry>(ScopeEntries.begin(), ScopeEntries.end());
 }
 
-const ContractScopeRecord *getInterveningContractEntry(const Sema &S,
-                                                       const ValueDecl *VD) {
+static const ContractScopeRecord *
+getInterveningContractEntry(const Sema &S, const ValueDecl *VD) {
   auto Entries = getInterveningScopeEntries(S, VD);
   for (auto &Ent : Entries) {
     if (Ent.CSR)

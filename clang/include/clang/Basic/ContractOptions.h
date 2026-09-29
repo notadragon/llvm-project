@@ -118,6 +118,19 @@ enum class ContractEvaluationSemantic {
   NoexceptEnforce = 7, // P4298
 };
 
+/// The first and last ContractEvaluationSemantic values; every value between
+/// them is one.
+constexpr unsigned FirstContractEvaluationSemantic =
+    static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+constexpr unsigned LastContractEvaluationSemantic =
+    static_cast<unsigned>(ContractEvaluationSemantic::NoexceptEnforce);
+
+/// Whether \p V is the value of a ContractEvaluationSemantic.
+constexpr bool isContractEvaluationSemanticValue(int64_t V) {
+  return V >= FirstContractEvaluationSemantic &&
+         V <= LastContractEvaluationSemantic;
+}
+
 /// Bitmask (bit N == ContractEvaluationSemantic value N) of the four standard
 /// evaluation semantics.  This is the default "all allowed" set for a
 /// contract's allowed-semantics mask.  QuickEnforce is deliberately part of
