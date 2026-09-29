@@ -34,12 +34,10 @@ Collapsing the two makes every delegating handler unprovable.
 guard for mutual recursion.  A handler that delegates further than that is
 not a shape worth proving.
 
-**`assertionKindValue` duplicates a mapping the ABI encodes in a name.**
-The entry point's *name* carries the assertion kind rather than a number,
-so unlike the other seeded properties this one needs an explicit table --
-and it follows `GetCxaEntryPointName`'s own post-capture handling
-deliberately, so the two cannot drift.  That is the "one fact, two copies"
-shape, with the second copy unavoidable and the coupling written down.
+**The assertion kind needs an explicit mapping.**  The entry point's
+*name* carries the assertion kind rather than a number, so unlike the other
+seeded properties the analysis maps `ContractKind` to the number itself,
+through `getContractAssertionKind` beside the `ContractAssertionKind` enum.
 
 `-fno-contract-bypass-rethrowing-local-handler` turns the whole thing off.
 It defaults on, and its help text states the invariant that makes the
@@ -63,8 +61,9 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 
 ## Contents
 
+- clang/include/clang/Basic/ContractOptions.h : @getContractAssertionKind
 - clang/include/clang/Options/Options.td : @contract_bypass_rethro*
-- clang/lib/CodeGen/CGContracts.cpp : @namespace, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @assertionKindValue, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @contractLocalHandlerAlwaysRethrows
+- clang/lib/CodeGen/CGContracts.cpp : @namespace, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @contractLocalHandlerAlwaysRethrows
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-1.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-2.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-3.cpp : *

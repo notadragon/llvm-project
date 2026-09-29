@@ -20,6 +20,7 @@
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringMap.h"
 #include "llvm/ADT/StringRef.h"
+#include "llvm/Support/ErrorHandling.h"
 #include <cassert>
 #include <cstdint>
 #include <functional>
@@ -85,18 +86,35 @@ static_assert(static_cast<unsigned>(ContractKind::Implicit) <
                   (1u << NumContractKindBits),
               "NumContractKindBits is too narrow for ContractKind");
 
-/// std::contracts::assertion_kind
+/// std::contracts::assertion_kind, as a violation reports it.
 enum class ContractAssertionKind {
   Pre = 1,
-
   Post = 2,
-
   Assert = 3,
-
   Manual = 4,
-
-  CAssert = 5
+  CAssert = 5,
+  PostCapture = 6,
+  Implicit = 7
 };
+
+/// The assertion kind a violation of a contract of kind \p Kind reports;
+/// \p IsPostCapture selects the initialization of a postcondition's captures.
+inline ContractAssertionKind getContractAssertionKind(ContractKind Kind,
+                                                      bool IsPostCapture) {
+  if (IsPostCapture)
+    return ContractAssertionKind::PostCapture;
+  switch (Kind) {
+  case ContractKind::Pre:
+    return ContractAssertionKind::Pre;
+  case ContractKind::Post:
+    return ContractAssertionKind::Post;
+  case ContractKind::Assert:
+    return ContractAssertionKind::Assert;
+  case ContractKind::Implicit:
+    return ContractAssertionKind::Implicit;
+  }
+  llvm_unreachable("unknown ContractKind");
+}
 
 /// Contract evaluation mode. Determines whether to check contracts, and
 /// whether contract failures cause compile errors.

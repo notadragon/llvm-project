@@ -431,11 +431,8 @@ void CodeGenFunction::EmitCxaContractViolationCall(
   // noexcept_enforce).
   if (!getLangOpts().CPlusPlus &&
       (Semantic == NoexceptEnforce || Semantic == NoexceptObserve)) {
-    unsigned KindValue = IsPostCapture ? 6
-                         : Kind == ContractKind::Pre    ? 1
-                         : Kind == ContractKind::Post   ? 2
-                         : Kind == ContractKind::Assert ? 3
-                                                        : 7;
+    unsigned KindValue =
+        static_cast<unsigned>(getContractAssertionKind(Kind, IsPostCapture));
     llvm::Type *I8 = Builder.getInt8Ty();
     llvm::FunctionType *FTy = llvm::FunctionType::get(
         VoidTy, {Int8PtrTy, I8, I8, I8}, /*isVarArg=*/false);
@@ -1970,26 +1967,6 @@ enum RethrowOutcome {
 /// doubles as the termination guard for mutual recursion.
 static const int RethrowMaxDepth = 8;
 
-/// std::contracts::assertion_kind for KIND.  The ABI encodes the kind in the
-/// entry point *name* rather than a number, so unlike the other three seeded
-/// properties this one needs an explicit mapping; it follows
-/// GetCxaEntryPointName's own post-capture handling so the two cannot drift.
-static int64_t assertionKindValue(ContractKind Kind, bool IsPostCapture) {
-  if (IsPostCapture)
-    return 6; // post_capture
-  switch (Kind) {
-  case ContractKind::Pre:
-    return 1;
-  case ContractKind::Post:
-    return 2;
-  case ContractKind::Assert:
-    return 3;
-  case ContractKind::Implicit:
-    return 7;
-  }
-  return 0; // unspecified
-}
-
 /// One analysis of one handler body, under one (semantic, kind) pair.  The
 /// walk assumes the violation was detected as ExceptionRaised.
 class RethrowAnalysis {
@@ -2491,7 +2468,8 @@ static bool contractLocalHandlerAlwaysRethrows(CodeGenFunction &CGF,
 
   RethrowAnalysis Analysis(
       HCV->getParamDecl(0), Sem,
-      assertionKindValue(S.getContractKind(), IsPostCapture));
+      static_cast<int64_t>(
+          getContractAssertionKind(S.getContractKind(), IsPostCapture)));
   return Analysis.walkStmt(Body) == RO_Rethrown;
 }
 
