@@ -62,8 +62,12 @@ public:
   constexpr bool contains(evaluation_semantic __s) const
   { return _M_bits & (1u << static_cast<unsigned>(__s)); }
   constexpr bool empty() const { return _M_bits == 0; }
-  static constexpr evaluation_semantic_set all()
-  { return evaluation_semantic_set(0x1Eu); }
+  // The four standard semantics; assume and the P4298 semantics are opt-in.
+  static constexpr evaluation_semantic_set all() {
+    return evaluation_semantic_set{
+        evaluation_semantic::ignore, evaluation_semantic::observe,
+        evaluation_semantic::enforce, evaluation_semantic::quick_enforce};
+  }
   static constexpr evaluation_semantic_set none() { return {}; }
   friend constexpr evaluation_semantic_set
   operator&(evaluation_semantic_set __a, evaluation_semantic_set __b)

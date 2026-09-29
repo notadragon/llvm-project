@@ -3879,20 +3879,6 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
       GenerateArg(Consumer, OPT_fsanitize_ignore_for_ubsan_feature_EQ,
                   Sanitizer);
 
-    for (const auto &Src : Opts.ContractOpts.getConfigSources()) {
-      switch (Src.Kind) {
-      case ContractConfigSourceKind::GroupSemantic:
-        GenerateArg(Consumer, OPT_fcontract_group_evaluation_semantic_EQ,
-                    Src.Arg);
-        break;
-      case ContractConfigSourceKind::JSONInline:
-        GenerateArg(Consumer, OPT_fcontract_configuration_EQ, Src.Arg);
-        break;
-      case ContractConfigSourceKind::JSONFile:
-        GenerateArg(Consumer, OPT_fcontract_configuration_file_EQ, Src.Arg);
-        break;
-      }
-    }
     return;
   }
 

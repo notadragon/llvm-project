@@ -93,15 +93,11 @@ observation still holds; check before acting.
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
-| CLANG-399 | Config-source generator loop pasted twice; the copy in the Precompiled/IR early-return branch is dead | `CompilerInvocation.cpp:3829` |
-| CLANG-400 | `-fcontract-evaluation-semantic=` hand-rendered via `Twine` instead of `AddLastArg`; block pasted into the P4299 path reusing `A` | `Clang.cpp:7982` |
 | CLANG-402 | Comments narrating a fixed bug, comparing against GCC, ALL-CAPS emphasis | `CommonArgs.cpp:1018-1024`, `SanitizerArgs.cpp:1495-1497` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
-| CLANG-410 | `const_cast<ContractOptions *>(this)` twice inside `initConfig() const` | `ContractOptions.cpp:502` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
 | CLANG-412 | New members spliced into upstream member runs in `SanitizerArgs.h`/`CodeGenOptions.h`, inline function mid data block | `SanitizerArgs.h`, `CodeGenOptions.h:539` |
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
-| CLANG-415 | `evaluation_semantic_set::all()` spelled as bare `0x1Eu`, uncommented | -- |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
 | CLANG-419 | `libcxx/include/contracts` not in libc++ style: no banner, bare `namespace std::contracts` (no versioning namespace), zero `_LIBCPP_HIDE_FROM_ABI`, libstdc++ `_M_` member names, public headers included (the std-version guard landed with CLANG-538), format drift | -- |
 | CLANG-420 | LLVM libcontracts stamps `CXA_VENDOR_GCC` in its descriptors while libc++ stamps `CXA_VENDOR_CLANG` | `libcontracts/c_api.c:33`, `libcxx/src/contracts.cpp:130` |

@@ -251,7 +251,7 @@ static bool warnUnknownKeys(DiagnosticsEngine &Diags,
 
 void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
                                       llvm::StringRef JSON,
-                                      llvm::StringRef SourceDesc) {
+                                      llvm::StringRef SourceDesc) const {
   auto Parsed = llvm::json::parse(JSON);
   if (!Parsed) {
     Diags.Report(diag::err_contract_config_invalid_json)
@@ -538,7 +538,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
 
 void ContractOptions::parseConfigFile(DiagnosticsEngine &Diags,
                                       llvm::vfs::FileSystem &VFS,
-                                      llvm::StringRef Path) {
+                                      llvm::StringRef Path) const {
   auto File = VFS.getBufferForFile(Path);
   if (!File) {
     Diags.Report(diag::err_contract_config_cannot_open_file)
@@ -587,13 +587,11 @@ void ContractOptions::initConfig(DiagnosticsEngine *Diags,
       break;
     }
     case ContractConfigSourceKind::JSONInline:
-      const_cast<ContractOptions *>(this)->parseConfigJSON(*Diags, Src.Arg,
-                                                           "<command-line>");
+      parseConfigJSON(*Diags, Src.Arg, "<command-line>");
       break;
     case ContractConfigSourceKind::JSONFile:
       assert(VFS && "contract configuration file read without a VFS");
-      const_cast<ContractOptions *>(this)->parseConfigFile(*Diags, *VFS,
-                                                           Src.Arg);
+      parseConfigFile(*Diags, *VFS, Src.Arg);
       break;
     }
   }

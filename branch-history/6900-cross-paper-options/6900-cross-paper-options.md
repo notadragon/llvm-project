@@ -41,5 +41,5 @@ each stubbed in turn, which is why it is last.  Those eleven commits are
 its `depends`, matching what GCC's `6900` records.
 
 ## Contents
-- clang/lib/Driver/ToolChains/Clang.cpp : #0
+- clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @ConstructJob
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *

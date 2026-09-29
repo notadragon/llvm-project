@@ -5287,6 +5287,20 @@ static void ProcessVSRuntimeLibrary(const ToolChain &TC, const ArgList &Args,
     CmdArgs.push_back("--dependent-lib=softintrin");
 }
 
+/// Render the options that configure contract evaluation, which C++ contracts
+/// and P4299's C contracts share.
+static void RenderContractConfigurationArgs(const ArgList &Args,
+                                            ArgStringList &CmdArgs) {
+  Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
+  for (const Arg *A :
+       Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
+                     options::OPT_fcontract_configuration_EQ,
+                     options::OPT_fcontract_configuration_file_EQ)) {
+    A->claim();
+    A->render(Args, CmdArgs);
+  }
+}
+
 void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                          const InputInfo &Output, const InputInfoList &Inputs,
                          const ArgList &Args, const char *LinkingOutput) const {
@@ -8102,16 +8116,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   const bool RenderCxxContracts = tools::wantsCxxContracts(Args);
   if (RenderCxxContracts) {
     CmdArgs.push_back("-fcontracts");
-    if (Arg *A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ))
-      CmdArgs.push_back(Args.MakeArgString(
-          Twine("-fcontract-evaluation-semantic=") + A->getValue()));
-    for (const Arg *A :
-         Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
-                       options::OPT_fcontract_configuration_EQ,
-                       options::OPT_fcontract_configuration_file_EQ)) {
-      A->claim();
-      A->render(Args, CmdArgs);
-    }
+    RenderContractConfigurationArgs(Args, CmdArgs);
 
     Args.addOptOutFlag(CmdArgs, options::OPT_fcontract_exceptions,
                        options::OPT_fno_contract_exceptions);
@@ -8159,16 +8164,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
       A && A->getOption().matches(options::OPT_fcontracts_p4299)) {
     CmdArgs.push_back("-fcontracts-p4299");
     if (!RenderCxxContracts) {
-      if ((A = Args.getLastArg(options::OPT_fcontract_evaluation_semantic_EQ)))
-        CmdArgs.push_back(Args.MakeArgString(
-            Twine("-fcontract-evaluation-semantic=") + A->getValue()));
-      for (const Arg *A :
-           Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
-                         options::OPT_fcontract_configuration_EQ,
-                         options::OPT_fcontract_configuration_file_EQ)) {
-        A->claim();
-        A->render(Args, CmdArgs);
-      }
+      RenderContractConfigurationArgs(Args, CmdArgs);
       Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                         options::OPT_fno_contracts_allow_assume);
     }

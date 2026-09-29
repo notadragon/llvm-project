@@ -384,15 +384,6 @@ public:
   /// Add a configuration source in command-line order.
   void addConfigSource(ContractConfigSourceKind Kind, llvm::StringRef Arg);
 
-  /// Parse JSON text and append config entries. SourceDesc is for diagnostics,
-  /// which are reported through Diags.
-  void parseConfigJSON(DiagnosticsEngine &Diags, llvm::StringRef JSON,
-                       llvm::StringRef SourceDesc);
-
-  /// Read a JSON file (through \p VFS) and parse it as contract configuration.
-  void parseConfigFile(DiagnosticsEngine &Diags, llvm::vfs::FileSystem &VFS,
-                       llvm::StringRef Path);
-
   /// The configuration sources recorded in command-line order.  Empty when
   /// no configuration has been supplied.
   llvm::ArrayRef<ContractConfigSource> getConfigSources() const;
@@ -413,6 +404,15 @@ public:
   bool configRequestsCallerSideChecks() const;
 
 private:
+  /// Parse JSON text and append config entries. SourceDesc is for diagnostics,
+  /// which are reported through Diags.
+  void parseConfigJSON(DiagnosticsEngine &Diags, llvm::StringRef JSON,
+                       llvm::StringRef SourceDesc) const;
+
+  /// Read a JSON file (through \p VFS) and parse it as contract configuration.
+  void parseConfigFile(DiagnosticsEngine &Diags, llvm::vfs::FileSystem &VFS,
+                       llvm::StringRef Path) const;
+
   /// Lazily-allocated parsed configuration (see ContractConfigData).  Shared
   /// so that copies of ContractOptions (LangOptions is copied) share the
   /// post-init, effectively-immutable configuration rather than deep-copying
