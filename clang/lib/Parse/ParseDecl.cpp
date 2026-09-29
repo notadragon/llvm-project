@@ -2465,7 +2465,6 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       if (auto *VD = dyn_cast_or_null<VarDecl>(ThisDecl))
         VD->setObjCForDecl(true);
     }
-
     Actions.FinalizeDeclaration(ThisDecl);
     D.complete(ThisDecl);
     return Actions.FinalizeDeclaratorGroup(getCurScope(), DS, ThisDecl);
@@ -2539,7 +2538,6 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       //    init-declarator:
       //	      declarator initializer[opt]
       //        declarator requires-clause
-
       if (Tok.is(tok::kw_requires))
         ParseTrailingRequiresClauseWithScope(D);
 
@@ -7226,9 +7224,8 @@ void Parser::ParseDirectDeclarator(Declarator &D) {
         Actions.ActOnStartFunctionDeclarationDeclarator(D,
                                                         TemplateParameterDepth);
       ParseFunctionDeclarator(D, attrs, T, IsAmbiguous);
-      if (IsFunctionDeclaration) {
+      if (IsFunctionDeclaration)
         Actions.ActOnFinishFunctionDeclarationDeclarator(D);
-      }
       PrototypeScope.Exit();
     } else if (Tok.is(tok::l_square)) {
       ParseBracketDeclarator(D);
@@ -7694,9 +7691,8 @@ void Parser::ParseFunctionDeclarator(Declarator &D,
       // any contract.
       D.setContractsAreLateParsed(Delayed);
 
-      if (isFunctionContractKeyword(Tok) && Delayed) {
+      if (Delayed && isFunctionContractKeyword(Tok))
         LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
-      }
     } else {
       MaybeParseCXX11Attributes(FnAttrs);
       // D4299: save C contract specifier tokens for later replay.
@@ -7743,17 +7739,18 @@ void Parser::ParseFunctionDeclarator(Declarator &D,
   }
 
   // Remember that we parsed a function type, and remember the attributes.
-  D.AddTypeInfo(
-      DeclaratorChunk::getFunction(
-          HasProto, IsAmbiguous, LParenLoc, ParamInfo.data(), ParamInfo.size(),
-          EllipsisLoc, RParenLoc, RefQualifierIsLValueRef, RefQualifierLoc,
-          /*MutableLoc=*/SourceLocation(), ESpecType, ESpecRange,
-          DynamicExceptions.data(), DynamicExceptionRanges.data(),
-          DynamicExceptions.size(),
-          NoexceptExpr.isUsable() ? NoexceptExpr.get() : nullptr,
-          ExceptionSpecTokens, DeclsInPrototype, StartLoc, LocalEndLoc, D,
-          TrailingReturnType, TrailingReturnTypeLoc, &DS),
-      std::move(FnAttrs), EndLoc);
+  D.AddTypeInfo(DeclaratorChunk::getFunction(
+                    HasProto, IsAmbiguous, LParenLoc, ParamInfo.data(),
+                    ParamInfo.size(), EllipsisLoc, RParenLoc,
+                    RefQualifierIsLValueRef, RefQualifierLoc,
+                    /*MutableLoc=*/SourceLocation(),
+                    ESpecType, ESpecRange, DynamicExceptions.data(),
+                    DynamicExceptionRanges.data(), DynamicExceptions.size(),
+                    NoexceptExpr.isUsable() ? NoexceptExpr.get() : nullptr,
+                    ExceptionSpecTokens, DeclsInPrototype, StartLoc,
+                    LocalEndLoc, D, TrailingReturnType, TrailingReturnTypeLoc,
+                    &DS),
+                std::move(FnAttrs), EndLoc);
 }
 
 bool Parser::ParseRefQualifier(bool &RefQualifierIsLValueRef,

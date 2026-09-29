@@ -2253,6 +2253,8 @@ public:
     EllipsisLoc = SourceLocation();
     PackIndexingExpr = nullptr;
     Contracts = nullptr;
+    // Contracts cached and never replayed are a parser bug; a release build
+    // drops them rather than carry them into the next declarator.
     assert(LateParsedContracts.empty() && "Late-parsed contracts unhandled");
     LateParsedContracts.clear();
     ContractsAreLateParsed = false;

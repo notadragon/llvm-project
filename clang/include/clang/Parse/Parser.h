@@ -9218,17 +9218,14 @@ public:
     LLVM_MARK_AS_BITMASK_ENUM(CES_AllScopes)
   };
 
-  std::optional<ContractKind> getContractKeyword(const Token &Token) const;
-  bool isFunctionContractKeyword() const {
-    return isFunctionContractKeyword(Tok);
-  }
-  bool isFunctionContractKeyword(const Token &Token) const {
-    return getContractKeyword(Token).value_or(ContractKind::Assert) !=
-           ContractKind::Assert;
+  std::optional<ContractKind> getContractKeyword(const Token &T) const;
+  bool isFunctionContractKeyword(const Token &T) const {
+    std::optional<ContractKind> K = getContractKeyword(T);
+    return K && *K != ContractKind::Assert;
   }
 
-  bool isAnyContractKeyword(const Token &Token) const {
-    return getContractKeyword(Token).has_value();
+  bool isAnyContractKeyword(const Token &T) const {
+    return getContractKeyword(T).has_value();
   }
 
 private:

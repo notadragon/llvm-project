@@ -139,7 +139,7 @@ public:
 
 //===----------------------------------------------------------------------===//
 // Declaration deserialization
-//===----------------------------------------------------------------------===//u
+//===----------------------------------------------------------------------===//
 
 namespace clang {
 class ASTDeclReader : public DeclVisitor<ASTDeclReader, void> {
@@ -923,10 +923,7 @@ void ASTDeclReader::VisitEnumConstantDecl(EnumConstantDecl *ECD) {
 void ASTDeclReader::VisitDeclaratorDecl(DeclaratorDecl *DD) {
   VisitValueDecl(DD);
   DD->setInnerLocStart(readSourceLocation());
-  BitsUnpacker DeclDeclBits(Record.readInt());
-  bool HaveExtInfo = DeclDeclBits.getNextBit();
-
-  if (HaveExtInfo) { // hasExtInfo
+  if (Record.readInt()) { // hasExtInfo
     auto *Info = new (Reader.getContext()) DeclaratorDecl::ExtInfo();
     Record.readQualifierInfo(*Info);
     Info->TrailingRequiresClause = AssociatedConstraint(

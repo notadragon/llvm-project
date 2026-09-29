@@ -1531,30 +1531,17 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
   }
 
   StmtResult Stmt(ParseCompoundStatementBody());
-
   BodyScope.Exit();
   TemplateParamScope.Exit();
   LambdaScope.Exit();
 
+  // A lambda's contracts are parsed where they appear (above), never cached.
+  assert(D.LateParsedContracts.empty() &&
+         "late-parsed contracts on a lambda declarator");
+
   if (!Stmt.isInvalid() && !TrailingReturnType.isInvalid() &&
-      !D.isInvalidType()) {
-
-    ExprResult Lambda = Actions.ActOnLambdaExpr(LambdaBeginLoc, Stmt.get());
-
-    if (!Lambda.isUsable())
-      return Lambda;
-
-    auto *LE = dyn_cast_or_null<LambdaExpr>(Lambda.get());
-    if (!LE) {
-      return Lambda;
-    }
-
-    // A lambda's contracts are parsed where they appear (above), never cached.
-    assert(D.LateParsedContracts.empty() &&
-           "late-parsed contracts on a lambda declarator");
-
-    return Lambda;
-  }
+      !D.isInvalidType())
+    return Actions.ActOnLambdaExpr(LambdaBeginLoc, Stmt.get());
 
   Actions.ActOnLambdaError(LambdaBeginLoc, getCurScope());
   return ExprError();

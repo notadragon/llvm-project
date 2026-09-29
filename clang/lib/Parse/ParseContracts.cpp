@@ -33,26 +33,26 @@
 using namespace clang;
 
 std::optional<ContractKind>
-Parser::getContractKeyword(const Token &Token) const {
+Parser::getContractKeyword(const Token &T) const {
   // C contracts (D4299): keyword tokens
-  if (Token.is(tok::kw__Pre))
+  if (T.is(tok::kw__Pre))
     return ContractKind::Pre;
-  if (Token.is(tok::kw__Post))
+  if (T.is(tok::kw__Post))
     return ContractKind::Post;
-  if (Token.is(tok::kw__ContractAssert))
+  if (T.is(tok::kw__ContractAssert))
     return ContractKind::Assert;
 
   // We offer the reserved keywords as identifiers in C++11 mode.
   if (!getLangOpts().CPlusPlus11 ||
-      (Token.isNot(tok::identifier) && !Token.is(tok::kw_contract_assert)))
+      (T.isNot(tok::identifier) && !T.is(tok::kw_contract_assert)))
     return std::nullopt;
 
-  // If we have a contract_assert keyword, we've may be using contract as an
-  // extension, so don't check the language options.
-  if (Token.is(tok::kw_contract_assert))
+  // contract_assert is a keyword only where it is enabled (as __contract_assert
+  // it is one in every C++11 mode), so it needs no language check here.
+  if (T.is(tok::kw_contract_assert))
     return ContractKind::Assert;
 
-  const IdentifierInfo *II = Token.getIdentifierInfo();
+  const IdentifierInfo *II = T.getIdentifierInfo();
   assert(II && "Missing identifier info");
 
   if (!Ident_pre) {
@@ -105,7 +105,7 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
 
   // Consume and cache the starting token.
   Token StartTok = Tok;
-  SourceRange ContractRange = SourceRange(ConsumeToken());
+  ConsumeToken();
 
   // P3400: If there's a '<', cache the label expression tokens before '('.
   // Cache them even when P3400 is off, so the re-parse reaches the proper
@@ -201,11 +201,10 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
       return false;
     }
     Toks.push_back(Tok);
-    ContractRange.setEnd(ConsumeParen());
+    ConsumeParen();
     ConsumeAndStoreUntil(tok::r_paren, Toks,
                          /*StopAtSemi=*/true,
                          /*ConsumeFinalToken=*/true);
-    ContractRange.setEnd(Toks.back().getLocation());
     return true;
   }
 
@@ -245,13 +244,12 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
     return false;
   }
 
-  Toks.push_back(Tok);                  // '('
-  ContractRange.setEnd(ConsumeParen()); // '('
+  Toks.push_back(Tok); // '('
+  ConsumeParen();
 
   ConsumeAndStoreUntil(tok::r_paren, Toks,
                        /*StopAtSemi=*/true,
                        /*ConsumeFinalToken=*/true);
-  ContractRange.setEnd(Toks.back().getLocation());
   return true;
 }
 
@@ -414,7 +412,7 @@ StmtResult Parser::ParseContractAssertStatement() {
       {}, ContractScopeOffset::FunctionContext, IsInvalidTmp);
 }
 
-/// ParseFunctionContractSpecifierSeq - Parse a series of pre/post contracts on
+/// ParseContractSpecifierSequence - Parse a series of pre/post contracts on
 /// a function declaration.
 ///
 ///   function-contract-specifier-seq :
@@ -487,7 +485,6 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   std::optional<ParseScope> ParserScope;
 
   std::optional<Sema::CXXThisScopeRAII> ThisScope;
-  std::optional<Sema::FunctionScopeRAII> PopFnContext;
 
   if (EnterScope) {
     ParserScope.emplace(this, Scope::DeclScope | Scope::FunctionPrototypeScope |
@@ -759,7 +756,8 @@ StmtResult Parser::ParseFunctionContractSpecifierImpl(
   }
 
   ExprResult Cond = [&]() {
-    Sema::ContractScopeRAII ContractScope(Actions, CK, ScopeOffset, KeywordLoc);
+    Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
+                                              KeywordLoc);
     ExprResult CondResult = ParseConditionalExpression();
     if (CondResult.isInvalid())
       return CondResult;
@@ -944,7 +942,7 @@ void Parser::ParseLexedFunctionContracts(
   ContractEnd.setEofData(FD);
   ContractToks.push_back(ContractEnd);
 
-  // Parse the default argument from its saved token stream.
+  // Parse the contract specifiers from their saved token stream.
   ContractToks.push_back(Tok); // So that the current token doesn't get lost
   PP.EnterTokenStream(ContractToks, true, /*IsReinject*/ true);
 
@@ -999,7 +997,7 @@ void Parser::ParseLexedFunctionContracts(
                       Method ? Method->getMethodQualifiers() : Qualifiers{},
                       Method && getLangOpts().CPlusPlus11);
 
-  // Parse the exception-specification.
+  // Parse the contract specifiers.
   SmallVector<ContractStmt *> Contracts;
   assert(isFunctionContractKeyword(Tok));
 

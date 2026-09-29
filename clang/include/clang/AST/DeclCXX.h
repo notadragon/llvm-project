@@ -4724,11 +4724,6 @@ public:
   static bool classofKind(Kind K) { return K == Decl::ResultName; }
 };
 
-enum class ContractInstantiation {
-  Uninstantiated,
-  Instantiated,
-};
-
 /// Represents a series of contracts on a function declaration.
 /// For instance:
 ///

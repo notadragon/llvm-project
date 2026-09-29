@@ -7504,7 +7504,6 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
     Info.CurrentCall->ResultSlot = ResultSlot;
     Info.CurrentCall->ResultValue = &ResultValue;
   }
-  ((void)LastValue);
 
   for (auto *S : Contracts->postconditions()) {
     if (CheckingPotential && S->hasResultName())
@@ -10187,14 +10186,13 @@ bool LValueExprEvaluator::VisitVarDecl(const Expr *E, const VarDecl *VD) {
 
 bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
                                               const ResultNameDecl *VD) {
-
-  auto *Frame = Info.CurrentCall;
-  // We don't always have a result value when we're doing this kind of
-  // evaluation?
+  // Checking whether a function is potentially constant runs it with no
+  // return value for the result name to denote.
   if (Info.checkingPotentialConstantExpression())
     return false;
 
-  assert(Frame);
+  auto *Frame = Info.CurrentCall;
+  assert(Frame && "a result name outside any call");
   // A reference result: the call's value is the lvalue it returned.
   if (VD->getType()->isReferenceType()) {
     if (!Frame->ResultValue || !Frame->ResultValue->isLValue())

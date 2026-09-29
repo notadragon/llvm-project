@@ -10415,133 +10415,6 @@ CreateSystemZBuiltinVaListDecl(const ASTContext *Context) {
   return Context->buildImplicitTypedef(VaListTagArrayType, "__builtin_va_list");
 }
 
-enum ContractViolationDescriptorType {
-  DT_CStr,
-  DT_VoidPtr,
-  DT_Unsigned,
-  DT_Int,
-  DT_DescriptorTable
-};
-
-const char *
-GetContractViolationDescriptorTypeString(ContractViolationDescriptorType DT) {
-  switch (DT) {
-  case ContractViolationDescriptorType::DT_CStr:
-    return "const char*";
-  case ContractViolationDescriptorType::DT_VoidPtr:
-    return "void*";
-  case ContractViolationDescriptorType::DT_Unsigned:
-    return "unsigned";
-  case ContractViolationDescriptorType::DT_Int:
-    return "int";
-  case ContractViolationDescriptorType::DT_DescriptorTable:
-    return "descriptor_table*";
-  }
-  llvm_unreachable("unknown contract violation descriptor type");
-}
-
-QualType GetContractViolationDescriptorType(ContractViolationDescriptorType DT,
-                                            const ASTContext *Context) {
-  switch (DT) {
-  case ContractViolationDescriptorType::DT_CStr:
-    return Context->getPointerType(Context->getConstType(Context->CharTy));
-  case ContractViolationDescriptorType::DT_VoidPtr:
-    return Context->VoidPtrTy;
-  case ContractViolationDescriptorType::DT_Unsigned:
-    return Context->UnsignedIntTy;
-  case ContractViolationDescriptorType::DT_Int:
-    return Context->IntTy;
-  case ContractViolationDescriptorType::DT_DescriptorTable:
-    return Context->VoidPtrTy;
-  }
-  llvm_unreachable("unhandled case");
-}
-
-struct ContractViolationDescriptorEntry {
-  const char *Name;
-  ContractViolationDescriptorType Type;
-};
-
-[[maybe_unused]] constexpr ContractViolationDescriptorEntry
-    ContractViolationDescriptorTableV1[] = {{"__file_", DT_CStr},
-                                            {"__function_", DT_CStr},
-                                            {"__line_", DT_Unsigned},
-                                            {"__column_", DT_Unsigned},
-                                            {"__message_", DT_CStr},
-                                            {"__contract_kind_", DT_Unsigned}
-
-};
-
-struct ContractViolationDescriptorTable {
-  unsigned version;
-
-  std::vector<ContractViolationDescriptorEntry> Entries;
-};
-
-[[maybe_unused]] static RecordDecl *
-CreateBuiltinContractViolationDescriptorEntryDecl(const ASTContext *Context) {
-  RecordDecl *ViolationInfoT = Context->buildImplicitRecord(
-      "__builtin_contract_violation_descriptor_entry_t");
-  ViolationInfoT->startDefinition();
-
-  QualType ConstStrLiteralTy =
-      Context->getPointerType(Context->getConstType(Context->CharTy));
-  using Pt = std::pair<QualType, const char *>;
-  std::array<std::pair<QualType, const char *>, 3> FieldInfo = {
-      Pt{ConstStrLiteralTy, "__name_"}, Pt{ConstStrLiteralTy, "__type_"},
-      Pt{ConstStrLiteralTy, "__additional_info_"}};
-  const auto NumFields = FieldInfo.size();
-
-  // Create fields
-  for (unsigned i = 0; i < NumFields; ++i) {
-    FieldDecl *Field = FieldDecl::Create(
-        const_cast<ASTContext &>(*Context), ViolationInfoT, SourceLocation(),
-        SourceLocation(), &Context->Idents.get(FieldInfo[i].second),
-        FieldInfo[i].first,
-        /*TInfo=*/nullptr,
-        /*BitWidth=*/nullptr,
-        /*Mutable=*/false, ICIS_NoInit);
-    Field->setAccess(AS_public);
-    ViolationInfoT->addDecl(Field);
-  }
-  ViolationInfoT->completeDefinition();
-
-  return ViolationInfoT;
-}
-
-[[maybe_unused]] static RecordDecl *
-CreateBuiltinContractDestriptorTable(const ASTContext *Context) {
-  RecordDecl *ViolationInfoT = Context->buildImplicitRecord(
-      "__builtin_contract_violation_descriptor_entry_t");
-  ViolationInfoT->startDefinition();
-
-  QualType ConstStrLiteralTy =
-      Context->getPointerType(Context->getConstType(Context->CharTy));
-  using Pt = std::pair<QualType, const char *>;
-  std::array<std::pair<QualType, const char *>, 3> FieldInfo = {
-      Pt{ConstStrLiteralTy, "__name_"},
-      Pt{ConstStrLiteralTy, "__type_"},
-      Pt{ConstStrLiteralTy, "__size_"},
-  };
-  const auto NumFields = FieldInfo.size();
-
-  // Create fields
-  for (unsigned i = 0; i < NumFields; ++i) {
-    FieldDecl *Field = FieldDecl::Create(
-        const_cast<ASTContext &>(*Context), ViolationInfoT, SourceLocation(),
-        SourceLocation(), &Context->Idents.get(FieldInfo[i].second),
-        FieldInfo[i].first,
-        /*TInfo=*/nullptr,
-        /*BitWidth=*/nullptr,
-        /*Mutable=*/false, ICIS_NoInit);
-    Field->setAccess(AS_public);
-    ViolationInfoT->addDecl(Field);
-  }
-  ViolationInfoT->completeDefinition();
-
-  return ViolationInfoT;
-}
-
 static RecordDecl *
 CreateBuiltinContractViolationRecordDecl(const ASTContext *Context) {
   // The data block layout for the new __cxa_contract_violation ABI.
@@ -10671,8 +10544,7 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
     } else if (Name == "__comment_") {
       Value.getStructField(F->getFieldIndex()) = MakeStringLiteral(Comment);
     } else if (Name == "__message_") {
-      // P3099: message() is null when no diagnostic message was supplied, so
-      // "no message" is distinguishable from an explicit empty message ("").
+      // Null for no message (see above).
       Value.getStructField(F->getFieldIndex()) =
           Message ? MakeStringLiteral(*Message) : MakeNullPtr();
     } else {

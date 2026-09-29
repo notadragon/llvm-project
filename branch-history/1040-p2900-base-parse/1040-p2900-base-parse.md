@@ -111,8 +111,8 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
 - clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractS*, @ParseLexedFunctionCont*
-- clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18, #20
-- clang/lib/Parse/ParseDeclCXX.cpp : #0, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16
+- clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14
+- clang/lib/Parse/ParseDeclCXX.cpp : #0, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15
 - clang/lib/Parse/ParseExprCXX.cpp : *
 - clang/lib/Parse/ParseStmt.cpp : *
 - clang/lib/Parse/Parser.cpp : *

@@ -567,9 +567,6 @@ Decl *Parser::ParseContractControlUsingDirective(SourceLocation UsingLoc,
                                  /*LastII=*/nullptr,
                                  /*OnlyNamespace=*/true);
 
-  IdentifierInfo *NamespcName = nullptr;
-  SourceLocation IdentLoc = SourceLocation();
-
   if (Tok.isNot(tok::identifier)) {
     Diag(Tok, diag::err_expected_namespace_name);
     SkipUntil(tok::semi);
@@ -581,8 +578,8 @@ Decl *Parser::ParseContractControlUsingDirective(SourceLocation UsingLoc,
     return nullptr;
   }
 
-  NamespcName = Tok.getIdentifierInfo();
-  IdentLoc = ConsumeToken();
+  IdentifierInfo *NamespcName = Tok.getIdentifierInfo();
+  SourceLocation IdentLoc = ConsumeToken();
 
   DeclEnd = Tok.getLocation();
   if (ExpectAndConsume(tok::semi, diag::err_expected_semi_after_namespace_name))
@@ -2019,7 +2016,7 @@ void Parser::ParseClassSpecifier(tok::TokenKind TagTokKind,
         ConsumeBracket();
         if (!SkipUntil(tok::r_square, StopAtSemi))
           break;
-      } else if (isFunctionContractKeyword() &&
+      } else if (isFunctionContractKeyword(Tok) &&
                  (NextToken().is(tok::l_paren) ||
                   (NextToken().is(tok::l_square) &&
                    GetLookAheadToken(2).is(tok::l_square)))) {
@@ -4288,8 +4285,6 @@ ExceptionSpecificationType Parser::ParseDynamicExceptionSpecification(
   return Exceptions.empty() ? EST_DynamicNone : EST_Dynamic;
 }
 
-/// ParseTrailingReturnType - Parse a trailing return type on a new-style
-/// function declaration.
 TypeResult Parser::ParseTrailingReturnType(SourceRange &Range,
                                            bool MayBeFollowedByDirectInit) {
   assert(Tok.is(tok::arrow) && "expected arrow");
