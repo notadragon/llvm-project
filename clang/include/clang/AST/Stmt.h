@@ -913,7 +913,7 @@ protected:
     SourceLocation RParenLoc;
   };
 
-  class ContractAssertBitfields {
+  class ContractStmtBitfields {
     friend class ASTStmtReader;
     friend class ASTStmtWriter;
     friend class ContractStmt;
@@ -954,10 +954,10 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasRequiresClause : 1;
 
-    enum { NumContractAssertBits = 17 };
+    enum { NumContractStmtBits = 17 };
 
     LLVM_PREFERRED_TYPE(unsigned)
-    unsigned NumAttrs : 32 - NumStmtBits - NumContractAssertBits;
+    unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };
 
   class CXXNewExprBitfields {
@@ -1470,7 +1470,7 @@ protected:
     CoawaitExprBitfields CoawaitBits;
 
     // C++ contracts
-    ContractAssertBitfields ContractAssertBits;
+    ContractStmtBitfields ContractStmtBits;
 
     // Obj-C Expressions
     ObjCObjectLiteralBitfields ObjCObjectLiteralBits;

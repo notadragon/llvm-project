@@ -4850,7 +4850,7 @@ public:
   /// Returns true if this function contract sequence contains result names &
   /// those result names use an invented placeholder type to allow us to delay
   /// the deduction of the return type.
-  bool hasInventedPlaceholdersTypes() const;
+  bool hasInventedPlaceholderTypes() const;
 
   unsigned getNumContracts() const { return NumContracts; }
 

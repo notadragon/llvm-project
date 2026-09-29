@@ -946,7 +946,7 @@ void ASTDeclWriter::VisitFunctionDecl(FunctionDecl *D) {
 }
 
 void ASTDeclWriter::VisitContractSpecifierDecl(ContractSpecifierDecl *CSD) {
-  assert(!CSD->hasInventedPlaceholdersTypes() &&
+  assert(!CSD->hasInventedPlaceholderTypes() &&
          "Cannot have invented placeholders on a serializable declaration");
 
   // Record the number of contracts first to simplify deserialization: it is

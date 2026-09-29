@@ -4171,7 +4171,7 @@ void ContractSpecifierDecl::setOwningFunction(DeclContext *FD) {
   }
 }
 
-bool ContractSpecifierDecl::hasInventedPlaceholdersTypes() const {
+bool ContractSpecifierDecl::hasInventedPlaceholderTypes() const {
   auto *CRND = getCanonicalResultName();
   return CRND && CRND->hasInventedPlaceholderType();
 }

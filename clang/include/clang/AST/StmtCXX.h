@@ -1151,16 +1151,16 @@ private:
   // pertains to the contract rather than to the statement carrying it.
 
   unsigned numTrailingObjects(OverloadToken<Stmt *>) const {
-    return ContractAssertBits.HasResultName + 1 +
-           ContractAssertBits.HasMessage + ContractAssertBits.HasLabel +
-           ContractAssertBits.HasCaptures +
-           ContractAssertBits.HasRequiresClause;
+    return ContractStmtBits.HasResultName + 1 +
+           ContractStmtBits.HasMessage + ContractStmtBits.HasLabel +
+           ContractStmtBits.HasCaptures +
+           ContractStmtBits.HasRequiresClause;
   }
 
   Stmt **getStmtPtr() { return getTrailingObjects<Stmt *>(); }
 
   unsigned numTrailingObjects(OverloadToken<const Attr *>) const {
-    return ContractAssertBits.NumAttrs;
+    return ContractStmtBits.NumAttrs;
   }
 
   const Attr **getAttrPtr() { return getTrailingObjects<const Attr *>(); }
@@ -1225,36 +1225,36 @@ private:
 
   void setCondition(Expr *E) {
     assert(E && "no condition");
-    getSubStmts()[ContractAssertBits.HasResultName] = E;
+    getSubStmts()[ContractStmtBits.HasResultName] = E;
   }
 
   void setMessage(Expr *E) {
-    assert(ContractAssertBits.HasMessage && "no message slot");
-    getSubStmts()[ContractAssertBits.HasResultName + 1] = E;
+    assert(ContractStmtBits.HasMessage && "no message slot");
+    getSubStmts()[ContractStmtBits.HasResultName + 1] = E;
   }
 
   void setLabel(Expr *E) {
-    assert(ContractAssertBits.HasLabel && "no label slot");
-    getSubStmts()[ContractAssertBits.HasResultName + 1 +
-                  ContractAssertBits.HasMessage] = E;
+    assert(ContractStmtBits.HasLabel && "no label slot");
+    getSubStmts()[ContractStmtBits.HasResultName + 1 +
+                  ContractStmtBits.HasMessage] = E;
   }
 
   void setCaptures(DeclStmt *D) {
-    assert(ContractAssertBits.HasCaptures && "no captures slot");
-    getSubStmts()[ContractAssertBits.HasResultName + 1 +
-                  ContractAssertBits.HasMessage + ContractAssertBits.HasLabel] =
+    assert(ContractStmtBits.HasCaptures && "no captures slot");
+    getSubStmts()[ContractStmtBits.HasResultName + 1 +
+                  ContractStmtBits.HasMessage + ContractStmtBits.HasLabel] =
         D;
   }
 
   void setRequiresClause(Expr *E) {
-    assert(ContractAssertBits.HasRequiresClause && "no requires clause slot");
-    getSubStmts()[ContractAssertBits.HasResultName + 1 +
-                  ContractAssertBits.HasMessage + ContractAssertBits.HasLabel +
-                  ContractAssertBits.HasCaptures] = E;
+    assert(ContractStmtBits.HasRequiresClause && "no requires clause slot");
+    getSubStmts()[ContractStmtBits.HasResultName + 1 +
+                  ContractStmtBits.HasMessage + ContractStmtBits.HasLabel +
+                  ContractStmtBits.HasCaptures] = E;
   }
 
   void copyAttrs(ArrayRef<const Attr *> Attrs) {
-    assert(Attrs.size() == ContractAssertBits.NumAttrs &&
+    assert(Attrs.size() == ContractStmtBits.NumAttrs &&
            "wrong number of attributes");
     std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
   }
@@ -1269,17 +1269,17 @@ private:
                DeclStmt *Captures = nullptr, ArrayRef<const Attr *> Attrs = {},
                bool HasRequiresClause = false)
       : Stmt(ContractStmtClass), KeywordLoc(KeywordLoc) {
-    ContractAssertBits.ContractKind = static_cast<unsigned>(CK);
-    ContractAssertBits.HasResultName = RN != nullptr;
-    ContractAssertBits.HasMessage = Message != nullptr;
-    ContractAssertBits.HasLabel = Label != nullptr;
-    ContractAssertBits.HasCaptures = Captures != nullptr;
-    ContractAssertBits.HasRequiresClause = HasRequiresClause;
-    ContractAssertBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
-    ContractAssertBits.HasLocalHandler = false;
-    ContractAssertBits.HasQuery = false;
-    ContractAssertBits.NumAttrs = Attrs.size();
-    assert(ContractAssertBits.NumAttrs == Attrs.size() &&
+    ContractStmtBits.ContractKind = static_cast<unsigned>(CK);
+    ContractStmtBits.HasResultName = RN != nullptr;
+    ContractStmtBits.HasMessage = Message != nullptr;
+    ContractStmtBits.HasLabel = Label != nullptr;
+    ContractStmtBits.HasCaptures = Captures != nullptr;
+    ContractStmtBits.HasRequiresClause = HasRequiresClause;
+    ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
+    ContractStmtBits.HasLocalHandler = false;
+    ContractStmtBits.HasQuery = false;
+    ContractStmtBits.NumAttrs = Attrs.size();
+    assert(ContractStmtBits.NumAttrs == Attrs.size() &&
            "too many attributes for the NumAttrs bit-field");
     if (RN)
       setResultName(RN);
@@ -1298,17 +1298,17 @@ private:
                bool HasMessage, bool HasLabel, bool HasCaptures,
                bool HasRequiresClause = false, unsigned NumAttrs = 0)
       : Stmt(ContractStmtClass, Empty) {
-    ContractAssertBits.ContractKind = static_cast<unsigned>(Kind);
-    ContractAssertBits.HasResultName = HasResultName;
-    ContractAssertBits.HasMessage = HasMessage;
-    ContractAssertBits.HasLabel = HasLabel;
-    ContractAssertBits.HasCaptures = HasCaptures;
-    ContractAssertBits.HasRequiresClause = HasRequiresClause;
-    ContractAssertBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
-    ContractAssertBits.HasLocalHandler = false;
-    ContractAssertBits.HasQuery = false;
-    ContractAssertBits.NumAttrs = NumAttrs;
-    assert(ContractAssertBits.NumAttrs == NumAttrs &&
+    ContractStmtBits.ContractKind = static_cast<unsigned>(Kind);
+    ContractStmtBits.HasResultName = HasResultName;
+    ContractStmtBits.HasMessage = HasMessage;
+    ContractStmtBits.HasLabel = HasLabel;
+    ContractStmtBits.HasCaptures = HasCaptures;
+    ContractStmtBits.HasRequiresClause = HasRequiresClause;
+    ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
+    ContractStmtBits.HasLocalHandler = false;
+    ContractStmtBits.HasQuery = false;
+    ContractStmtBits.NumAttrs = NumAttrs;
+    assert(ContractStmtBits.NumAttrs == NumAttrs &&
            "too many attributes for the NumAttrs bit-field");
     if (NumAttrs != 0)
       std::fill_n(getAttrPtr(), NumAttrs, nullptr);
@@ -1326,7 +1326,7 @@ public:
                                    bool HasLabel, bool HasCaptures,
                                    bool HasRequiresClause, unsigned NumAttrs);
 
-  bool hasResultName() const { return ContractAssertBits.HasResultName; }
+  bool hasResultName() const { return ContractStmtBits.HasResultName; }
 
   DeclStmt *getResultNameDeclStmt() const {
     return hasResultName() ? static_cast<DeclStmt *>(getSubStmts().front())
@@ -1336,74 +1336,74 @@ public:
   ResultNameDecl *getResultName() const;
 
   Expr *getCond() {
-    return static_cast<Expr *>(getSubStmts()[ContractAssertBits.HasResultName]);
+    return static_cast<Expr *>(getSubStmts()[ContractStmtBits.HasResultName]);
   }
   const Expr *getCond() const {
     return const_cast<ContractStmt *>(this)->getCond();
   }
 
-  bool hasMessage() const { return ContractAssertBits.HasMessage; }
+  bool hasMessage() const { return ContractStmtBits.HasMessage; }
 
   Expr *getMessageExpr() {
     if (!hasMessage())
       return nullptr;
     return static_cast<Expr *>(
-        getSubStmts()[ContractAssertBits.HasResultName + 1]);
+        getSubStmts()[ContractStmtBits.HasResultName + 1]);
   }
   const Expr *getMessageExpr() const {
     return const_cast<ContractStmt *>(this)->getMessageExpr();
   }
 
-  bool hasLabel() const { return ContractAssertBits.HasLabel; }
+  bool hasLabel() const { return ContractStmtBits.HasLabel; }
 
   Expr *getLabelExpr() {
     if (!hasLabel())
       return nullptr;
     return static_cast<Expr *>(
-        getSubStmts()[ContractAssertBits.HasResultName + 1 +
-                      ContractAssertBits.HasMessage]);
+        getSubStmts()[ContractStmtBits.HasResultName + 1 +
+                      ContractStmtBits.HasMessage]);
   }
   const Expr *getLabelExpr() const {
     return const_cast<ContractStmt *>(this)->getLabelExpr();
   }
 
-  bool hasCaptures() const { return ContractAssertBits.HasCaptures; }
+  bool hasCaptures() const { return ContractStmtBits.HasCaptures; }
 
   DeclStmt *getCapturesDeclStmt() {
     if (!hasCaptures())
       return nullptr;
     return static_cast<DeclStmt *>(
-        getSubStmts()[ContractAssertBits.HasResultName + 1 +
-                      ContractAssertBits.HasMessage +
-                      ContractAssertBits.HasLabel]);
+        getSubStmts()[ContractStmtBits.HasResultName + 1 +
+                      ContractStmtBits.HasMessage +
+                      ContractStmtBits.HasLabel]);
   }
   const DeclStmt *getCapturesDeclStmt() const {
     return const_cast<ContractStmt *>(this)->getCapturesDeclStmt();
   }
 
   bool hasRequiresClause() const {
-    return ContractAssertBits.HasRequiresClause;
+    return ContractStmtBits.HasRequiresClause;
   }
 
   Expr *getRequiresClause() {
     if (!hasRequiresClause())
       return nullptr;
-    return static_cast<Expr *>(getSubStmts()[ContractAssertBits.HasResultName +
-                                             1 + ContractAssertBits.HasMessage +
-                                             ContractAssertBits.HasLabel +
-                                             ContractAssertBits.HasCaptures]);
+    return static_cast<Expr *>(getSubStmts()[ContractStmtBits.HasResultName +
+                                             1 + ContractStmtBits.HasMessage +
+                                             ContractStmtBits.HasLabel +
+                                             ContractStmtBits.HasCaptures]);
   }
   const Expr *getRequiresClause() const {
     return const_cast<ContractStmt *>(this)->getRequiresClause();
   }
 
-  unsigned getAllowedMask() const { return ContractAssertBits.AllowedMask; }
+  unsigned getAllowedMask() const { return ContractStmtBits.AllowedMask; }
   void setAllowedMask(unsigned Mask) {
     // Stores the flag-independent label restriction (may include the assume
     // bit and the P4298 noexcept_enforce/noexcept_observe bits); the
     // -fcontracts-allow-assume / -fcontracts-p4298 gates are applied at
     // query time.
-    ContractAssertBits.AllowedMask =
+    ContractStmtBits.AllowedMask =
         Mask & AllContractSemanticsMaskWithExtensions;
   }
 
@@ -1423,13 +1423,13 @@ public:
     CachedCESemantic_ = static_cast<uint8_t>(S);
   }
 
-  bool hasLocalHandler() const { return ContractAssertBits.HasLocalHandler; }
+  bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
   void setHasLocalHandler(bool V = true) {
-    ContractAssertBits.HasLocalHandler = V;
+    ContractStmtBits.HasLocalHandler = V;
   }
 
-  bool hasQuery() const { return ContractAssertBits.HasQuery; }
-  void setHasQuery(bool V = true) { ContractAssertBits.HasQuery = V; }
+  bool hasQuery() const { return ContractStmtBits.HasQuery; }
+  void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
 
   // The synthesized trampolines for those facets (see LocalHandlerFn_).
   FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn_; }
@@ -1525,7 +1525,7 @@ public:
   /// Return the type of the contract.
   /// It's one of 'pre', 'post', 'contract_assert'.
   ContractKind getContractKind() const {
-    return static_cast<ContractKind>(ContractAssertBits.ContractKind);
+    return static_cast<ContractKind>(ContractStmtBits.ContractKind);
   }
 
   StringRef getContractKindString() const {
@@ -1563,7 +1563,7 @@ public:
 
   ArrayRef<const Attr *> getAttrs() const {
     return llvm::ArrayRef(getTrailingObjects<const Attr *>(),
-                          ContractAssertBits.NumAttrs);
+                          ContractStmtBits.NumAttrs);
   }
   // Access attributes of a particular type.
   template <class T> const T *getAttr() const;

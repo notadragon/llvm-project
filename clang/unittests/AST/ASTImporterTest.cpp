@@ -10641,7 +10641,7 @@ TEST_P(ASTImporterContractsTest, AutoResultName) {
   ASSERT_TRUE(To->hasContracts());
   ContractSpecifierDecl *CSD = To->getContracts();
   ASSERT_TRUE(CSD->hasCanonicalResultName());
-  EXPECT_FALSE(CSD->hasInventedPlaceholdersTypes());
+  EXPECT_FALSE(CSD->hasInventedPlaceholderTypes());
   const ResultNameDecl *RND = CSD->getCanonicalResultName();
   EXPECT_TRUE(RND->getType()->isIntegerType());
 }

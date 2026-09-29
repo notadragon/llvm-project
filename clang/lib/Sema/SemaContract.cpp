@@ -2796,7 +2796,7 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   // When the declared return type of a non-templated function contains a
   // placeholder type, a postcondition-specifier with a result-name-introducer
   // shall be present only on a definition.
-  if (CSD->hasInventedPlaceholdersTypes() && !FD->isTemplateInstantiation() &&
+  if (CSD->hasInventedPlaceholderTypes() && !FD->isTemplateInstantiation() &&
       !FD->isTemplated()) {
     if (!IsDefinition && !FD->isThisDeclarationADefinition()) {
       Diag(CSD->getCanonicalResultName()->getLocation(),
@@ -2918,7 +2918,7 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
 DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 
   ContractSpecifierDecl *CSD = FD->getContracts();
-  assert(CSD && CSD->hasInventedPlaceholdersTypes() &&
+  assert(CSD && CSD->hasInventedPlaceholderTypes() &&
          "Cannot rebuild contracts without placeholders");
   if (FD->isInvalidDecl()) {
     CSD->setInvalidDecl(true);
@@ -3018,7 +3018,7 @@ void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
   // attempt to deduce the return type and rebuild the contracts with the
   // deduced return type.
   if (Def->hasContracts() &&
-      Def->getContracts()->hasInventedPlaceholdersTypes()) {
+      Def->getContracts()->hasInventedPlaceholderTypes()) {
     assert((Def->isThisDeclarationADefinition() ||
             Def->isTemplateInstantiation()) &&
            "Wrong declaration passed?");

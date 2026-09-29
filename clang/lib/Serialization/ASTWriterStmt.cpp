@@ -505,17 +505,17 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   VisitStmt(S);
 
   CurrentPackingBits.updateBits();
-  CurrentPackingBits.addBits(S->ContractAssertBits.ContractKind,
+  CurrentPackingBits.addBits(S->ContractStmtBits.ContractKind,
                              /*BitsWidth=*/NumContractKindBits);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasResultName);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasMessage);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasLabel);
-  CurrentPackingBits.addBits(S->ContractAssertBits.AllowedMask,
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasLabel);
+  CurrentPackingBits.addBits(S->ContractStmtBits.AllowedMask,
                              /*BitsWidth=*/NumContractAllowedMaskBits);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasLocalHandler);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasQuery);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasCaptures);
-  CurrentPackingBits.addBit(S->ContractAssertBits.HasRequiresClause);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasLocalHandler);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasRequiresClause);
   Record.push_back(S->getAttrs().size());
 
   Record.AddSourceLocation(S->getKeywordLoc());

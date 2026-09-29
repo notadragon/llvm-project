@@ -56,7 +56,6 @@ observation still holds; check before acting.
 | CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |
 | CLANG-339 | Parameter names differ decl vs def for 5 visitors; ExprConstant's VisitResultNameDecl swaps `E` between params; unused DeclRefExpr param; redundant `clang::` | `ASTReaderDecl.cpp:459`, `ASTWriterDecl.cpp:126` |
 | CLANG-340 | Class-body style: redundant second `public:`, friend placement split, `friend class TrailingObjects` vs `friend TrailingObjects`, anchor spelled two ways, `LLVM_PREFERRED_TYPE(unsigned)` on unsigned fields, ContractStmt lacks `///` class doc and accessor docs | `StmtCXX.h:1296,1475`, `DeclCXX.h:4780,4788` |
-| CLANG-342 | Public-API names: `hasInventedPlaceholdersTypes` (sb PlaceholderTypes); `ContractAssertBitfields`/`ContractAssertBits` for ContractStmt | `DeclCXX.h:4818`, `DeclCXX.cpp:4101` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-358 | `[dcl.contract.func]/9` rationale written three times, diverged; dated core-issue reference inside upstream `MarkFunctionReferenced` | `Sema.h:3345`, `SemaExpr.cpp:19344` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
