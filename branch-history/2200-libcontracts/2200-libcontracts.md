@@ -87,7 +87,6 @@ later commit reopens it.
 - clang/test/Contracts/Runnable/handler-in-linkage-spec.cpp : *
 - clang/test/Contracts/libcxx-contracts-below-cxx20.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-handler-precondition.cpp : *
-- clang/test/Contracts/OpenBugs/static-libcxx-default-handler.cpp : *
 - clang/test/Contracts/libcxx-linker-script-libcontracts.cpp : *
 - clang/test/Contracts/Runnable/trampoline-handler-convertible-result.cpp : *
 - clang/test/Contracts/Runnable/trampoline-handler-default-arg.cpp : *

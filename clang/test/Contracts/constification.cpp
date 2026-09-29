@@ -67,7 +67,7 @@ struct A {
 };
 void f(A& x) {
   auto [a, b] = x;
-  contract_assert(++a);
+  contract_assert(++a); // expected-error {{cannot assign to variable 'a' because it is considered 'const' inside of a contract}}
 }
 
 }

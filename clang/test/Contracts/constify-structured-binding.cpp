@@ -1,14 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-500 in this fork's open-issues/): a structured binding
-// whose variable is declared outside a contract predicate names a const
-// lvalue in it ([expr.prim.id.unqual]), but Sema::getContractConstification
-// constifies only tuple-like bindings (those with a holding variable), so the
-// array and aggregate forms, by value and by reference, are modifiable.
+// A structured binding whose variable is declared outside a contract
+// predicate names a const lvalue in it ([expr.prim.id.unqual]), whatever its
+// form -- tuple-like, array or aggregate, by value or by reference
+// (DECISIONS.md M4).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constify-binding-ref-nttp.C,
-// an expected pass.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constify-binding-ref-nttp.C
 
 struct P { int x, y; };
 

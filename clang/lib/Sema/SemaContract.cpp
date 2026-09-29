@@ -3261,11 +3261,8 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   // "Declared outside of C" is what the checks above already established, so
   // there is nothing further to test here: a binding of any storage duration
   // qualifies.
-  if (auto *Bound = dyn_cast<BindingDecl>(VD)) {
-    if (!Bound->getHoldingVar())
-      return CC_None;
+  if (isa<BindingDecl>(VD))
     return CC_ApplyConst;
-  }
 
   // -- a template parameter of type "reference to T", which names an object
   //  declared outside of C as a reference variable does ([expr.prim.id.unqual]

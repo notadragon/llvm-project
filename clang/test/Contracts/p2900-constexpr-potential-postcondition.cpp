@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce \
 // RUN:   -Winvalid-constexpr -fsyntax-only -verify=common,checked %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe \
-// RUN:   -Winvalid-constexpr -fsyntax-only -verify=common,checked %s
+// RUN:   -Winvalid-constexpr -fsyntax-only -verify=common %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore \
 // RUN:   -Winvalid-constexpr -fsyntax-only -verify=common %s
 
@@ -15,15 +15,13 @@
 //     gone in C++23 and later, so Clang skips the check entirely at those
 //     dialects unless the warning is asked for.  This is a lint, not a
 //     conformance gate.
-//   * The semantic is pinned on every RUN line, and the split is at `ignore`,
-//     not at `enforce`.  What matters is whether the predicate is EVALUATED
-//     during constant evaluation, not whether a failure stops the program: a
-//     predicate that cannot be constant-evaluated makes the call non-constant
-//     under `observe` exactly as under `enforce`, because you have to evaluate
-//     it either way to know whether to report.  Only `ignore` does not
-//     evaluate it, and only `ignore` is therefore clean.  `common` is what
-//     holds at every semantic; `checked` is what the predicates add wherever
-//     they are evaluated.
+//   * The semantic is pinned on every RUN line.  Under `enforce` a predicate
+//     that cannot be constant-evaluated makes the call non-constant.  Under
+//     `observe` it does not: in a manifestly constant-evaluated context such a
+//     predicate is a contract violation, and observe reports it and continues
+//     ([basic.contract.eval]; DECISIONS.md M1), so the call can still be
+//     constant.  `ignore` does not evaluate it at all.  `common` is what holds
+//     at every semantic; `checked` is what the predicates add under enforce.
 //   * A postcondition is checked whether or not the body can be evaluated
 //     with unknown arguments; see the "body not evaluated" group below.
 //

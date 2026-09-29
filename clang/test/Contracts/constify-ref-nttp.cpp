@@ -5,8 +5,7 @@
 // once its argument is substituted: ++R is rejected in a precondition and in
 // a body contract_assert.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constify-binding-ref-nttp.C
-// (whose structured-binding half is still open here, CLANG-500).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constify-binding-ref-nttp.C
 
 template <int &R> void t1() pre(++R > 0) {}   // expected-error-re 1+ {{{{cannot assign to|read-only}}}}
 template <int &R> void t2() {

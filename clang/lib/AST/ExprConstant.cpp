@@ -6067,8 +6067,28 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // external entry point and starts an evaluation of its own, which is not
   // available from inside one.  EvaluateCond is what if, while and for use
   // here for the same reason.
-  if (!EvaluateCond(Info, nullptr, E, Result))
+  if (NonTerminating && Info.InConstantContext) {
+    // [basic.contract.eval]: in a manifestly constant-evaluated context a
+    // predicate that is not a core constant expression is a violation too, so
+    // under observe it is reported and evaluation continues.  Evaluate it
+    // speculatively, so that its failure does not end the evaluation.
+    SmallVector<PartialDiagnosticAt, 8> Diag;
+    bool Evaluated;
+    {
+      SpeculativeEvaluationRAII Speculate(Info, &Diag);
+      Evaluated = EvaluateCond(Info, nullptr, E, Result);
+    }
+    if (!Evaluated) {
+      // Checking whether the function can ever be constant, with unknown
+      // arguments: a predicate that cannot be decided does not stop it, since
+      // observe continues past its violation.
+      if (Info.checkingPotentialConstantExpression())
+        return true;
+      Result = false;
+    }
+  } else if (!EvaluateCond(Info, nullptr, E, Result)) {
     return false;
+  }
   if (!Result) {
     std::string UserMsg = S->getUserMessage(Ctx);
     bool HasMsg = !UserMsg.empty();
