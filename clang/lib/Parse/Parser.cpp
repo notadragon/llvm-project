@@ -1365,14 +1365,15 @@ Decl *Parser::ParseFunctionDefinition(ParsingDeclarator &D,
   // Replay the late-parsed contract specifiers: C's (P4299), and a C++
   // function's, which ParseDeclGroup caches so that the function can be named
   // in its own contracts.
-  if (!D.LateParsedContracts.empty() &&
+  if (!D.getLateParsedContracts().empty() &&
       (getLangOpts().CPlusPlus || getLangOpts().ContractsP4299)) {
     if (FunctionDecl *FD = Res ? Res->getAsFunction() : nullptr) {
-      ParseLexedFunctionContracts(D.LateParsedContracts, Res, CES_AllScopes);
+      ParseLexedFunctionContracts(D.getLateParsedContracts(), Res,
+                                  CES_AllScopes);
       if (getLangOpts().CPlusPlus)
         Actions.ActOnLateParsedFunctionContracts(FD, /*IsDefinition=*/true);
     }
-    D.LateParsedContracts.clear();
+    D.getLateParsedContracts().clear();
   }
 
   if (SkipBody.ShouldSkip) {

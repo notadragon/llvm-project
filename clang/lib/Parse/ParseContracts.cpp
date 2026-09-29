@@ -98,125 +98,88 @@ static const char *getContractKeywordStr(ContractKind CK) {
   llvm_unreachable("unhandled case");
 }
 
+/// Cache a '<'-delimited list -- a P3400 label, or a template argument list
+/// in a P4283 requires-clause -- through its matching '>'.  A '>>' that closes
+/// two levels is split into two '>' tokens, and a balanced group inside the
+/// list is cached whole: its opening token is "special", so ConsumeToken
+/// cannot consume it, and a '<' or '>' inside it is an operator rather than a
+/// delimiter, so counting it would end the list early -- pre<L{}>,
+/// pre<make_label()>, pre<(a > b ? l1 : l2)>.  Returns false after a
+/// diagnostic.
+bool Parser::LateParseAngleBracketedTokens(CachedTokens &Toks) {
+  assert(Tok.is(tok::less) && "Not a '<'");
+  Toks.push_back(Tok);
+  ConsumeToken(); // '<'
+  unsigned Depth = 1;
+  while (Depth > 0) {
+    if (Tok.is(tok::less)) {
+      ++Depth;
+    } else if (Tok.is(tok::greater)) {
+      --Depth;
+    } else if (Tok.is(tok::greatergreater) && Depth >= 2) {
+      Depth -= 2;
+      Token GT;
+      GT.startToken();
+      GT.setKind(tok::greater);
+      GT.setLocation(Tok.getLocation());
+      Toks.push_back(GT);
+      GT.setLocation(Tok.getLocation().getLocWithOffset(1));
+      Toks.push_back(GT);
+      ConsumeToken();
+      continue;
+    } else if (Tok.is(tok::eof) || Tok.is(tok::semi)) {
+      Diag(Tok, diag::err_expected) << tok::greater;
+      return false;
+    } else if (Tok.isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
+      // StopAtSemi is off because the group is delimited by its own closing
+      // token and a ';' can legitimately appear within one -- a label whose
+      // expression is an immediately-invoked lambda, say.
+      tok::TokenKind Close = Tok.is(tok::l_paren)    ? tok::r_paren
+                             : Tok.is(tok::l_square) ? tok::r_square
+                                                     : tok::r_brace;
+      Toks.push_back(Tok);
+      ConsumeAnyToken();
+      if (!ConsumeAndStoreUntil(Close, Toks, /*StopAtSemi=*/false,
+                                /*ConsumeFinalToken=*/true)) {
+        Diag(Tok, diag::err_expected) << Close;
+        return false;
+      }
+      continue;
+    }
+    Toks.push_back(Tok);
+    // Not ConsumeToken: the list may contain string literals and annotation
+    // tokens, which are "special" and must be consumed as such.
+    ConsumeAnyToken();
+  }
+  return true;
+}
+
 bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   assert(isFunctionContractKeyword(Tok) && "Not in a contract");
   ContractKind CK = getContractKeyword(Tok).value();
   const char *CKStr = getContractKeywordStr(CK);
 
-  // Consume and cache the starting token.
-  Token StartTok = Tok;
+  Toks.push_back(Tok); // contract keyword
   ConsumeToken();
 
-  // P3400: If there's a '<', cache the label expression tokens before '('.
-  // Cache them even when P3400 is off, so the re-parse reaches the proper
-  // err_contract_label_require_flag.  Skipping the label here instead leaves
-  // the cached token stream starting at '<', which the re-parse cannot make
-  // sense of -- a late-parsed (member function) contract then produces the
-  // same cascade of unrelated errors this diagnostic exists to replace
-  // ("expected '(' after 'pre'", "expected ';' at end of declaration list").
-  if (Tok.is(tok::less)) {
-    Toks.push_back(StartTok);
-    Toks.push_back(Tok);
-    ConsumeToken(); // '<'
-    // Cache everything up to and including the matching '>'.
-    // Use ConsumeAndStoreUntil with a depth counter for nested <>.
-    unsigned Depth = 1;
-    while (Depth > 0) {
-      if (Tok.is(tok::less))
-        ++Depth;
-      else if (Tok.is(tok::greater))
-        --Depth;
-      else if (Tok.is(tok::greatergreater) && Depth >= 2) {
-        Depth -= 2;
-        // Split >> into > > for caching.
-        Token GT;
-        GT.startToken();
-        GT.setKind(tok::greater);
-        GT.setLocation(Tok.getLocation());
-        Toks.push_back(GT);
-        GT.setLocation(Tok.getLocation().getLocWithOffset(1));
-        Toks.push_back(GT);
-        ConsumeToken();
-        continue;
-      } else if (Tok.is(tok::eof) || Tok.is(tok::semi)) {
-        Diag(Tok, diag::err_expected) << tok::greater;
-        return false;
-      } else if (Tok.isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
-        // A balanced group inside the label expression -- pre<L{}>,
-        // pre<make_label()>, pre<(a > b ? l1 : l2)>.  Cache it whole rather
-        // than token by token, for two reasons: its opening token is
-        // "special", so ConsumeToken cannot consume it, and a '<' or '>'
-        // inside the group is an operator rather than a template-argument-list
-        // delimiter, so counting it here would end the label early.
-        //
-        // StopAtSemi is off because the group is delimited by its own closing
-        // token and a ';' can legitimately appear within one -- a label whose
-        // expression is an immediately-invoked lambda, say.
-        tok::TokenKind Close = Tok.is(tok::l_paren)    ? tok::r_paren
-                               : Tok.is(tok::l_square) ? tok::r_square
-                                                       : tok::r_brace;
-        Toks.push_back(Tok);
-        ConsumeAnyToken();
-        if (!ConsumeAndStoreUntil(Close, Toks, /*StopAtSemi=*/false,
-                                  /*ConsumeFinalToken=*/true)) {
-          Diag(Tok, diag::err_expected) << Close;
-          return false;
-        }
-        continue;
-      }
-      Toks.push_back(Tok);
-      // Not ConsumeToken: a label expression may contain string literals and
-      // annotation tokens, which are "special" and must be consumed as such.
-      ConsumeAnyToken();
-    }
-    // P4283: cache an optional requires-clause between the label and the
-    // attributes/captures/predicate.
-    if (Tok.is(tok::kw_requires) && !LateParseContractRequiresClause(Toks))
-      return false;
-    // Cache attribute tokens [[...]] after label.
-    while (Tok.is(tok::l_square) && NextToken().is(tok::l_square)) {
-      Toks.push_back(Tok);
-      ConsumeBracket();
-      ConsumeAndStoreUntil(tok::r_square, Toks,
-                           /*StopAtSemi=*/true,
-                           /*ConsumeFinalToken=*/true);
-      if (Tok.is(tok::r_square)) {
-        Toks.push_back(Tok);
-        ConsumeBracket();
-      }
-    }
+  // P3400: cache a label.  Cache it even when P3400 is off, so the re-parse
+  // reaches the proper err_contract_label_require_flag.  Skipping the label
+  // here instead leaves the cached token stream starting at '<', which the
+  // re-parse cannot make sense of -- a late-parsed (member function) contract
+  // then produces the same cascade of unrelated errors this diagnostic exists
+  // to replace ("expected '(' after 'pre'", "expected ';' at end of
+  // declaration list").
+  if (Tok.is(tok::less) && !LateParseAngleBracketedTokens(Toks))
+    return false;
 
-    // Cache capture tokens [...] if present.
-    if (Tok.is(tok::l_square)) {
-      Toks.push_back(Tok);
-      ConsumeBracket();
-      ConsumeAndStoreUntil(tok::r_square, Toks,
-                           /*StopAtSemi=*/true,
-                           /*ConsumeFinalToken=*/true);
-    }
-
-    // Now expect '('.
-    if (!Tok.is(tok::l_paren)) {
-      Diag(Tok, diag::err_expected_lparen_after) << CKStr;
-      return false;
-    }
-    Toks.push_back(Tok);
-    ConsumeParen();
-    ConsumeAndStoreUntil(tok::r_paren, Toks,
-                         /*StopAtSemi=*/true,
-                         /*ConsumeFinalToken=*/true);
-    return true;
-  }
-
-  // Cache any [[attribute]] tokens before captures/paren.
-  Toks.push_back(StartTok); // contract keyword
-
-  // P4283: cache an optional requires-clause (no label) before the
+  // P4283: cache an optional requires-clause before the
   // attributes/captures/predicate.
   if (Tok.is(tok::kw_requires) && !LateParseContractRequiresClause(Toks))
     return false;
 
-  // Cache attribute tokens [[...]].
+  // Cache attribute tokens [[...]] and capture tokens [...].  An unterminated
+  // group leaves Tok at the ';' or end of file that stopped it, which the
+  // check for '(' below diagnoses.
   while (Tok.is(tok::l_square) && NextToken().is(tok::l_square)) {
     Toks.push_back(Tok);
     ConsumeBracket();
@@ -228,8 +191,6 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
       ConsumeBracket();
     }
   }
-
-  // Cache capture tokens [...] if present.
   if (Tok.is(tok::l_square)) {
     Toks.push_back(Tok);
     ConsumeBracket();
@@ -238,19 +199,15 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
                          /*ConsumeFinalToken=*/true);
   }
 
-  // Check for a '('.
   if (!Tok.is(tok::l_paren)) {
     Diag(Tok, diag::err_expected_lparen_after) << CKStr;
     return false;
   }
-
   Toks.push_back(Tok); // '('
   ConsumeParen();
-
-  ConsumeAndStoreUntil(tok::r_paren, Toks,
-                       /*StopAtSemi=*/true,
-                       /*ConsumeFinalToken=*/true);
-  return true;
+  return ConsumeAndStoreUntil(tok::r_paren, Toks,
+                              /*StopAtSemi=*/true,
+                              /*ConsumeFinalToken=*/true);
 }
 
 /// LateParseContractRequiresClause - Cache the tokens of a P4283 requires-
@@ -282,50 +239,6 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
                                 /*ConsumeFinalToken=*/true);
   };
 
-  // Cache a depth-counted template argument list '<...>', modelled on the
-  // P3400 label caching above (splitting a '>>' that closes two levels, and
-  // caching a balanced group whole so that neither its "special" opening
-  // token nor a '<' or '>' operator inside it is mishandled).
-  // Assumes Tok is '<'.
-  auto cacheAngles = [&]() -> bool {
-    Toks.push_back(Tok);
-    ConsumeToken(); // '<'
-    unsigned Depth = 1;
-    while (Depth > 0) {
-      if (Tok.is(tok::less)) {
-        ++Depth;
-      } else if (Tok.is(tok::greater)) {
-        --Depth;
-      } else if (Tok.is(tok::greatergreater) && Depth >= 2) {
-        Depth -= 2;
-        Token GT;
-        GT.startToken();
-        GT.setKind(tok::greater);
-        GT.setLocation(Tok.getLocation());
-        Toks.push_back(GT);
-        GT.setLocation(Tok.getLocation().getLocWithOffset(1));
-        Toks.push_back(GT);
-        ConsumeToken();
-        continue;
-      } else if (Tok.is(tok::eof) || Tok.is(tok::semi)) {
-        Diag(Tok, diag::err_expected) << tok::greater;
-        return false;
-      } else if (Tok.isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
-        tok::TokenKind Close = Tok.is(tok::l_paren)    ? tok::r_paren
-                               : Tok.is(tok::l_square) ? tok::r_square
-                                                       : tok::r_brace;
-        if (!cacheBalanced(Close)) {
-          Diag(Tok, diag::err_expected) << Close;
-          return false;
-        }
-        continue;
-      }
-      Toks.push_back(Tok);
-      ConsumeAnyToken();
-    }
-    return true;
-  };
-
   // Cache a single constraint primary-expression.
   auto cachePrimary = [&]() -> bool {
     // requires-expression: 'requires' requirement-parameter-list[opt]
@@ -352,7 +265,7 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
     bool CachedAny = false;
     while (true) {
       if (Tok.is(tok::less)) {
-        if (!cacheAngles())
+        if (!LateParseAngleBracketedTokens(Toks))
           return false;
         CachedAny = true;
         continue;
@@ -432,8 +345,7 @@ StmtResult Parser::ParseContractAssertStatement() {
 ///   result-name-introducer:
 ///       attributed-identifier :
 void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
-                                            bool EnterScope,
-                                            QualType TrailingReturnType) {
+                                            bool EnterScope) {
   if (!isFunctionContractKeyword(Tok))
     return;
 
@@ -472,13 +384,10 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   std::optional<QualType> CachedType;
   auto ReturnTypeResolver = [&]() {
     if (!CachedType) {
-      QualType ReturnType = TrailingReturnType;
-      if (ReturnType.isNull()) {
-        TypeSourceInfo *TInfo = Actions.GetTypeForDeclarator(DeclarationInfo);
-        assert(TInfo && TInfo->getType()->isFunctionType());
-        ReturnType = TInfo->getType()->getAs<FunctionType>()->getReturnType();
-      }
-      CachedType = ReturnType;
+      TypeSourceInfo *TInfo = Actions.GetTypeForDeclarator(DeclarationInfo);
+      assert(TInfo && TInfo->getType()->isFunctionType() &&
+             "a contract specifier's declarator has function type");
+      CachedType = TInfo->getType()->getAs<FunctionType>()->getReturnType();
     }
     return CachedType.value();
   };
@@ -561,9 +470,9 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   ContractSpecifierDecl *Seq = Actions.ActOnFinishContractSpecifierSequence(
       Contracts, StartLoc, IsInvalid);
 
-  assert(DeclarationInfo.Contracts == nullptr && "Already have contracts?");
+  assert(!DeclarationInfo.getContracts() && "Already have contracts?");
 
-  DeclarationInfo.Contracts = Seq;
+  DeclarationInfo.setContracts(Seq);
 }
 
 /// DiagnoseUnattachedLateParsedContracts - Report and discard contract tokens
@@ -575,12 +484,12 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
 /// would otherwise turn a diagnosable input into a crash.
 void Parser::DiagnoseUnattachedLateParsedContracts(Declarator &D,
                                                    unsigned DiagID) {
-  if (D.LateParsedContracts.empty())
+  if (D.getLateParsedContracts().empty())
     return;
 
-  const Token &Start = D.LateParsedContracts.front();
+  const Token &Start = D.getLateParsedContracts().front();
   Diag(Start.getLocation(), DiagID) << PP.getSpelling(Start);
-  D.LateParsedContracts.clear();
+  D.getLateParsedContracts().clear();
 }
 
 StmtResult Parser::ParseFunctionContractSpecifierImpl(
@@ -999,14 +908,15 @@ void Parser::ParseLexedFunctionContracts(
 
   // Parse the contract specifiers.
   SmallVector<ContractStmt *> Contracts;
-  assert(isFunctionContractKeyword(Tok));
+  assert(isFunctionContractKeyword(Tok) && "cached tokens begin a specifier");
 
   SourceLocation StartLoc = Tok.getLocation();
 
   auto ReturnTypeResolver = [&]() { return FunctionToPush->getReturnType(); };
   bool IsInvalid = false;
   while (isFunctionContractKeyword(Tok)) {
-    assert(Actions.CurContext == FunctionToPush);
+    assert(Actions.CurContext == FunctionToPush &&
+           "contracts are parsed in the function's context");
     bool IsInvalidTmp = false;
     StmtResult Contract = ParseFunctionContractSpecifierImpl(
         ReturnTypeResolver, ContractScopeOffset::FunctionContext, IsInvalidTmp);

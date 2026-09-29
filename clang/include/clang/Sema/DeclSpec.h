@@ -50,7 +50,6 @@ class ObjCDeclSpec;
 class Sema;
 class Declarator;
 class OverflowBehaviorType;
-class ContractStmt;
 struct TemplateIdAnnotation;
 struct LateParsedAttribute;
 struct LateParsedTypeAttribute;
@@ -2078,10 +2077,11 @@ private:
   /// requires-clause, or null if no such clause was specified.
   Expr *TrailingRequiresClause;
 
-public:
-  /// \brief All pre and post contracts specified by the function declaration
+  /// The function-contract-specifier-seq parsed with this declarator, if any.
   ContractSpecifierDecl *Contracts = nullptr;
 
+  /// The tokens of a function-contract-specifier-seq cached to be parsed once
+  /// the declaration exists.
   CachedTokens LateParsedContracts;
 
   /// Whether a function-contract-specifier written on this declarator has to
@@ -2094,7 +2094,6 @@ public:
   /// instead.
   bool ContractsAreLateParsed = false;
 
-private:
   /// If this declarator declares a template, its template parameter lists.
   ArrayRef<TemplateParameterList *> TemplateParameterLists;
 
@@ -2778,7 +2777,9 @@ public:
 
   /// The contract specifier parsed with this declarator, if any.
   ContractSpecifierDecl *getContracts() const { return Contracts; }
+  void setContracts(ContractSpecifierDecl *C) { Contracts = C; }
 
+  CachedTokens &getLateParsedContracts() { return LateParsedContracts; }
   const CachedTokens &getLateParsedContracts() const {
     return LateParsedContracts;
   }

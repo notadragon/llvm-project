@@ -1325,6 +1325,8 @@ private:
     /// has not yet been parsed.
     CachedTokens *ExceptionSpecTokens;
 
+    /// The tokens of a function-contract-specifier-seq that has not yet been
+    /// parsed.
     CachedTokens ContractTokens;
   };
 
@@ -2792,7 +2794,7 @@ private:
                                bool IsAmbiguous, bool RequiresArg = false);
   void InitCXXThisScopeForDeclaratorIfRelevant(
       const Declarator &D, const DeclSpec &DS,
-      std::optional<Sema::CXXThisScopeRAII> &ThisScope, bool AddConst = false);
+      std::optional<Sema::CXXThisScopeRAII> &ThisScope);
 
   /// ParseRefQualifier - Parses a member function ref-qualifier. Returns
   /// true if a ref-qualifier is found.
@@ -2920,6 +2922,12 @@ private:
   mutable IdentifierInfo *Ident_final;
   mutable IdentifierInfo *Ident_GNU_final;
   mutable IdentifierInfo *Ident_override;
+
+  /// C++26 contract keywords and their extension spellings.
+  mutable IdentifierInfo *Ident_pre = nullptr;
+  mutable IdentifierInfo *Ident_post = nullptr;
+  mutable IdentifierInfo *Ident___pre = nullptr;
+  mutable IdentifierInfo *Ident___post = nullptr;
 
   /// Representation of a class that has been parsed, including
   /// any member function declarations or definitions that need to be
@@ -3343,6 +3351,8 @@ private:
   Decl *ParseUsingDirective(DeclaratorContext Context, SourceLocation UsingLoc,
                             SourceLocation &DeclEnd, ParsedAttributes &attrs);
 
+  /// Parse a contract-control using-directive,
+  /// `using contract_control namespace name ;` (P3400).
   Decl *ParseContractControlUsingDirective(SourceLocation UsingLoc,
                                            SourceLocation &DeclEnd);
 
@@ -9201,14 +9211,19 @@ private:
 
   ///@}
 
-  //===--------------------------------------------------------------------===//
-  // C++ Contracts
-public:
-  mutable IdentifierInfo *Ident_pre = nullptr;
-  mutable IdentifierInfo *Ident_post = nullptr;
-  mutable IdentifierInfo *Ident___pre = nullptr;
-  mutable IdentifierInfo *Ident___post = nullptr;
+  //
+  //
+  // -------------------------------------------------------------------------
+  //
+  //
 
+  /// \name C++ Contracts
+  /// Implementations are in ParseContracts.cpp
+  ///@{
+
+private:
+  /// Which scopes ParseLexedFunctionContracts re-enters before parsing cached
+  /// contract specifiers.
   enum ContractEnterScopeKind {
     CES_Prototype = 0x1,
     CES_Parameters = 0x2,
@@ -9218,39 +9233,70 @@ public:
     LLVM_MARK_AS_BITMASK_ENUM(CES_AllScopes)
   };
 
+  /// The kind of contract keyword \p T is -- pre, post or contract_assert, in
+  /// any of their spellings -- or std::nullopt if it is none.
   std::optional<ContractKind> getContractKeyword(const Token &T) const;
+
+  /// Whether \p T begins a function-contract-specifier (pre or post).
   bool isFunctionContractKeyword(const Token &T) const {
     std::optional<ContractKind> K = getContractKeyword(T);
     return K && *K != ContractKind::Assert;
   }
 
+  /// Whether \p T is any contract keyword.
   bool isAnyContractKeyword(const Token &T) const {
     return getContractKeyword(T).has_value();
   }
 
-private:
+  /// Parse an assertion-statement (contract_assert).
   StmtResult ParseContractAssertStatement();
 
+  /// Parse a function-contract-specifier-seq onto \p DeclarationInfo,
+  /// entering the prototype and parameter scopes first if \p EnterScope.
   void ParseContractSpecifierSequence(Declarator &DeclarationInfo,
-                                      bool EnterScope,
-                                      QualType TrailingReturnType = QualType());
+                                      bool EnterScope);
 
+  /// Parse one function-contract-specifier; \p ReturnTypeResolver gives the
+  /// function's return type for a result name.
   StmtResult ParseFunctionContractSpecifierImpl(
       llvm::function_ref<QualType()> ReturnTypeResolver,
       ContractScopeOffset ScopeOffset, bool &IsInvalid);
 
+  /// Parse a postcondition's capture list into \p Captures.
   bool ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures);
 
-  void LateParseFunctionContractSpecifierSeq(CachedTokens &ContractToks);
-  bool LateParseFunctionContractSpecifier(CachedTokens &ContractToks);
-  bool LateParseContractRequiresClause(CachedTokens &ContractToks);
+  /// Cache the tokens of a function-contract-specifier-seq in \p Toks.
+  void LateParseFunctionContractSpecifierSeq(CachedTokens &Toks);
 
-  void ParseLexedFunctionContracts(CachedTokens &Toks, Decl *FD,
-                                   ContractEnterScopeKind EnterScopeKinds);
+  /// Cache the tokens of one function-contract-specifier in \p Toks; false on
+  /// error.
+  bool LateParseFunctionContractSpecifier(CachedTokens &Toks);
 
+  /// Cache the tokens of a contract's requires-clause in \p Toks; false on
+  /// error.
+  bool LateParseContractRequiresClause(CachedTokens &Toks);
+
+  /// Cache a '<'-delimited list through its matching '>' in \p Toks; false
+  /// on error.
+  bool LateParseAngleBracketedTokens(CachedTokens &Toks);
+
+  /// Parse the cached contract specifiers \p ContractToks of \p FD, having
+  /// re-entered \p ScopesToEnter.
+  void ParseLexedFunctionContracts(CachedTokens &ContractToks, Decl *FD,
+                                   ContractEnterScopeKind ScopesToEnter);
+
+  /// Diagnose, with \p DiagID, and discard contract tokens cached on \p D that
+  /// no declaration will replay.
   void DiagnoseUnattachedLateParsedContracts(Declarator &D, unsigned DiagID);
+
+  /// Parse the contract specifiers of \p D, or cache them if \p D declares a
+  /// function, to be parsed once the declaration exists.
   void ParseOrCacheDeclaratorContracts(Declarator &D);
+
+  /// Parse the contract specifiers cached on \p D against \p ThisDecl.
   void ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl);
+
+  ///@}
 };
 
 } // end namespace clang

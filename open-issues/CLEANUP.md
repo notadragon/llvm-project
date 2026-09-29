@@ -68,22 +68,10 @@ observation still holds; check before acting.
 | CLANG-274 | `auto it` (LLVM `It`) and hand-rolled find/assign/insert instead of `insert_or_assign`, with the "(Address is not default-constructible...)" aside | `CGCoroutine.cpp:564-568` |
 | CLANG-277 | Two comment paragraphs mangled by clang-format need hand rewrap | `CodeGenModule.cpp:3947-3949`, `CodeGenFunction.cpp:884-886` |
 | CLANG-278 | Blank line added / removed in upstream code, diff noise | `CodeGenFunction.h`, `CodeGenFunction.cpp` |
-| CLANG-285 | `ParseContractSpecifierSequence`'s defaulted `QualType TrailingReturnType` never passed; makes the non-null branch of ReturnTypeResolver unreachable | `Parser.h:9177-9179`, `ParseExprCXX.cpp:1474` |
-| CLANG-286 | New defaulted `bool AddConst` grafted onto upstream `InitCXXThisScopeForDeclaratorIfRelevant`; no caller passes it | `Parser.h:2774`, `ParseDecl.cpp:7303` |
-| CLANG-289 | Angle-bracket label caching hand-rolled twice (label path and `cacheAngles` in requires-clause caching, whose comment admits it is "modelled on" the first) | `clang/lib/Parse/ParseContracts.cpp:118-160` |
-| CLANG-290 | Specifier tail (requires/attrs/captures/predicate caching) written twice verbatim on both sides of an early return in `LateParseFunctionContractSpecifier` | `ParseContracts.cpp` |
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
 | CLANG-293 | Remaining `unsigned ScopeFlags` locals would silently drop a Scope bit >31 (ContractAssertScope is bit 32); mixed pattern | `ParseStmt.cpp:1800`, `ParseExprCXX.cpp:1468` |
-| CLANG-301 | Four `Ident_pre/post/__pre/__post` are public and 6000+ lines from their natural home next to private `Ident_sealed/final`; no user outside lib/Parse | `Parser.h:9142-9146` |
-| CLANG-302 | `Declarator::Contracts`, `LateParsedContracts`, `ContractsAreLateParsed` made public via inserted `public:`/`private:` and written directly (`D.Contracts`, `D.LateParsedContracts`) despite accessors | `DeclSpec.h:2026-2041`, `ParseExprCXX.cpp:1475-1480` |
-| CLANG-303 | Contracts block in Parser.h is appended after tentative-parsing `///@}` with an unclosed `//===---` half-banner, not a `\name`/`///@{` group | `Parser.h:9138-9195`, `Parser.h` |
-| CLANG-304 | None of the new Parser.h contract declarations (plus `ParseContractControlUsingDirective`, `LateParsedMethodDeclaration::ContractTokens`) has a `///` comment | `Parser.h:9158-9193`, `Parser.h` |
-| CLANG-306 | Parameter names differ between Parser.h and ParseContracts.cpp for the four late-parse entry points (last one inverted, third param renamed) | `Parser.h:9187-9192`, `ParseContracts.cpp:75` |
-| CLANG-310 | `kw__ContractAssert` and `kw_contract_assert` statement cases are identical and ~194 lines apart in one switch | `clang/lib/Parse/ParseStmt.cpp:161` |
-| CLANG-312 | Seven asserts in our Parse hunks carry no message | `ParseContracts.cpp:468`, `ParseDecl.cpp:2326` |
 | CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
 | CLANG-316 | Three error-return conventions in ParseContracts.cpp (false-on-error swallowed by void caller; true-on-error in ParsePostconditionCaptures, itself inconsistent; always-true) | `ParseContracts.cpp:75-81`, `ParseContracts.cpp` |
-| CLANG-317 | Attribute/capture/predicate caching discards ConsumeAndStoreUntil's result while label/requires paths check it | `ParseContracts.cpp:176` |
 | CLANG-326 | Contract AST-matcher doc comments pasted from unrelated matchers / wrong examples (hasResultName "using shadow", forEachContract "method overridden", contractSpecifierDecl heading, isContractAssert "postcondition", isPostcondition example has no post, hasName("b") vs `r`, "whos") | `ASTMatchers.h:2919` |
 | CLANG-331 | Pre/post filter predicate and filter-range typedef duplicated in FunctionDecl and ContractSpecifierDecl | `Decl.h:3313`, `Decl.cpp:3836-3848` |
 | CLANG-332 | Violation-object field layout written 3x in ASTContext (block comment, FieldInfo array, string `if Name ==` chain ending in llvm_unreachable) | `ASTContext.cpp:10449` |

@@ -2191,14 +2191,14 @@ void Parser::ParseOrCacheDeclaratorContracts(Declarator &D) {
     ParseContractSpecifierSequenceWithScope(D);
     return;
   }
-  LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
+  LateParseFunctionContractSpecifierSeq(D.getLateParsedContracts());
 }
 
 /// Parse the cached contract specifiers of a function declaration that is not
 /// a definition (a definition replays them in ParseFunctionDefinition), or
 /// diagnose them if the declarator declared no function after all.
 void Parser::ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl) {
-  if (D.LateParsedContracts.empty())
+  if (D.getLateParsedContracts().empty())
     return;
   FunctionDecl *FD = ThisDecl ? ThisDecl->getAsFunction() : nullptr;
   if (FD && !FD->isInvalidDecl()) {
@@ -2208,8 +2208,10 @@ void Parser::ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl) {
     // a later definition (P4299 N-1: no cross-declaration contract merge for
     // C).  In C++ this is where they are attached, and Sema then checks them
     // against the earlier declarations.
-    assert(!FD->isThisDeclarationADefinition());
-    ParseLexedFunctionContracts(D.LateParsedContracts, ThisDecl, CES_AllScopes);
+    assert(!FD->isThisDeclarationADefinition() &&
+           "a definition replays its contracts in ParseFunctionDefinition");
+    ParseLexedFunctionContracts(D.getLateParsedContracts(), ThisDecl,
+                                CES_AllScopes);
     if (getLangOpts().CPlusPlus)
       Actions.ActOnLateParsedFunctionContracts(FD, /*IsDefinition=*/false);
     return;
@@ -2387,7 +2389,8 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
                 ParseFunctionDefinition(D, TemplateInfo, &LateParsedAttrs);
           }
 
-          assert(D.LateParsedContracts.empty());
+          assert(D.getLateParsedContracts().empty() &&
+                 "ParseFunctionDefinition replays cached contracts");
 
           return Actions.ConvertDeclToDeclGroup(TheDecl);
         }
@@ -7472,7 +7475,7 @@ void Parser::ParseParenDeclarator(Declarator &D) {
 
 void Parser::InitCXXThisScopeForDeclaratorIfRelevant(
     const Declarator &D, const DeclSpec &DS,
-    std::optional<Sema::CXXThisScopeRAII> &ThisScope, bool AddConst) {
+    std::optional<Sema::CXXThisScopeRAII> &ThisScope) {
   // C++11 [expr.prim.general]p3:
   //   If a declaration declares a member function or member function
   //   template of a class X, the expression this is a prvalue of type
@@ -7492,8 +7495,7 @@ void Parser::InitCXXThisScopeForDeclaratorIfRelevant(
     return;
 
   Qualifiers Q = Qualifiers::fromCVRUMask(DS.getTypeQualifiers());
-  if ((D.getDeclSpec().hasConstexprSpecifier() && !getLangOpts().CPlusPlus14) ||
-      AddConst)
+  if (D.getDeclSpec().hasConstexprSpecifier() && !getLangOpts().CPlusPlus14)
     Q.addConst();
   // FIXME: Collect C++ address spaces.
   // If there are multiple different address spaces, the source is invalid.
@@ -7692,13 +7694,13 @@ void Parser::ParseFunctionDeclarator(Declarator &D,
       D.setContractsAreLateParsed(Delayed);
 
       if (Delayed && isFunctionContractKeyword(Tok))
-        LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
+        LateParseFunctionContractSpecifierSeq(D.getLateParsedContracts());
     } else {
       MaybeParseCXX11Attributes(FnAttrs);
       // P4299: save C contract specifier tokens for later replay.
       if (getLangOpts().ContractsP4299 && isFunctionContractKeyword(Tok)) {
         SourceLocation ContractLoc = Tok.getLocation();
-        LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
+        LateParseFunctionContractSpecifierSeq(D.getLateParsedContracts());
         // A contract written on a *parameter's* own function declarator has
         // nothing to attach to -- the parameter is not a function being
         // defined, so the replay in ParseFunctionDefinition never runs for
@@ -7709,7 +7711,7 @@ void Parser::ParseFunctionDeclarator(Declarator &D,
         if (D.getContext() == DeclaratorContext::Prototype ||
             D.getContext() == DeclaratorContext::LambdaExprParameter) {
           Diag(ContractLoc, diag::warn_contract_on_parameter_declarator);
-          D.LateParsedContracts.clear();
+          D.getLateParsedContracts().clear();
         }
       }
     }

@@ -1498,12 +1498,13 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
   Actions.ActOnStartOfLambdaDefinition(Intro, D, DS);
   if (isFunctionContractKeyword(Tok)) {
     ParseContractSpecifierSequence(D, /*EnterScope=*/false);
-    assert(D.Contracts);
+    assert(D.getContracts() && "a lambda's contracts are parsed eagerly");
   }
-  assert(Actions.CurContext->isFunctionOrMethod());
+  assert(Actions.CurContext->isFunctionOrMethod() &&
+         "a lambda's contracts are parsed in its call operator");
   auto *CallOp = cast<FunctionDecl>(Actions.CurContext);
-  CallOp->setContracts(D.Contracts);
-  D.Contracts = nullptr;
+  CallOp->setContracts(D.getContracts());
+  D.setContracts(nullptr);
 
   // [dcl.contract.func]'s restrictions on a parameter odr-used by a
   // postcondition -- it must be const, and must not have array or function
@@ -1536,7 +1537,7 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
   LambdaScope.Exit();
 
   // A lambda's contracts are parsed where they appear (above), never cached.
-  assert(D.LateParsedContracts.empty() &&
+  assert(D.getLateParsedContracts().empty() &&
          "late-parsed contracts on a lambda declarator");
 
   if (!Stmt.isInvalid() && !TrailingReturnType.isInvalid() &&

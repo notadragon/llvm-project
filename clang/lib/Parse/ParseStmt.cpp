@@ -158,13 +158,6 @@ Retry:
         getCurScope(), SemaCodeCompletion::PCC_Statement);
     return StmtError();
 
-  case tok::kw__ContractAssert:
-    ProhibitAttributes(CXX11Attrs);
-    ProhibitAttributes(GNUAttrs);
-    Res = ParseContractAssertStatement();
-    SemiError = "_ContractAssert";
-    break;
-
   case tok::identifier:
   ParseIdentifier: {
     Token Next = NextToken();
@@ -354,10 +347,12 @@ Retry:
     return ParseDeferStatement(TrailingElseLoc);
 
   case tok::kw_contract_assert: // C++26 contract-assert-statement
+  case tok::kw__ContractAssert: // C (P4299) contract-assert-statement
     ProhibitAttributes(CXX11Attrs);
     ProhibitAttributes(GNUAttrs); // The attributes go after the keyword
+    SemiError =
+        Tok.is(tok::kw_contract_assert) ? "contract_assert" : "_ContractAssert";
     Res = ParseContractAssertStatement();
-    SemiError = "contract_assert";
     break;
 
   case tok::kw_asm: {

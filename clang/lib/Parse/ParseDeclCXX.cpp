@@ -2541,7 +2541,8 @@ void Parser::HandleMemberFunctionDeclDelays(Declarator &DeclaratorInfo,
       FTI.ExceptionSpecTokens = nullptr;
     }
 
-    LateMethod->ContractTokens = std::move(DeclaratorInfo.LateParsedContracts);
+    LateMethod->ContractTokens =
+        std::move(DeclaratorInfo.getLateParsedContracts());
   }
 }
 
@@ -2713,7 +2714,8 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
   // every member declared after it.  ParseFunctionDeclarator left its verdict
   // on the declarator for exactly this.
   if (DeclaratorInfo.areContractsLateParsed() && isFunctionContractKeyword(Tok))
-    LateParseFunctionContractSpecifierSeq(DeclaratorInfo.LateParsedContracts);
+    LateParseFunctionContractSpecifierSeq(
+        DeclaratorInfo.getLateParsedContracts());
   else
     ParseContractSpecifierSequence(DeclaratorInfo, /*EnterScope=*/true);
 
