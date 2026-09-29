@@ -441,7 +441,7 @@ void CodeGenFunction::EmitCxaContractViolationCall(
     bool IsPostCapture) {
   bool IsEnforce = (Semantic == Enforce || Semantic == NoexceptEnforce);
 
-  // The D4298 noexcept semantics in C (an extension): the named
+  // The P4298 noexcept semantics in C (an extension): the named
   // _noexcept entry points live in the C++ runtime, so C reports through the
   // C runtime's __dispatch_with_override_core, which takes the kind, the
   // semantic and the detection mode (and aborts after the handler for
@@ -1938,7 +1938,7 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
 // short-circuiting it (libcontracts/dispatch.c): if the local handler
 // rethrows, nothing else observable happens between the catch and the rethrow,
 // and no violation is ever reported.  It holds only for the enforce and
-// observe semantics -- quick_enforce calls no handler, and the D4298 noexcept_
+// observe semantics -- quick_enforce calls no handler, and the P4298 noexcept_
 // semantics exist precisely to guarantee nothing propagates.
 //
 // The walk follows calls, which is what lets it see through delegation: a
@@ -2630,7 +2630,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   // The predicate of a postcondition with captures reports `post' like any
   // other; `post_capture' is only for an exception from constructing or
-  // destroying a capture (EmitPostconditionCaptureInit), D3098R3 4.6.1.
+  // destroying a capture (EmitPostconditionCaptureInit), P3098 4.6.1.
   const bool IsPostCapture = false;
 
   llvm::Value *BranchOn;

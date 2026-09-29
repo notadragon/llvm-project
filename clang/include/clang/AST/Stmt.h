@@ -937,7 +937,7 @@ protected:
     // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
     // (when no label restricts) is AllContractSemanticsMask.  The field is
     // wide enough to hold every semantic value, including QuickEnforce (bit 4),
-    // the P3100 "assume" semantic (bit 5), and the D4298 NoexceptEnforce /
+    // the P3100 "assume" semantic (bit 5), and the P4298 NoexceptEnforce /
     // NoexceptObserve semantics (bits 6 and 7).
     LLVM_PREFERRED_TYPE(unsigned)
     unsigned AllowedMask : 8;

@@ -2,7 +2,7 @@
 // expected-no-diagnostics
 
 // An assertion-control-expression "is an lvalue denoting a constexpr object
-// with a deduced type initialized by its constant-expression" (D3400R5,
+// with a deduced type initialized by its constant-expression" (P3400,
 // [expr.contract.control]).  The non-constant-operand half is
 // contract-control-nonconstant.cpp, the postfix placement
 // contract-control-postfix.cpp, templates contract-control-template.cpp.

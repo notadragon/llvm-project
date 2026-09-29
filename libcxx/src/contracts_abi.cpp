@@ -23,7 +23,7 @@
 
 using namespace __cxxabiv1;
 
-// D4301: contract_violation::report().  Finds the CXA_FIELD_REPORT data-block
+// P4301: contract_violation::report().  Finds the CXA_FIELD_REPORT data-block
 // field and, if a populator is present, invokes it on demand to obtain a
 // producer-owned diagnostic string.  Returns nullptr when no report field is
 // present (the common case for ordinary contract violations), so the populator
@@ -84,7 +84,7 @@ extern "C" _LIBCPP_EXPORTED_FROM_ABI void __cxa_contract_violation_noexcept(void
 // with an explicit core semantic.  The pure-C libcontracts declares this as a
 // weak reference (contracts-abi.h) and its sanitizer-report routing entry point
 // calls it in place of the raw core: that entry runs on the sanitizer runtime's
-// noexcept report path under the D4298 noexcept evaluation semantics, so a
+// noexcept report path under the P4298 noexcept evaluation semantics, so a
 // handler that exits via an exception must terminate the program here rather
 // than escape into frames that cannot unwind it.
 extern "C" _LIBCPP_EXPORTED_FROM_ABI void
@@ -141,7 +141,7 @@ CXA_ENFORCE_NX(implicit, CXA_AK_IMPLICIT, ex, CXA_DM_EVALUATION_EXCEPTION)
 
 #undef CXA_ENFORCE_NX
 
-// Specialized entry points: noexcept_observe (D4298).
+// Specialized entry points: noexcept_observe (P4298).
 #define CXA_NOEXCEPT_OBSERVE(kind_name, kind_val, mode_name, mode_val)                                                 \
   extern "C" _LIBCPP_EXPORTED_FROM_ABI void                                                                            \
   __cxa_contract_violation_##kind_name##_noexcept_observe_##mode_name##_noexcept(void* __data) noexcept {              \
@@ -161,7 +161,7 @@ CXA_NOEXCEPT_OBSERVE(implicit, CXA_AK_IMPLICIT, ex, CXA_DM_EVALUATION_EXCEPTION)
 
 #undef CXA_NOEXCEPT_OBSERVE
 
-// Specialized entry points: noexcept_enforce ([[noreturn]], D4298).
+// Specialized entry points: noexcept_enforce ([[noreturn]], P4298).
 #define CXA_NOEXCEPT_ENFORCE(kind_name, kind_val, mode_name, mode_val)                                                 \
   extern "C" [[noreturn]] _LIBCPP_EXPORTED_FROM_ABI void                                                               \
   __cxa_contract_violation_##kind_name##_noexcept_enforce_##mode_name##_noexcept(void* __data) noexcept {              \

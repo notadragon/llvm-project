@@ -1,5 +1,5 @@
 // A no-result _Post is evaluated at the return, AFTER the return value has been
-// computed (D4299).
+// computed (P4299).
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
 // (GCC mirror: gcc.dg/contracts/contracts-post-order.c.)
 

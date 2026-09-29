@@ -4,7 +4,7 @@
 
 // P3400: allowed_semantics must be const, exactly as group_names must be.
 //
-// D3400R5 requires is_const_v<decltype(t.allowed_semantics)>, so a
+// P3400 requires is_const_v<decltype(t.allowed_semantics)>, so a
 // `static constexpr' member qualifies and so does a plain `const' one, but a
 // non-const member is not a facet at all -- and a front end that reads it
 // anyway narrows the semantic set for a label the library says has no

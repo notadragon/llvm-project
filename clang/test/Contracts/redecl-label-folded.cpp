@@ -1,7 +1,7 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify %s
 
 // The assertion-control specifiers of two declarations must satisfy the ODR
-// as contract-control expressions (D3400R5): a different constexpr object, or
+// as contract-control expressions (P3400): a different constexpr object, or
 // a temporary, does not match even when the values are equal.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-label-folded.C

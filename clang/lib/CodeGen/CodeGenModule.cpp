@@ -7592,7 +7592,7 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
                               "__handle_contract_violation", Fn, &getModule());
   }
 
-  // D4299: Emit __handle_contract_violation alias for C-defined
+  // P4299: Emit __handle_contract_violation alias for C-defined
   // handle_contract_violation(const contract_violation_t*).
   if (getLangOpts().ContractsP4299 && D->getDeclName().isIdentifier() &&
       D->getName() == "handle_contract_violation" &&

@@ -15,7 +15,7 @@ namespace {
 
 static void __default_violation_handler(const contract_violation& violation) {
   using namespace std::contracts;
-  // D4301: emit the producer-supplied report() text, when present, ahead of the
+  // P4301: emit the producer-supplied report() text, when present, ahead of the
   // basic diagnostic line.  A producer (e.g. a routed sanitizer) can attach a
   // fuller diagnostic that shows up even without a custom
   // handle_contract_violation.  When report() is null (the common case -- no

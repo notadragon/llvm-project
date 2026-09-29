@@ -1,4 +1,4 @@
-// A D4299 contract written on something that is not a function declaration
+// A P4299 contract written on something that is not a function declaration
 // must be diagnosed rather than crash the compiler.  Two distinct assertions
 // are reachable, depending on whether the declarator carries a function chunk
 // at all:

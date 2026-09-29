@@ -47,7 +47,7 @@ int main() {
 
   // Test 2: nothrow observe.  This TU does NOT enable -fcontracts-p4298, so
   // the nothrow_t overload binds to the plain std::contracts variant and
-  // reports classic observe.  (D4298's noexcept_observe is reported only when
+  // reports classic observe.  (P4298's noexcept_observe is reported only when
   // the caller sets -fcontracts-p4298; see p4298-p3290-nothrow.cpp.)
   expected_kind = assertion_kind::manual;
   expected_semantic = evaluation_semantic::observe;

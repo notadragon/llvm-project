@@ -1,4 +1,4 @@
-// D4298 + P3290: the nothrow_t overloads report noexcept_enforce /
+// P4298 + P3290: the nothrow_t overloads report noexcept_enforce /
 // noexcept_observe, not plain enforce/observe, when P3290 is enabled.
 // This is unconditional (whenever __cpp_lib_contracts_api is on), matching
 // the GCC implementation and D4298R0's wording.

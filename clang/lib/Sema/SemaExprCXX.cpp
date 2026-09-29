@@ -1118,7 +1118,7 @@ static QualType adjustCVQualifiersForCXXThisWithinLambda(
   // yields a fresh one owned by the closure, so its constness is decided by
   // the capturing lambda's own call operator -- not by any const the contract
   // predicate imposed on the enclosing 'this'.  Start that path from the
-  // uncontracted type; [expr.prim.id.unqual]/3+e marks `++this->z` and `++z`
+  // uncontracted type; [expr.prim.id.unqual]/3 marks `++this->z` and `++z`
   // OK inside `pre([=,&i,*this] mutable { ... })` for exactly this reason.
   //
   // Outside a contract the two types are the same, so nothing changes there,
@@ -1433,7 +1433,7 @@ bool Sema::CheckCXXThisCapture(SourceLocation Loc, const bool Explicit,
     // copy').
     QualType CaptureType = CaptureByCopy ? ThisTy->getPointeeType() : ThisTy;
 
-    // Or if we're capturing this by reference and there's an interviening
+    // Or if we're capturing this by reference and there's an intervening
     // contract, we need to capture the constified version of the 'this' object.
     if (!CaptureByCopy && MinConstificationContext &&
         static_cast<unsigned>(idx) > *MinConstificationContext) {

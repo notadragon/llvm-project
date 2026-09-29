@@ -1,7 +1,7 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4301 %libcxx_flags -o %t
 // RUN: %t
 
-// D4301: contract_violation::report() is noexcept -- a populator that throws
+// P4301: contract_violation::report() is noexcept -- a populator that throws
 // must not escape; report() returns the fixed "Error generating report" string
 // instead.  No shipping producer throws, so this exercises the try/catch
 // fallback white-box: it hand-builds an ABI data block whose CXA_FIELD_REPORT

@@ -62,7 +62,7 @@ static __sanitizer::atomic_uintptr_t AsanBuggyPcPool[kAsanBuggyPcPoolSize];
 // propagate -- it would hit "exception escaping a noexcept function" and
 // std::terminate() several frames below any user catch/RAII.  That is why the
 // compiler only ever routes the NON-throwing semantics here: observe/enforce
-// on the wire are really the D4298 noexcept_observe/noexcept_enforce paths
+// on the wire are really the P4298 noexcept_observe/noexcept_enforce paths
 // (gated on -fcontracts-p4298), and quick_enforce terminates without ever
 // entering the handler.
 extern "C" SANITIZER_WEAK_ATTRIBUTE unsigned char __asan_contract_semantic;

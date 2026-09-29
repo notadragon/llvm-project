@@ -7355,8 +7355,8 @@ public:
     SourceLocation KeywordLoc;
     DeclContext *ContextAtPush;
     QualType PreviousCXXThisType;
-    /// The _index_ of the current function scope when we entered the contract
-    /// (or -1 if there was none?)
+    /// The index of the current function scope when the contract was entered
+    /// (0 if there was none).
     unsigned FunctionIndex;
 
     sema::FunctionScopeInfo *FunctionScopeAtPush = nullptr;
@@ -7374,6 +7374,9 @@ public:
   SmallVector<ContractScopeRecord, 4> ContractScopeStack;
   llvm::DenseMap<const DeclContext *, unsigned> ContractScopeIndexMap;
 
+  /// True while an assertion-control expression (P3400: a contract label) is
+  /// parsed, where a `using namespace contract_control` directive's names are
+  /// visible to lookup.
   bool InAssertionControlExpression = false;
 
   /// P3400 [expr.contract.control]: contract_control (E) is an lvalue denoting
@@ -7420,7 +7423,7 @@ public:
     Sema &S;
   };
 
-  // The contract whos condition is the current expression evaluation context.
+  // The contract whose condition is the current expression evaluation context.
   // or null if we're not inside a contract.
   const ContractScopeRecord *getCurrentContractEntry() const;
 

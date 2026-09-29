@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -fcontracts-p4299 -emit-obj -verify %s -o %t.o
 
 // The replacement handler must be void(const contract_violation_t *)
-// (D4299); a "const volatile contract_violation_t *" parameter is rejected.
+// (P4299); a "const volatile contract_violation_t *" parameter is rejected.
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/c-violation-handler-cv-param.c
 

@@ -1,6 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -Wno-return-type -fcontract-configuration-file=%S/p3100-flow-off-noexcept.json %libcxx_flags -o %t && %t
 
-// P3100 x D4298: flow-off-end ({stmt.return.flow.off}) configured to the
+// P3100 x P4298: flow-off-end ({stmt.return.flow.off}) configured to the
 // non-throwing "noexcept_observe" semantic.  The handler runs and execution
 // continues, returning a defined (erroneous) 0.
 

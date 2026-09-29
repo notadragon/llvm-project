@@ -1,4 +1,4 @@
-// D4298: normal (non-terminating) paths for the two new semantics --
+// P4298: normal (non-terminating) paths for the two new semantics --
 // a noexcept_observe violation whose handler does NOT throw continues
 // normally (like plain observe), and a noexcept_enforce contract whose
 // predicate is NOT violated never calls the handler at all. Uses group

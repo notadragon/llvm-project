@@ -3,7 +3,7 @@
 // P3100: a THROWING contract-violation handler at flow-off-end
 // ({stmt.return.flow.off}).  In a non-noexcept function the handler-thrown
 // exception propagates out of the function under both observe and enforce
-// (D3100R8 Option A).  Each call is in a try/catch, so it is caught by the
+// (P3100 Option A).  Each call is in a try/catch, so it is caught by the
 // caller.  (GCC mirror: g++.dg/contracts/cpp26/p3100-flow-off-throw-nonnoexcept.C)
 
 #include <contracts>

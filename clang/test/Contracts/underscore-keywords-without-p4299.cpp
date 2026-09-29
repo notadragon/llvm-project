@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 // expected-no-diagnostics
 
-// _Pre / _Post / _ContractAssert are the C (D4299) spellings and are keywords
+// _Pre / _Post / _ContractAssert are the C (P4299) spellings and are keywords
 // only with -fcontracts-p4299, in either language: without it they are
 // ordinary identifiers in C++ with contracts on.
 //

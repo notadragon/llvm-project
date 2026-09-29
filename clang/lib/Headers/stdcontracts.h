@@ -7,7 +7,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Convenience macros for C contracts (D4299)
+// Convenience macros for C contracts (P4299)
 
 #ifndef _LIBCPP_STDCONTRACTS_H
 #define _LIBCPP_STDCONTRACTS_H

@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3098 -fsyntax-only -verify %s
 
 // The implicit (*this) transformation is ill-formed in the initializer of a
-// postcondition capture of a constructor (D3098R3 [expr.prim.id.general]), as
+// postcondition capture of a constructor (P3098 [expr.prim.id.general]), as
 // in a constructor precondition; in a destructor's capture, or through an
 // explicit this, or unevaluated, it is fine.
 //

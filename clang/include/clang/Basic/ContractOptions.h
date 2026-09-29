@@ -114,8 +114,8 @@ enum class ContractEvaluationSemantic {
   Enforce = 3,
   QuickEnforce = 4,
   Assume = 5,          // P3100 "assume" evaluation semantic
-  NoexceptObserve = 6, // D4298
-  NoexceptEnforce = 7, // D4298
+  NoexceptObserve = 6, // P4298
+  NoexceptEnforce = 7, // P4298
 };
 
 /// Bitmask (bit N == ContractEvaluationSemantic value N) of the four standard
@@ -137,7 +137,7 @@ inline constexpr unsigned AllContractSemanticsMaskWithAssume =
     AllContractSemanticsMask |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume));
 
-/// Every valid evaluation semantic, including "assume" and the D4298
+/// Every valid evaluation semantic, including "assume" and the P4298
 /// noexcept-terminating variants.  This is the flag-independent "no
 /// restriction" set that a label's allowed_semantics facet narrows; the
 /// -fcontracts-allow-assume / -fcontracts-p4298 gates are applied
@@ -329,7 +329,7 @@ public:
   /// The default semantics for contracts (the catch-all used by initConfig).
   /// Set by -fcontract-evaluation-semantic= (marshalled) or a bare
   /// -fcontract-group-evaluation-semantic=<semantic>.
-  /// Whether the D4298 noexcept semantics are available (-fcontracts-p4298);
+  /// Whether the P4298 noexcept semantics are available (-fcontracts-p4298);
   /// without it they are downgraded, and a configuration naming one says so.
   /// Set by ParseLangArgs.
   bool NoexceptSemanticsAvailable = true;

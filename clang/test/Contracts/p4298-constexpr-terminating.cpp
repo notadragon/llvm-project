@@ -1,4 +1,4 @@
-// D4298: during constant evaluation there is no throw/terminate distinction,
+// P4298: during constant evaluation there is no throw/terminate distinction,
 // so noexcept_enforce behaves exactly like enforce (a violation is a hard
 // error, making the expression non-constant) and noexcept_observe behaves
 // exactly like observe (a violation is a warning; the expression stays

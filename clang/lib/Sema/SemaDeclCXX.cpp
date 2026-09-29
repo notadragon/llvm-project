@@ -2340,6 +2340,8 @@ CheckConstexprFunctionStmt(Sema &SemaRef, const FunctionDecl *Dcl, Stmt *S,
     return CheckChildren();
 
   case Stmt::ContractStmtClass: {
+    // A contract_assert is a statement a C++11 constexpr function body could
+    // not contain, like the if-statement below.
     if (!Cxx1yLoc.isValid())
       Cxx1yLoc = S->getBeginLoc();
 

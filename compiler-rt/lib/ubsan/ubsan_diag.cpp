@@ -52,7 +52,7 @@ SANITIZER_INTERFACE_WEAK_DEF(const char *, __ubsan_default_suppressions, void) {
 // it would hit "exception escaping a noexcept function" and std::terminate()
 // several frames below any user catch/RAII.  That is why the compiler only ever
 // routes the NON-throwing semantics here: observe/enforce on the wire are
-// really the D4298 noexcept_observe/noexcept_enforce paths (gated on
+// really the P4298 noexcept_observe/noexcept_enforce paths (gated on
 // -fcontracts-p4298), and quick_enforce terminates without ever entering the
 // handler.  Same rule and wire encoding as ASan (asan_report.cpp).
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // A _Post(r: ...) must evaluate the return expression exactly once and check the
-// value that is actually returned (D4299).
+// value that is actually returned (P4299).
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
 // (GCC mirror: gcc.dg/contracts/contracts-post-single-eval.c.)
 

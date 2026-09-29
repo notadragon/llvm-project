@@ -269,20 +269,20 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
     const auto *EntryObj = (*Arr)[I].getAsObject();
     if (!EntryObj) {
       Diags.Report(diag::err_contract_config_entry_not_object)
-          << (unsigned)I << SourceDesc;
+          << static_cast<unsigned>(I) << SourceDesc;
       continue;
     }
 
     const auto *OutputVal = EntryObj->get("output");
     if (!OutputVal) {
       Diags.Report(diag::err_contract_config_missing_output)
-          << (unsigned)I << SourceDesc;
+          << static_cast<unsigned>(I) << SourceDesc;
       continue;
     }
     const auto *OutputObj = OutputVal->getAsObject();
     if (!OutputObj) {
       Diags.Report(diag::err_contract_config_output_not_object)
-          << (unsigned)I << SourceDesc;
+          << static_cast<unsigned>(I) << SourceDesc;
       continue;
     }
 
@@ -296,7 +296,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
     enum ExpectedJSONType { EJT_String = 0, EJT_Bool = 1 };
     auto reportWrongType = [&](llvm::StringRef Key, ExpectedJSONType Ty) {
       Diags.Report(diag::err_contract_config_wrong_type)
-          << Key << (unsigned)I << SourceDesc << (unsigned)Ty;
+          << Key << static_cast<unsigned>(I) << SourceDesc
+          << static_cast<unsigned>(Ty);
     };
 
     if (const auto *SemVal = OutputObj->get("semantic")) {
@@ -308,7 +309,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       auto Sem = semanticFromString(*SemStr);
       if (!Sem) {
         Diags.Report(diag::err_contract_config_invalid_semantic)
-            << *SemStr << (unsigned)I << SourceDesc;
+            << *SemStr << static_cast<unsigned>(I) << SourceDesc;
         continue;
       }
       E.Semantic = *Sem;
@@ -327,7 +328,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       const auto *DynObj = DynVal->getAsObject();
       if (!DynObj) {
         Diags.Report(diag::err_contract_config_dynamic_not_object)
-            << (unsigned)I << SourceDesc;
+            << static_cast<unsigned>(I) << SourceDesc;
         continue;
       }
 
@@ -340,7 +341,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         E.DynName = NameStr->str();
       } else {
         Diags.Report(diag::err_contract_config_dynamic_missing_name)
-            << (unsigned)I << SourceDesc;
+            << static_cast<unsigned>(I) << SourceDesc;
         continue;
       }
 
@@ -356,7 +357,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           E.DynLinkage = 1;
         } else {
           Diags.Report(diag::err_contract_config_dynamic_invalid_linkage)
-              << *LinkageStr << (unsigned)I << SourceDesc;
+              << *LinkageStr << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
       }
@@ -369,7 +370,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         if (Name.empty() || Name.starts_with("::") ||
             Name.contains("::::") || Name.ends_with("::")) {
           Diags.Report(diag::err_contract_config_dynamic_bad_name)
-              << E.DynName << (unsigned)I << SourceDesc;
+              << E.DynName << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
         E.DynName = Name.str();
@@ -394,7 +395,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         if (ProvideWeakSpecified && E.DynProvideWeak) {
           Diags.Report(
               diag::err_contract_config_dynamic_provideweak_needs_semantic)
-              << (unsigned)I << SourceDesc;
+              << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
         E.DynProvideWeak = false;
@@ -407,7 +408,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
 
     if (!E.HasSemantic && E.DynName.empty()) {
       Diags.Report(diag::err_contract_config_output_needs_semantic_or_dynamic)
-          << (unsigned)I << SourceDesc;
+          << static_cast<unsigned>(I) << SourceDesc;
       continue;
     }
 
@@ -419,7 +420,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       const auto *MatchObj = MatchVal->getAsObject();
       if (!MatchObj) {
         Diags.Report(diag::err_contract_config_match_not_object)
-            << (unsigned)I << SourceDesc;
+            << static_cast<unsigned>(I) << SourceDesc;
         continue;
       }
 
@@ -432,7 +433,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         auto K = kindFromString(*KindStr);
         if (!K) {
           Diags.Report(diag::err_contract_config_invalid_kind)
-              << *KindStr << (unsigned)I << SourceDesc;
+              << *KindStr << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
         E.Kind = static_cast<int>(*K);
@@ -462,7 +463,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
                                      E.CallerLocationLines,
                                      E.CallerLocationColumn)) {
               Diags.Report(diag::err_contract_config_malformed_location)
-                  << *LocStr << 1 << (unsigned)I << SourceDesc;
+                  << *LocStr << 1 << static_cast<unsigned>(I) << SourceDesc;
               continue;
             }
           }
@@ -474,7 +475,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
             }
             if (NsStr->empty()) {
               Diags.Report(diag::err_contract_config_empty_namespace)
-                  << 1 << (unsigned)I << SourceDesc;
+                  << 1 << static_cast<unsigned>(I) << SourceDesc;
               continue;
             }
             E.CallerNamespace = NsStr->str();
@@ -484,7 +485,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
             continue;
         } else {
           Diags.Report(diag::err_contract_config_caller_not_bool_or_object)
-              << (unsigned)I << SourceDesc;
+              << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
       }
@@ -506,7 +507,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         }
         if (NsStr->empty()) {
           Diags.Report(diag::err_contract_config_empty_namespace)
-              << 0 << (unsigned)I << SourceDesc;
+              << 0 << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
         E.Namespace = NsStr->str();
@@ -521,7 +522,7 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         if (!parseLocationString(*LocStr, E.LocationFile, E.LocationLines,
                                  E.LocationColumn)) {
           Diags.Report(diag::err_contract_config_malformed_location)
-              << *LocStr << 0 << (unsigned)I << SourceDesc;
+              << *LocStr << 0 << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }
       }
@@ -667,7 +668,7 @@ static bool configEntryMatches(const ContractConfigEntry &Entry,
     return false;
 
   if (Entry.ConstexprEval != -1 &&
-      Entry.ConstexprEval != (int)Query.InConstantEvaluation)
+      Entry.ConstexprEval != static_cast<int>(Query.InConstantEvaluation))
     return false;
 
   // P3595 dynamic selection, constant-evaluation rule: a dynamic selector

@@ -179,8 +179,8 @@ public:
   /// Whether we found an immediate-escalating expression.
   bool FoundImmediateEscalatingExpression : 1;
 
-  /// Wether we're currently in a contract statement in this function scope.
-
+  /// The index in Sema's contract scope stack of the contract this function
+  /// scope is currently inside, or -1 if none.
   unsigned ContractScopeIndex = -1;
 
   /// First coroutine statement in the current function.

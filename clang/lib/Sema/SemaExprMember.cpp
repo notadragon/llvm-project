@@ -1916,14 +1916,14 @@ Sema::BuildImplicitMemberExpr(const CXXScopeSpec &SS,
                               bool IsKnownInstance, const Scope *S) {
   assert(!R.empty() && !R.isAmbiguous());
 
-  // [over.call.func]/p3.1 and [expr.prim.id.general]: an unqualified reference
+  // [over.call.func]/3.1 and [expr.prim.id.general]: an unqualified reference
   // to a non-static member -- which forms an implied 'this' access here -- is
   // ill-formed in a constructor precondition or a destructor postcondition,
   // because no object is within its lifetime at that point.  Only a
   // potentially evaluated reference is: the paragraph's own example has
   // `C() pre(sizeof(b) > 0);  // OK, b is not potentially evaluated`.
   //
-  // D3098R3 adds the initializer of a postcondition capture of a
+  // P3098 adds the initializer of a postcondition capture of a
   // constructor, which runs at entry too.  The captures are parsed ahead of
   // the predicate's contract scope, so that case has its own flag.
   const ContractScopeRecord *CSR = getCurrentContractEntry();

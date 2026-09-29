@@ -399,7 +399,7 @@ static Expr *buildSemanticFacetArg(Sema &S, unsigned SemVal,
 
 /// Constant-evaluate a facet call, reporting failure rather than hiding it.
 ///
-/// No concept can ask whether a member is constexpr, so per D3400R5 a type
+/// No concept can ask whether a member is constexpr, so per P3400 a type
 /// with the right member *does* participate in the facet, and the error
 /// arrives when the result is consumed during translation -- which is here.
 /// Failure must not be reported as "absent", which is the quietest way to get
@@ -497,7 +497,7 @@ static bool facetCallViable(Sema &S, Expr *Obj, QualType ObjTy,
 /// Only two near misses are reported, and each is recognized by relaxing
 /// exactly one thing and seeing whether that alone makes the call viable: an
 /// inaccessible member, and one that is not const.  Anything else stays
-/// silent.  That matters: D3400R5 points out that a label may carry private
+/// silent.  That matters: P3400 points out that a label may carry private
 /// helpers sharing a facet's name -- tag-dispatch overloads, say -- and
 /// warning on a name match alone would fire on every one of them.  Relaxing a
 /// single dimension will not make such a helper's signature fit, so it never
@@ -689,7 +689,7 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
 }
 
 // Extract the label's allowed_semantics restriction (bit N = semantic value N
-// allowed), probing every valid semantic including "assume" and the D4298
+// allowed), probing every valid semantic including "assume" and the P4298
 // noexcept_enforce/noexcept_observe variants.  This is the flag-independent
 // restriction; the -fcontracts-allow-assume / -fcontracts-p4298 gates are
 // applied later, at query construction.  Returns
@@ -751,7 +751,7 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   unsigned Mask = 0;
   // Query contains() for each valid evaluation-semantic value (Ignore=1 ..
   // NoexceptObserve=7).  Bit N of the mask corresponds to semantic value N,
-  // matching resolveContractSemantic().  Assume and the D4298 noexcept_*
+  // matching resolveContractSemantic().  Assume and the P4298 noexcept_*
   // variants are probed here too; the flag gates that may exclude them
   // (-fcontracts-allow-assume / -fcontracts-p4298) are applied later, at
   // query construction.
@@ -1004,7 +1004,7 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
 
     // Stage b: apply compute_semantic (if the label has it) to the clamped
     // value.  A result outside 1..7 means "no transform" -> keep the clamp.
-    // (1..7 spans ignore..noexcept_enforce; the D4298 noexcept_* results are
+    // (1..7 spans ignore..noexcept_enforce; the P4298 noexcept_* results are
     // gated by the AllowedMask check in stage c below.)
     if (HasComputeSemantic) {
       int64_t Computed =
@@ -1106,7 +1106,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   ContractEvaluationSemantic EffectiveSem = CS->getSemantic(S.Context);
 
   // Step 4: Apply compute_semantic transformation if present.  It may return
-  // any valid semantic, including assume and the D4298 noexcept_* variants
+  // any valid semantic, including assume and the P4298 noexcept_* variants
   // (1..7); a result outside the allowed set is diagnosed in Step 5.
   int64_t ComputeResult =
       callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
@@ -1968,7 +1968,7 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   };
   unsigned ContractIndex = 0;
 
-  // p2900 [basic.contract.func]
+  // [dcl.contract.func] (P2900)
   // A declaration E of a function f that is not a first declaration shall have
   // either no function contract-specifier-seq or the same
   // function-contract-specifier-seq as any first declaration D reachable from

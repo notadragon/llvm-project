@@ -6092,7 +6092,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   if (!Result) {
     std::string UserMsg = S->getUserMessage(Ctx);
     bool HasMsg = !UserMsg.empty();
-    // D4298: noexcept_observe is non-terminating in constant evaluation, just
+    // P4298: noexcept_observe is non-terminating in constant evaluation, just
     // like plain observe (a warning; the expression stays constant).
     // noexcept_enforce needs no case here -- like plain enforce it falls
     // through to the hard-error branch below.  During constant evaluation

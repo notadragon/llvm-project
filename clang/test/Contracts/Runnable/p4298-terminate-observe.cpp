@@ -1,4 +1,4 @@
-// D4298: a throwing handler at noexcept_observe terminates the program
+// P4298: a throwing handler at noexcept_observe terminates the program
 // (unlike plain observe, where a throwing handler would simply propagate).
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4298 -fcontract-evaluation-semantic=noexcept_observe %libcxx_flags -o %t

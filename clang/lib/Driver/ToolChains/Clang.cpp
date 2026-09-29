@@ -8152,7 +8152,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fno-contracts");
   }
 
-  // D4299: C contracts support.  The configuration options are rendered
+  // P4299: C contracts support.  The configuration options are rendered
   // here only when the C++ contracts block above has not already done so.
   if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p4299,
                                options::OPT_fno_contracts_p4299);

@@ -1,4 +1,4 @@
-// D4298: a throwing handler at noexcept_enforce terminates the program.
+// P4298: a throwing handler at noexcept_enforce terminates the program.
 //
 // Discrimination: a SIGABRT handler prints a marker (checked via the
 // process exiting 0 after re-raising is caught) -- mirrors the GCC test's

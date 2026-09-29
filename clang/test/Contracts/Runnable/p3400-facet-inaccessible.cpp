@@ -7,7 +7,7 @@
 //
 // The facet concepts are requires-expressions, and one is false for a member
 // the caller cannot name, so "absent" is the answer the library gives and the
-// front end has to give the same one.  D3400R5 is explicit that this must not
+// front end has to give the same one.  P3400 is explicit that this must not
 // be ill-formed: a label may carry private helpers that happen to share a
 // facet's name -- tag-dispatch overloads, say -- and those must not break the
 // program.
@@ -120,7 +120,7 @@ void f_priv_sem(int x) pre<priv_sem>(x > 0) {}
 void f_pub_sem(int x) pre<pub_sem>(x > 0) {}
 
 // A private helper merely sharing a facet's name -- the tag-dispatch shape
-// D3400R5 calls out -- must also be fine.
+// P3400 calls out -- must also be fine.
 struct dispatch_t {
   using assertion_control_object = dispatch_t;
 

@@ -2,7 +2,7 @@
 
 // A postcondition with captures whose semantic a P3595 dynamic selector
 // chooses at run time chooses it once, where the captures are initialized.
-// Under ignore the evaluation has no effect (D3098R3 [basic.contract.eval]),
+// Under ignore the evaluation has no effect (P3098 [basic.contract.eval]),
 // so the capture initializer does not run; under observe it runs, the
 // postcondition is checked with that same semantic, and the selector is not
 // called again; an invalid selection is an enforced violation.

@@ -4,7 +4,7 @@
 // A redeclaration repeating a capturing postcondition token for token is
 // accepted: the captures and the predicate are the same once the i-th
 // capture of one declaration is matched with the i-th of the other
-// ([dcl.contract.func], D3098R3).
+// ([dcl.contract.func], P3098).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-capturing-postcondition.C
 

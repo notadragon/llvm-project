@@ -1,4 +1,4 @@
-// D4301: contract_violation::report() must NOT be available without
+// P4301: contract_violation::report() must NOT be available without
 // -fcontracts-p4301, even though contracts (and the rest of the
 // contract_violation API) are otherwise enabled.
 // (GCC mirror: g++.dg/contracts/cpp26/p4301-report-no-flag.C)

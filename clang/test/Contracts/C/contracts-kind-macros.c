@@ -1,5 +1,5 @@
 // <contracts.h> defines the post_capture (0x06) and implicit (0x07) assertion
-// kind constants for mixed-language handlers (D4299 interop).
+// kind constants for mixed-language handlers (P4299 interop).
 // RUN: %clang_cc1 -fcontracts-p4299 -fsyntax-only -verify %s
 // expected-no-diagnostics
 // (GCC mirror: the interop kind constants added in.)

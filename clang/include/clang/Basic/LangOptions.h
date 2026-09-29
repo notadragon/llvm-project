@@ -592,10 +592,7 @@ public:
   /// The default stream kind used for HIP kernel launching.
   GPUDefaultStreamKind GPUDefaultStream;
 
-  /// C++ contracts evaluation mode
-  ContractEvaluationSemantic ContractEvalSemantic;
-
-  /// A list of options pretaining to c++ contracts and clang attributes about
+  /// A list of options pertaining to C++ contracts and clang attributes about
   /// them.
   ContractOptions ContractOpts;
 

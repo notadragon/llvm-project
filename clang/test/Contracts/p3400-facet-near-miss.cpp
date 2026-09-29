@@ -16,7 +16,7 @@
 // compiles, and the handler simply never runs.
 //
 // The warning must not fire on a member that merely shares a facet's name.
-// D3400R5 is explicit that a label may carry private helpers named after a
+// P3400 is explicit that a label may carry private helpers named after a
 // facet -- tag-dispatch overloads among them -- so the test is signature
 // based: relax exactly one dimension (access, or constness) and ask whether
 // that alone makes the call viable.  A helper of a different shape is viable

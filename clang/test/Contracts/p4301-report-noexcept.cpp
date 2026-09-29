@@ -1,4 +1,4 @@
-// D4301: contract_violation::report() is noexcept.  Rendering the diagnostic
+// P4301: contract_violation::report() is noexcept.  Rendering the diagnostic
 // on demand may allocate/throw, but the accessor guards the populator call and
 // returns a fixed diagnostic string on failure, so it never propagates an
 // exception -- like the other contract_violation accessors.

@@ -5,7 +5,7 @@
 // expression, and failing to be is a hard error rather than a silent no-op.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-facet-non-constexpr.C)
 //
-// No concept can ask whether a member is constexpr, so per D3400R5 a type with
+// No concept can ask whether a member is constexpr, so per P3400 a type with
 // the right member *does* participate in the facet, and the error arrives when
 // the result is evaluated during translation.  Attempting that evaluation
 // with diagnostics discarded makes the facet quietly do nothing -- the label

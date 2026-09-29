@@ -1,4 +1,4 @@
-// D4301: verify the compiler and library feature-test macros for
+// P4301: verify the compiler and library feature-test macros for
 // contract_violation::report() are defined and have the expected value.
 // (GCC mirror: g++.dg/contracts/cpp26/p4301-report-ftm.C)
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4301 -fsyntax-only %libcxx_flags

@@ -39,7 +39,7 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   unspecified = 0,
   ignore = 1, observe = 2, enforce = 3, quick_enforce = 4,
   assume = 5, // P3100 "assume" evaluation semantic
-  noexcept_observe = 6, noexcept_enforce = 7 // D4298
+  noexcept_observe = 6, noexcept_enforce = 7 // P4298
 };
 using _EvaluationSemantic = evaluation_semantic;
 enum class detection_mode : unsigned char {
@@ -143,7 +143,7 @@ public:
   }
 
 #if defined(__cpp_lib_contracts_report) || defined(_LIBCPP_BUILDING_LIBRARY)
-  // D4301: finds the CXA_FIELD_REPORT populator (if any) and invokes it on
+  // P4301: finds the CXA_FIELD_REPORT populator (if any) and invokes it on
   // demand.  Returns nullptr when no report field is present -- the common
   // case for ordinary contract violations -- so the populator is never called
   // unless a caller actually asks for the report.  noexcept: rendering the
@@ -187,7 +187,7 @@ private:
   const __cxxabiv1::__cxa_contract_data_block* __chain_;
 };
 
-// P3400 (D4298): classifies the evaluation semantics that never propagate an
+// P3400 (P4298): classifies the evaluation semantics that never propagate an
 // exception out of contract-violation handling.  A free function (not a
 // contract_violation member, unlike is_terminating above) because it
 // classifies a bare evaluation_semantic value rather than a violation that
@@ -212,7 +212,7 @@ struct empty_label_t {
 };
 inline constexpr empty_label_t empty_label{};
 
-// The facet concepts below follow D3400R5.  They are spelled with the __is_*
+// The facet concepts below follow P3400.  They are spelled with the __is_*
 // builtins rather than <type_traits>/<concepts> so that <contracts> keeps its
 // short include list; the requirements are the paper's.
 //
@@ -256,7 +256,7 @@ concept queryable_label =
     requires __is_same(decltype(__t.query(__key, __index)), void*);
   };
 
-// D3400R5 spells this as "group_names is a range whose elements convert to
+// P3400 spells this as "group_names is a range whose elements convert to
 // string_view".  Rendered here as an indexable sequence of things that convert
 // to const char*, which avoids pulling <ranges> and <string_view> into this
 // header and matches what the rest of the implementation can consume --
@@ -335,7 +335,7 @@ struct review_t {
     if (__s == contracts::evaluation_semantic::enforce ||
         __s == contracts::evaluation_semantic::quick_enforce)
       return contracts::evaluation_semantic::observe;
-    // Keeps the nothrow property the D4298 semantic asked for.
+    // Keeps the nothrow property the P4298 semantic asked for.
     if (__s == contracts::evaluation_semantic::noexcept_enforce)
       return contracts::evaluation_semantic::noexcept_observe;
     return __s;
@@ -385,7 +385,7 @@ struct __combined_allowed_semantics_label<_Lhs, _Rhs> {
 
 // Group-name merging for combined labels.
 //
-// D3400R5 says a combined label's group_names is the sorted, unique union of
+// P3400 says a combined label's group_names is the sorted, unique union of
 // its constituents'.  The result is computed once into this mutable buffer and
 // then copied into the const member through a pack expansion: a const array
 // cannot be sorted in place, and an array cannot be returned by value, so the
@@ -677,7 +677,7 @@ inline void handle_observed_contract_violation(
   __libcpp_unreachable();
 }
 
-// D4298: the nothrow_t overloads report the *noexcept* evaluation semantics
+// P4298: the nothrow_t overloads report the *noexcept* evaluation semantics
 // only when the calling translation unit was compiled with -fcontracts-p4298
 // (which predefines __cpp_contracts_nonthrowing_semantics).  To make this a
 // per-caller-TU decision without an ODR violation, the P4298 variants live in

@@ -1,4 +1,4 @@
-// D4298: the P3290 nothrow_t overloads report the noexcept_* semantics based
+// P4298: the P3290 nothrow_t overloads report the noexcept_* semantics based
 // on the CALLING translation unit's -fcontracts-p4298 flag, and this works
 // when TUs built with and without the flag are linked into one program
 // against one libc++.  The flag TU binds the std::contracts::__p4298 symbol

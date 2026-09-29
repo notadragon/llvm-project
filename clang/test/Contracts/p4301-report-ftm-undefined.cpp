@@ -1,4 +1,4 @@
-// D4301: without -fcontracts-p4301 neither the compiler nor the library
+// P4301: without -fcontracts-p4301 neither the compiler nor the library
 // feature-test macro for contract_violation::report() should be defined,
 // even though contracts are otherwise enabled.
 // (GCC mirror: g++.dg/contracts/cpp26/p4301-report-ftm-undefined.C)

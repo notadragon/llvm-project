@@ -1,4 +1,4 @@
-// D4298 + P3400: is_nonthrowing classifies the semantics that never
+// P4298 + P3400: is_nonthrowing classifies the semantics that never
 // propagate an exception out of contract-violation handling.
 // (GCC mirror: g++.dg/contracts/cpp26/p4298-p3400-is-nonthrowing.C)
 //

@@ -1,8 +1,8 @@
-// General contracts/noexcept correctness (surfaced during D4298 review):
+// General contracts/noexcept correctness (surfaced during P4298 review):
 // same guarantee as p4298-noexcept-fn-inline.cpp -- a throwing handler
 // inside a noexcept function must terminate -- but exercised through the
 // P3097 virtual-override contract-check wrapper's codegen path instead of an
-// inline check.  Plain "enforce" semantic, not one of D4298's new semantics:
+// inline check.  Plain "enforce" semantic, not one of P4298's new semantics:
 // this is a general noexcept/contracts interaction.  Confirms the wrapper
 // (getOrEmitVirtualContractWrapper) correctly inherits the wrapped
 // function's noexcept-ness via arrangeCXXMethodDeclaration + StartFunction,

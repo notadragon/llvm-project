@@ -34,7 +34,7 @@ using namespace clang;
 
 std::optional<ContractKind>
 Parser::getContractKeyword(const Token &T) const {
-  // C contracts (D4299): keyword tokens
+  // C contracts (P4299): keyword tokens
   if (T.is(tok::kw__Pre))
     return ContractKind::Pre;
   if (T.is(tok::kw__Post))

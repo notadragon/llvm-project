@@ -13,7 +13,7 @@
 // P3400: group_names must be const, and combining sorts and de-duplicates.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-facet-group-const.C)
 //
-// D3400R5 requires `is_const_v<decltype(t.group_names)>' so that nothing
+// P3400 requires `is_const_v<decltype(t.group_names)>' so that nothing
 // implies a label's group membership could change at run time and have an
 // effect: the names are read during translation and never again.  Both the
 // `static constexpr' and the const-non-static spellings qualify; a plain

@@ -16985,15 +16985,9 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
   getDerived().transformAttrs(E->getCallOperator(), NewCallOperator);
   getDerived().transformedLocalDecl(E->getCallOperator(), {NewCallOperator});
 
-  // Carry the contracts over to the new call operator.
-  //
-  // Without this they are simply dropped: CreateLambdaCallOperator builds a
-  // fresh method, and nothing else copies them, so a `pre' or `post' on a
-  // lambda inside a template was silently not checked -- no diagnostic, no
-  // violation, the predicate never evaluated.  The same lambda outside a
-  // template was fine, which is what kept it hidden.
-  //
-  // This has to happen after CompleteLambdaCallOperator above, so the
+  // Carry the contracts over to the new call operator, which
+  // CreateLambdaCallOperator builds fresh without them.  This has to happen
+  // after CompleteLambdaCallOperator above, so the
   // parameters the predicates name have been transformed and registered, and
   // before the body below, which is where the checks are emitted from.
   if (ContractSpecifierDecl *OldCSD = E->getCallOperator()->getContracts()) {

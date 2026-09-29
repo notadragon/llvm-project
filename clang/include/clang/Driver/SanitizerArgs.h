@@ -201,7 +201,7 @@ public:
   /// check).  A routed check's handler runs inside libasan's
   /// implicitly-noexcept error-report path, so a throwing handler can never
   /// propagate; its allowed set is the non-throwing one (assume / quick_enforce
-  /// / the D4298 noexcept_* semantics).
+  /// / the P4298 noexcept_* semantics).
   static bool isRoutedSanitizerCheck(SanitizerMask Bit);
 
   /// P3100 Task 1.1: the contract evaluation semantic explicitly requested for

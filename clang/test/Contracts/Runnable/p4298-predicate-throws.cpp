@@ -1,4 +1,4 @@
-// D4298: predicate-evaluation exceptions under noexcept_enforce still
+// P4298: predicate-evaluation exceptions under noexcept_enforce still
 // route through the terminating entry point for the handler call.
 // (GCC mirror: g++.dg/contracts/cpp26/p4298-predicate-throws.C)
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4298 -fcontract-evaluation-semantic=noexcept_enforce %libcxx_flags -o %t

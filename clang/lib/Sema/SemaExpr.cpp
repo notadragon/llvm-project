@@ -14712,11 +14712,6 @@ enum {
   ConstUnknown, // Keep as last element
 };
 
-enum {
-  ConstifiedVariable,
-  ConstifiedCXXThis,
-};
-
 /// Emit the "read-only variable not assignable" error and print notes to give
 /// more information about why the variable is not assignable, such as pointing
 /// to the declaration of a const variable, showing that a method is const, or

@@ -1,4 +1,4 @@
-// A handle_contract_violation with too many parameters is diagnosed (D4299).
+// A handle_contract_violation with too many parameters is diagnosed (P4299).
 // RUN: %clang_cc1 -fcontracts-p4299 -emit-obj -verify %s
 // (GCC mirror: gcc.dg/contracts/contracts-handler-sig-twoparam.c.)
 

@@ -2,7 +2,7 @@
 
 // A postcondition that has captures reports assertion_kind::post for a false
 // predicate and for a predicate that throws; post_capture is only for an
-// exception from constructing or destroying a capture (D3098R3).
+// exception from constructing or destroying a capture (P3098).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/post-capture-kind-on-predicate.C
 

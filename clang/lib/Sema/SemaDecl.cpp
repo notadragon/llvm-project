@@ -15438,7 +15438,7 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
     // For variables that can fallback to dynamic initialization
     // C++ contracts require us to do this in two phases:
     //
-    // (1) evaluate the initalizer with all contracts disabled. If it succeeds
+    // (1) evaluate the initializer with all contracts disabled. If it succeeds
     //     the variable is 'constant initialized'. Otherwise, perform dynamic
     //     initialization.
     //
@@ -15484,7 +15484,7 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
         Notes.back().second << CacheCulprit->getSourceRange();
       }
     } else {
-      // p2900 [expr.const]p2
+      // [expr.const]/2 (P2900)
       // A variable or temporary object o is constant-initialized if
       // ...
       //    its initialization is a constant expression when interpreted
@@ -15497,7 +15497,7 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
           /*EnableContracts=*/ConstantInitializerIsRequired);
     }
 
-    // p2900 [intro.compliance]p2
+    // [intro.compliance]/2 (P2900)
     // If a program contains ...
     //    - a contract assertion ([basic.contract.eval]) evaluated with a
     //    checking semantic

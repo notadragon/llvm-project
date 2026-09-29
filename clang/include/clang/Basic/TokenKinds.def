@@ -295,6 +295,8 @@ PUNCTUATOR(greatergreatergreater, ">>>")
 //   KEYBORLAND - This is a keyword if Borland extensions are enabled
 //   KEYCOROUTINES - This is a keyword if support for C++ coroutines is enabled
 //   KEYCONTRACTS - This is a keyword if support for C++ contracts is enabled
+//                  (C++11 and later)
+//   KEYCONTRACTSP3400 - This is a keyword if -fcontracts-p3400 is enabled
 //   KEYCONTRACTSP4299 - This is a keyword if -fcontracts-p4299 is enabled
 //   BOOLSUPPORT - This is a keyword if 'bool' is a built-in type
 //   HALFSUPPORT - This is a keyword if 'half' is a built-in type
@@ -443,7 +445,7 @@ KEYWORD(contract_assert             , KEYCONTRACTS)
 ALIAS("__contract_assert"        , contract_assert      , KEYCXX11)
 KEYWORD(contract_control            , KEYCONTRACTSP3400)
 
-// C contracts keywords (D4299)
+// C contracts keywords (P4299)
 KEYWORD(_Pre                        , KEYCONTRACTSP4299)
 KEYWORD(_Post                       , KEYCONTRACTSP4299)
 KEYWORD(_ContractAssert             , KEYCONTRACTSP4299)

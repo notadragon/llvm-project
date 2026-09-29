@@ -1,4 +1,4 @@
-// D4298: noexcept_enforce is selectable via JSON configuration.
+// P4298: noexcept_enforce is selectable via JSON configuration.
 // (GCC mirror: g++.dg/contracts/cpp26/p4298-json-config.C)
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4298 -fcontract-evaluation-semantic=ignore -fcontract-configuration-file=%S/p4298-json-config.json %libcxx_flags -o %t
 // RUN: %t

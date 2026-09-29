@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=noexcept_enforce %libcxx_flags -o %t
 // RUN: not --crash %t 2>&1 | FileCheck %s
 
-// D4298: contract_violation::is_terminating() must report true for
+// P4298: contract_violation::is_terminating() must report true for
 // noexcept_enforce -- it aborts on a normally-returning handler exactly like
 // enforce.  An is_terminating() that checks only enforce/quick_enforce answers
 // false for noexcept_enforce.

@@ -7695,7 +7695,7 @@ void Parser::ParseFunctionDeclarator(Declarator &D,
         LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);
     } else {
       MaybeParseCXX11Attributes(FnAttrs);
-      // D4299: save C contract specifier tokens for later replay.
+      // P4299: save C contract specifier tokens for later replay.
       if (getLangOpts().ContractsP4299 && isFunctionContractKeyword(Tok)) {
         SourceLocation ContractLoc = Tok.getLocation();
         LateParseFunctionContractSpecifierSeq(D.LateParsedContracts);

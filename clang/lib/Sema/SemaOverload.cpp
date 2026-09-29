@@ -6400,13 +6400,9 @@ ExprResult Sema::PerformImplicitObjectArgumentInitialization(
         Diag(Method->getLocation(), diag::note_previous_decl)
           << Method->getDeclName();
 
-        // FIXME: We might be here because we've made the 'this' type
-        // const because we're  in a contract statement. But I don't know how do
-        // reliably check that here.
+        // A contract predicate made `this` const: point at the contract.
         if (getCurrentContractEntry() &&
             getCurrentContractEntry()->AddedConstToCXXThis) {
-          // If we're in a contract assertion context, we can't modify the
-          // 'this' type. So we'll just return an error here.
           Diag(getCurrentContractKeywordLoc(),
                diag::note_cxx_this_const_in_contract_introduced_here);
         }

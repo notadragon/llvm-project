@@ -1,9 +1,9 @@
-// General contracts/noexcept correctness (surfaced during D4298 review):
+// General contracts/noexcept correctness (surfaced during P4298 review):
 // same guarantee as p4298-noexcept-fn-inline.cpp, exercised through the
 // P3098 postcondition-capture codegen path (a captured postcondition,
 // EmitPostconditionCaptureInit + the IsPostCapture violation-call path)
 // instead of a plain inline check.  Plain "enforce" semantic, not one of
-// D4298's new semantics.  Unlike GCC, Clang has no outlined postcondition
+// P4298's new semantics.  Unlike GCC, Clang has no outlined postcondition
 // function -- captures are ordinary automatic locals -- so this exercises
 // the capture path rather than an outlined-function noexcept boundary.
 // (GCC mirror in spirit: g++.dg/contracts/cpp26/p4298-noexcept-fn-p3098.C)

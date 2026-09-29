@@ -1,5 +1,5 @@
 // A contract on a non-defining declaration (a prototype, as in a header) must
-// not leak into an *unrelated* contract-free definition (D4299).  A contract
+// not leak into an *unrelated* contract-free definition (P4299).  A contract
 // attached to a prototype must be parsed and applied only to its own
 // function, and must not reach ParseDeclGroup's assert(false).
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t

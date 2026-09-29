@@ -1362,7 +1362,7 @@ Decl *Parser::ParseFunctionDefinition(ParsingDeclarator &D,
                                                   : MultiTemplateParamsArg(),
                                               &SkipBody, BodyKind);
 
-  // Replay the late-parsed contract specifiers: C's (D4299), and a C++
+  // Replay the late-parsed contract specifiers: C's (P4299), and a C++
   // function's, which ParseDeclGroup caches so that the function can be named
   // in its own contracts.
   if (!D.LateParsedContracts.empty() &&

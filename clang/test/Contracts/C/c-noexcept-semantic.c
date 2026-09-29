@@ -1,6 +1,6 @@
 // RUN: %clang -std=c23 -fcontracts-p4299 -fcontracts-p4298 -fcontract-evaluation-semantic=noexcept_observe %libcxx_flags %s -o %t && %t
 
-// The D4298 noexcept semantics are supported in C as an extension:
+// The P4298 noexcept semantics are supported in C as an extension:
 // -fcontracts-p4298 with -fcontract-evaluation-semantic=noexcept_observe in
 // a C compile links and runs, and the handler sees
 // STDC_CONTRACT_NOEXCEPT_OBSERVE.

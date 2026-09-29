@@ -1397,7 +1397,7 @@ public:
   unsigned getAllowedMask() const { return ContractAssertBits.AllowedMask; }
   void setAllowedMask(unsigned Mask) {
     // Stores the flag-independent label restriction (may include the assume
-    // bit and the D4298 noexcept_enforce/noexcept_observe bits); the
+    // bit and the P4298 noexcept_enforce/noexcept_observe bits); the
     // -fcontracts-allow-assume / -fcontracts-p4298 gates are applied at
     // query time.
     ContractAssertBits.AllowedMask =

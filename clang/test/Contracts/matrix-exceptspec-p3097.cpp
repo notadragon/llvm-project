@@ -24,7 +24,7 @@
 // expected-no-diagnostics
 
 // --------------------------------------------------------------------------
-// P3097 wraps a virtual call in a contract wrapper.  D4298 says
+// P3097 wraps a virtual call in a contract wrapper.  P4298 says
 // the wrapper inherits the function's exception specification verbatim, so that
 // marking it noexcept on the strength of its contracts alone could not force
 // termination on a legitimate exception from the real implementation.  That is a

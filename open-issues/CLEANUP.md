@@ -108,32 +108,21 @@ observation still holds; check before acting.
 | CLANG-368 | `ContractMessage` body indented 4 spaces; `SubjectList<..., "contract_assert">` names only `contract_assert` although attributes also sit on `pre`/`post` | `Attr.td:3834-3838` |
 | CLANG-369 | Contract attribute handlers pasted (lowercase unused `st`, shared `Cond`/`CondValue` block for unrelated `Override`/`IncludeSourceText`), message-free asserts, unused `SourceManager.h` include, permanent `TODO`, O(n^2) scan | `SemaStmtAttr.cpp:16`, `SourceManager.h` |
 | CLANG-370 | `err_disallowed_duplicate_attribute` `%select` index written bare at two sites; "contract specifier" wording for a statement attribute; sibling diag takes arguments in opposite order | `SemaStmtAttr.cpp:359`, `SemaDeclAttr.cpp:3758` |
-| CLANG-371 | Dead enum `{ConstifiedVariable, ConstifiedCXXThis}`; call sites use literals with inconsistent `/*IsMemberExpr*/` comments | `SemaExpr.cpp:14377-14378` |
 | CLANG-372 | `isReferenceToNonConstCapture` has three constification oracles, `((void)ScopeIndex)` on a live var, duplicated comment; `ConstificationInfo` at global namespace with dead `isDisabled()` | `SemaExpr.cpp:14280-14320` |
 | CLANG-373 | Two `FIXME`s in the constant-initialization path, one a question | `SemaDecl.cpp:15354` |
-| CLANG-374 | `FIXME` contradicted by the code below it ("don't know how do reliably check"), and comment says "return an error" over a note | `SemaOverload.cpp:6347-6353` |
-| CLANG-375 | `/// Wether we're currently in a contract statement` over an index member | `ScopeInfo.h:181` |
-| CLANG-376 | Comments narrating a fix (two copies in `tryCaptureVariable`, `TreeTransform` lambda contracts, `VisitResultNameDecl`) | `SemaExpr.cpp:20236`, `TreeTransform.h:16784-16788` |
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
-| CLANG-378 | Typos in our comments: `whos`, `(or -1 if there was none?)`, empty `///`, `Wether`, `interviening` x2, `initalizer` | `Sema.h:7218`, `ScopeInfo.h:181` |
-| CLANG-379 | Malformed citations `[over.call.func]/p3.1`, `[expr.prim.id.unqual]/3+e`, `p2900 [expr.const]p2`, `p2900 [intro.compliance]p2`, `p2900 [basic.contract.func]` | `SemaExprMember.cpp:1905`, `SemaExprCXX.cpp:1116` |
 | CLANG-380 | `unsigned ContractScopeIndex` wedged into `FunctionScopeInfo` bitfield run and initialized twice with `-1` | `ScopeInfo.h:183` |
 | CLANG-381 | One parameter named `IsConstified`/`InContract`/`IsInContract`, typed `std::optional<ContractTag>` and `ContractTag`; four unused `ContractTag` aliases | `Sema.h:7403`, `SemaExpr.cpp:20205` |
 | CLANG-382 | Duplicated comment over divergent conditions in `VisitFunctionDecl`/`VisitCXXMethodDecl` contract copy | `SemaTemplateInstantiateDecl.cpp:3046` |
 | CLANG-383 | Same predicate spelled twice in 8 lines | `SemaExpr.cpp:3681-3694` |
 | CLANG-384 | Nine-line IIFE with unreachable arm | `SemaLambda.cpp:2023` |
-| CLANG-385 | Index loop over `Notes` where file uses range-for | `SemaDecl.cpp:15423` |
-| CLANG-386 | `case Stmt::ContractStmtClass:` sets `Cxx1yLoc` with no comment | `SemaDeclCXX.cpp:2330-2332` |
 | CLANG-387 | Four lines + `auto` for a conditional initializer | `SemaExprCXX.cpp:1401` |
 | CLANG-388 | Named `Capture Cap(...)` then copying `push_back` | `ScopeInfo.h:765` |
-| CLANG-389 | Public `Sema` bool gate with no doc comment | `Sema.h:7172` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
 | CLANG-391 | Braced `if`, unbraced `else if` | `TreeTransform.h:16808-16813` |
 | CLANG-392 | Contract attribute `def`s between `Unavailable` and `DiagnoseIf` | `Attr.td:3811-3841` |
 | CLANG-393 | `CheckEquivalentContractSequence` called from both `MergeFunctionDecl` and `MergeCXXFunctionDecl` | `SemaDecl.cpp:4250` |
-| CLANG-394 | `LangOptions::ContractEvalSemantic` declared, uninitialised, never read; "pretaining to c++" typo on `ContractOpts` | `LangOptions.h:585` |
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |
-| CLANG-396 | Paper numbers spelled D4298/D4299/D4301 vs P in help text, LangOptions, comments | `Options.td:1950`, `LangOptions.def:133` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
 | CLANG-399 | Config-source generator loop pasted twice; the copy in the Precompiled/IR early-return branch is dead | `CompilerInvocation.cpp:3829` |
@@ -145,13 +134,10 @@ observation still holds; check before acting.
 | CLANG-405 | `err_contract_on_invalid_declaration` is an Error whose text says "ignored" | `DiagnosticParseKinds.td:1778` |
 | CLANG-406 | `err_disallowed_duplicate_attribute`/`err_disallow_incompatible_attribute` disagree on name, argument order, indentation | `DiagnosticSemaKinds.td:11608-11612` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
-| CLANG-408 | No-op blank-line hunks in `Builtins.td` and `DiagnosticSemaKinds.td`; blank-line runs inside our block | `clang/include/clang/Basic/Builtins.td`, `DiagnosticSemaKinds.td` |
-| CLANG-409 | C-style casts in `ContractOptions.cpp` | `lib/Basic/ContractOptions.cpp`, `ContractOptions.cpp` |
 | CLANG-410 | `const_cast<ContractOptions *>(this)` twice inside `initConfig() const` | `ContractOptions.cpp:502` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
 | CLANG-412 | New members spliced into upstream member runs in `SanitizerArgs.h`/`CodeGenOptions.h`, inline function mid data block | `SanitizerArgs.h`, `CodeGenOptions.h:539` |
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
-| CLANG-414 | `KEYCONTRACTS` legend wrong (C keywords too), `KEYCONTRACTSP3400` missing from legend | `TokenKinds.def:303` |
 | CLANG-415 | `evaluation_semantic_set::all()` spelled as bare `0x1Eu`, uncommented | -- |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
 | CLANG-417 | Deleted blank line between top-level defs in `params.py` | `libcxx/utils/libcxx/test/params.py:134-136`, `params.py` |
@@ -183,7 +169,6 @@ observation still holds; check before acting.
 | CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
 | CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
 | CLANG-445 | New tests cite the GCC fork's tracker ids, breaking the clang-phase2-deferred.md #17 rule ("every cross-fork citation went") | `OpenBugs/postcondition-undeduced-result.cpp:18`, `OpenBugs/dynamic-selection-late-include.cpp:3` |
-| CLANG-446 | Draft paper numbers (D4298, D4299, D4301, D3400R5) cited beside published ones | `p4298-flag.cpp:1`, `p4301-report-noexcept.cpp:1` |
 | CLANG-447 | `Runnable/` helper headers unused (`source-location.h`, `event_sequence.h`) or single-use (`contracts-runtime.h`, `contracts.h`, shadowing the real `<contracts.h>` name) | `source-location.h`, `event_sequence.h` |
 | CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
 | CLANG-449 | `-fcolor-diagnostics` forced in tests with no colour subject; `-fcontracts` in three RUN-line positions in `Sema/` | `basic.c`, `decl.c` |

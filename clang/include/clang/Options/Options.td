@@ -1951,7 +1951,7 @@ defm contracts_allow_assume : BoolFOption<"contracts-allow-assume",
 defm contracts_p4299 : BoolFOption<"contracts-p4299",
   LangOpts<"ContractsP4299">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable C contracts support (D4299)">,
+          "Enable C contracts support (P4299)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 // C '_Defer' TS

@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3400 -fsyntax-only -verify %s
 
 // The operand of an assertion-control-expression is a constant-expression
-// ([expr.contract.control], D3400R5): non-constant operands are rejected.
+// ([expr.contract.control], P3400): non-constant operands are rejected.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-control-nonconstant.C
 

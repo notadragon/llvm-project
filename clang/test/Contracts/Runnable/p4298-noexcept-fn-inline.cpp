@@ -1,7 +1,7 @@
-// General contracts/noexcept correctness (surfaced during D4298 review):
+// General contracts/noexcept correctness (surfaced during P4298 review):
 // a contract-violation handler that throws inside a noexcept function must
 // terminate the program, regardless of the contract's own evaluation
-// semantic -- here plain "enforce", not one of D4298's noexcept_enforce/
+// semantic -- here plain "enforce", not one of P4298's noexcept_enforce/
 // noexcept_observe semantics -- because the enclosing function is itself
 // noexcept and cannot let the exception escape.  Inline (non-wrapper,
 // non-capture) check codegen.

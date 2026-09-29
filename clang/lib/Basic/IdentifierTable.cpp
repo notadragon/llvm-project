@@ -150,7 +150,7 @@ static KeywordStatus getKeywordStatusHelper(const LangOptions &LangOpts,
   case KEYCOROUTINES:
     return LangOpts.Coroutines ? KS_Enabled : KS_Unknown;
   case KEYCONTRACTS:
-    // C spells it _ContractAssert (D4299; <stdcontracts.h> maps the C++
+    // C spells it _ContractAssert (P4299; <stdcontracts.h> maps the C++
     // spelling to it), and before C++11 it is an ordinary identifier.
     return (LangOpts.Contracts && LangOpts.CPlusPlus11) ? KS_Enabled
                                                         : KS_Unknown;

@@ -4994,7 +4994,7 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
       Opts.ContractsP4301)
     Opts.Contracts = true;
 
-  // The D4298 noexcept semantics need -fcontracts-p4298 in C++ and are
+  // The P4298 noexcept semantics need -fcontracts-p4298 in C++ and are
   // otherwise downgraded to their plain counterparts; say so when one is
   // asked for explicitly.
   Opts.ContractOpts.NoexceptSemanticsAvailable =

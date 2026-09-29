@@ -77,7 +77,7 @@ One hunk declares three features' keywords in a row: the base facility's
 `_ContractAssert`.  Only adjacency joins them.
 
 - +/^KEYWORD\(contract_control /
-- +/^\/\/ C contracts keywords \(D4299\)$/
+- +/^\/\/ C contracts keywords \(P4299\)$/
 
 ## clang/lib/Basic/IdentifierTable.cpp#0
 
