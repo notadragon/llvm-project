@@ -4870,11 +4870,8 @@ Decl *TemplateDeclInstantiator::VisitPostconditionCaptureDecl(
         SemaRef.Context.getTrivialTypeSourceInfo(NewType, D->getLocation());
   }
 
-  auto *NewD = PostconditionCaptureDecl::Create(
-      SemaRef.Context, Owner, D->getBeginLoc(), D->getLocation(),
-      D->getIdentifier(), NewType, NewTInfo, D->getStorageClass());
-  NewD->setIsParameterCapture(D->isParameterCapture());
-  NewD->setIsPackExpansion(D->isPackExpansion());
+  auto *NewD = PostconditionCaptureDecl::CreateClone(SemaRef.Context, Owner, D,
+                                                     NewType, NewTInfo);
 
   if (NewInit.isUsable())
     NewD->setInit(NewInit.get());

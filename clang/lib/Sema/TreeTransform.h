@@ -9439,11 +9439,9 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
                 getSema().Context.getTrivialTypeSourceInfo(NewType,
                                                            Cap->getLocation());
 
-            auto *ExpandedCap = PostconditionCaptureDecl::Create(
-                getSema().Context, getSema().CurContext, Cap->getBeginLoc(),
-                Cap->getLocation(), Cap->getIdentifier(), NewType, NewTInfo,
-                Cap->getStorageClass());
-            ExpandedCap->setIsParameterCapture(Cap->isParameterCapture());
+            auto *ExpandedCap = PostconditionCaptureDecl::CreateClone(
+                getSema().Context, getSema().CurContext, Cap, NewType,
+                NewTInfo);
             ExpandedCap->setIsPackExpansion(false);
 
             if (Cap->hasInit()) {

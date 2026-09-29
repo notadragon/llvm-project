@@ -4023,6 +4023,19 @@ PostconditionCaptureDecl::Create(ASTContext &C, DeclContext *DC,
       PostconditionCaptureDecl(C, DC, StartLoc, IdLoc, Id, T, TInfo, SC);
 }
 
+PostconditionCaptureDecl *PostconditionCaptureDecl::CreateClone(
+    ASTContext &C, DeclContext *DC, const PostconditionCaptureDecl *From,
+    QualType T, TypeSourceInfo *TInfo) {
+  auto *Clone =
+      Create(C, DC, From->getBeginLoc(), From->getLocation(),
+             From->getIdentifier(), T, TInfo, From->getStorageClass());
+  Clone->setIsParameterCapture(From->isParameterCapture());
+  Clone->setIsPackExpansion(From->isPackExpansion());
+  if (From->getAccessUnsafe() != AS_none)
+    Clone->setAccess(From->getAccessUnsafe());
+  return Clone;
+}
+
 PostconditionCaptureDecl *
 PostconditionCaptureDecl::CreateDeserialized(ASTContext &C, GlobalDeclID ID) {
   return new (C, ID)

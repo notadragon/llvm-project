@@ -2869,12 +2869,8 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
       continue;
     for (auto *D : CS->getCapturesDeclStmt()->decls()) {
       auto *OldCap = cast<PostconditionCaptureDecl>(D);
-      auto *NewCap = PostconditionCaptureDecl::Create(
-          Context, Def, OldCap->getBeginLoc(), OldCap->getLocation(),
-          OldCap->getIdentifier(), OldCap->getType(),
-          OldCap->getTypeSourceInfo(), OldCap->getStorageClass());
-      NewCap->setIsParameterCapture(OldCap->isParameterCapture());
-      NewCap->setIsPackExpansion(OldCap->isPackExpansion());
+      auto *NewCap = PostconditionCaptureDecl::CreateClone(
+          Context, Def, OldCap, OldCap->getType(), OldCap->getTypeSourceInfo());
       // Carry over the capture's initializer, rebuilt against the definition's
       // parameters (a plain capture [p] copy-initializes from parameter p; an
       // init-capture [old = e] snapshots e).  Without this the definition's

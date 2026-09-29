@@ -4611,6 +4611,12 @@ public:
          SourceLocation IdLoc, const IdentifierInfo *Id, QualType T,
          TypeSourceInfo *TInfo, StorageClass SC = SC_None);
 
+  /// A copy of \p From in \p DC with type \p T, carrying its locations,
+  /// name, storage class, access and capture flags but not its initializer.
+  static PostconditionCaptureDecl *
+  CreateClone(ASTContext &C, DeclContext *DC,
+              const PostconditionCaptureDecl *From, QualType T,
+              TypeSourceInfo *TInfo);
   static PostconditionCaptureDecl *CreateDeserialized(ASTContext &C,
                                                       GlobalDeclID ID);
 

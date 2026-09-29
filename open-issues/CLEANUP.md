@@ -34,9 +34,7 @@ observation still holds; check before acting.
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
 | CLANG-221 | Idioms spelled 2-3 ways: base alias (`inherited`/`super`/`Inherited`, two unused), `dyn_cast_or_null`/`cast_or_null` vs `dyn_cast_if_present`, `*this`/`SemaRef`/`auto &S = *this`, `-1`/`unsigned(-1)` sentinel, `not` | `SemaContract.cpp:123` |
-| CLANG-226 | PostconditionCaptureDecl cloning hand-rolled at five sites with differing setter subsets; wants a CreateClone helper | `SemaContract.cpp:1274`, `TreeTransform.h:9333` |
 | CLANG-228 | Not clang-format clean -- now 5 hunks (was 2), two lines over 80 cols | `SemaContract.cpp:2272-2274` |
-| CLANG-230 | RebuildContractSpecifierForDecl clone of a capture does not copy access (sites 1274/1322 set AS_public) | `SemaContract.cpp:2712` |
 | CLANG-231 | `ContractAssertionKind` enum unused and lacks PostCapture=6/Implicit=7; `assertionKindValue` open-codes literals under a false "cannot drift" comment | `ContractOptions.h:92-101`, `CGContracts.cpp:1914` |
 | CLANG-232 | `FinishViolationInfo` factored out but the 47-line inline original in `emitCheckForSemantic` never deleted; helper comment calls the duplication a design | `CGContracts.cpp:752` |
 | CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |
