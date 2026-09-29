@@ -1280,6 +1280,8 @@ private:
     ContractAssertBits.HasLocalHandler = false;
     ContractAssertBits.HasQuery = false;
     ContractAssertBits.NumAttrs = Attrs.size();
+    assert(ContractAssertBits.NumAttrs == Attrs.size() &&
+           "too many attributes for the NumAttrs bit-field");
     if (RN)
       setResultName(RN);
     setCondition(Condition);
@@ -1307,6 +1309,8 @@ private:
     ContractAssertBits.HasLocalHandler = false;
     ContractAssertBits.HasQuery = false;
     ContractAssertBits.NumAttrs = NumAttrs;
+    assert(ContractAssertBits.NumAttrs == NumAttrs &&
+           "too many attributes for the NumAttrs bit-field");
     if (NumAttrs != 0)
       std::fill_n(getAttrPtr(), NumAttrs, nullptr);
   }

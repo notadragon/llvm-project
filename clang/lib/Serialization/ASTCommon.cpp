@@ -412,12 +412,8 @@ bool serialization::isRedeclarableDeclKind(unsigned Kind) {
   case Decl::Empty:
     return true;
 
-  // ContractSpecifierDecl does not inherit Redeclarable, so it never reaches
-  // VisitRedeclarable and this case exists only for switch completeness.
-  case Decl::ContractSpecifier:
-    return false;
-
   // Never redeclarable.
+  case Decl::ContractSpecifier:
   case Decl::ExplicitInstantiation:
   case Decl::UsingDirective:
   case Decl::Label:

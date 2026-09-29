@@ -1636,9 +1636,10 @@ public:
     return getSema().BuildCoroutineBodyStmt(Args);
   }
 
-  /// Build a new contract_assert, pre, or post statement
-  //
-  //
+  /// Build a new contract_assert, pre, or post statement.
+  ///
+  /// By default, performs semantic analysis to build the new statement.
+  /// Subclasses may override this routine to provide different behavior.
   StmtResult RebuildContractStmt(ContractKind K, SourceLocation KeywordLoc,
                                  Expr *Cond, DeclStmt *ResultName,
                                  Expr *Message, Expr *Label, DeclStmt *Captures,
@@ -1648,6 +1649,10 @@ public:
                                        Label, Captures, Attrs, RequiresClause);
   }
 
+  /// Build a new contract specifier sequence from its contracts.
+  ///
+  /// By default, performs semantic analysis to build the new declaration.
+  /// Subclasses may override this routine to provide different behavior.
   ContractSpecifierDecl *
   RebuildContractSpecifierDecl(ArrayRef<ContractStmt *> Stmts,
                                SourceLocation Loc, bool IsInvalid) {
@@ -17007,10 +17012,9 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
 
     if (ContractSpecifierDecl *NewCSD =
             getDerived().RebuildContractSpecifierDecl(
-                NewContracts, OldCSD->getLocation(), ContractsInvalid)) {
-      NewCSD->setOwningFunction(NewCallOperator);
+                NewContracts, OldCSD->getLocation(), ContractsInvalid))
       NewCallOperator->setContracts(NewCSD);
-    } else if (!NewContracts.empty())
+    else if (!NewContracts.empty())
       Invalid = true;
   }
 

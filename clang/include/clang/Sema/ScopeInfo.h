@@ -410,7 +410,7 @@ public:
         ObjCIsDesignatedInit(false), ObjCWarnForNoDesignatedInitChain(false),
         ObjCIsSecondaryInit(false), ObjCWarnForNoInitDelegation(false),
         NeedsCoroutineSuspends(true), FoundImmediateEscalatingExpression(false),
-        ContractScopeIndex(-1), ErrorTrap(Diag) {}
+        ErrorTrap(Diag) {}
 
   virtual ~FunctionScopeInfo();
 
@@ -766,9 +766,9 @@ public:
                   SourceLocation Loc, SourceLocation EllipsisLoc,
                   QualType CaptureType, bool AcrossContract,
                   SourceLocation ContractLoc, bool Invalid) {
-    Capture Cap(Var, isBlock, isByref, isNested, Loc, EllipsisLoc, CaptureType,
-                AcrossContract, ContractLoc, Invalid);
-    Captures.push_back(Cap);
+    Captures.push_back(Capture(Var, isBlock, isByref, isNested, Loc,
+                               EllipsisLoc, CaptureType, AcrossContract,
+                               ContractLoc, Invalid));
     CaptureMap[Var] = Captures.size();
   }
 

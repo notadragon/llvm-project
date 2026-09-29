@@ -3887,7 +3887,7 @@ def Unavailable : InheritableAttr {
 def ContractGroup : StmtAttr {
   let Spellings = [CXX11<"clang", "contract_group">];
   let Args = [ StringArgument<"Group"> ];
-  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
+  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract assertions">;
   let Documentation = [ContractGroupDocs];
 }
 
@@ -3904,19 +3904,20 @@ def ContractSemantic : StmtAttr {
     // A value-dependent Override condition, evaluated on instantiation.
     FakeExprArgument<"DependentCondition">
   ];
-  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
+  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract assertions">;
   let Documentation = [ContractSemanticDocs];
 }
 
 
 def ContractMessage : StmtAttr {
-    let Spellings = [CXX11<"clang", "contract_message">];
-    let Args = [ StringArgument<"Message">, DefaultBoolArgument<"IncludeSourceText", 1, /*fake*/ 0>,
-                 // A value-dependent IncludeSourceText condition, evaluated on
-                 // instantiation.
-                 FakeExprArgument<"DependentCondition"> ];
-    let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract_assert">;
-    let Documentation = [ContractMessageDocs];
+  let Spellings = [CXX11<"clang", "contract_message">];
+  let Args = [StringArgument<"Message">,
+              DefaultBoolArgument<"IncludeSourceText", 1, /*fake*/ 0>,
+              // A value-dependent IncludeSourceText condition, evaluated on
+              // instantiation.
+              FakeExprArgument<"DependentCondition">];
+  let Subjects = SubjectList<[ContractStmt], ErrorDiag, "contract assertions">;
+  let Documentation = [ContractMessageDocs];
 }
 
 def DiagnoseIf : InheritableAttr {

@@ -91,35 +91,27 @@ observation still holds; check before acting.
 | CLANG-334 | ensureRuntimeSemantic/ensureCESemantic/ensureCallerSemantic (+ getSemantic) are near-identical query-building pastes | `StmtCXX.cpp:426-433` |
 | CLANG-335 | Non-LLVM naming: trailing-underscore members in ContractStmt, UpperCamel free fns GetContractViolationDescriptorType*, `BuildViolationObject` member (x2) | `StmtCXX.h:1168`, `ASTContext.cpp:10309,10325` |
 | CLANG-336 | Seven speculative FIXME/TODO/NOTE comments; RAV ContractStmt traversal wedged into ObjC block with dangling FIXME | `StmtCXX.h:1142`, `StmtPrinter.cpp:2921` |
-| CLANG-337 | Doc comments describing nonexistent things: `IsInConstificationContext`, `__builtin_source_location()2`, bare `///`, "stores whether any contracts are invalid", two ASTBitCodes entries lacking period | `Expr.h:1297`, `Expr.h:5096` |
 | CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |
 | CLANG-339 | Parameter names differ decl vs def for 5 visitors; ExprConstant's VisitResultNameDecl swaps `E` between params; unused DeclRefExpr param; redundant `clang::` | `ASTReaderDecl.cpp:459`, `ASTWriterDecl.cpp:126` |
 | CLANG-340 | Class-body style: redundant second `public:`, friend placement split, `friend class TrailingObjects` vs `friend TrailingObjects`, anchor spelled two ways, `LLVM_PREFERRED_TYPE(unsigned)` on unsigned fields, ContractStmt lacks `///` class doc and accessor docs | `StmtCXX.h:1296,1475`, `DeclCXX.h:4780,4788` |
 | CLANG-342 | Public-API names: `hasInventedPlaceholdersTypes` (sb PlaceholderTypes); `ContractAssertBitfields`/`ContractAssertBits` for ContractStmt | `DeclCXX.h:4818`, `DeclCXX.cpp:4101` |
 | CLANG-343 | STMT_CXX_CONTRACT inserted mid-StmtCode enum, renumbering later codes (Decl codes correctly appended) | `ASTBitCodes.h:2082` |
-| CLANG-344 | `case Decl::ContractSpecifier:` (returns false) placed in the `return true` group with a 4-line excuse comment instead of with the other never-redeclarable cases | `ASTCommon.cpp:407-409` |
-| CLANG-346 | ContractStmt NumAttrs bitfield is 6 bits (max 63) with no check on store | `Stmt.h:958`, `StmtCXX.h:1264,1291` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-358 | `[dcl.contract.func]/9` rationale written three times, diverged; dated core-issue reference inside upstream `MarkFunctionReferenced` | `Sema.h:3345`, `SemaExpr.cpp:19344` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
-| CLANG-362 | `RebuildContractStmt` doc comment is `///` + two empty `//`, no boilerplate; `RebuildContractSpecifierDecl` undocumented | `TreeTransform.h:1634-1636` |
 | CLANG-365 | Contract policy in upstream files (`CheckHandleContractViolation`, `InstantiateFunctionContractsOnUse`, `ActOnContractControlUsingDirective` duplicating `PushUsingDirective`, ctor-pre/dtor-post rule in `BuildImplicitMemberExpr`); string compare against `"std::contracts::contract_violation"` | `SemaDecl.cpp:10244`, `SemaTemplateInstantiateDecl.cpp:5966` |
 | CLANG-367 | Four guard styles for "TU has contracts"; `ActOnContractsOnFinishFunctionDecl` guarded at one call site only | `SemaDeclCXX.cpp:11140`, `SemaDecl.cpp:12872` |
-| CLANG-368 | `ContractMessage` body indented 4 spaces; `SubjectList<..., "contract_assert">` names only `contract_assert` although attributes also sit on `pre`/`post` | `Attr.td:3834-3838` |
 | CLANG-369 | Contract attribute handlers pasted (lowercase unused `st`, shared `Cond`/`CondValue` block for unrelated `Override`/`IncludeSourceText`), message-free asserts, unused `SourceManager.h` include, permanent `TODO`, O(n^2) scan | `SemaStmtAttr.cpp:16`, `SourceManager.h` |
 | CLANG-370 | `err_disallowed_duplicate_attribute` `%select` index written bare at two sites; "contract specifier" wording for a statement attribute; sibling diag takes arguments in opposite order | `SemaStmtAttr.cpp:359`, `SemaDeclAttr.cpp:3758` |
 | CLANG-372 | `isReferenceToNonConstCapture` has three constification oracles, `((void)ScopeIndex)` on a live var, duplicated comment; `ConstificationInfo` at global namespace with dead `isDisabled()` | `SemaExpr.cpp:14280-14320` |
 | CLANG-373 | Two `FIXME`s in the constant-initialization path, one a question | `SemaDecl.cpp:15354` |
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
-| CLANG-380 | `unsigned ContractScopeIndex` wedged into `FunctionScopeInfo` bitfield run and initialized twice with `-1` | `ScopeInfo.h:183` |
 | CLANG-381 | One parameter named `IsConstified`/`InContract`/`IsInContract`, typed `std::optional<ContractTag>` and `ContractTag`; four unused `ContractTag` aliases | `Sema.h:7403`, `SemaExpr.cpp:20205` |
 | CLANG-382 | Duplicated comment over divergent conditions in `VisitFunctionDecl`/`VisitCXXMethodDecl` contract copy | `SemaTemplateInstantiateDecl.cpp:3046` |
 | CLANG-383 | Same predicate spelled twice in 8 lines | `SemaExpr.cpp:3681-3694` |
 | CLANG-384 | Nine-line IIFE with unreachable arm | `SemaLambda.cpp:2023` |
 | CLANG-387 | Four lines + `auto` for a conditional initializer | `SemaExprCXX.cpp:1401` |
-| CLANG-388 | Named `Capture Cap(...)` then copying `push_back` | `ScopeInfo.h:765` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
-| CLANG-391 | Braced `if`, unbraced `else if` | `TreeTransform.h:16808-16813` |
 | CLANG-392 | Contract attribute `def`s between `Unavailable` and `DiagnoseIf` | `Attr.td:3811-3841` |
 | CLANG-393 | `CheckEquivalentContractSequence` called from both `MergeFunctionDecl` and `MergeCXXFunctionDecl` | `SemaDecl.cpp:4250` |
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |

@@ -1318,9 +1318,11 @@ constexpr ContractConstification CC_ApplyConst =
 ///   DeclRefExprBits.RefersToEnclosingVariableOrCapture
 ///       Specifies when this declaration reference expression (validly)
 ///       refers to an enclosed local or a captured variable.
-///   DeclRefExprBits.IsInConstificationContext
-///     Specifies when this declaration reference expression is in a context
-///     where constification is applied.
+///   DeclRefExprBits.IsConstified
+///       Specifies when this reference was made const because it names, from
+///       a contract predicate, an entity declared outside the contract.
+///   DeclRefExprBits.IsInContractContext
+///       Specifies when this reference appears in a contract predicate.
 class DeclRefExpr final
     : public Expr,
       private llvm::TrailingObjects<DeclRefExpr, NestedNameSpecifierLoc,
@@ -5116,8 +5118,7 @@ static_assert(static_cast<int>(SourceLocIdentKind::SourceLocStruct) < 8);
 
 /// Represents a function call to one of __builtin_LINE(), __builtin_COLUMN(),
 /// __builtin_FUNCTION(), __builtin_FUNCSIG(), __builtin_FILE(),
-/// __builtin_FILE_NAME(), __builtin_source_location(), or
-/// __builtin_source_location()2.
+/// __builtin_FILE_NAME() or __builtin_source_location().
 class SourceLocExpr final : public Expr {
   SourceLocation BuiltinLoc, RParenLoc;
   DeclContext *ParentContext;
