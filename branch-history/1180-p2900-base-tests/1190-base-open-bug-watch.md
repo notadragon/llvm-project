@@ -123,7 +123,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/p3400-rethrow-bypass-weak-callee.cpp : *
 - clang/test/Contracts/retval-leak-throwing-post-capture.cpp : *
 - clang/test/Contracts/OpenBugs/self-name-in-own-contract.cpp : *
-- clang/test/Contracts/OpenBugs/stmt-expr-local-constified.cpp : *
+- clang/test/Contracts/stmt-expr-local-constified.cpp : *
 - clang/test/Contracts/template-decl-contract-lambda.cpp : *
 - clang/test/Contracts/ce-assume-false-predicate.cpp : *
 - clang/test/Contracts/ce-assume-nonconstant-predicate.cpp : *

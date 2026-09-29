@@ -3240,6 +3240,20 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
       !CSR->ContextAtPush->Equals(VD->getDeclContext()))
     return CC_None;
 
+  // A local variable declared in a statement expression in the predicate is
+  // declared inside C too, but a statement expression opens no DeclContext,
+  // so the proxy above sees a local of the function.  While the contract is
+  // being parsed or instantiated, a local variable declared after its keyword
+  // can only be one of the predicate's own.  (The result name and a
+  // postcondition capture follow the keyword too, and are not VarDecls of
+  // this kind.)
+  if (AsVar && AsVar->isLocalVarDecl() &&
+      !isa<PostconditionCaptureDecl>(AsVar) && CSR->KeywordLoc.isValid() &&
+      AsVar->getLocation().isValid() &&
+      S.getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
+                                                     AsVar->getLocation()))
+    return CC_None;
+
   // If there is no contract scope that encloses the current context, then we
   // don't need to constify the variable.
   if (getLastEnclosingContractScopeForContext(CurContext) == nullptr)
