@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-608
+**Next ID:** CLANG-609
 
 ## Layout
 
@@ -81,7 +81,6 @@ fix looks hard or invasive.
 | CLANG-38 | A const function-pointer parameter used in a postcondition is rejected, and function/function-pointer parameters are given each other's reason (two existing tests pin the wrong message) | defect | -- | [clang-38-postcondition-function-param.md](clang-38/clang-38-postcondition-function-param.md) |
 | CLANG-39 | `typedef int F (int) requires true;` is accepted (stock Clang too; not a contracts bug) | defect | None found (searched 2026-09-25) | [../bug-reports/clang-39/clang-39-typedef-requires-clause.md](../bug-reports/clang-39/clang-39-typedef-requires-clause.md) |
 | CLANG-40 | An init-capture pack `post [...c = t]` cannot be expanded in the predicate | defect | -- | [clang-40-init-capture-pack-in-predicate.md](clang-40/clang-40-init-capture-pack-in-predicate.md) |
-| CLANG-41 | `void f(int i) pre([&]{ return ++i > 0; }())` is accepted: a by-reference lambda in a free function's precondition can modify a parameter | defect | -- | [clang-41-lambda-modifies-param-in-pre.md](clang-41/clang-41-lambda-modifies-param-in-pre.md) |
 | CLANG-47 | RecursiveASTVisitor/ASTNodeTraverser skip a ContractStmt's message, label, captures and requires-clause | defect | -- | [clang-47-ast-traversal-skips-contract-parts.md](clang-47/clang-47-ast-traversal-skips-contract-parts.md) |
 | CLANG-48 | Contract AST matchers are not registered in `Dynamic/Registry.cpp`, so clang-query cannot name them (no watch test in our build) | defect | -- | [clang-48-contract-matchers-not-registered.md](clang-48/clang-48-contract-matchers-not-registered.md) |
 | CLANG-51 | `ContractStmt::getEndLoc` stops at the last sub-expression, not the closing `)` | defect | -- | [clang-51-contract-stmt-end-loc.md](clang-51/clang-51-contract-stmt-end-loc.md) |
@@ -94,6 +93,7 @@ fix looks hard or invasive.
 | CLANG-500 | Structured bindings that are not tuple-like are not constified in a predicate (fix held: DECISIONS M4) | defect | -- | [clang-500-constify-binding-ref-nttp.md](clang-500/clang-500-constify-binding-ref-nttp.md) |
 | CLANG-509 | A variable declared in a GNU statement expression in a predicate is constified | defect | -- | [clang-509-stmt-expr-local-constified.md](clang-509/clang-509-stmt-expr-local-constified.md) |
 | CLANG-607 | `[[clang::contract_semantic]]` has no effect: it is parsed and stored but nothing reads it (and `contract_message`'s `IncludeSourceText` is not read either) | defect | -- | [clang-607-contract-semantic-attr-no-effect.md](clang-607/clang-607-contract-semantic-attr-no-effect.md) |
+| CLANG-608 | A generic lambda in a free function's contract can modify a parameter or the result name through a by-reference capture | defect | -- | [clang-608-generic-lambda-modifies-param.md](clang-608/clang-608-generic-lambda-modifies-param.md) |
 | CLANG-513 | Under observe, a non-constant predicate in a manifestly constant-evaluated context is a hard error | defect | -- | [clang-513-observe-nonconstant-predicate-hard-error.md](clang-513/clang-513-observe-nonconstant-predicate-hard-error.md) |
 | CLANG-516 | In constant evaluation, an in-place result name designates the complete object, not the subobject | defect | -- | [clang-516-constexpr-result-name-subobject.md](clang-516/clang-516-constexpr-result-name-subobject.md) |
 | CLANG-519 | A function cannot be named in its own contracts | defect | -- | [clang-519-self-name-in-own-contract.md](clang-519/clang-519-self-name-in-own-contract.md) |

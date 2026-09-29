@@ -84,6 +84,7 @@ specific things are *rejected*.
 - clang/lib/Sema/SemaExprCXX.cpp : *
 - clang/lib/Sema/SemaLambda.cpp : *
 - clang/lib/Sema/SemaLookup.cpp : *
+- clang/test/Contracts/lambda-modifies-param-in-pre.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *

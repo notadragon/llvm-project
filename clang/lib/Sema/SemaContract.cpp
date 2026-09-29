@@ -3146,6 +3146,39 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   if (FunctionScopes.empty())
     return true;
 
+  // Still the eager path, now inside a lambda in the predicate: the contract
+  // was entered with no function scope, so every function scope open now is a
+  // lambda pushed after it, and a variable of the function is named across
+  // the contract -- unless one of those lambdas copies it, and the name is
+  // then the copy's.  An implicit copy under a [=] default counts although it
+  // is not yet recorded when this is asked.  Not for a generic lambda there,
+  // whose captures of the declarator's entities are rebuilt on instantiation
+  // by other means (CLANG-608).
+  const ContractScopeRecord *CSR = getCurrentContractEntry();
+  if (CSR->HadNoFunctionScope && !inTemplateInstantiation() &&
+      llvm::none_of(llvm::drop_begin(FunctionScopes,
+                                     CSR->FunctionScopeStartAtPush),
+                    [](const sema::FunctionScopeInfo *FSI) {
+                      auto *LSI = dyn_cast<sema::LambdaScopeInfo>(FSI);
+                      return LSI && LSI->isGenericLambda();
+                    })) {
+    auto *V = const_cast<ValueDecl *>(VD);
+    for (unsigned I = CSR->FunctionScopeStartAtPush; I < FunctionScopes.size();
+         ++I) {
+      auto *CSI = dyn_cast<CapturingScopeInfo>(FunctionScopes[I]);
+      if (!CSI)
+        continue;
+      if (CSI->isCaptured(V)) {
+        if (CSI->getCapture(V).isCopyCapture())
+          return false;
+        continue;
+      }
+      if (CSI->ImpCaptureStyle == CapturingScopeInfo::ImpCap_LambdaByval)
+        return false;
+    }
+    return true;
+  }
+
   assert(VD);
   return getInterveningContractEntry(*this, VD) != nullptr;
 }
