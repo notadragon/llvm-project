@@ -67,7 +67,6 @@ observation still holds; check before acting.
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
 | CLANG-381 | One parameter named `IsConstified`/`InContract`/`IsInContract`, typed `std::optional<ContractTag>` and `ContractTag`; four unused `ContractTag` aliases | `Sema.h:7403`, `SemaExpr.cpp:20205` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
-| CLANG-393 | `CheckEquivalentContractSequence` called from both `MergeFunctionDecl` and `MergeCXXFunctionDecl` | `SemaDecl.cpp:4250` |
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
