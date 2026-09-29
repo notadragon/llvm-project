@@ -1550,6 +1550,17 @@ public:
   ContractEvaluationSemantic
   ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
+private:
+  /// Resolve the semantic for one side of this contract -- callee or caller,
+  /// at run time or in constant evaluation -- unless \p Cache holds it, and
+  /// cache it there.
+  ContractEvaluationSemantic
+  resolveCachedSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
+                        bool CallerSide, bool InConstantEvaluation,
+                        uint8_t &Cache) const;
+
+public:
+
   ArrayRef<const Attr *> getAttrs() const {
     return llvm::ArrayRef(getTrailingObjects<const Attr *>(),
                           ContractAssertBits.NumAttrs);

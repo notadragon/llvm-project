@@ -63,7 +63,6 @@ observation still holds; check before acting.
 | CLANG-326 | Contract AST-matcher doc comments pasted from unrelated matchers / wrong examples (hasResultName "using shadow", forEachContract "method overridden", contractSpecifierDecl heading, isContractAssert "postcondition", isPostcondition example has no post, hasName("b") vs `r`, "whos") | `ASTMatchers.h:2919` |
 | CLANG-331 | Pre/post filter predicate and filter-range typedef duplicated in FunctionDecl and ContractSpecifierDecl | `Decl.h:3313`, `Decl.cpp:3836-3848` |
 | CLANG-332 | Violation-object field layout written 3x in ASTContext (block comment, FieldInfo array, string `if Name ==` chain ending in llvm_unreachable) | `ASTContext.cpp:10449` |
-| CLANG-334 | ensureRuntimeSemantic/ensureCESemantic/ensureCallerSemantic (+ getSemantic) are near-identical query-building pastes | `StmtCXX.cpp:426-433` |
 | CLANG-335 | Non-LLVM naming: trailing-underscore members in ContractStmt, UpperCamel free fns GetContractViolationDescriptorType*, `BuildViolationObject` member (x2) | `StmtCXX.h:1168`, `ASTContext.cpp:10309,10325` |
 | CLANG-336 | Seven speculative FIXME/TODO/NOTE comments; RAV ContractStmt traversal wedged into ObjC block with dangling FIXME | `StmtCXX.h:1142`, `StmtPrinter.cpp:2921` |
 | CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |

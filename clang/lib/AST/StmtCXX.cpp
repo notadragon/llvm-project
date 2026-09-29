@@ -414,17 +414,22 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   return Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
 }
 
-ContractEvaluationSemantic
-ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
-                                    const DeclContext *FnCtx) const {
-  if (CachedRuntimeSemantic_ != 0)
-    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic_);
+ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
+    const ASTContext &Ctx, const DeclContext *FnCtx, bool CallerSide,
+    bool InConstantEvaluation, uint8_t &Cache) const {
+  if (Cache != 0)
+    return static_cast<ContractEvaluationSemantic>(Cache);
+
+  // A caller-side check may always be ignored.
+  unsigned Allowed = getAllowedMask();
+  if (CallerSide)
+    Allowed |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
 
   ContractQuery Q;
   Q.Kind = getContractKind();
-  Q.CallerSide = false;
-  Q.InConstantEvaluation = false;
-  Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
+  Q.CallerSide = CallerSide;
+  Q.InConstantEvaluation = InConstantEvaluation;
+  Q.AllowedMask = applyAssumeGate(Allowed, Ctx);
   llvm::SmallVector<std::string, 1> GroupsVec;
   if (auto *A = getAttr<ContractGroupAttr>())
     GroupsVec.push_back(A->getGroup().str());
@@ -434,57 +439,30 @@ ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
   Q.SM = &Ctx.getSourceManager();
 
   auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
-  CachedRuntimeSemantic_ = static_cast<uint8_t>(Sem);
+  Cache = static_cast<uint8_t>(Sem);
   return Sem;
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
+                                    const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
+                               /*InConstantEvaluation=*/false,
+                               CachedRuntimeSemantic_);
 }
 
 ContractEvaluationSemantic
 ContractStmt::ensureCESemantic(const ASTContext &Ctx,
                                const DeclContext *FnCtx) const {
-  if (CachedCESemantic_ != 0)
-    return static_cast<ContractEvaluationSemantic>(CachedCESemantic_);
-
-  ContractQuery Q;
-  Q.Kind = getContractKind();
-  Q.CallerSide = false;
-  Q.InConstantEvaluation = true;
-  Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
-  llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttr<ContractGroupAttr>())
-    GroupsVec.push_back(A->getGroup().str());
-  Q.Groups = GroupsVec;
-  Q.FnContext = FnCtx;
-  Q.Loc = getKeywordLoc();
-  Q.SM = &Ctx.getSourceManager();
-
-  auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
-  CachedCESemantic_ = static_cast<uint8_t>(Sem);
-  return Sem;
+  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
+                               /*InConstantEvaluation=*/true,
+                               CachedCESemantic_);
 }
 
 ContractEvaluationSemantic
 ContractStmt::ensureCallerSemantic(const ASTContext &Ctx,
                                    const DeclContext *FnCtx) const {
-  if (CachedCallerSemantic_ != 0)
-    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic_);
-
-  ContractQuery Q;
-  Q.Kind = getContractKind();
-  Q.CallerSide = true;
-  Q.InConstantEvaluation = false;
-  Q.AllowedMask = applyAssumeGate(
-      getAllowedMask() |
-          (1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore)),
-      Ctx);
-  llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttr<ContractGroupAttr>())
-    GroupsVec.push_back(A->getGroup().str());
-  Q.Groups = GroupsVec;
-  Q.FnContext = FnCtx;
-  Q.Loc = getKeywordLoc();
-  Q.SM = &Ctx.getSourceManager();
-
-  auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
-  CachedCallerSemantic_ = static_cast<uint8_t>(Sem);
-  return Sem;
+  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/true,
+                               /*InConstantEvaluation=*/false,
+                               CachedCallerSemantic_);
 }
