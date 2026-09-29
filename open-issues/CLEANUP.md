@@ -82,10 +82,6 @@ observation still holds; check before acting.
 | CLANG-373 | Two `FIXME`s in the constant-initialization path, one a question | `SemaDecl.cpp:15354` |
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
 | CLANG-381 | One parameter named `IsConstified`/`InContract`/`IsInContract`, typed `std::optional<ContractTag>` and `ContractTag`; four unused `ContractTag` aliases | `Sema.h:7403`, `SemaExpr.cpp:20205` |
-| CLANG-382 | Duplicated comment over divergent conditions in `VisitFunctionDecl`/`VisitCXXMethodDecl` contract copy | `SemaTemplateInstantiateDecl.cpp:3046` |
-| CLANG-383 | Same predicate spelled twice in 8 lines | `SemaExpr.cpp:3681-3694` |
-| CLANG-384 | Nine-line IIFE with unreachable arm | `SemaLambda.cpp:2023` |
-| CLANG-387 | Four lines + `auto` for a conditional initializer | `SemaExprCXX.cpp:1401` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
 | CLANG-393 | `CheckEquivalentContractSequence` called from both `MergeFunctionDecl` and `MergeCXXFunctionDecl` | `SemaDecl.cpp:4250` |
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |

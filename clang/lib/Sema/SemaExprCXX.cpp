@@ -1403,10 +1403,9 @@ bool Sema::CheckCXXThisCapture(SourceLocation Loc, const bool Explicit,
   }
   if (!BuildAndDiagnose) return false;
 
-  auto ContractScopes = getContractScopes();
   std::optional<unsigned> MinConstificationContext;
-  if (!ContractScopes.empty())
-    MinConstificationContext.emplace(ContractScopes.front().FunctionIndex);
+  if (!getContractScopes().empty())
+    MinConstificationContext = getContractScopes().front().FunctionIndex;
 
   // If we got here, then the closure at MaxFunctionScopesIndex on the
   // FunctionScopes stack, can capture the *enclosing object*, so capture it

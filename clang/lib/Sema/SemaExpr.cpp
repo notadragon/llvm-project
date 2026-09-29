@@ -3704,11 +3704,10 @@ ExprResult Sema::BuildDeclarationNameExpr(
       BuildDeclRefExpr(VD, type, valueKind, NameInfo, &SS, FoundD,
                        /*FIXME: TemplateKWLoc*/ SourceLocation(), TemplateArgs);
 
-  if (ApplyConstification)
+  if (ApplyConstification) {
     E->setIsConstified(true);
-
-  if (Constification == CC_ApplyConst)
     E->setIsInContractContext(true);
+  }
 
   // Clang AST consumers assume a DeclRefExpr refers to a valid decl. We
   // wrap a DeclRefExpr referring to an invalid decl with a dependent-type

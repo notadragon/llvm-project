@@ -2064,21 +2064,10 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
 
   Expr *InitExpr = Init.get();
 
-  bool NeedsConst = [&]() {
-    if (!InitExpr)
-      return false;
-
-    auto *DRE = dyn_cast<DeclRefExpr>(InitExpr);
-    if (!DRE)
-      return false;
-
-    return DRE->isInContractContext();
-  }();
-
+  auto *DRE = dyn_cast<DeclRefExpr>(InitExpr);
   QualType CapT = Cap.getCaptureType();
-  if (CapT->isReferenceType() && NeedsConst) {
+  if (CapT->isReferenceType() && DRE && DRE->isInContractContext())
     CapT = Context.getLValueReferenceType(CapT->getPointeeType().withConst());
-  }
 
   InitializedEntity Entity =
       InitializedEntity::InitializeLambdaCapture(Name, CapT, Loc);

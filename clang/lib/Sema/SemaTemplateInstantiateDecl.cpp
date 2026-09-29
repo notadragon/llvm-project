@@ -3544,12 +3544,9 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
 
   AssociatedConstraint TrailingRequiresClause = D->getTrailingRequiresClause();
 
-  // For function template specializations, don't copy the pattern's contracts.
-  // If this becomes an implicit instantiation, InstantiateContractSpecifier
-  // will properly instantiate them later. For explicit specializations,
-  // the user provides their own contracts per [temp.expl.spec]p12.
-  // Note: when TemplateParams is set, we're creating a member function template
-  // (not a specialization), so contracts should still be copied.
+  // As in VisitFunctionDecl, a specialization does not copy the pattern's
+  // contracts.  When TemplateParams is set this is a member function template
+  // (not a specialization), so they are copied.
   ContractSpecifierDecl *Contracts = nullptr;
   if (D->hasContracts() && (TemplateParams || !FunctionTemplate))
     Contracts = D->getContracts();
