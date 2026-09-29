@@ -2093,9 +2093,6 @@ enum StmtCode {
   EXPR_COYIELD,
   EXPR_DEPENDENT_COAWAIT,
 
-  /// A ContractStmt record.
-  STMT_CXX_CONTRACT,
-
   // FixedPointLiteral
   EXPR_FIXEDPOINT_LITERAL,
 
@@ -2123,6 +2120,9 @@ enum StmtCode {
   EXPR_HLSL_OUT_ARG,
 
   STMT_DEFER,
+
+  /// A ContractStmt record.
+  STMT_CXX_CONTRACT,
 };
 
 /// The kinds of designators that can occur in a

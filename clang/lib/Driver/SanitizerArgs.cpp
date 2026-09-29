@@ -1502,9 +1502,7 @@ SanitizerArgs::SanitizerArgs(const ToolChain &TC,
   // per-paper flag, and CompilerInvocation::ParseLangArgs implements exactly
   // that for LangOptions -- so the driver has to honour it too, or the two
   // disagree: cc1 believes routing is on while the driver never renders the
-  // resolved semantics and never enables it.  The visible symptom was that
-  // -fcontracts-p3850 -fsanitize-semantic=<check>:<sem> produced instrumentation
-  // byte-for-byte identical to plain -fsanitize=, silently unrouted.
+  // resolved semantics, and the checks are silently left unrouted.
   const bool ContractsP3850 = Args.hasFlag(
       options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850, false);
   ContractsP3100 = Args.hasFlag(options::OPT_fcontracts_p3100,

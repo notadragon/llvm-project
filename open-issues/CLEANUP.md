@@ -34,7 +34,6 @@ observation still holds; check before acting.
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
-| CLANG-218 | Open design TODO "Revisit whether the contract specifier needs rebuilding" in shipping code | `SemaContract.cpp:2610-2611` |
 | CLANG-221 | Idioms spelled 2-3 ways: base alias (`inherited`/`super`/`Inherited`, two unused), `dyn_cast_or_null`/`cast_or_null` vs `dyn_cast_if_present`, `*this`/`SemaRef`/`auto &S = *this`, `-1`/`unsigned(-1)` sentinel, `not` | `SemaContract.cpp:123` |
 | CLANG-226 | PostconditionCaptureDecl cloning hand-rolled at five sites with differing setter subsets; wants a CreateClone helper | `SemaContract.cpp:1274`, `TreeTransform.h:9333` |
 | CLANG-228 | Not clang-format clean -- now 5 hunks (was 2), two lines over 80 cols | `SemaContract.cpp:2272-2274` |
@@ -72,7 +71,6 @@ observation still holds; check before acting.
 | CLANG-339 | Parameter names differ decl vs def for 5 visitors; ExprConstant's VisitResultNameDecl swaps `E` between params; unused DeclRefExpr param; redundant `clang::` | `ASTReaderDecl.cpp:459`, `ASTWriterDecl.cpp:126` |
 | CLANG-340 | Class-body style: redundant second `public:`, friend placement split, `friend class TrailingObjects` vs `friend TrailingObjects`, anchor spelled two ways, `LLVM_PREFERRED_TYPE(unsigned)` on unsigned fields, ContractStmt lacks `///` class doc and accessor docs | `StmtCXX.h:1296,1475`, `DeclCXX.h:4780,4788` |
 | CLANG-342 | Public-API names: `hasInventedPlaceholdersTypes` (sb PlaceholderTypes); `ContractAssertBitfields`/`ContractAssertBits` for ContractStmt | `DeclCXX.h:4818`, `DeclCXX.cpp:4101` |
-| CLANG-343 | STMT_CXX_CONTRACT inserted mid-StmtCode enum, renumbering later codes (Decl codes correctly appended) | `ASTBitCodes.h:2082` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-358 | `[dcl.contract.func]/9` rationale written three times, diverged; dated core-issue reference inside upstream `MarkFunctionReferenced` | `Sema.h:3345`, `SemaExpr.cpp:19344` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
@@ -87,7 +85,6 @@ observation still holds; check before acting.
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
-| CLANG-402 | Comments narrating a fixed bug, comparing against GCC, ALL-CAPS emphasis | `CommonArgs.cpp:1018-1024`, `SanitizerArgs.cpp:1495-1497` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
 | CLANG-412 | New members spliced into upstream member runs in `SanitizerArgs.h`/`CodeGenOptions.h`, inline function mid data block | `SanitizerArgs.h`, `CodeGenOptions.h:539` |
@@ -128,7 +125,6 @@ observation still holds; check before acting.
 | CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
 | CLANG-474 | Rename to `ParseContractAfterKeyword`, pass kind + keyword loc | `lib/Parse/ParseContracts.cpp:577,581` |
 | CLANG-49 | `StmtProfiler::VisitContractStmt` omits the contract kind (and AllowedMask, attributes); no observable effect found, since redeclaration checks compare the kind directly | `clang/lib/AST/StmtProfile.cpp` (`VisitContractStmt`) |
-| CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
 | CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
@@ -136,7 +132,6 @@ observation still holds; check before acting.
 | CLANG-590 | mislabelled argument comment | -- |
 | CLANG-591 | P3099 message lookahead duplicates ParseStaticAssertDeclaration | -- |
 | CLANG-592 | contract_control directive filtering is spread over three lookup sites | -- |
-| CLANG-594 | `ContractOptions` class comment says group matching is "by specificity"; it is P3595 first-match order | `clang/include/clang/Basic/ContractOptions.h` |
 | CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |
 | CLANG-597 | For a generic lambda, the contract implicit-capture error uses the generic "reference to local variable declared in enclosing function" wording instead of the contract-capture wording (noted in the GCC fork's GCC-503) | `clang/lib/Sema/SemaExpr.cpp` |
 | CLANG-598 | After a lambda implicit-member-access error in a constructor precondition, Clang adds a follow-on "void not contextually convertible to bool" error | `clang/lib/Sema/SemaContract.cpp` |

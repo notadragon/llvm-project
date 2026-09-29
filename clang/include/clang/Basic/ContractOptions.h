@@ -316,8 +316,8 @@ private:
 /// A contract group is a string of identifiers joined by '.', e.g. "a.b.c" is
 /// a group with three subgroups.  A group's semantic is set with
 ///   -fcontract-group-evaluation-semantic=<group>:<semantic>
-/// and matching is by specificity, so
-///   -fcontract-group-evaluation-semantic=std:ignore,std.hardening:enforce
+/// and the entries are tried in order, the first match winning (P3595), so
+///   -fcontract-group-evaluation-semantic=std.hardening:enforce,std:ignore
 /// enforces 'std.hardening.foo' while ignoring 'std.baz'.  Richer selection
 /// (by kind, namespace, source location, caller) comes from the P3595 JSON
 /// configuration supplied via -fcontract-configuration= or
