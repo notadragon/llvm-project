@@ -162,10 +162,12 @@ private:
 };
 
 struct CGContractData {
-  // One shared enforce block per assertion kind (Pre/Post/Assert/Implicit),
+  // One shared enforce block per kind of written contract (Pre/Post/Assert),
   // indexed by the ContractKind value, so the enforced-violation handler is
   // reported with the contract's real kind rather than a single hardcoded kind.
-  std::optional<SharedEnforceBlock> EnforceBlocks[4];
+  // Implicit checks report through their own entry points and have none.
+  static constexpr unsigned NumEnforceBlockKinds = 3;
+  std::optional<SharedEnforceBlock> EnforceBlocks[NumEnforceBlockKinds];
   std::optional<SharedTrapBlock> TrapBlock;
   std::optional<CurrentContractInfo> CurContract;
 
@@ -192,7 +194,7 @@ struct CGContractData {
   SharedEnforceBlock &GetSharedEnforceBlock(CodeGenFunction &CGF,
                                             ContractKind Kind) {
     auto Idx = static_cast<unsigned>(Kind);
-    assert(Idx < 4 && "unexpected contract kind");
+    assert(Idx < NumEnforceBlockKinds && "unexpected contract kind");
     if (!EnforceBlocks[Idx])
       EnforceBlocks[Idx] = SharedEnforceBlock::Create(CGF, Kind);
     return *EnforceBlocks[Idx];
@@ -233,7 +235,8 @@ llvm::BasicBlock *
 CodeGenFunction::GetSharedContractViolationEnforceBlock(ContractKind Kind,
                                                         bool Create) {
   auto Idx = static_cast<unsigned>(Kind);
-  assert(Idx < 3 && "unexpected contract kind");
+  assert(Idx < CGContractData::NumEnforceBlockKinds &&
+         "unexpected contract kind");
   if (!ContractData->EnforceBlocks[Idx] && !Create)
     return nullptr;
   return ContractData->GetSharedEnforceBlock(*this, Kind).Block;

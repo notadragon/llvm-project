@@ -40,7 +40,6 @@ observation still holds; check before acting.
 | CLANG-237 | Local-handler and query trampoline builders are ~50-line near-copies (style drift Int32Ty vs SizeTy) | `CGContracts.cpp:598` |
 | CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
-| CLANG-242 | Shared-enforce-block kind count spelled three ways (array[4], assert <4, assert <3, 3-kind loop) | `CGContracts.cpp:174`, `CodeGenFunction.cpp:505` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
 | CLANG-277 | Two comment paragraphs mangled by clang-format need hand rewrap | `CodeGenModule.cpp:3947-3949`, `CodeGenFunction.cpp:884-886` |
