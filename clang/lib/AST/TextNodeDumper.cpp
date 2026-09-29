@@ -3447,45 +3447,9 @@ void TextNodeDumper::VisitEmbedExpr(const EmbedExpr *S) {
 
 void TextNodeDumper::VisitContractStmt(const ContractStmt *S) {
   VisitStmt(S);
-  switch (S->getContractKind()) {
-  case ContractKind::Post:
-    OS << " post";
-    break;
-  case ContractKind::Pre:
-    OS << " pre";
-    break;
-  case ContractKind::Assert:
-    OS << " contract_assert";
-    break;
-  case ContractKind::Implicit:
-    OS << " implicit";
-    break;
-  }
-  if (Context) {
-    switch (S->getSemantic(*Context)) {
-    case ContractEvaluationSemantic::Ignore:
-      OS << " ignore";
-      break;
-    case ContractEvaluationSemantic::Enforce:
-      OS << " enforce";
-      break;
-    case ContractEvaluationSemantic::QuickEnforce:
-      OS << " quick_enforce";
-      break;
-    case ContractEvaluationSemantic::Observe:
-      OS << " observe";
-      break;
-    case ContractEvaluationSemantic::Assume:
-      OS << " assume";
-      break;
-    case ContractEvaluationSemantic::NoexceptObserve:
-      OS << " noexcept_observe";
-      break;
-    case ContractEvaluationSemantic::NoexceptEnforce:
-      OS << " noexcept_enforce";
-      break;
-    }
-  }
+  OS << ' ' << S->getContractKindString();
+  if (Context)
+    OS << ' ' << contractSemanticName(S->getSemantic(*Context));
 }
 
 void TextNodeDumper::VisitAtomicExpr(const AtomicExpr *AE) {

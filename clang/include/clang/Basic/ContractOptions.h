@@ -225,8 +225,7 @@ inline StringRef contractSemanticName(ContractEvaluationSemantic Semantic) {
 // Values match std::contracts::detection_mode per [support.contract.enum].
 enum class ContractDetectionMode {
   PredicateFailed = 1,
-  ExceptionRaised = 2,
-  Unspecified = 3
+  ExceptionRaised = 2
 };
 
 /// Indicates whether the contract-scope information was pushed before the

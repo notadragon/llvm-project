@@ -2940,25 +2940,11 @@ void StmtPrinter::VisitCoyieldExpr(CoyieldExpr *S) {
 // C++ contracts
 
 void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
-  const char *Keyword = [=]() {
-    switch (Node->getContractKind()) {
-    case ContractKind::Assert:
-      return "contract_assert";
-    case ContractKind::Pre:
-      return "pre";
-    case ContractKind::Post:
-      return "post";
-    case ContractKind::Implicit:
-      return "implicit";
-    }
-    llvm_unreachable("unhandled case");
-  }();
-
   // Print the contract keyword -- a contract_assert as a statement of its
   // own...
   if (Node->getContractKind() == ContractKind::Assert)
     Indent();
-  OS << Keyword;
+  OS << Node->getContractKindString();
 
   // Then the label (if present)...
   if (Node->hasLabel()) {

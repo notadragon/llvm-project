@@ -6,11 +6,11 @@
 // producing an unrelated "use of undeclared identifier".
 
 int f(int x) pre(r: r > 0) { return x; }
-// expected-error@-1 {{result name 'r' not allowed outside of post condition specifier}}
+// expected-error@-1 {{result name 'r' not allowed outside of a postcondition}}
 
 void g(int x) {
   contract_assert(r: r > 0);
-  // expected-error@-1 {{result name 'r' not allowed outside of post condition specifier}}
+  // expected-error@-1 {{result name 'r' not allowed outside of a postcondition}}
 }
 
 // A result name on a void-returning function is separately diagnosed.

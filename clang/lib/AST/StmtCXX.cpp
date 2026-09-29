@@ -391,26 +391,6 @@ StringRef ContractStmt::ContractKindAsString(ContractKind K) {
   llvm_unreachable("Unknown contract kind");
 }
 
-StringRef ContractStmt::SemanticAsString(ContractEvaluationSemantic Sem) {
-  switch (Sem) {
-  case ContractEvaluationSemantic::Ignore:
-    return "ignore";
-  case ContractEvaluationSemantic::Observe:
-    return "observe";
-  case ContractEvaluationSemantic::Enforce:
-    return "enforce";
-  case ContractEvaluationSemantic::QuickEnforce:
-    return "quick_enforce";
-  case ContractEvaluationSemantic::Assume:
-    return "assume";
-  case ContractEvaluationSemantic::NoexceptObserve:
-    return "noexcept_observe";
-  case ContractEvaluationSemantic::NoexceptEnforce:
-    return "noexcept_enforce";
-  }
-  llvm_unreachable("Unknown contract evaluation semantic");
-}
-
 // P3100: apply the -fcontracts-allow-assume gate to a contract's
 // (flag-independent) allowed-semantics restriction by intersecting it with the
 // gated base set.  When the flag is off, "assume" is not in the gated base, so

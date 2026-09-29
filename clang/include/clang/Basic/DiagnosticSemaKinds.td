@@ -11785,7 +11785,7 @@ def warn_duplicate_attribute : Warning<
 def err_duplicate_attribute
     : Error<"attribute %0 is already applied with different arguments">;
 def err_disallowed_duplicate_attribute : Error<
-  "attribute %0 cannot appear more than once on a %select{declaration|contract specifier}1">;
+  "attribute %0 cannot appear more than once on a %select{declaration|contract assertion}1">;
 
 def warn_sync_fetch_and_nand_semantics_change : Warning<
   "the semantics of this intrinsic changed with GCC "
@@ -13369,20 +13369,17 @@ def err_contract_result_name_void_return : Error<
   "result name %0 cannot appear in a postcondition for a function with a "
   "void return type">;
 def err_contract_result_name_not_allowed : Error<
-  "result name %0 not allowed outside of post condition specifier">;
+  "result name %0 not allowed outside of a postcondition">;
 
 // Diagnose clang::contract_group attribute strings
 def err_contract_group_attribute_invalid_group : Error<
   "clang::contract_group group %select{"
-     "\"%1\" cannot start with '%2'"
-    "|\"%1\" cannot contain '%2'"
-    "|\"%1\" cannot end with '%2'"
-    "|\"%1\" cannot contain empty subgroup \"%2\""
+     "'%1' cannot start with '%2'"
+    "|'%1' cannot contain '%2'"
+    "|'%1' cannot end with '%2'"
+    "|'%1' cannot contain empty subgroup '%2'"
     "|cannot be empty"
-    "|<cannot-happen-here>"
     "}0">;
-
-
 
 def err_constexpr_contract_failure : Error<
   "contract failed during execution of constexpr function%select{|: %1}0">;
@@ -13400,29 +13397,18 @@ def err_function_different_contract_seq : Error<
   "%select{function|method}0 %select{redeclaration|out-of-line definition}0 differs in contract specifier sequence">;
 def note_contract_spec_seq_arity_mismatch : Note<
   "previously declared %select{with additional|with fewer|without}0 contracts here%select{ (%1 vs %2)| (%1 vs %2)|}0">;
-def note_previous_contract_spec_seq : Note<
-  "previously declared %select{without|with %1}0 contracts here">;
 
 def note_mismatched_contract : Note<
   "in contract specified here">;
 def note_previous_contracts : Note<
   "contract previously specified %select{"
-  "<ERROR>"
-  "|<ERROR>"
-  "|as '%sub{select_contract_kind}1'"
+  "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
   "|with a non-equivalent condition"
   "|with different captures"
   "|with a non-equivalent requires clause"
   "|with a different diagnostic message"
   "|with a different assertion-control label}0">;
-
-def err_contract_attr_bool_arg_not_constant : Error<
-  "argument to %0 attribute must be a boolean constant expression">;
-
-def warn_contract_always_evaluates_to : Warning<
-  "contract condition always evaluates to %select{false|true}0">,
-  InGroup<ContractViolation>;
 
 def err_contract_postcondition_parameter_type_invalid : Error<
     "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;

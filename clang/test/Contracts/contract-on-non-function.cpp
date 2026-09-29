@@ -51,5 +51,5 @@ struct U {
 // ---------------------------------------------------------------------------
 
 struct V {
-  V V() pre(1); // expected-error {{constructor cannot have a return type}} expected-error {{'pre' ignored on an invalid declaration}}
+  V V() pre(1); // expected-error {{constructor cannot have a return type}} expected-error {{'pre' cannot appear on an invalid declaration}}
 };

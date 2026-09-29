@@ -13,7 +13,6 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/EvaluatedExprVisitor.h"
 #include "clang/Basic/ContractOptions.h"
-#include "clang/Basic/SourceManager.h"
 #include "clang/Basic/TargetInfo.h"
 #include "clang/Sema/DelayedDiagnostic.h"
 #include "clang/Sema/ParsedAttr.h"
@@ -325,40 +324,28 @@ static Attr *handleNoInlineAttr(Sema &S, Stmt *St, const ParsedAttr &A,
   return ::new (S.Context) NoInlineAttr(S.Context, A);
 }
 
-static void CheckForDuplicateContractAttrs(Sema &S,
-                                           ArrayRef<const Attr *> Attrs) {
-  if (Attrs.size() <= 1)
-    return;
-
-  SmallVector<const Attr *, 4> ContractAttrs(Attrs.begin(), Attrs.end());
-
-  // TODO: Duplicates are diagnosed grouped by attribute kind (in source order
-  // within a kind), not in overall source order.
-  std::stable_sort(
-      ContractAttrs.begin(), ContractAttrs.end(),
-      [](const Attr *A, const Attr *B) { return A->getKind() < B->getKind(); });
-
-  for (unsigned I = 0; I + 1 < ContractAttrs.size(); ++I) {
-    const auto *A1 = ContractAttrs[I];
-    const Attr *A2 = ContractAttrs[I + 1];
-    while (A2 && A2->getKind() == A1->getKind()) {
-      S.Diag(A2->getLocation(), diag::err_disallowed_duplicate_attribute)
-          << A2 << 1;
-      S.Diag(A1->getLocation(), diag::note_previous_attribute);
-      ++I;
-      A2 = I + 1 < ContractAttrs.size() ? ContractAttrs[I + 1] : nullptr;
+/// A contract assertion takes each contract attribute at most once: diagnose
+/// every repeat of ContractAttrT against its first occurrence.
+template <typename ContractAttrT>
+static void CheckForDuplicateContractAttr(Sema &S,
+                                          ArrayRef<const Attr *> Attrs) {
+  const Attr *First = nullptr;
+  for (const Attr *A : Attrs) {
+    if (!isa<ContractAttrT>(A))
+      continue;
+    if (!First) {
+      First = A;
+      continue;
     }
-    assert(!A2 || A2->getKind() != A1->getKind());
+    S.Diag(A->getLocation(), diag::err_disallowed_duplicate_attribute)
+        << A << /*contract assertion=*/1;
+    S.Diag(First->getLocation(), diag::note_previous_attribute);
   }
 }
 
-static Attr *handleContractGroupAttr(Sema &S, Stmt *st, const ParsedAttr &A,
+static Attr *handleContractGroupAttr(Sema &S, Stmt *St, const ParsedAttr &A,
                                      SourceRange Range) {
-
-  assert(A.getNumArgs() == 1);
-
   StringRef GroupName;
-  assert(A.getArgAsExpr(0));
   if (!S.checkStringLiteralArgumentAttr(A, 0, GroupName, nullptr))
     return nullptr;
 
@@ -375,11 +362,8 @@ static Attr *handleContractGroupAttr(Sema &S, Stmt *st, const ParsedAttr &A,
   return ::new (S.Context) ContractGroupAttr(S.Context, A, GroupName);
 }
 
-static Attr *handleContractMessageAttr(Sema &S, Stmt *st, const ParsedAttr &A,
+static Attr *handleContractMessageAttr(Sema &S, Stmt *St, const ParsedAttr &A,
                                        SourceRange Range) {
-
-  assert(A.getNumArgs() == 1);
-  // Check that the argument is a string literal.
   StringRef MessageStr;
   if (!S.checkStringLiteralArgumentAttr(A, 0, MessageStr, nullptr))
     return nullptr;
@@ -907,8 +891,10 @@ void Sema::ProcessStmtAttributes(Stmt *S, const ParsedAttributes &InAttrs,
 
   CheckForIncompatibleAttributes(*this, OutAttrs);
   CheckForDuplicateLoopAttrs<CodeAlignAttr>(*this, OutAttrs);
-  if (isa<ContractStmt>(S))
-    CheckForDuplicateContractAttrs(*this, OutAttrs);
+  if (isa<ContractStmt>(S)) {
+    CheckForDuplicateContractAttr<ContractGroupAttr>(*this, OutAttrs);
+    CheckForDuplicateContractAttr<ContractMessageAttr>(*this, OutAttrs);
+  }
 }
 
 bool Sema::CheckRebuiltStmtAttributes(ArrayRef<const Attr *> Attrs) {

@@ -16,7 +16,6 @@ observation still holds; check before acting.
 | ID | Cleanup | Where |
 |----|---------|-------|
 | CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
-| CLANG-175 | `-Wno-gcc-install-dir-libstdcxx` workaround also in the Contracts lit config; remove with its cause | `clang/test/Contracts/lit.local.c` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
 | CLANG-177 | Consolidate Clang `p3100-p3850-implies.cpp` into `p3850-implies.cpp`, as GCC did | `p3850-implies.cpp`, `p3100-clang-implementation.md:175` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
@@ -101,8 +100,6 @@ observation still holds; check before acting.
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
 | CLANG-365 | Contract policy in upstream files (`CheckHandleContractViolation`, `InstantiateFunctionContractsOnUse`, `ActOnContractControlUsingDirective` duplicating `PushUsingDirective`, ctor-pre/dtor-post rule in `BuildImplicitMemberExpr`); string compare against `"std::contracts::contract_violation"` | `SemaDecl.cpp:10244`, `SemaTemplateInstantiateDecl.cpp:5966` |
 | CLANG-367 | Four guard styles for "TU has contracts"; `ActOnContractsOnFinishFunctionDecl` guarded at one call site only | `SemaDeclCXX.cpp:11140`, `SemaDecl.cpp:12872` |
-| CLANG-369 | Contract attribute handlers pasted (lowercase unused `st`, shared `Cond`/`CondValue` block for unrelated `Override`/`IncludeSourceText`), message-free asserts, unused `SourceManager.h` include, permanent `TODO`, O(n^2) scan | `SemaStmtAttr.cpp:16`, `SourceManager.h` |
-| CLANG-370 | `err_disallowed_duplicate_attribute` `%select` index written bare at two sites; "contract specifier" wording for a statement attribute; sibling diag takes arguments in opposite order | `SemaStmtAttr.cpp:359`, `SemaDeclAttr.cpp:3758` |
 | CLANG-372 | `isReferenceToNonConstCapture` has three constification oracles, `((void)ScopeIndex)` on a live var, duplicated comment; `ConstificationInfo` at global namespace with dead `isDisabled()` | `SemaExpr.cpp:14280-14320` |
 | CLANG-373 | Two `FIXME`s in the constant-initialization path, one a question | `SemaDecl.cpp:15354` |
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
@@ -112,7 +109,6 @@ observation still holds; check before acting.
 | CLANG-384 | Nine-line IIFE with unreachable arm | `SemaLambda.cpp:2023` |
 | CLANG-387 | Four lines + `auto` for a conditional initializer | `SemaExprCXX.cpp:1401` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
-| CLANG-392 | Contract attribute `def`s between `Unavailable` and `DiagnoseIf` | `Attr.td:3811-3841` |
 | CLANG-393 | `CheckEquivalentContractSequence` called from both `MergeFunctionDecl` and `MergeCXXFunctionDecl` | `SemaDecl.cpp:4250` |
 | CLANG-395 | Four `constexpr ContractTag` aliases, `InContract` colliding with locals | `ContractOptions.h:45-48` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
@@ -121,10 +117,6 @@ observation still holds; check before acting.
 | CLANG-400 | `-fcontract-evaluation-semantic=` hand-rendered via `Twine` instead of `AddLastArg`; block pasted into the P4299 path reusing `A` | `Clang.cpp:7982` |
 | CLANG-401 | Internal plan labels (`Task N.N`, `CL2`/`CL3`) in driver/codegen option sources | `SanitizerArgs.h:39,45`, `SanitizerArgs.cpp:381,467` |
 | CLANG-402 | Comments narrating a fixed bug, comparing against GCC, ALL-CAPS emphasis | `CommonArgs.cpp:1018-1024`, `SanitizerArgs.cpp:1495-1497` |
-| CLANG-403 | `note_previous_contracts` ships two `<ERROR>` `%select` alternatives | `DiagnosticSemaKinds.td:13146-13147`, `DiagnosticSemaKinds.td:564` |
-| CLANG-404 | `err_contract_group_attribute_invalid_group` has a `<cannot-happen-here>` alternative and `\"%1\"` quoting | `DiagnosticSemaKinds.td:13111-13118` |
-| CLANG-405 | `err_contract_on_invalid_declaration` is an Error whose text says "ignored" | `DiagnosticParseKinds.td:1778` |
-| CLANG-406 | `err_disallowed_duplicate_attribute`/`err_disallow_incompatible_attribute` disagree on name, argument order, indentation | `DiagnosticSemaKinds.td:11608-11612` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
 | CLANG-410 | `const_cast<ContractOptions *>(this)` twice inside `initConfig() const` | `ContractOptions.cpp:502` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
@@ -175,7 +167,6 @@ observation still holds; check before acting.
 | CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
 | CLANG-460 | `P3100 Task N.N (CL2)` labels in CodeGen source (outside 10g/10h; likely 10c's area) | `clang/lib/CodeGen/CodeGenFunction.cpp:884`, `CodeGenModule.cpp:1339` |
-| CLANG-461 | Remove the now-unneeded `-Wno-gcc-install-dir-libstdcxx` workarounds (re-verified removable 2026-08-24; wants a full suite run) | `clang/test/Contracts/lit.local.c`, `notadragon_wg21/bin/clang/run.sh:107` |
 | CLANG-462 | Test-file whitespace nits "absorbed by the A8 clang-format pass" were not absorbed | `clang/test/Contracts/Runnable/source-location.h:53`, `Runnable/contract-exceptions.cpp` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
 | CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
@@ -188,7 +179,6 @@ observation still holds; check before acting.
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
 | CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
 | CLANG-474 | Rename to `ParseContractAfterKeyword`, pass kind + keyword loc | `lib/Parse/ParseContracts.cpp:577,581` |
-| CLANG-475 | `err_contract_result_name_not_allowed` still says "post condition specifier" (two words), inconsistent with CR-27's "postcondition" | `include/clang/Basic/DiagnosticSemaKinds.td:13107-13108` |
 | CLANG-476 | CLANG-19 tracker row says "four contract attributes"; only three remain after CR-18 | `open-issues/README.md`, `Attr.td:3811-3837` |
 | CLANG-49 | `StmtProfiler::VisitContractStmt` omits the contract kind (and AllowedMask, attributes); no observable effect found, since redeclaration checks compare the kind directly | `clang/lib/AST/StmtProfile.cpp` (`VisitContractStmt`) |
 | CLANG-482 | Stale writeup: CLANG-30 still says "see CLANG-29 for whether that should be accepted at all"; DECISIONS.md A1 settled it (reject) | `open-issues/clang-30/` |
@@ -199,7 +189,6 @@ observation still holds; check before acting.
 | CLANG-590 | mislabelled argument comment | -- |
 | CLANG-591 | P3099 message lookahead duplicates ParseStaticAssertDeclaration | -- |
 | CLANG-592 | contract_control directive filtering is spread over three lookup sites | -- |
-| CLANG-593 | dead diagnostics and duplicated semantic tables | -- |
 | CLANG-594 | `ContractOptions` class comment says group matching is "by specificity"; it is P3595 first-match order | `clang/include/clang/Basic/ContractOptions.h` |
 | CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |
 | CLANG-597 | For a generic lambda, the contract implicit-capture error uses the generic "reference to local variable declared in enclosing function" wording instead of the contract-capture wording (noted in the GCC fork's GCC-503) | `clang/lib/Sema/SemaExpr.cpp` |

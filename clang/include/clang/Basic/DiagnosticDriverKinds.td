@@ -1024,12 +1024,12 @@ def warn_missing_include_dirs : Warning<
 
 def err_drv_contract_group_name_invalid : Error<
   "contract group name %select{"
-     "\"%1\" cannot start with '%2'"
-    "|\"%1\" cannot contain '%2'"
-    "|\"%1\" cannot end with '%2'"
-    "|\"%1\" cannot contain empty subgroup \"%2\""
+     "'%1' cannot start with '%2'"
+    "|'%1' cannot contain '%2'"
+    "|'%1' cannot end with '%2'"
+    "|'%1' cannot contain empty subgroup '%2'"
     "|cannot be empty"
-    "|\"%2\" is an invalid value"
+    "|'%2' is an invalid value"
     "}0">;
 
 def err_drv_contract_group_invalid_semantic : Error<

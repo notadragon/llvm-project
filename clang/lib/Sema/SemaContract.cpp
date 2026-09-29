@@ -2100,8 +2100,10 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
 
   Diag(NC->getBeginLoc(), diag::note_mismatched_contract)
       << GetRangeForNote(NC);
+  // The note's %select starts at DK_Kind: the kinds before it are diagnosed
+  // above without one.
   Diag(OC->getBeginLoc(), diag::note_previous_contracts)
-      << DK << (int)OC->getContractKind() << OC->hasResultName()
+      << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
       << GetRangeForNote(OC);
 
   return true;

@@ -1507,10 +1507,8 @@ public:
   }
 
 public:
-  // Convert the contract semantic to a string for use in diagnostics.
-  static StringRef SemanticAsString(ContractEvaluationSemantic Semantic);
-
-  // Convert the contract kind (pre, post, or contract_assert) to a string
+  /// The keyword spelling of a contract kind: pre, post, contract_assert, or
+  /// implicit for a check the compiler inserted.
   static StringRef ContractKindAsString(ContractKind Kind);
 
   /// Return the source text of the predicate expression.
@@ -1554,10 +1552,6 @@ public:
   /// Lazily resolve and cache the caller-side semantic.
   ContractEvaluationSemantic
   ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
-
-  StringRef getSemanticString(const ASTContext &Ctx) const {
-    return ContractStmt::SemanticAsString(getSemantic(Ctx));
-  }
 
   ArrayRef<const Attr *> getAttrs() const {
     return llvm::ArrayRef(getTrailingObjects<const Attr *>(),

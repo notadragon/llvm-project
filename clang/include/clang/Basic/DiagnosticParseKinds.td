@@ -1788,7 +1788,7 @@ def err_contract_on_non_function : Error<
   "'%0' can only appear on a function declaration">;
 
 def err_contract_on_invalid_declaration : Error<
-  "'%0' ignored on an invalid declaration">;
+  "'%0' cannot appear on an invalid declaration">;
 
 def err_specifier_after_contract : Error<
   "'%0' must appear before the function contract specifiers">;
