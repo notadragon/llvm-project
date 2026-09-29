@@ -20713,7 +20713,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
                               bool BuildAndDiagnose, QualType &CaptureType,
                               QualType &DeclRefType,
                               const unsigned *const FunctionScopeIndexToStopAt,
-                              std::optional<ContractTag> InContract) {
+                              ContractTag AcrossContract) {
 
   // An init-capture is notionally from the context surrounding its
   // declaration, but its parent DC is the lambda class.
@@ -21033,7 +21033,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
                                ->ContractScopeIndex]
             .KeywordLoc);
 
-  if (InContract.has_value() && InContract.value() == ContractTag::Yes) {
+  if (AcrossContract == ContractTag::Yes) {
     ConstTracker.enableDueToContract(ExprLoc);
   }
 
@@ -21088,12 +21088,12 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
 
 bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation Loc,
                               TryCaptureKind Kind, SourceLocation EllipsisLoc,
-                              ContractTag IsInContract) {
+                              ContractTag AcrossContract) {
   QualType CaptureType;
   QualType DeclRefType;
   return tryCaptureVariable(Var, Loc, Kind, EllipsisLoc,
                             /*BuildAndDiagnose=*/true, CaptureType, DeclRefType,
-                            nullptr, IsInContract);
+                            nullptr, AcrossContract);
 }
 
 bool Sema::NeedToCaptureVariable(ValueDecl *Var, SourceLocation Loc) {

@@ -7608,13 +7608,13 @@ public:
                      SourceLocation EllipsisLoc, bool BuildAndDiagnose,
                      QualType &CaptureType, QualType &DeclRefType,
                      const unsigned *const FunctionScopeIndexToStopAt,
-                     std::optional<ContractTag> IsConstified = std::nullopt);
+                     ContractTag AcrossContract = ContractTag::No);
 
   /// Try to capture the given variable.
   bool tryCaptureVariable(ValueDecl *Var, SourceLocation Loc,
                           TryCaptureKind Kind = TryCaptureKind::Implicit,
                           SourceLocation EllipsisLoc = SourceLocation(),
-                          ContractTag IsConstified = ContractTag::No);
+                          ContractTag AcrossContract = ContractTag::No);
 
   /// Checks if the variable must be captured.
   bool NeedToCaptureVariable(ValueDecl *Var, SourceLocation Loc);

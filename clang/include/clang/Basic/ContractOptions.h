@@ -42,11 +42,6 @@ class SourceManager;
 
 enum class ContractTag { No = 0, Yes = 1 };
 
-constexpr ContractTag NotAContract = ContractTag::No;
-constexpr ContractTag IsAContract = ContractTag::Yes;
-constexpr ContractTag InContract = ContractTag::Yes;
-constexpr ContractTag NotInContract = ContractTag::No;
-
 enum class ContractGroupDiagnostic {
   // The remaining values map to %select values in diagnostics in both
   // DiagnosticSemaKinds.td and DiagnosticDriverKinds.td.
