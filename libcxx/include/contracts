@@ -31,7 +31,6 @@ enum class assertion_kind : unsigned char {
 #endif
   implicit = 7, // P3100 implicit contract assertion guarding language UB
 };
-using _AssertKind = assertion_kind;
 // 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
 // so a dynamic-selection function returning evaluation_semantic by value has a
 // consistent calling-convention ABI across toolchains.
@@ -41,7 +40,6 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   assume = 5, // P3100 "assume" evaluation semantic
   noexcept_observe = 6, noexcept_enforce = 7 // P4298
 };
-using _EvaluationSemantic = evaluation_semantic;
 enum class detection_mode : unsigned char {
   unspecified = 0,
   predicate_false = 1, evaluation_exception = 2,

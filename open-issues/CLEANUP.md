@@ -94,16 +94,12 @@ observation still holds; check before acting.
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
 | CLANG-419 | `libcxx/include/contracts` not in libc++ style: no banner, bare `namespace std::contracts` (no versioning namespace), zero `_LIBCPP_HIDE_FROM_ABI`, libstdc++ `_M_` member names, public headers included (the std-version guard landed with CLANG-538), format drift | -- |
-| CLANG-420 | LLVM libcontracts stamps `CXA_VENDOR_GCC` in its descriptors while libc++ stamps `CXA_VENDOR_CLANG` | `libcontracts/c_api.c:33`, `libcxx/src/contracts.cpp:130` |
 | CLANG-421 | P3290 descriptor/data block built twice (libcontracts `c_api.c` and `libcxx/src/contracts.cpp`); comment names GCC's copy instead | `libcxx/src/contracts.cpp:107`, `c_api.c` |
-| CLANG-422 | `libcxx/src/contracts.cpp` has no licence banner, uses `<iostream>`/`std::cerr`, redundant decl, duplicate `using namespace`, `static` in anon namespace | `libcxx/src/contracts.cpp:1`, `libcxx/src/contracts.cpp` |
-| CLANG-425 | `clang/lib/Headers/contracts.h` uses C23 `[[noreturn]]` in a C header; libc++-prefixed include guards and `-*- C++ -*-` in Clang resource headers | `contracts.h:1,12`, `stdcontracts.h:1,12` |
+| CLANG-422 | `libcxx/src/contracts.cpp` writes its default diagnostic through `<iostream>`/`std::cerr` where libc++'s other runtime sources use stdio | `libcxx/src/contracts.cpp` |
 | CLANG-426 | Unconditional `__is_empty_` `const_cast` helper in `view_interface.h` with no comment | `libcxx/include/__ranges/view_interface.h:119-122`, `view_interface.h` |
 | CLANG-427 | `source_location` "terrible hack" comment misplaced, typo; `__create_from_pointer` lacks HIDE_FROM_ABI/constexpr/noexcept, takes `const void*`, double `public:` | -- |
 | CLANG-428 | libcontracts auto-enable rule duplicated in two CMake files; `llvm/CMakeLists.txt` `LLVM_DEFAULT_RUNTIMES` not updated while `runtimes/CMakeLists.txt`'s is | `runtimes/CMakeLists.txt:47`, `llvm/runtimes/CMakeLists.txt:12-13` |
 | CLANG-429 | Upstream `#error` watchdog in `<cassert>` removed instead of moving the `__has_include(<assert.h>)` check into libc++'s `<assert.h>` as it instructed | `assert.h` |
-| CLANG-430 | `libcxx/include/__assert` diff is two blank lines only | -- |
-| CLANG-431 | Dead `_EvaluationSemantic`; `_DetectionMode`/`_AssertKind` aliases avoidable | -- |
 | CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
 | CLANG-434 | Eight scratch-named tests remain: `constexpr.cpp`, `debug-info.cpp`, `friendship.cpp`, `initialization.cpp`, `inline-methods.cpp`, `lambda-templ.cpp`, `scope-rules.cpp`, `sfinae-test.cpp` | `constexpr.cpp`, `debug-info.cpp` |
 | CLANG-435 | Tests with no prose comment saying what they test | `debug-info.cpp`, `p3097-no-flag.cpp` |

@@ -30,7 +30,7 @@ struct c_p3290_desc_t {
 };
 
 static const struct c_p3290_desc_t c_p3290_desc = {
-    (uint8_t)((1u << 4) | CXA_VENDOR_GCC),
+    (uint8_t)((1u << 4) | CXA_VENDOR_CLANG),
     5,
     {CXA_FIELD_SOURCE_LOCATION, CXA_FIELD_COMMENT, CXA_FIELD_ASSERTION_KIND,
      CXA_FIELD_EVALUATION_SEMANTIC, CXA_FIELD_DETECTION_MODE},
@@ -62,7 +62,7 @@ struct c_report_desc_t {
 };
 
 static const struct c_report_desc_t c_report_desc = {
-    (uint8_t)((1u << 4) | CXA_VENDOR_GCC),
+    (uint8_t)((1u << 4) | CXA_VENDOR_CLANG),
     1,
     {CXA_FIELD_REPORT},
     {0},

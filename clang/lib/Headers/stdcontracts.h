@@ -1,4 +1,3 @@
-// -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
@@ -9,8 +8,8 @@
 
 // Convenience macros for C contracts (P4299)
 
-#ifndef _LIBCPP_STDCONTRACTS_H
-#define _LIBCPP_STDCONTRACTS_H
+#ifndef __CLANG_STDCONTRACTS_H
+#define __CLANG_STDCONTRACTS_H
 
 #include <contracts.h>
 
@@ -20,4 +19,4 @@
 #define contract_assert _ContractAssert
 #endif
 
-#endif // _LIBCPP_STDCONTRACTS_H
+#endif // __CLANG_STDCONTRACTS_H

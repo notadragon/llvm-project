@@ -17,7 +17,6 @@
 #  pragma GCC system_header
 #endif
 
-
 #define _LIBCPP_ASSERT(expression, message)                                                                            \
   (__builtin_expect(static_cast<bool>(expression), 1)                                                                  \
        ? (void)0                                                                                                       \
@@ -26,7 +25,6 @@
 
 // clang-format off
 // Fast hardening mode checks.
-
 
 #if _LIBCPP_HARDENING_MODE == _LIBCPP_HARDENING_MODE_FAST
 

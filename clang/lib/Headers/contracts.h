@@ -1,4 +1,3 @@
-// -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
@@ -9,8 +8,8 @@
 
 // C contracts API (P4299)
 
-#ifndef _LIBCPP_CONTRACTS_H
-#define _LIBCPP_CONTRACTS_H
+#ifndef __CLANG_CONTRACTS_H
+#define __CLANG_CONTRACTS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -59,7 +58,7 @@ int stdc_contract_violation_is_terminating(const contract_violation_t *);
 #define STDC_CONTRACT_EVALUATION_EXCEPTION 0x02
 
 // P3290 C API -- explicit location variants
-[[noreturn]]
+__attribute__((__noreturn__))
 void stdc_handle_enforced_contract_violation_explicit(const char *__comment,
                                                       const char *__file,
                                                       const char *__func,
@@ -70,7 +69,7 @@ void stdc_handle_observed_contract_violation_explicit(const char *__comment,
                                                       const char *__func,
                                                       unsigned __line);
 
-[[noreturn]]
+__attribute__((__noreturn__))
 void stdc_handle_quick_enforced_contract_violation_explicit(
     const char *__comment, const char *__file, const char *__func,
     unsigned __line);
@@ -89,7 +88,7 @@ void stdc_handle_quick_enforced_contract_violation_explicit(
                                                          __func__, __LINE__)
 
 // Contract check helpers (called by C compiler codegen)
-[[noreturn]]
+__attribute__((__noreturn__))
 void __c_contract_check_enforce(const char *__comment, const char *__file,
                                 const char *__func, unsigned __line,
                                 unsigned char __kind);
@@ -102,4 +101,4 @@ void __c_contract_check_observe(const char *__comment, const char *__file,
 }
 #endif
 
-#endif // _LIBCPP_CONTRACTS_H
+#endif // __CLANG_CONTRACTS_H

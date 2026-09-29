@@ -1,3 +1,11 @@
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+
 #include "../include/contracts"
 #include <__config>
 #include <__contracts/abi.h>
@@ -13,8 +21,7 @@ extern "C" __attribute__((weak)) void __handle_contract_violation(const std::con
 
 namespace {
 
-static void __default_violation_handler(const contract_violation& violation) {
-  using namespace std::contracts;
+void __default_violation_handler(const contract_violation& violation) {
   // P4301: emit the producer-supplied report() text, when present, ahead of the
   // basic diagnostic line.  A producer (e.g. a routed sanitizer) can attach a
   // fuller diagnostic that shows up even without a custom
@@ -25,19 +32,19 @@ static void __default_violation_handler(const contract_violation& violation) {
   std::cerr << violation.location().file_name() << ":" << violation.location().line() << ": ";
   auto assert_str = [&]() -> std::pair<const char*, const char*> {
     switch (violation.kind()) {
-    case _AssertKind::pre:
+    case assertion_kind::pre:
       return {"pre(", ")"};
-    case _AssertKind::post:
+    case assertion_kind::post:
       return {"post(", ")"};
-    case _AssertKind::assert:
+    case assertion_kind::assert:
       return {"contract_assert(", ")"};
-    case _AssertKind::cassert:
+    case assertion_kind::cassert:
       return {"assert(", ")"};
-    case _AssertKind::post_capture:
+    case assertion_kind::post_capture:
       return {"post capture(", ")"};
-    case _AssertKind::implicit:
+    case assertion_kind::implicit:
       return {"implicit(", ")"};
-    case _AssertKind::manual:
+    case assertion_kind::manual:
     default:
       return {"", ""};
     }
@@ -133,7 +140,7 @@ struct __p3290_desc_t {
   __cxa_descriptor_data_t data[5];
 };
 
-static const __p3290_desc_t __p3290_desc = {
+const __p3290_desc_t __p3290_desc = {
     static_cast<__UINT8_TYPE__>((1u << 4) | CXA_VENDOR_CLANG),
     5,
     {CXA_FIELD_SOURCE_LOCATION,
