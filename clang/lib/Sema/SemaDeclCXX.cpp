@@ -11677,7 +11677,7 @@ void Sema::ActOnFinishDelayedCXXMethodDeclaration(Scope *S, Decl *MethodD) {
   if (!Method->isInvalidDecl())
     CheckCXXDefaultArguments(Method);
 
-  if (!Method->isInvalidDecl() && Method->hasContracts())
+  if (!Method->isInvalidDecl())
     ActOnContractsOnFinishFunctionDecl(Method,
                                        Method->isThisDeclarationADefinition());
 }
