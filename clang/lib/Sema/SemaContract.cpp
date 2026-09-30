@@ -1894,6 +1894,15 @@ getInterveningContractEntry(const Sema &S, const ValueDecl *VD) {
   return nullptr;
 }
 
+/// Whether \p FD is the pattern of a member template of a class template
+/// specialization that has been explicitly specialized.  The member template
+/// the class specialization instantiated is marked too, before the
+/// specialization's own declaration is merged with it.
+static bool isMemberTemplateSpecialization(const FunctionDecl *FD) {
+  const FunctionTemplateDecl *FTD = FD->getDescribedFunctionTemplate();
+  return FTD && FTD->isMemberSpecialization();
+}
+
 bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                            FunctionDecl *NewDecl) {
   // If the new declaration doesn't contain any contracts, that's fine, they can
@@ -1919,6 +1928,27 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     // that template argument deduction made, which
     // CheckFunctionTemplateSpecialization marks explicit and moves to the
     // first explicit declaration; that one follows it in the chain.
+    FunctionDecl *Canonical = OldDecl->getCanonicalDecl();
+    if (OldDecl == Canonical)
+      return false;
+    for (auto *Redecl : OldDecl->redecls()) {
+      if (Redecl->getPreviousDecl() == Canonical) {
+        OrigDecl = Redecl;
+        break;
+      }
+    }
+    if (!OrigDecl || OrigDecl == NewDecl)
+      return false;
+  } else if (NewDecl->getDescribedFunctionTemplate() &&
+             isMemberTemplateSpecialization(OldDecl)) {
+    // An explicit specialization of a member template of a class template
+    // specialization -- `template<> template<class Q> void A<int>::f(Q)` --
+    // is likewise a function template of its own, but it is not marked by
+    // its specialization kind.  Its chain starts with the member template
+    // the class specialization instantiated, whose contracts are the primary
+    // template's: redeclaring that is the specialization's first
+    // declaration, with nothing to compare against, and a later declaration
+    // compares with the one that follows it.
     FunctionDecl *Canonical = OldDecl->getCanonicalDecl();
     if (OldDecl == Canonical)
       return false;
@@ -2709,7 +2739,14 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   // member, which carries the template's.  (The specialization kind cannot
   // tell them apart: it is shared by the whole redeclaration chain.)
   FunctionDecl *First = FD->getFirstDecl();
-  if (FD->getTemplateSpecializationKind() == TSK_ExplicitSpecialization) {
+  // An explicit specialization of a member template of a class template
+  // specialization is not marked by its specialization kind, but its chain
+  // starts the same way, with the member template the class specialization
+  // instantiated (which is marked a member specialization); that
+  // declaration's contracts are the primary template's, not its own.
+  if (FD->getTemplateSpecializationKind() == TSK_ExplicitSpecialization ||
+      (FD->getDescribedFunctionTemplate() && First != FD &&
+       isMemberTemplateSpecialization(First))) {
     First = FD;
     for (FunctionDecl *P = FD->getPreviousDecl(); P; P = P->getPreviousDecl()) {
       auto *Cls =
