@@ -153,6 +153,10 @@ waiting one commit for its runtime.
 - clang/test/Contracts/dtor-redecl-contracts-not-compared.cpp : *
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
 - clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
+- clang/test/Contracts/explicit-spec-member-template-contracts.cpp : *
+- clang/test/Contracts/Runnable/explicit-spec-decl-renamed-params.cpp : *
+- clang/test/Contracts/Runnable/contracts-tmpl-spec2.cpp : *
+- clang/test/Contracts/Runnable/contracts-friend1.cpp : *
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
