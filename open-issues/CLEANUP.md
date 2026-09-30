@@ -15,13 +15,12 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
-| CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
+| CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (also recorded as CLANG-181; was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
-| CLANG-181 | Before upstreaming the CLANG-1 fix, give the implicit derived-to-virtual-base conversion its own note: it currently says "dynamic_cast of ..." | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-182 | "This is a terrible hack" comment in libc++ `source_location`, flagged as a code-quality item before upstreaming | -- |
 | CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
-| CLANG-186 | Misalignment predicate restates the sanitizer's bit-test; reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
+| CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
 | CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
@@ -62,7 +61,6 @@ observation still holds; check before acting.
 | CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
 | CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
 | CLANG-453 | `Runnable/` has four failure idioms (`__builtin_abort`, `abort`, `assert`, `return 1`) | -- |
-| CLANG-458 | Misalignment predicate in `EmitImplicitMisalignedGuard` restates the sanitizer's bit test | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
 | CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
