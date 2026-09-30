@@ -881,6 +881,22 @@ namespace {
     /// depth at which we can mutate state, otherwise 0.
     unsigned SpeculativeEvaluationDepth = 0;
 
+    /// A contract problem met during a manifestly constant evaluation: the
+    /// assertion, whether its semantic terminates, and for a terminating one
+    /// the diagnostics to report -- the error at the assertion with the call
+    /// stack where it was met, and for a predicate that was not a core
+    /// constant expression the notes saying why.
+    struct ContractProblem {
+      const ContractStmt *S;
+      bool Terminating;
+      SmallVector<PartialDiagnosticAt, 2> Diags;
+    };
+
+    /// The contract problems of this evaluation, once per assertion, in
+    /// evaluation order.  Reported only if the evaluation completes; see
+    /// EvaluateContract and ContractProblemReport.
+    SmallVector<ContractProblem, 2> ContractProblems;
+
     /// The current array initialization index, if we're performing array
     /// initialization.
     uint64_t ArrayInitIndex = -1;
@@ -1150,11 +1166,13 @@ namespace {
     EvalInfo *Info = nullptr;
     Expr::EvalStatus OldStatus;
     unsigned OldSpeculativeEvaluationDepth = 0;
+    unsigned OldContractProblems = 0;
 
     void moveFromAndCancel(SpeculativeEvaluationRAII &&Other) {
       Info = Other.Info;
       OldStatus = Other.OldStatus;
       OldSpeculativeEvaluationDepth = Other.OldSpeculativeEvaluationDepth;
+      OldContractProblems = Other.OldContractProblems;
       Other.Info = nullptr;
     }
 
@@ -1164,6 +1182,8 @@ namespace {
 
       Info->EvalStatus = OldStatus;
       Info->SpeculativeEvaluationDepth = OldSpeculativeEvaluationDepth;
+      // Contract problems met in a speculation are the speculation's.
+      Info->ContractProblems.truncate(OldContractProblems);
     }
 
   public:
@@ -1172,7 +1192,8 @@ namespace {
     SpeculativeEvaluationRAII(
         EvalInfo &Info, SmallVectorImpl<PartialDiagnosticAt> *NewDiag = nullptr)
         : Info(&Info), OldStatus(Info.EvalStatus),
-          OldSpeculativeEvaluationDepth(Info.SpeculativeEvaluationDepth) {
+          OldSpeculativeEvaluationDepth(Info.SpeculativeEvaluationDepth),
+          OldContractProblems(Info.ContractProblems.size()) {
       Info.EvalStatus.Diag = NewDiag;
       Info.SpeculativeEvaluationDepth = Info.CallStackDepth + 1;
     }
@@ -6059,65 +6080,152 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
 
   const Expr *E = S->getCond();
   bool Result;
-  // Observe (and noexcept_observe) does not terminate: in a manifestly
-  // constant-evaluated context a violation is a diagnostic and evaluation
-  // continues.
+  // Observe (and noexcept_observe) does not terminate.  P4298's noexcept
+  // semantics have no throw/terminate distinction during constant
+  // evaluation, so they behave as their plain counterparts.
   const bool NonTerminating = Sem == CES::Observe || Sem == CES::NoexceptObserve;
+
+  // Outside a manifestly constant-evaluated context -- constant folding, or a
+  // speculative evaluation such as the unused-variable check's -- nothing is
+  // reported: a problem makes the evaluation non-constant, so the check is
+  // emitted and runs at run time.
+  if (!Info.InConstantContext) {
+    if (!EvaluateCond(Info, nullptr, E, Result))
+      return false;
+    if (!Result) {
+      std::string UserMsg = S->getUserMessage(Ctx);
+      if (NonTerminating)
+        Info.FFDiag(E, diag::err_constexpr_contract_failure)
+            << !UserMsg.empty() << UserMsg << E->getSourceRange();
+      else
+        Info.CCEDiag(E, diag::err_constexpr_contract_failure)
+            << !UserMsg.empty() << UserMsg << E->getSourceRange();
+      return false;
+    }
+    return true;
+  }
+
+  // Checking whether the function can ever be constant, with unknown
+  // arguments: a predicate that cannot be decided stops it under a
+  // terminating semantic, and does not under observe, which continues past
+  // its violation.
+  if (Info.checkingPotentialConstantExpression()) {
+    if (NonTerminating)
+      return true;
+    if (!EvaluateCond(Info, nullptr, E, Result))
+      return false;
+    if (!Result) {
+      std::string UserMsg = S->getUserMessage(Ctx);
+      Info.CCEDiag(E, diag::err_constexpr_contract_failure)
+          << !UserMsg.empty() << UserMsg << E->getSourceRange();
+      return false;
+    }
+    return true;
+  }
+
+  // In a manifestly constant-evaluated context a false predicate is a
+  // contract violation, and so is one that is not a core constant expression
+  // ([basic.contract.eval]).  Record it and continue: whether it is reported
+  // depends on the rest of the evaluation.  If that completes, every recorded
+  // problem is reported (ContractProblemReport); if it does not, the
+  // expression is not constant-evaluated at all and nothing is.
+  //
+  // So the predicate's own failure must not end the evaluation.  Evaluate it
+  // for real -- it may modify objects of the enclosing evaluation, which is
+  // permitted -- but with its diagnostics collected here and the evaluation
+  // status restored if it fails, together with any contract problems it met.
+  // A predicate that evaluates but gathers a note is not a core constant
+  // expression either.
+  //
   // EvaluateCond, not Expr::EvaluateAsBooleanCondition: the latter is the
   // external entry point and starts an evaluation of its own, which is not
   // available from inside one.  EvaluateCond is what if, while and for use
   // here for the same reason.
-  if (NonTerminating && Info.InConstantContext) {
-    // [basic.contract.eval]: in a manifestly constant-evaluated context a
-    // predicate that is not a core constant expression is a violation too, so
-    // under observe it is reported and evaluation continues.  Evaluate it
-    // speculatively, so that its failure does not end the evaluation.
-    SmallVector<PartialDiagnosticAt, 8> Diag;
-    bool Evaluated;
-    {
-      SpeculativeEvaluationRAII Speculate(Info, &Diag);
-      Evaluated = EvaluateCond(Info, nullptr, E, Result);
-    }
-    if (!Evaluated) {
-      // Checking whether the function can ever be constant, with unknown
-      // arguments: a predicate that cannot be decided does not stop it, since
-      // observe continues past its violation.
-      if (Info.checkingPotentialConstantExpression())
-        return true;
-      Result = false;
-    }
-  } else if (!EvaluateCond(Info, nullptr, E, Result)) {
-    return false;
+  SmallVector<PartialDiagnosticAt, 8> Why;
+  unsigned Before = Info.ContractProblems.size();
+  Expr::EvalStatus Saved = Info.EvalStatus;
+  Info.EvalStatus.Diag = &Why;
+  bool Evaluated;
+  {
+    FullExpressionRAII Scope(Info);
+    Evaluated = EvaluateCond(Info, nullptr, E, Result) && Scope.destroy();
   }
-  if (!Result) {
-    std::string UserMsg = S->getUserMessage(Ctx);
-    bool HasMsg = !UserMsg.empty();
-    // P4298: noexcept_observe is non-terminating in constant evaluation, just
-    // like plain observe (a warning; the expression stays constant).
-    // noexcept_enforce needs no case here -- like plain enforce it falls
-    // through to the hard-error branch below.  During constant evaluation
-    // there is no throw/terminate distinction, so noexcept_* and their plain
-    // counterparts behave identically.
-    if (NonTerminating) {
-      // Outside a manifestly constant-evaluated context -- constant folding,
-      // or a speculative evaluation such as the unused-variable check's --
-      // nothing is reported: the evaluation is just not constant, so the
-      // check is emitted and runs at run time.
-      if (!Info.InConstantContext) {
-        Info.FFDiag(E, diag::err_constexpr_contract_failure)
-            << HasMsg << UserMsg << E->getSourceRange();
-        return false;
-      }
-      Info.report(E->getExprLoc(), diag::warn_constexpr_contract_failure)
-          << HasMsg << UserMsg << E->getSourceRange();
+  bool NonConstant = !Evaluated || !Why.empty();
+  if (NonConstant) {
+    Info.EvalStatus = Saved;
+    Info.ContractProblems.truncate(Before);
+  } else {
+    Info.EvalStatus.Diag = Saved.Diag;
+  }
+  if (!NonConstant && Result)
+    return true;
+  for (const EvalInfo::ContractProblem &P : Info.ContractProblems)
+    if (P.S == S)
       return true;
-    }
+
+  EvalInfo::ContractProblem P{S, !NonTerminating, {}};
+  if (P.Terminating) {
+    // Build the error now, while the call stack it was met in is there to be
+    // noted; ContractProblemReport emits it if the evaluation completes.
+    std::string UserMsg = S->getUserMessage(Ctx);
+    Expr::EvalStatus OuterStatus = Info.EvalStatus;
+    Info.EvalStatus.Diag = &P.Diags;
     Info.CCEDiag(E, diag::err_constexpr_contract_failure)
-        << HasMsg << UserMsg << E->getSourceRange();
-    return false;
+        << !UserMsg.empty() << UserMsg << E->getSourceRange();
+    Info.EvalStatus = OuterStatus;
+    if (NonConstant)
+      P.Diags.append(Why.begin(), Why.end());
   }
+  Info.ContractProblems.push_back(std::move(P));
   return true;
 }
+
+namespace {
+/// Reports the contract problems an evaluation of Outer recorded, once it is
+/// known whether the evaluation completed.  Construct it with the evaluation's
+/// EvalInfo and pass the evaluation's result through finish(): if it failed,
+/// the expression is not constant-evaluated and nothing is reported; if it
+/// succeeded, each problem is reported at its assertion -- under a
+/// terminating semantic as an error returned with the evaluation's notes
+/// (and the evaluation fails), under observe as a warning issued once per
+/// assertion and expression location, however often and through whichever
+/// entry point the expression is evaluated.
+/// Anything not passed through finish() is discarded.
+class ContractProblemReport {
+  EvalInfo &Info;
+  const Expr *Outer;
+
+public:
+  ContractProblemReport(EvalInfo &Info, const Expr *Outer)
+      : Info(Info), Outer(Outer) {}
+  ~ContractProblemReport() { Info.ContractProblems.clear(); }
+
+  bool finish(bool Success) {
+    if (Info.ContractProblems.empty() || !Success)
+      return Success;
+    bool Terminating = false;
+    for (EvalInfo::ContractProblem &P : Info.ContractProblems) {
+      const Expr *Cond = P.S->getCond();
+      std::string UserMsg = P.S->getUserMessage(Info.Ctx);
+      if (P.Terminating) {
+        Terminating = true;
+        Info.EvalStatus.DiagEmitted = true;
+        if (Info.EvalStatus.Diag)
+          Info.EvalStatus.Diag->append(P.Diags.begin(), P.Diags.end());
+        continue;
+      }
+      if (!Info.Ctx.ReportedConstexprContractWarnings
+               .insert({P.S, Outer->getExprLoc().getRawEncoding()})
+               .second)
+        continue;
+      Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
+          << !UserMsg.empty() << UserMsg << Cond->getSourceRange();
+    }
+    Info.ContractProblems.clear();
+    return !Terminating;
+  }
+};
+} // namespace
 
 // Evaluate a statement.
 static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
@@ -22831,7 +22939,8 @@ static bool doEvaluateAsRValue(const Expr *E, Expr::EvalResult &Result,
 
   EvalInfo Info(Ctx, SProxy, Result, EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  return ::EvaluateAsRValue(E, Result, Ctx, Info);
+  ContractProblemReport Report(Info, E);
+  return Report.finish(::EvaluateAsRValue(E, Result, Ctx, Info));
 }
 
 /// EvaluateAsRValue - Return true if this is a constant which we can fold using
@@ -22895,7 +23004,9 @@ bool Expr::EvaluateAsInt(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  return ::EvaluateAsInt(this, Result, Ctx, AllowSideEffects, Info);
+  ContractProblemReport Report(Info, this);
+  return Report.finish(
+      ::EvaluateAsInt(this, Result, Ctx, AllowSideEffects, Info));
 }
 
 bool Expr::EvaluateAsFixedPoint(EvalResult &Result, const ASTContext &Ctx,
@@ -22926,7 +23037,9 @@ bool Expr::EvaluateAsFixedPoint(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  return ::EvaluateAsFixedPoint(this, Result, Ctx, AllowSideEffects, Info);
+  ContractProblemReport Report(Info, this);
+  return Report.finish(
+      ::EvaluateAsFixedPoint(this, Result, Ctx, AllowSideEffects, Info));
 }
 
 bool Expr::EvaluateAsFloat(APFloat &Result, const ASTContext &Ctx,
@@ -22968,6 +23081,7 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
   LValue LV;
   CheckedTemporaries CheckedTemps;
 
+  ContractProblemReport Report(Info, this);
   if (!EvaluateLValue(this, LV, Info) || !Info.discardCleanups() ||
       Result.HasSideEffects ||
       !CheckLValueConstantExpression(Info, getExprLoc(),
@@ -22976,7 +23090,7 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
     return false;
 
   LV.moveInto(Result.Val);
-  return true;
+  return Report.finish(true);
 }
 
 static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
@@ -23042,6 +23156,7 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
 
   LValue LVal;
   LVal.set(Base);
+  ContractProblemReport Report(Info, E);
   // C++23 [intro.execution]/p5
   // A full-expression is [...] a constant-expression
   // So we need to make sure temporary objects are destroyed after having
@@ -23072,7 +23187,7 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
     return false;
   }
 
-  return true;
+  return Report.finish(true);
 }
 
 bool Expr::EvaluateAsConstantExpr(EvalResult &Result, const ASTContext &Ctx,
@@ -23120,6 +23235,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   Info.setEvaluatingDecl(VD, EStatus.Val);
   Info.InConstantContext = IsConstantInitialization;
   Info.EvaluateContracts = EvaluateContracts;
+  ContractProblemReport Report(Info, E);
 
   LValue LVal;
   LVal.set(VD);
@@ -23144,9 +23260,10 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   if (!Info.discardCleanups())
     llvm_unreachable("Unhandled cleanup; missing full expression marker?");
 
-  return CheckConstantExpression(Info, DeclLoc, DeclTy, EStatus.Val,
-                                 ConstantExprKind::Normal) &&
-         CheckMemoryLeaks(Info);
+  return Report.finish(CheckConstantExpression(Info, DeclLoc, DeclTy,
+                                               EStatus.Val,
+                                               ConstantExprKind::Normal) &&
+                       CheckMemoryLeaks(Info));
 }
 
 bool Expr::EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
@@ -23430,8 +23547,9 @@ static ICEDiag CheckEvalInICE(const Expr* E, const ASTContext &Ctx) {
                 EvaluationMode::ConstantExpression);
 
   Info.InConstantContext = true;
-  if (!::EvaluateAsRValue(E, EVResult, Ctx, Info) || EVResult.HasSideEffects ||
-      !EVResult.Val.isInt())
+  ContractProblemReport Report(Info, E);
+  if (!Report.finish(::EvaluateAsRValue(E, EVResult, Ctx, Info)) ||
+      EVResult.HasSideEffects || !EVResult.Val.isInt())
     return ICEDiag(IK_NotICE, E->getBeginLoc());
 
   return NoDiag();
@@ -23950,8 +24068,10 @@ Expr::getIntegerConstantExpr(const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = true;
+  ContractProblemReport Report(Info, this);
 
-  if (!::EvaluateAsInt(this, ExprResult, Ctx, SE_AllowSideEffects, Info))
+  if (!Report.finish(
+          ::EvaluateAsInt(this, ExprResult, Ctx, SE_AllowSideEffects, Info)))
     llvm_unreachable("ICE cannot be evaluated!");
 
   return ExprResult.Val.getInt();
@@ -24081,10 +24201,11 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   // Build fake call to Callee.
   CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr, This,
                        Call);
+  ContractProblemReport Report(Info, this);
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);
-  return Evaluate(Value, Info, this) && Scope.destroy() &&
-         !Info.EvalStatus.HasSideEffects;
+  return Report.finish(Evaluate(Value, Info, this) && Scope.destroy() &&
+                       !Info.EvalStatus.HasSideEffects);
 }
 
 bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
@@ -24301,6 +24422,7 @@ static bool EvaluateCharRangeAsStringImpl(const Expr *, T &Result,
   Info.InConstantContext = true;
 
   LValue String;
+  ContractProblemReport Report(Info, SizeExpression);
   FullExpressionRAII Scope(Info);
   APSInt SizeValue;
   if (!::EvaluateInteger(SizeExpression, SizeValue, Info))
@@ -24340,7 +24462,7 @@ static bool EvaluateCharRangeAsStringImpl(const Expr *, T &Result,
       return false;
   }
 
-  return Scope.destroy() && CheckMemoryLeaks(Info);
+  return Report.finish(Scope.destroy() && CheckMemoryLeaks(Info));
 }
 
 bool Expr::EvaluateCharRangeAsString(std::string &Result,

@@ -163,7 +163,7 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP4301\)$/
 - +/^  if \(LangOpts\.ContractOpts\.AllowAssume\)$/
 
-## clang/lib/AST/ExprConstant.cpp#13
+## clang/lib/AST/ExprConstant.cpp#18
 
 `HandleFunctionCall`'s prologue runs the preconditions and then opens the
 P3098 capture scope.  The two are adjacent and in one segment, but only the
@@ -176,7 +176,7 @@ and `1090-p2900-base-sema-constexpr` keeps only the precondition call.
 
 - +/^  \/\/ P3098: postcondition captures must be destroyed/
 
-## clang/lib/AST/ExprConstant.cpp#16
+## clang/lib/AST/ExprConstant.cpp#21
 
 The same division at the other end of the function: tearing the capture
 scope down is P3098's, returning the contract result is the base's.
