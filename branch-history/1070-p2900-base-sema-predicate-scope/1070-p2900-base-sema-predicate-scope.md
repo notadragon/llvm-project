@@ -117,6 +117,6 @@ specific things are *rejected*.
 - clang/test/Contracts/postcondition-param-lambda.cpp : *
 - clang/test/Contracts/result-name-shadows-template-param.cpp : *
 - clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : *
-- clang/test/Contracts/scope-rules.cpp : *
+- clang/test/Contracts/result-name-and-assertion-scope.cpp : *
 - clang/test/Contracts/this-in-out-of-line-member-contract.cpp : *
 - clang/test/Contracts/unused-param-in-contract.cpp : *

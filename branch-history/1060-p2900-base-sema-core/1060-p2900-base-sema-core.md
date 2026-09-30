@@ -69,9 +69,9 @@ call sites are in the later commits, not stubbed here.
 - clang/test/Contracts/contract-redecl-mismatch-diagnostics.cpp : *
 - clang/test/Contracts/contract-sequence.cpp : *
 - clang/test/Contracts/deduce-return-type.cpp : *
-- clang/test/Contracts/friendship.cpp : *
-- clang/test/Contracts/initialization.cpp : *
-- clang/test/Contracts/inline-methods.cpp : *
+- clang/test/Contracts/friend-access-in-predicate.cpp : *
+- clang/test/Contracts/predicate-instantiation-in-initializers.cpp : *
+- clang/test/Contracts/member-function-contracts.cpp : *
 - clang/test/Contracts/nested-class-contracts.cpp : *
 - clang/test/Contracts/over.call.func.p3.1.cpp : *
 - clang/test/Contracts/postcondition-redecl-no-diagnostics.cpp : *

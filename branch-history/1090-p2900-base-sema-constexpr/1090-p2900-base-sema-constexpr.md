@@ -92,7 +92,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/State.h : *
 - clang/lib/AST/ExprConstant.cpp : @namespace, #30, #35, @evaluateVarDeclInit, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #18:0, #21:1, @EvaluateAsInitializer, @EvaluateLValue, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/
 - clang/test/Contracts/Sema/expr.const.cpp : *
-- clang/test/Contracts/constexpr.cpp : *
+- clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
 - clang/test/Contracts/contract-constexpr-multi-observe.cpp : *
 - clang/test/Contracts/contract-constexpr-observe-cap.cpp : *

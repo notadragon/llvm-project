@@ -44,7 +44,7 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 - clang/test/Contracts/contract-dependent-predicate-temporary-ast.cpp : *
 - clang/test/Contracts/contract-instantiate-on-use.cpp : *
 - clang/test/Contracts/lambda-in-generic-lambda-smoke.cpp : *
-- clang/test/Contracts/lambda-templ.cpp : *
-- clang/test/Contracts/sfinae-test.cpp : *
+- clang/test/Contracts/contract-assert-in-lambda-in-template.cpp : *
+- clang/test/Contracts/overload-resolution-ignores-contracts.cpp : *
 - clang/test/Contracts/template-contract-diagnostics.cpp : *
 - clang/test/Contracts/variadic-contracts.cpp : *

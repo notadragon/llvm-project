@@ -89,5 +89,5 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2, #3, #6, #7, #8
 - clang/lib/CodeGen/CodeGenModule.cpp : #2, #3
 - clang/lib/CodeGen/CodeGenModule.h : #2
-- clang/test/Contracts/debug-info.cpp : *
+- clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *
