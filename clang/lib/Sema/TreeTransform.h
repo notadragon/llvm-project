@@ -35,6 +35,7 @@
 #include "clang/Basic/OpenMPKinds.h"
 #include "clang/Sema/Designator.h"
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
+#include "clang/Sema/Initialization.h"
 #include "clang/Sema/Lookup.h"
 #include "clang/Sema/Ownership.h"
 #include "clang/Sema/ParsedTemplate.h"
@@ -9430,11 +9431,28 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
           for (unsigned I = 0; I != *NumExpansions; ++I) {
             Sema::ArgPackSubstIndexRAII SubstIndex(getSema(), I);
 
+            // Substitute the initializer first: an init-capture's parse-time
+            // type is the <dependent type> placeholder whenever its
+            // initializer was type-dependent, and substitution leaves that
+            // alone, so the element type has to come from the substituted
+            // initializer, as in VisitPostconditionCaptureDecl.
+            ExprResult NewInit;
+            if (Cap->hasInit()) {
+              NewInit = getDerived().TransformExpr(Cap->getInit());
+              if (NewInit.isInvalid()) {
+                Invalid = true;
+                continue;
+              }
+            }
+
             QualType NewType = getDerived().TransformType(PatternType);
             if (NewType.isNull()) {
               Invalid = true;
               continue;
             }
+            if (!Cap->isParameterCapture() && NewInit.isUsable() &&
+                NewType->isDependentType())
+              NewType = NewInit.get()->getType().getUnqualifiedType();
             TypeSourceInfo *NewTInfo =
                 getSema().Context.getTrivialTypeSourceInfo(NewType,
                                                            Cap->getLocation());
@@ -9444,10 +9462,21 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
                 NewTInfo);
             ExpandedCap->setIsPackExpansion(false);
 
-            if (Cap->hasInit()) {
-              ExprResult NewInit = getDerived().TransformExpr(Cap->getInit());
-              if (!NewInit.isInvalid())
-                ExpandedCap->setInit(NewInit.get());
+            // Copy-initialize from the substituted initializer, as
+            // TemplateDeclInstantiator::VisitPostconditionCaptureDecl does
+            // for a single capture.
+            if (NewInit.isUsable()) {
+              if (!NewType->isDependentType())
+                NewInit = getSema().PerformCopyInitialization(
+                    InitializedEntity::InitializeVariable(ExpandedCap),
+                    Cap->getLocation(), NewInit.get());
+              if (NewInit.isInvalid()) {
+                Invalid = true;
+                continue;
+              }
+              ExpandedCap->setInit(NewInit.get());
+              if (auto *RD = NewType->getAsCXXRecordDecl())
+                getSema().FinalizeVarWithDestructor(ExpandedCap, RD);
             }
 
             getSema().CurrentInstantiationScope->InstantiatedLocalPackArg(

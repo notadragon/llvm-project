@@ -4872,8 +4872,25 @@ Decl *TemplateDeclInstantiator::VisitPostconditionCaptureDecl(
   auto *NewD = PostconditionCaptureDecl::CreateClone(SemaRef.Context, Owner, D,
                                                      NewType, NewTInfo);
 
-  if (NewInit.isUsable())
-    NewD->setInit(NewInit.get());
+  // Copy-initialize the capture from the substituted initializer, as
+  // ActOnPostconditionCapture does for a non-dependent one: substitution
+  // drops the implicit conversions, so what comes back is the bare
+  // parameter lvalue, and constant evaluation would bind the capture to a
+  // reference to it rather than to a copy of its value.
+  if (NewInit.isUsable()) {
+    if (NewType->isDependentType()) {
+      NewD->setInit(NewInit.get());
+    } else {
+      ExprResult InitExpr = SemaRef.PerformCopyInitialization(
+          InitializedEntity::InitializeVariable(NewD), D->getLocation(),
+          NewInit.get());
+      if (InitExpr.isInvalid())
+        return nullptr;
+      NewD->setInit(InitExpr.get());
+      if (auto *RD = NewType->getAsCXXRecordDecl())
+        SemaRef.FinalizeVarWithDestructor(NewD, RD);
+    }
+  }
 
   SemaRef.CurrentInstantiationScope->InstantiatedLocal(D, NewD);
   return NewD;
@@ -7508,10 +7525,21 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
   if (isa<ParmVarDecl>(D) && !ParentDependsOnArgs &&
       !cast<ParmVarDecl>(D)->getType()->isInstantiationDependentType())
     return D;
-  // Likewise a result name, named from a generic lambda in its postcondition.
+  // Likewise a result name, named from a generic lambda in its postcondition --
+  // unless this substitution has rebuilt it.  A class template member's
+  // contract specifier is substituted on its own, and the result name it
+  // declares belongs to the class, so its parent does not depend on the
+  // function-level arguments; but the specifier now has a new result name,
+  // and the predicate must name that one, or constant evaluation, which binds
+  // the new one, cannot read it.
   if (isa<ResultNameDecl>(D) && !ParentDependsOnArgs &&
-      !cast<ResultNameDecl>(D)->getType()->isInstantiationDependentType())
+      !cast<ResultNameDecl>(D)->getType()->isInstantiationDependentType()) {
+    if (CurrentInstantiationScope)
+      if (auto *Found = CurrentInstantiationScope->getInstantiationOfIfExists(D))
+        if (auto *Inst = dyn_cast_if_present<NamedDecl>(Found->dyn_cast<Decl *>()))
+          return Inst;
     return D;
+  }
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
       isa<ResultNameDecl>(D) || isa<PostconditionCaptureDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||
