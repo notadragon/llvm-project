@@ -135,7 +135,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-121 | Mirrors of `p3100-div-by-zero-location.C`, `p3100-float-cast-location.C`, `p3100-flow-off-location.C` (per-line config for front-end P3100 checks) | task | `p3100-div-by-zero-location.C`, `p3100-float-cast-location.C` |
 | CLANG-122 | Clang concepts mirrors (D1/D2/D3) for the requires-clause-position family | task | -- |
 | CLANG-123 | `__cxa_pure_virtual_*` and `__cxa_contract_violation_*` exports absent from `libcxx/lib/abi/*.abilist` (ABI-list CI will fail on upstreaming) | task | -- |
-| CLANG-125 | Clang Phase 3-4 not run in the 2026-09-22 rebase (Clang base still 2026-09-20; its build selects `gnu_gcc-install`, which was replaced) | task | `rebase-log.md:41` |
 | CLANG-126 | No static_assert/test cross-checks the two libcontracts ABI headers vs libstdc++ `bits/contracts_abi.h` (and LLVM copy, libc++ `__contracts/abi.h`); descriptor `data[]` alignment algorithm written twice | task | `contracts-abi.h`, `bits/contracts_abi.h` |
 | CLANG-127 | Tests only CHECK a substring so the nonsense rendering is invisible; tighten to full line with the new diagnostics | task | `test/Contracts/p3400-facet-allowed-error.cpp:22,36`, `p3100-compute-assume-error.cpp:18` |
 | CLANG-128 | Decide whether the P4283 pre-check in InstantiateContractSpecifier is redundant with TransformContractStmt's (delete + run P4283 tests); explain the ordering if needed | task | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
