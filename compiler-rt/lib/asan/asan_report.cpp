@@ -245,11 +245,19 @@ class ScopedInErrorReport {
     // We can lock them only here to avoid self-deadlock in case of
     // recursive reports.
     asanThreadRegistry().Lock();
-    // On the contract-routed path (observe/enforce/quick) the handler owns
-    // all output -- the sanitizer must emit NOTHING before it.  This "=====\n"
-    // banner is the first Printf of any report, so suppress it when routing is
-    // active.  Stock behavior (routing off) is byte-for-byte unchanged.
-    if (AsanContractSemantic(contract_check_) == kContractRouteStock)
+    // On the contract-routed path the handler owns all output -- the
+    // sanitizer must emit NOTHING before it.  This "=====\n" banner is the
+    // first Printf of any report, so suppress it when the report will reach
+    // the handler (observe/enforce with the C++ runtime's entry point linked)
+    // or print nothing at all (quick_enforce).  Otherwise -- routing off, or
+    // routed with no handler to route to -- the stock report follows, banner
+    // included.
+    const unsigned char route = AsanContractSemantic(contract_check_);
+    const bool handler_owns_output =
+        route == kContractRouteQuick ||
+        ((route == kContractRouteObserve || route == kContractRouteEnforce) &&
+         &__cxa_contract_violation_sanitizer != nullptr);
+    if (!handler_owns_output)
       Printf(
           "================================================================="
           "\n");

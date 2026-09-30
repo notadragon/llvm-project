@@ -1,15 +1,12 @@
 // RUN: %clang -std=c23 -g -fsanitize=address -fsanitize-recover=address \
 // RUN:   -fcontracts-p3100 -fcontracts-p4298 %s -o %t && not %t 2>&1 | FileCheck %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-142).  Not reachable on GCC, whose driver links the
-// contracts runtime for -fcontracts-p3100 in C.
-//
 // C with -fcontracts-p3100 but without -fcontracts-p4299 routes the address
 // check (the descriptor is emitted) but links no contracts runtime, so the
-// report falls back to the stock one -- which has lost its first line, the
-// "=====" banner, because the routed path suppresses it before learning that
-// no handler is linked.
+// report falls back to the stock one.  That report must be whole: its first
+// line, the "=====" banner, is printed only once the runtime knows no
+// handler is linked.  (GCC links the contracts runtime for -fcontracts-p3100
+// in C, so this fallback is not reachable there.)
 
 #include <stdlib.h>
 

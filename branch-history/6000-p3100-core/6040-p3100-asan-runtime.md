@@ -55,4 +55,4 @@ indistinguishable from routing being off.
 - clang/test/Contracts/Runnable/p3100-asan-observe-fatal-oom.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-observe-fatal-segv.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-guardrail-report-callback-pointer-compare.cpp : *
-- clang/test/Contracts/OpenBugs/asan-fallback-banner.c : *
+- clang/test/Contracts/Runnable/p3100-asan-fallback-banner.c : *
