@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify -Xclang -verify-ignore-unexpected=note %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags -fsyntax-only -Xclang -verify %s
 
 // The allowed_semantics facet is evaluation_semantic_set
 // ({label.allowed_semantics}) ([support.contract.control.allowed]), so the
