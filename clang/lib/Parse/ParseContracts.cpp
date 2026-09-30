@@ -566,7 +566,7 @@ StmtResult Parser::ParseContractAfterKeyword(
       Diag(Tok.getLocation(), diag::err_postcondition_captures_require_flag);
       SkipUntil(tok::l_paren, StopBeforeMatch);
     } else {
-      if (ParsePostconditionCaptures(CaptureDecls))
+      if (!ParsePostconditionCaptures(CaptureDecls))
         return StmtError();
     }
   }
@@ -734,7 +734,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
 
   if (Tok.is(tok::r_square)) {
     ConsumeBracket();
-    return false;
+    return true;
   }
 
   while (true) {
@@ -746,7 +746,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       Diag(Loc, diag::err_contract_postcondition_capture_default);
       SkipUntil(tok::r_square, StopBeforeMatch);
       ConsumeBracket();
-      return false;
+      return true;
     }
 
     // Reject & as default or capture-by-reference
@@ -755,7 +755,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
         Diag(Loc, diag::err_contract_postcondition_capture_default);
         SkipUntil(tok::r_square, StopBeforeMatch);
         ConsumeBracket();
-        return false;
+        return true;
       }
       Diag(Loc, diag::err_contract_postcondition_capture_by_reference);
       ConsumeToken(); // skip & and try to recover
@@ -789,13 +789,13 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
     }
 
     // Having skipped past the ']', recover as the default-capture rejections
-    // do: return false so that the predicate is still parsed in the contract's
+    // do: return true so that the predicate is still parsed in the contract's
     // scope rather than left over as the declaration's initializer.
     if (Tok.isNot(tok::identifier)) {
       Diag(Tok, diag::err_expected) << tok::identifier;
       SkipUntil(tok::r_square, StopBeforeMatch);
       ConsumeBracket();
-      return false;
+      return true;
     }
 
     IdentifierInfo *Id = Tok.getIdentifierInfo();
@@ -816,7 +816,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       if (Init.isInvalid()) {
         SkipUntil(tok::r_square, StopBeforeMatch);
         ConsumeBracket();
-        return false;
+        return true;
       }
     }
 
@@ -832,10 +832,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
     break;
   }
 
-  if (ExpectAndConsume(tok::r_square))
-    return true;
-
-  return false;
+  return !ExpectAndConsume(tok::r_square);
 }
 
 void Parser::ParseLexedFunctionContracts(

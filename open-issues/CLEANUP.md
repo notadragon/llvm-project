@@ -35,7 +35,6 @@ observation still holds; check before acting.
 | CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
 | CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
-| CLANG-316 | Three error-return conventions in ParseContracts.cpp (false-on-error swallowed by void caller; true-on-error in ParsePostconditionCaptures, itself inconsistent; always-true) | `ParseContracts.cpp:75-81`, `ParseContracts.cpp` |
 | CLANG-338 | Drive-by upstream edits: TextNodeDumper re-indent, ExprClassification reorder (the whitespace-only hunks, the de-attributed FIXME(EricWF) and the extra assert parentheses are reverted) | `TextNodeDumper.cpp`, `ExprClassification.cpp` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
