@@ -33,3 +33,4 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
+- clang/test/Contracts/OpenBugs/precondition-const-local-init.cpp : *
