@@ -6187,8 +6187,10 @@ namespace {
 /// succeeded, each problem is reported at its assertion -- under a
 /// terminating semantic as an error returned with the evaluation's notes
 /// (and the evaluation fails), under observe as a warning issued once per
-/// assertion and expression location, however often and through whichever
-/// entry point the expression is evaluated.
+/// assertion and expression, however often and through whichever entry point
+/// the expression is evaluated.  The expression is identified by where it
+/// begins, which every wrapper of it shares: static_assert evaluates
+/// `f(g) == 1` twice, and the two evaluations need not see the same node.
 /// Anything not passed through finish() is discarded.
 class ContractProblemReport {
   EvalInfo &Info;
@@ -6213,7 +6215,7 @@ public:
         continue;
       }
       if (!Info.Ctx.ReportedConstexprContractWarnings
-               .insert({P.S, Outer->getExprLoc().getRawEncoding()})
+               .insert({P.S, Outer->getBeginLoc().getRawEncoding()})
                .second)
         continue;
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)

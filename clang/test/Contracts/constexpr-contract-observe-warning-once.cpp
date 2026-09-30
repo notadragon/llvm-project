@@ -13,3 +13,15 @@ constexpr int f(const int &v)
 }
 
 static_assert(f(1) == 1);
+
+// Here the first precondition is not constant (it reads g) and the second is
+// false; each is still warned about once.
+constexpr int h(const int &v)
+  pre(v > 0) // expected-warning {{contract failed}}
+  pre(false) // expected-warning {{contract failed}}
+{
+  return 1;
+}
+
+int g = 1;
+static_assert(h(g) == 1);
