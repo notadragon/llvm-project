@@ -34,7 +34,7 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 ## Contents
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : @getCanonicalParmVarDecl, @TransformDeclRefExpr, #1
 - clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : *
-- clang/lib/Sema/TreeTransform.h : #0, #1, #2:0, #2:2, #3, #4, #5, #6, #7
+- clang/lib/Sema/TreeTransform.h : #0, #1, #2, #3:0, #3:2, #4, #5, #6, #7, #8
 - clang/test/Contracts/Sema/contract-unexpanded-pack.cpp : *
 - clang/test/Contracts/Sema/deducing-this-postcondition-param-dependent.cpp : *
 - clang/test/Contracts/Sema/postcondition-pack-const.cpp : *

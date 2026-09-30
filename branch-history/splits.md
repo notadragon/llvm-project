@@ -117,7 +117,7 @@ contract in a place no feature makes legal.
 - +/^\/\/ P3400 assertion-control label diagnostics$/
 - +/^def warn_contract_on_parameter_declarator : Warning</
 
-## clang/lib/Sema/TreeTransform.h#2
+## clang/lib/Sema/TreeTransform.h#3
 
 `TransformContractStmt` is one 206-line function that instantiates every
 part of a contract, so the base facility owns most of it.  P4283's share is
