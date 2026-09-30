@@ -45,7 +45,7 @@ observation still holds; check before acting.
 | CLANG-316 | Three error-return conventions in ParseContracts.cpp (false-on-error swallowed by void caller; true-on-error in ParsePostconditionCaptures, itself inconsistent; always-true) | `ParseContracts.cpp:75-81`, `ParseContracts.cpp` |
 | CLANG-331 | Pre/post filter predicate and filter-range typedef duplicated in FunctionDecl and ContractSpecifierDecl | `Decl.h:3313`, `Decl.cpp:3836-3848` |
 | CLANG-332 | Violation-object field layout written 3x in ASTContext (block comment, FieldInfo array, string `if Name ==` chain ending in llvm_unreachable) | `ASTContext.cpp:10449` |
-| CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |
+| CLANG-338 | Drive-by upstream edits: TextNodeDumper re-indent, ExprClassification reorder (the whitespace-only hunks, the de-attributed FIXME(EricWF) and the extra assert parentheses are reverted) | `TextNodeDumper.cpp`, `ExprClassification.cpp` |
 | CLANG-340 | Class-body style: friend placement split, anchor spelled two ways, ContractStmt accessors lack `///` docs (the redundant `public:`, `friend class TrailingObjects`, `LLVM_PREFERRED_TYPE(unsigned)` and the missing class doc are done) | `StmtCXX.h`, `DeclCXX.h:4780,4788` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |

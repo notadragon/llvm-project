@@ -2698,7 +2698,7 @@ bool VarDecl::checkForConstantInitialization(
   // If we ask for the value before we know whether we have a constant
   // initializer, we can compute the wrong value (for example, due to
   // std::is_constant_evaluated()).
-  assert((!Eval->WasEvaluated) &&
+  assert(!Eval->WasEvaluated &&
          "already evaluated var value before checking for constant init");
   assert((getASTContext().getLangOpts().CPlusPlus ||
           getASTContext().getLangOpts().C23) &&
