@@ -57,3 +57,4 @@ program keeps running and the violation is handled, just by the wrong code.
 - clang/test/Contracts/Runnable/p3400-local-handler.cpp : *
 - clang/test/Contracts/p3400-facet-local-handler.cpp : *
 - clang/test/Contracts/p3400-local-handler-exception-path-codegen.cpp : *
+- clang/test/Contracts/OpenBugs/label-handler-result.cpp : *

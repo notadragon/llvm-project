@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-618
+**Next ID:** CLANG-620
 
 ## Layout
 
@@ -77,6 +77,9 @@ fix looks hard or invasive.
 | CLANG-9 | Constant evaluation accepts forming a member's or non-virtual base's address before its constructor begins | deferred | [#211286](https://github.com/llvm/llvm-project/issues/211286) (partial) | [../bug-reports/clang-09-member-address-before-ctor.md](../bug-reports/clang-09/clang-09-member-address-before-ctor.md) |
 | CLANG-12 | Two friend declarations of one function with contradictory contracts are accepted silently | deferred | -- | [clang-12-deferred-friend-contract-mismatch.md](clang-12/clang-12-deferred-friend-contract-mismatch.md) |
 | CLANG-39 | `typedef int F (int) requires true;` is accepted (stock Clang too; not a contracts bug) | defect | None found (searched 2026-09-25) | [../bug-reports/clang-39/clang-39-typedef-requires-clause.md](../bug-reports/clang-39/clang-39-typedef-requires-clause.md) |
+| CLANG-142 | C with `-fcontracts-p3100` but not `-fcontracts-p4299` routes ASan reports without linking the contracts runtime; the stock fallback report then lacks its `=====` banner line | defect | -- | [clang-142-asan-fallback-banner.md](clang-142/clang-142-asan-fallback-banner.md) |
+| CLANG-618 | A label's `handle_contract_violation` whose result is neither `void` nor convertible to `violation_handled` is taken as the local-violation facet and rejected; the concept says the label has no such facet | defect | -- | [clang-618-label-handler-result.md](clang-618/clang-618-label-handler-result.md) |
+| CLANG-619 | The ASan stock-callback guardrail reads only the address check's descriptor, so with `address:assume` and pointer-compare routed a stock callback registers silently | defect | -- | [clang-619-asan-guardrail-pointer-routes.md](clang-619/clang-619-asan-guardrail-pointer-routes.md) |
 | CLANG-71 | Route libc++ hardening assertions through contracts (keep the mode cascade and messages, no GNU statement expression, re-point `check_assertion.h`). Requested by the user 2026-08-12, design approved, implementation parked by the user 2026-08-13 | deferred | -- | `libcxx/include/__assert`, `libcxx/test/support/check_assertion.h` |
 | CLANG-72 | Extension: an additional caller-side check when calling through a virtual function's interface. Deferred by the paper author as a possible future extension | deferred | -- | -- |
 | CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
@@ -122,8 +125,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-104 | Left untested by agents' judgement ("unspecified", "not constexpr-relevant"); fill them (decided 2026-09-25, `p3850impl/DECISIONS.md` B7: fill them all) | task | -- |
 | CLANG-105 | Clang extension tests with no GCC counterpart, called expected asymmetry | task | -- |
 | CLANG-109 | Fill the test holes a review classified "not a hole" (open-bugs E7 and six "redundant permutations") (decided 2026-09-25, `p3850impl/DECISIONS.md` B7: fill them all) | task | -- |
-| CLANG-110 | Confirm or refute: Clang's default violation handler prints no semantic name; GCC's does | task | -- |
-| CLANG-112 | Confirm or refute: No `-Wcontract-constexpr-side-effect` in Clang. "Explicitly deferred" -- by whom is not recorded | task | -- |
 | CLANG-113 | Clang regression pin (mirror) for PR125574: the address of the result binding for a register-returned empty class, plus Example 2 | task | -- |
 | CLANG-114 | Clang pin for an explicitly captured entity in a lambda's precondition | task | `c1.cpp` |
 | CLANG-115 | Clang pin for GCC-10: a lambda predicate capturing `this` reads the enclosing object | task | `lambda-capture-in-contract.cpp` |
@@ -139,20 +140,15 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-127 | Tests only CHECK a substring so the nonsense rendering is invisible; tighten to full line with the new diagnostics | task | `test/Contracts/p3400-facet-allowed-error.cpp:22,36`, `p3100-compute-assume-error.cpp:18` |
 | CLANG-128 | Decide whether the P4283 pre-check in InstantiateContractSpecifier is redundant with TransformContractStmt's (delete + run P4283 tests); explain the ordering if needed | task | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-129 | Confirm or refute: CGDebugInfo guards (CC-19) may hide a missing LexicalScope for the synthetic contract try/catch (`ExitCXXTryStmtWithCatchIR` bypasses EmitStmt) | task | `CGDebugInfo.cpp:5250-5255` |
-| CLANG-130 | Confirm or refute: Class-head tentative contract skip does not understand label/requires/captures. The probe could not reach a difference: every class head with a contract is ill-formed and diagnoses the same way with or without the handled form, so the branch looks like recovery-only or dead code (CD-5(c) then becomes a deletion) | task | `ParseDeclCXX.cpp:2011-2025` |
 | CLANG-131 | Confirm or refute: ASTDeclWriter::VisitResultNameDecl calls asserting getFunctionScopeDepth() unconditionally; Create defaults depth to sentinel | task | `ASTWriterDecl.cpp:1939`, `DeclCXX.h:4653,4683` |
 | CLANG-132 | JSONNodeDumper has no handling for ContractStmt/ContractSpecifierDecl/ResultNameDecl/PostconditionCaptureDecl | task | `clang/lib/AST/JSONNodeDumper.cpp` |
 | CLANG-133 | TextNodeDumper has no visitor for ContractSpecifierDecl/PostconditionCaptureDecl; DeclPrinter none for PostconditionCaptureDecl/ContractSpecifierDecl; no postconditionCaptureDecl matcher | task | `TextNodeDumper.cpp`, `DeclPrinter.cpp` |
 | CLANG-134 | Bare `assert(false)` in `tryCaptureVariable` in front of upstream's surviving `return true` (non-contract default-argument capture path): aborts an assertions build on a path upstream tolerates | task | `clang/lib/Sema/SemaExpr.cpp:20327-20331` |
 | CLANG-135 | Confirm or refute: Non-contract lambda default-argument capture should hit the CF-1 `assert(false)` in an assertions build | task | `SemaExpr.cpp:20330` |
-| CLANG-136 | Confirm or refute: `VisitResultNameDecl` falls back to the unsubstituted type when `SubstType` fails | task | `SemaTemplateInstantiateDecl.cpp:4832-4835` |
 | CLANG-137 | Word the violation-handler signature diagnostics consistently with Clang's other diagnostics (decided 2026-09-25, `p3850impl/DECISIONS.md` A10) | task | `DiagnosticFrontendKinds.td`, `DiagnosticSemaKinds.td` |
 | CLANG-139 | Confirm or refute: `-fsanitize-semantic-print` may print twice under `-round-trip-args` (assert builds) because printing lives in `ParseCodeGenArgs` | task | `CompilerInvocation.cpp:2341-2350` |
 | CLANG-140 | `-lcontracts` only added on the GNU toolchain path (not Darwin/MinGW/MSVC/BareMetal) | task | `Gnu.cpp:527`, `g++spec.cc` |
-| CLANG-141 | Confirm or refute: ASan per-PC dedup and the guardrail read the address-check wire byte, not the pointer-compare/subtract byte | task | `compiler-rt/lib/asan/asan_report.cpp:770` |
-| CLANG-142 | Confirm or refute: ASan suppresses the `=====` banner when routed even if the handler is not linked, so the stock fallback report loses its first line | task | `asan_report.cpp:251` |
 | CLANG-143 | MSan `report()` populator ignores context and returns a constant string (no origin/address/stack) | task | `compiler-rt/lib/msan/msan.cpp:269-271` |
-| CLANG-144 | Confirm or refute: `is_nonthrowing(assume)` true while `evaluation_semantic_set::all()` excludes `assume` -- consistency to be measured once | task | -- |
 | CLANG-145 | ~100 top-level `clang/test/Contracts` tests link and execute against libc++ with no `REQUIRES:`/`UNSUPPORTED:` guard; `lit.local.cfg` hard-codes `x86_64-unknown-linux-gnu` | task | `clang/test/Contracts/lit.local.c`, `lit.local.c` |
 | CLANG-146 | Eight `expected-error {{}}` in generated `matrix-*-errors` cells (generator-level; GCC I-5 same) | task | `matrix-sfinae-errors.cpp`, `matrix-sfinae-codegen-errors.cpp` |
 | CLANG-147 | ~47 expectations matching under 12 characters (`{{'p'}}`, `{{here}}`) | task | `lambda-capture-scope-diagnostics.cpp`, `initialization.cpp` |
@@ -168,7 +164,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-157 | Replace the CWG GitHub issue URL with "CWG issue NNNN" once numbered | task | `Runnable/contract-retval-destroyed-on-unwind.cpp:15` |
 | CLANG-158 | `Sema/basic.contract.eval.cpp` has neither `-verify` nor FileCheck | task | `Sema/basic.contract.eval.cpp` |
 | CLANG-159 | `ranges.swap_ranges.pass.cpp`: seven `vector<bool>` cases now run only at compile time | task | `ranges.swap_ranges.pass.cpp` |
-| CLANG-160 | Confirm or refute: `const` added to upstream `lifetimebound.verify.cpp` comparator suggests constification leaks into algorithm comparators | task | `lifetimebound.verify.cpp` |
 | CLANG-161 | Resolve the `// FIXME: Figure out how to deal with VLA captures here` in the contract lambda-capture checker, with a test: VLA captures should be handled like any other (decided 2026-09-25, `p3850impl/DECISIONS.md` A12/G3: support VLAs) | task | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker::TraverseLambdaExpr`) |
 | CLANG-163 | Upstreaming: split everything lambda-related (P3098 captures, capture machinery) into its own PR(s) in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D2) | task | `branch-history/` |
 | CLANG-166 | Upstreaming: move `-fcontract-group-evaluation-semantic=` and `-fcontract-exceptions` to a later PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D5) | task | `branch-history/`, `include/clang/Options/Options.td` |
