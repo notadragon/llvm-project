@@ -452,6 +452,7 @@ namespace {
     CallRef() : OrigCallee(), CallIndex(0), Version() {}
     CallRef(const FunctionDecl *Callee, unsigned CallIndex, unsigned Version)
         : OrigCallee(Callee), CallIndex(CallIndex), Version(Version) {}
+
     explicit operator bool() const { return OrigCallee; }
 
     /// Get the parameter that the caller initialized, corresponding to the
@@ -466,7 +467,6 @@ namespace {
     /// virtual override), but this function's parameters are the ones that
     /// appear in the parameter map.
     const FunctionDecl *OrigCallee;
-
     /// The call index of the frame that holds the argument values.
     unsigned CallIndex;
     /// The version of the parameters corresponding to this call.
@@ -3543,10 +3543,10 @@ static bool evaluateVarDeclInit(EvalInfo &Info, const Expr *E,
         return false;
       }
       Result = nullptr;
+
     }
     return true;
   };
-
   // If this is a local variable, dig out its value.
   if (Frame) {
     Result = Frame->getTemporary(VD, Version);
@@ -6179,7 +6179,6 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   Info.ContractProblems.push_back(std::move(P));
   return true;
 }
-
 namespace {
 /// Reports the contract problems an evaluation of Outer recorded, once it is
 /// known whether the evaluation completed.  Construct it with the evaluation's
@@ -6194,7 +6193,6 @@ namespace {
 class ContractProblemReport {
   EvalInfo &Info;
   const Expr *Outer;
-
 public:
   ContractProblemReport(EvalInfo &Info, const Expr *Outer)
       : Info(Info), Outer(Outer) {}
@@ -10193,8 +10191,7 @@ static bool EvaluateLValue(const Expr *E, LValue &Result, EvalInfo &Info,
                            bool InvalidBaseOK) {
   assert(!E->isValueDependent());
   assert(E->isGLValue() || E->getType()->isFunctionType() ||
-         E->getType()->isVoidType() ||
-         isa<ObjCSelectorExpr>(E->IgnoreParens()));
+         E->getType()->isVoidType() || isa<ObjCSelectorExpr>(E->IgnoreParens()));
   return LValueExprEvaluator(Info, Result, InvalidBaseOK).Visit(E);
 }
 

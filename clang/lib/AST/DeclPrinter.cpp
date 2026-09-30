@@ -2063,7 +2063,6 @@ void DeclPrinter::VisitNonTypeTemplateParmDecl(
                                                    /*IncludeType=*/false);
   }
 }
-
 void DeclPrinter::VisitResultNameDecl(ResultNameDecl *RND) {
   StringRef Name = "";
   if (IdentifierInfo *II = RND->getIdentifier()) {

@@ -83,7 +83,7 @@ specific things are *rejected*.
 - clang/include/clang/AST/LambdaCapture.h : *
 - clang/include/clang/Sema/Scope.h : *
 - clang/include/clang/Sema/ScopeInfo.h : *
-- clang/include/clang/Sema/Sema.h : #4, #5, #6, #7, #8, #9
+- clang/include/clang/Sema/Sema.h : #6, #7, #8, #9, #10, #11
 - clang/lib/Sema/Scope.cpp : *
 - clang/lib/Sema/SemaCoroutine.cpp : *
 - clang/lib/Sema/SemaExpr.cpp : *

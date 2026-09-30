@@ -859,7 +859,6 @@ void Sema::deduceClosureReturnType(CapturingScopeInfo &CSI) {
     // Continue iterating so that we keep emitting diagnostics.
   }
 }
-
 QualType Sema::buildLambdaInitCaptureInitialization(
     SourceLocation Loc, bool ByRef, SourceLocation EllipsisLoc,
     UnsignedOrNone NumExpansions, IdentifierInfo *Id, bool IsDirectInit,
@@ -1478,6 +1477,7 @@ void Sema::ActOnLambdaClosureParameters(
     Param->setOwningFunction(LSI->CallOperator);
     if (Param->getIdentifier())
       PushOnScopeChains(Param, LambdaScope, false);
+
   }
 
   // After the parameter list, we may parse a noexcept/requires/trailing return

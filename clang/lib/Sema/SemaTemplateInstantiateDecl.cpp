@@ -3529,7 +3529,6 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
       CXXScopeSpec SS;
       SS.Adopt(QualifierLoc);
       DC = SemaRef.computeDeclContext(SS);
-
       if (DC && SemaRef.RequireCompleteDeclContext(SS, DC))
         return nullptr;
     } else if (!QualifierLoc) {

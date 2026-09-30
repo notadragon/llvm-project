@@ -2519,6 +2519,7 @@ void TextNodeDumper::VisitFunctionDecl(const FunctionDecl *D) {
         OS << " noexcept-unevaluated " << EPI.ExceptionSpec.SourceDecl;
         break;
       case EST_Uninstantiated:
+
         OS << " noexcept-uninstantiated " << EPI.ExceptionSpec.SourceTemplate;
         break;
       }

@@ -14686,6 +14686,7 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
   }
   // Unless we have an init-capture, we've gone one step too far.
   if (!Var->isInitCapture())
+
     DC = Prev;
 
   if (PassedThroughContract && !isa<PostconditionCaptureDecl>(Var))
@@ -20035,7 +20036,6 @@ MarkVarDeclODRUsed(ValueDecl *V, SourceLocation Loc, Sema &SemaRef,
                              /*EllipsisLoc*/ SourceLocation(),
                              /*BuildAndDiagnose*/ true, CaptureType,
                              DeclRefType, FunctionScopeIndexToStopAt);
-
   if (SemaRef.LangOpts.CUDA && Var->hasGlobalStorage()) {
     auto *FD = dyn_cast_or_null<FunctionDecl>(SemaRef.CurContext);
     auto VarTarget = SemaRef.CUDA().IdentifyTarget(Var);
@@ -20601,7 +20601,6 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
 
   return !Invalid;
 }
-
 static bool canCaptureVariableByCopy(ValueDecl *Var,
                                      const ASTContext &Context) {
   // Offer a Copy fix even if the type is dependent.

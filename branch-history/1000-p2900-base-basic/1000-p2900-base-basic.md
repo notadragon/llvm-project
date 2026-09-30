@@ -44,5 +44,4 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 - clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, /Delegates to contractSemanticFromName/
 - clang/lib/Basic/IdentifierTable.cpp : #0:0, #1, #2, #3, #4, #5
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:0
-- clang/lib/Lex/Preprocessor.cpp : *
 - clang/test/Contracts/lit.local.cfg : *

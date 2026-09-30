@@ -3691,7 +3691,6 @@ public:
                                    bool ErrorRecoveryLookup,
                                    bool *IsCorrectedToColon = nullptr,
                                    bool OnlyNamespace = false);
-
   /// The parser has parsed a nested-name-specifier 'identifier::'.
   ///
   /// \param S The scope in which this nested-name-specifier occurs.
@@ -7064,6 +7063,7 @@ public:
                                             const CXXMethodDecl *Old);
 
   ///@}
+
 
   //
   //

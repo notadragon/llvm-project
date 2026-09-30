@@ -1384,7 +1384,6 @@ bool Sema::CheckCXXThisCapture(SourceLocation Loc, const bool Explicit,
         // Regarding (Explicit && idx == MaxFunctionScopesIndex): only the first
         // iteration through can be an explicit capture, all enclosing closures,
         // if any, must perform implicit captures.
-
         // This closure can capture 'this'; continue looking upwards.
         NumCapturingClosures++;
         continue;
