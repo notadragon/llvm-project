@@ -1041,11 +1041,10 @@ bool CompilerInstance::ExecuteAction(FrontendAction &Act) {
   // Parse the contract configuration once, before any input is compiled.
   // Reading it here goes through the VFS (sandbox-exempt and overlay-aware);
   // reading during CompilerInvocation parsing would trip the IO sandbox that
-  // guards the argument round-trip.  initConfig() is idempotent, so the lazy
-  // resolution path in Sema later finds an already-initialized configuration.
+  // guards the argument round-trip.
   if (getLangOpts().Contracts || getLangOpts().ContractsP4299)
-    getLangOpts().ContractOpts.initConfig(&getDiagnostics(),
-                                          &getVirtualFileSystem());
+    getLangOpts().ContractOpts.initConfig(getDiagnostics(),
+                                          getVirtualFileSystem());
 
   for (const FrontendInputFile &FIF : getFrontendOpts().Inputs) {
     // Reset the ID tables if we are reusing the SourceManager and parsing

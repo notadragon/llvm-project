@@ -369,11 +369,10 @@ Sema::Sema(Preprocessor &pp, ASTContext &ctxt, ASTConsumer &consumer,
   // Parse the contract configuration with a DiagnosticsEngine and the VFS
   // before any contract is resolved.  CompilerInstance::ExecuteAction has
   // usually done so already (initConfig is idempotent), but a frontend that
-  // does not go through it -- ASTUnit, for libclang -- would otherwise reach
-  // the lazy initialization with neither.
+  // does not go through it -- ASTUnit, for libclang -- has not.
   if (getLangOpts().Contracts || getLangOpts().ContractsP4299)
     getLangOpts().ContractOpts.initConfig(
-        &Diags, &SourceMgr.getFileManager().getVirtualFileSystem());
+        Diags, SourceMgr.getFileManager().getVirtualFileSystem());
 }
 
 // Anchor Sema's type info to this TU.

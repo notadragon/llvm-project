@@ -548,18 +548,12 @@ void ContractOptions::parseConfigFile(DiagnosticsEngine &Diags,
   parseConfigJSON(Diags, File.get()->getBuffer(), Path);
 }
 
-void ContractOptions::initConfig(DiagnosticsEngine *Diags,
-                                 llvm::vfs::FileSystem *VFS) const {
+void ContractOptions::initConfig(DiagnosticsEngine &Diags,
+                                 llvm::vfs::FileSystem &VFS) const {
   ContractConfigData &Data = ensureConfig();
   if (Data.Initialized)
     return;
   Data.Initialized = true;
-
-  // The configuration is always parsed eagerly, with a DiagnosticsEngine and a
-  // VFS, from CompilerInstance before any lazy resolution occurs, so Diags is
-  // present the first (and only) time initialization actually runs.
-  assert(Diags && "contract configuration initialized without a "
-                  "DiagnosticsEngine");
 
   // Walk ordered config sources.
   for (const auto &Src : Data.Sources) {
@@ -587,11 +581,10 @@ void ContractOptions::initConfig(DiagnosticsEngine *Diags,
       break;
     }
     case ContractConfigSourceKind::JSONInline:
-      parseConfigJSON(*Diags, Src.Arg, "<command-line>");
+      parseConfigJSON(Diags, Src.Arg, "<command-line>");
       break;
     case ContractConfigSourceKind::JSONFile:
-      assert(VFS && "contract configuration file read without a VFS");
-      parseConfigFile(*Diags, *VFS, Src.Arg);
+      parseConfigFile(Diags, VFS, Src.Arg);
       break;
     }
   }
@@ -626,7 +619,7 @@ void ContractOptions::initConfig(DiagnosticsEngine *Diags,
   // (see the class-level comment on configRequestsCallerSideChecks()).
   // Warn once, here, if the effective configuration actually requests it.
   if (configRequestsCallerSideChecks())
-    Diags->Report(diag::warn_contract_config_caller_unimplemented);
+    Diags.Report(diag::warn_contract_config_caller_unimplemented);
 }
 
 bool ContractOptions::configRequestsCallerSideChecks() const {
@@ -817,7 +810,8 @@ ContractOptions::clampToAllowed(ContractEvaluationSemantic Candidate,
 
 ContractEvaluationSemantic
 ContractOptions::resolveContractSemantic(const ContractQuery &Query) const {
-  initConfig(); // ensures Config is allocated and Entries is built
+  assert(Config && Config->Initialized &&
+         "contract resolved before initConfig built the configuration");
 
   ContractEvaluationSemantic Candidate = ContractEvaluationSemantic::Enforce;
   bool Matched = false;
@@ -848,7 +842,8 @@ ContractOptions::resolveContractSemantic(const ContractQuery &Query) const {
 
 ContractDynamicResult
 ContractOptions::resolveContractDynamic(const ContractQuery &Query) const {
-  initConfig(); // ensures Config is allocated and Entries is built
+  assert(Config && Config->Initialized &&
+         "contract resolved before initConfig built the configuration");
 
   for (const auto &Entry : Config->Entries) {
     if (!configEntryMatches(Entry, Query))

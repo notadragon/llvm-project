@@ -402,13 +402,11 @@ public:
   llvm::ArrayRef<ContractConfigSource> getConfigSources() const;
 
   /// Build the resolved entry list from the configuration sources, reporting
-  /// any problems through Diags (when non-null) and reading any configuration
-  /// files through VFS (required when a JSON-file source is present).  Runs
-  /// once; subsequent calls are a no-op.  Called with Diags and VFS from
-  /// CompilerInstance (before semantic analysis) and lazily (without) from
-  /// resolveContractSemantic, which by then finds it already initialized.
-  void initConfig(DiagnosticsEngine *Diags = nullptr,
-                  llvm::vfs::FileSystem *VFS = nullptr) const;
+  /// any problems through Diags and reading any configuration files through
+  /// VFS.  Must run before any contract is resolved: CompilerInstance calls it
+  /// before semantic analysis, and Sema's constructor for a frontend that
+  /// bypasses CompilerInstance.  Runs once; later calls are no-ops.
+  void initConfig(DiagnosticsEngine &Diags, llvm::vfs::FileSystem &VFS) const;
 
   /// True iff the effective configuration contains an entry that requests
   /// caller-side contract checking with a semantic other than "ignore".
