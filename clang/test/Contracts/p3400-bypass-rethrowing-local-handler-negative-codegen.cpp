@@ -123,8 +123,9 @@ struct recursive_t {
 constexpr recursive_t recursive{};
 int f9(int i) pre<recursive>(boom()) { return i; }
 
-// 10. A combined label whose earlier component does something observable: the
-//     rethrowing component is real, but it is not reached for free.
+// 10. A combined label whose first component to run -- the right one -- does
+//     something observable: the rethrowing component is real, but it is not
+//     reached for free.
 struct logs_and_declines_t {
   using assertion_control_object = logs_and_declines_t;
   violation_handled handle_contract_violation(const contract_violation&) const {
@@ -142,7 +143,7 @@ struct rethrows_t {
 };
 constexpr logs_and_declines_t logs_and_declines{};
 constexpr rethrows_t rethrows{};
-int f10(int i) pre<logs_and_declines | rethrows>(boom()) { return i; }
+int f10(int i) pre<rethrows | logs_and_declines>(boom()) { return i; }
 
 // All ten keep both halves of the check.  The trailing CHECK-NOT pins the
 // count exactly: one declaration plus ten call sites, and no eleventh.

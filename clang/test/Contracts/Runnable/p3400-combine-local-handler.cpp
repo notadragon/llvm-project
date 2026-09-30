@@ -98,19 +98,20 @@ static void check(void (*fn)(int), const char* expected, int expect_global) {
 }
 
 int main() {
-  // Void handlers never claim: both components run, and the violation is
-  // still reported globally.
-  check(f_vv, "12", 1);
-  check(f_vno, "13", 1);
+  // Components run right to left.  Void handlers never claim: both
+  // components run, and the violation is still reported globally.
+  check(f_vv, "21", 1);
+  check(f_vno, "31", 1);
 
-  // A claiming handler stops the global report ...
-  check(f_vyes, "14", 0);
+  // A claiming handler stops the global report, and the components to its
+  // left ...
+  check(f_vyes, "4", 0);
 
-  // ... and stops later components from running at all.
-  check(f_yesv, "4", 0);
+  // ... but not the ones to its right, which have already run.
+  check(f_yesv, "14", 0);
 
   // A declining handler does not.
-  check(f_nov, "31", 1);
+  check(f_nov, "13", 1);
 
   // Combining with a label that has no handler leaves the handler in place
   // and still applies the other label's facet.
@@ -121,7 +122,6 @@ int main() {
   if (__builtin_strcmp(last_comment, "tagged") != 0)
     __builtin_abort();
 
-  // Three-way: the void handler runs, the comment label contributes nothing
-  // here, and the claiming handler ends it.
-  check(f_three, "14", 0);
+  // Three-way: the claiming handler, rightmost, runs first and ends it.
+  check(f_three, "4", 0);
 }

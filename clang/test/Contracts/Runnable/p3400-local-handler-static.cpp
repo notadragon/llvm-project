@@ -94,8 +94,9 @@ int main() {
 
   local_calls = global_calls = 0;
 
-  // CHECK: nonstatic_static: local=1 global=0
+  // The right operand runs first and does not handle it; the left one does.
+  // CHECK: nonstatic_static: local=2 global=0
   test_nonstatic_static(-1);
   std::printf("nonstatic_static: local=%d global=%d\n", local_calls, global_calls);
-  if (local_calls != 1 || global_calls != 0) __builtin_abort();
+  if (local_calls != 2 || global_calls != 0) __builtin_abort();
 }

@@ -48,7 +48,7 @@ void handle_contract_violation(const contract_violation&) {
 }
 
 void case_both_handle(int x) pre<(lhs_handled | rhs_handled)>(x > 0) { }
-void case_lhs_not_rhs_yes(int x) pre<(rhs_not_handled | rhs_handled)>(x > 0) { }
+void case_rhs_not_lhs_yes(int x) pre<(lhs_handled | rhs_not_handled)>(x > 0) { }
 void case_only_lhs(int x) pre<(lhs_handled | empty_label)>(x > 0) { }
 void case_only_rhs(int x) pre<(empty_label | rhs_handled)>(x > 0) { }
 void case_neither(int x) pre<(empty_label | empty_label)>(x > 0) { }
@@ -56,11 +56,11 @@ void case_neither(int x) pre<(empty_label | empty_label)>(x > 0) { }
 int main() {
   lhs_calls = rhs_calls = global_calls = 0;
   case_both_handle(-1);
-  if (lhs_calls != 1 || rhs_calls != 0 || global_calls != 0) __builtin_abort();
+  if (lhs_calls != 0 || rhs_calls != 1 || global_calls != 0) __builtin_abort();
 
   lhs_calls = rhs_calls = global_calls = 0;
-  case_lhs_not_rhs_yes(-1);
-  if (rhs_calls != 2 || global_calls != 0) __builtin_abort();
+  case_rhs_not_lhs_yes(-1);
+  if (rhs_calls != 1 || lhs_calls != 1 || global_calls != 0) __builtin_abort();
 
   lhs_calls = rhs_calls = global_calls = 0;
   case_only_lhs(-1);
@@ -72,5 +72,5 @@ int main() {
 
   lhs_calls = rhs_calls = global_calls = 0;
   case_neither(-1);
-  if (lhs_calls != 0 && rhs_calls != 0 || global_calls != 1) __builtin_abort();
+  if (lhs_calls != 0 || rhs_calls != 0 || global_calls != 1) __builtin_abort();
 }
