@@ -69,7 +69,7 @@ under the interpreter only:
   `Sema/expr.const.cpp`, `coroutine-compat`, `lambda-capture-scope-diagnostics`,
   `p3400-control-scope`, `parse-contract-grammar`, `postcondition-param-lambda`,
   `result-name-shadows-lambda-capture`, `noncopyable-capture-on-declaration`,
-  `contract-control-using-qualified-in-label`, `OpenBugs/constexpr-double-destroy`.
+  `contract-control-using-qualified-in-label`, `constexpr-double-destroy`.
 
 The other 644 files (driver, FileCheck and runnable RUN lines) were not
 measured; the first step below covers them.

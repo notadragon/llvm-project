@@ -1,12 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (upstream PR126425): after
+// Pins what GCC accepted until it was fixed there (upstream PR126425): after
 // an explicit destructor call has ended an object's lifetime, a
 // delete-expression destroys it again.  That is not a core constant
-// expression, but GCC's constant evaluation accepts it.  Clang rejects it,
+// expression, which GCC's constant evaluation accepted.  Clang rejects it,
 // and this pins that.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-double-destroy.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-heap-double-destroy.C
 
 struct S { float f = 0; constexpr ~S() {} };
 

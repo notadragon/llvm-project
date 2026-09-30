@@ -1,11 +1,11 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 
-// Mirror of an open GCC bug (upstream PR97647): deleting
+// Pins what GCC accepted until it was fixed there (upstream PR97647): deleting
 // an object through a pointer to a base class whose destructor is not virtual
-// is undefined ([expr.delete]/3) and so not a core constant expression, but
-// GCC's constant evaluation accepts it.  Clang rejects it, and this pins that.
+// is undefined ([expr.delete]/3) and so not a core constant expression, which
+// GCC's constant evaluation accepted.  Clang rejects it, and this pins that.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-delete-nonvirtual-dtor.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-delete-nonvirtual-dtor.C
 
 struct B { int a; constexpr ~B() {} };
 struct D : B { int b; constexpr ~D() {} };

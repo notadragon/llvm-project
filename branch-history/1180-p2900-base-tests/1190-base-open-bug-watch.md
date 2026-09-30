@@ -31,8 +31,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-delete-nonvirtual-dtor.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
+- clang/test/Contracts/constexpr-delete-nonvirtual-dtor.cpp : *
+- clang/test/Contracts/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/precondition-const-local-init.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
