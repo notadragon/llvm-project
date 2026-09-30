@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 %libcxx_flags -o %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts -fcontracts-p3850 %libcxx_flags -o %t
 // RUN: %t
 
 // A type-dependent init-capture in a postcondition on an in-class member of a

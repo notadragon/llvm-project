@@ -14,7 +14,7 @@
 // is deliberately NOT checked here.  Clang loses it, GCC (as of 2026-09-02)
 // does not; see contract-result-binding-mutation.cpp, which pins that gap.
 //
-// RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 
 const int *a1 = nullptr;
 const int *a2 = nullptr;

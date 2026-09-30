@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontracts-p3098 \
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontracts-p3098 \
 // RUN:   %libcxx_flags -o %t
 // RUN: %t
 

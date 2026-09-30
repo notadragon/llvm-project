@@ -170,7 +170,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-577 | 16 P3100 `not --crash` tests pass with P3100 switched off | task | -- |
 | CLANG-578 | `Runnable/postcondition-throw-noexcept-terminate.cpp` cannot tell terminate from a caught exception | task | -- |
 | CLANG-581 | positive-only runtime tests: every case holds, so they pass with no contract evaluated | task | `library-compiler-interface.cpp` |
-| CLANG-582 | tests whose claim needs contract evaluation do not pin the semantic | task | -- |
 | CLANG-583 | two P3290 assert tests check claims with an assert that cannot fail | task | -- |
 | CLANG-584 | CE-vs-runtime split tests check only the constant-evaluation half | task | -- |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |

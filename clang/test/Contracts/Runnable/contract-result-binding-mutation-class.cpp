@@ -24,7 +24,7 @@
 // caller's object directly.  It is covered anyway, since which of the three
 // paths a given class takes is an ABI detail nobody should have to re-derive.
 //
-// RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 
 struct Big { // coerced to { i64, i64 }
   int a, b, c, d;

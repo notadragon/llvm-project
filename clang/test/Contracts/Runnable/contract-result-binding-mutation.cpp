@@ -19,7 +19,7 @@
 // bound to a copy and its mutations are still lost; that gap is pinned
 // separately in contract-result-binding-mutation-class.cpp.
 //
-// RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 
 static int failures = 0;
 

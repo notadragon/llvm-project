@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3098 -verify %s
+// RUN: %clang_cc1 -fcontract-evaluation-semantic=enforce -std=c++26 -fcontracts -fcontracts-p3098 -verify %s
 
 // P3098 x constant evaluation: a postcondition capture in a constexpr function.
 // The capture snapshots a constant parameter, so the predicate is

@@ -11,7 +11,7 @@
 // contract predicate cannot assign to a variable it names, so the value is
 // recorded through a called function.
 //
-// RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 
 int g_seen = -1;
 

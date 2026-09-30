@@ -16,7 +16,7 @@
 // Both are CODEGEN properties -- -fsyntax-only is clean either way, so this
 // must be a runtime test.  GCC compiles and runs the same program correctly.
 //
-// RUN: %clangxx -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 
 static int g = 100;
 

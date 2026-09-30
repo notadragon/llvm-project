@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -verify %s
+// RUN: %clang_cc1 -fcontract-evaluation-semantic=enforce -std=c++26 -fcontracts -fcontracts-p3097 -verify %s
 
 // P3097 x constant evaluation: a constexpr virtual function with a contract,
 // called through a base reference in a constant expression.  Virtual calls are
