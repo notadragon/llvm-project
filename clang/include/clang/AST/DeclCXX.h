@@ -4637,7 +4637,9 @@ public:
 ///
 /// Where `r` refers to the value returned by the function
 class ResultNameDecl : public ValueDecl {
+  friend class ASTDeclReader;
   friend class ContractSpecifierDecl;
+
   /// The canonical declaration of a result name is the result name declared in
   /// the first post condition (with a result name) on a particular function.
   ///
@@ -4680,8 +4682,6 @@ class ResultNameDecl : public ValueDecl {
   void anchor() override;
 
 public:
-  friend class ASTDeclReader;
-
   static ResultNameDecl *
   Create(ASTContext &C, DeclContext *DC, SourceLocation IdLoc,
          IdentifierInfo *Id, QualType T,
@@ -4797,7 +4797,7 @@ class ContractSpecifierDecl final
 
   void setContracts(ArrayRef<ContractStmt *> Contracts);
 
-  LLVM_DECLARE_VIRTUAL_ANCHOR_FUNCTION();
+  virtual void anchor();
 
 public:
   static ContractSpecifierDecl *Create(ASTContext &C, DeclContext *DC,
