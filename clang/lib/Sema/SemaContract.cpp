@@ -2114,6 +2114,22 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   return true;
 }
 
+/// Is USAGE an odr-use of one of FD's own non-reference parameters?  That is
+/// what makes [dcl.contract.func]'s const requirement apply at all (and what
+/// [dcl.fct.def.coroutine] forbids in a coroutine's postcondition), and it is
+/// a separate question from whether any particular declaration's parameter
+/// satisfies it.
+static bool isOwnValueParmOdrUse(const FunctionDecl *FD, const ParmVarDecl *PVD,
+                                 const DeclRefExpr *Usage) {
+  if (PVD->getFunctionScopeIndex() >= FD->getNumParams() ||
+      FD->getParamDecl(PVD->getFunctionScopeIndex()) != PVD)
+    return false;
+  // [dcl.contract.func] p2900r8 --
+  //   If a  postcondition  odr-uses ([basic.def.odr]) a non-reference
+  //   parameter...
+  return !PVD->getType()->isReferenceType() && !Usage->isNonOdrUse();
+}
+
 namespace {
 /// Finds, in the postcondition predicates of a function, the odr-uses of its
 /// non-reference parameters that [dcl.contract.func]/7 requires to be const.
@@ -2229,47 +2245,9 @@ public:
     DS_NotConst = 2
   };
 
-  /// Is USAGE an odr-use of one of FD's own non-reference parameters?  That is
-  /// what makes [dcl.contract.func]'s const requirement apply at all, and it
-  /// is a separate question from whether any particular declaration's
-  /// parameter satisfies it -- which is why diagnoseRedeclParamConst needs it
-  /// too.
-  bool isOwnValueParmOdrUse(const ParmVarDecl *PVD,
-                            const DeclRefExpr *Usage) const {
-    if (PVD->getFunctionScopeIndex() >= FD->getNumParams() ||
-        FD->getParamDecl(PVD->getFunctionScopeIndex()) != PVD)
-      return false;
-    // [dcl.contract.func] p2900r8 --
-    //   If a  postcondition  odr-uses ([basic.def.odr]) a non-reference
-    //   parameter...
-    return !PVD->getType()->isReferenceType() && !Usage->isNonOdrUse();
-  }
-
-  DiagSelector classifyDiagnosableParmVar(const ParmVarDecl *PVD,
-                                          const DeclRefExpr *Usage) const {
-    // We only care about parameter's for the function with the contracts we're
-    // evaluating. Ensure this parameter belongs to that function.
-    if (![&] {
-          if (PVD->getFunctionScopeIndex() < FD->getNumParams())
-            return FD->getParamDecl(PVD->getFunctionScopeIndex()) == PVD;
-          return false;
-        }())
-      return DS_None;
-
-    // We'll diagnose this when it's non-dependent
-    if (PVD->getType()->isDependentType())
-      return DS_None;
-
-    // Skip diagnosing this parameter if we've already done it.
-    if (DiagnosedDecls.count(PVD))
-      return DS_None;
-
-    // [dcl.contract.func] p2900r8 --
-    //   If a  postcondition  odr-uses ([basic.def.odr]) a non-reference
-    //   parameter...
-    if (PVD->getType()->isReferenceType() || Usage->isNonOdrUse())
-      return DS_None;
-
+  /// Which requirement, if any, the non-dependent PVD violates, given that a
+  /// postcondition odr-uses it (isOwnValueParmOdrUse).
+  DiagSelector classifyDiagnosableParmVar(const ParmVarDecl *PVD) const {
     QualType PVDType = PVD->getOriginalType();
 
     // that parameter shall not have an array type...
@@ -2302,10 +2280,11 @@ public:
     // Record it whether or not THIS declaration's parameter is const: the rule
     // reaches the corresponding parameter on every declaration, and the one
     // that violates it may have been merged away.
-    if (isOwnValueParmOdrUse(PVD, E))
-      OdrUsedParms.try_emplace(PVD->getFunctionScopeIndex(), E->getLocation());
+    if (!isOwnValueParmOdrUse(FD, PVD, E))
+      return true;
+    OdrUsedParms.try_emplace(PVD->getFunctionScopeIndex(), E->getLocation());
 
-    if (DiagSelector DiagSelect = classifyDiagnosableParmVar(PVD, E);
+    if (DiagSelector DiagSelect = classifyDiagnosableParmVar(PVD);
         DiagSelect != DS_None) {
       DiagnosedDecls.insert(PVD);
       CSD->setInvalidDecl(true);
@@ -2509,16 +2488,10 @@ public:
   explicit CoroutineParamUseFinder(const FunctionDecl *FD) : FD(FD) {}
 
   bool VisitDeclRefExpr(DeclRefExpr *E) {
-    const auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
-    if (!PVD || E->isNonOdrUse())
-      return true;
     // A reference parameter is fine: [dcl.fct.def.coroutine]/5 binds its copy
     // to the same object.
-    if (PVD->getType()->isReferenceType())
-      return true;
-    // Only this function's own parameters.
-    if (PVD->getFunctionScopeIndex() >= FD->getNumParams() ||
-        FD->getParamDecl(PVD->getFunctionScopeIndex()) != PVD)
+    const auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
+    if (!PVD || !isOwnValueParmOdrUse(FD, PVD, E))
       return true;
     if (!llvm::is_contained(Found, PVD))
       Found.push_back(PVD);
