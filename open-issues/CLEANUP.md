@@ -22,9 +22,8 @@ observation still holds; check before acting.
 | CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
 | CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
-| CLANG-190 | `FacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
-| CLANG-194 | `FacetProbeArgs` is a struct at global scope with a generic name; an anonymous namespace would split its opening line into the P2900 base commit in the generated history, so it wants a rename or a home inside an existing anonymous namespace | `SemaContract.cpp` (`FacetProbeArgs`) |
-| CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
+| CLANG-190 | `ContractFacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
+| CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `ContractFacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |

@@ -430,7 +430,7 @@ static bool evaluateFacetConstant(Sema &S, Expr *Call, Expr::EvalResult &Eval,
 ///
 /// Expr is not movable, so the placeholders live in fixed in-place storage
 /// rather than a growable vector; no facet takes more than two arguments.
-struct FacetProbeArgs {
+struct ContractFacetProbeArgs {
   std::optional<OpaqueValueExpr> Storage[2];
   SmallVector<Expr *, 2> Args;
 
@@ -483,7 +483,7 @@ static bool facetCallViable(Sema &S, Expr *Obj, QualType ObjTy,
   if (MR.isInvalid())
     return false;
 
-  FacetProbeArgs Probe;
+  ContractFacetProbeArgs Probe;
   if (!Probe.build(S, FacetName, R.getRepresentativeDecl(), Loc))
     return false;
 
