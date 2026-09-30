@@ -31,7 +31,6 @@ observation still holds; check before acting.
 | CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
 | CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
-| CLANG-256 | Virtual-contract-wrapper branch bolted before `if (UseVirtualCall)` duplicates `CGCallee::forVirtual` line | `CGExprCXX.cpp:436` |
 | CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
 | CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
 | CLANG-338 | Drive-by upstream edits: TextNodeDumper re-indent, ExprClassification reorder (the whitespace-only hunks, the de-attributed FIXME(EricWF) and the extra assert parentheses are reverted) | `TextNodeDumper.cpp`, `ExprClassification.cpp` |

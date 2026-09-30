@@ -436,31 +436,27 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
 
   CGCallee Callee;
   bool CallSiteChecks = false;
+  llvm::Function *ContractWrapper = nullptr;
   if (UseVirtualCall && getLangOpts().ContractsP3097 && MD->hasContracts()) {
-    // P3097: Redirect virtual call to the contract wrapper function.
-    // The wrapper evaluates interface contracts around the vtable dispatch.
-    // Check if any interface contract is active (non-ignore).
-    bool AnyActive = false;
-    for (auto *CS : MD->getContracts()->contracts()) {
-      ContractEvaluationSemantic Sem =
-          CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
-      if (Sem != ContractEvaluationSemantic::Ignore) {
-        AnyActive = true;
-        break;
-      }
-    }
-    if (AnyActive && MD->isVariadic()) {
-      // A wrapper cannot pass the variadic arguments on, so the interface
-      // contracts are checked at the call site (DECISIONS.md K12).
-      Callee = CGCallee::forVirtual(CE, MD, This.getAddress(), Ty);
+    // P3097: a virtual call with an active (non-ignore) interface contract
+    // goes through the contract wrapper, which evaluates the interface
+    // contracts around the vtable dispatch.  A wrapper cannot pass variadic
+    // arguments on, so for a variadic function the interface contracts are
+    // checked at the call site instead (DECISIONS.md K12).
+    bool AnyActive =
+        llvm::any_of(MD->getContracts()->contracts(), [&](ContractStmt *CS) {
+          return CS->ensureRuntimeSemantic(getContext(),
+                                           MD->getDeclContext()) !=
+                 ContractEvaluationSemantic::Ignore;
+        });
+    if (AnyActive && MD->isVariadic())
       CallSiteChecks = true;
-    } else if (AnyActive) {
-      llvm::Function *Wrapper = CGM.getOrEmitVirtualContractWrapper(MD);
-      Callee = CGCallee::forDirect(Wrapper, GlobalDecl(MD));
-      UseVirtualCall = false; // Skip this-adjustment for virtual below
-    } else {
-      Callee = CGCallee::forVirtual(CE, MD, This.getAddress(), Ty);
-    }
+    else if (AnyActive)
+      ContractWrapper = CGM.getOrEmitVirtualContractWrapper(MD);
+  }
+  if (ContractWrapper) {
+    Callee = CGCallee::forDirect(ContractWrapper, GlobalDecl(MD));
+    UseVirtualCall = false; // Skip this-adjustment for virtual below
   } else if (UseVirtualCall) {
     Callee = CGCallee::forVirtual(CE, MD, This.getAddress(), Ty);
   } else {
