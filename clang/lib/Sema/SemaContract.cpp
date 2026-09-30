@@ -1411,6 +1411,16 @@ void Sema::ActOnFinishPostconditionCaptures(Scope *S,
   }
 }
 
+/// Whether CS has a requires-clause on a contract of a non-templated function,
+/// which P4283 makes ill-formed.  ActOnContractAssert diagnoses it (only the
+/// parser reaches that, never an instantiation); BuildContractStmt skips the
+/// label-facet and dynamic-descriptor work for it.
+static bool hasNonTemplateRequiresClause(Sema &S, const ContractStmt *CS) {
+  return CS->hasRequiresClause() && !S.CurContext->isDependentContext() &&
+         !CS->getRequiresClause()->isInstantiationDependent() &&
+         !S.inTemplateInstantiation();
+}
+
 StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                    Expr *Cond, DeclStmt *RND, Expr *Message,
                                    Expr *Label, DeclStmt *Captures,
@@ -1470,11 +1480,8 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
           CS->setTransformedMessage(Context.backupStr(Str));
       }
 
-    bool WillBeRejectedByP4283 =
-        CS->hasRequiresClause() && !CurContext->isDependentContext() &&
-        !CS->getRequiresClause()->isInstantiationDependent() &&
-        !inTemplateInstantiation();
-    if (!CurContext->isDependentContext() && !WillBeRejectedByP4283)
+    if (!CurContext->isDependentContext() &&
+        !hasNonTemplateRequiresClause(*this, CS))
       populateContractSemanticState(CS);
   }
 
@@ -1560,12 +1567,9 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
 
   if (auto *CS = Res.getAs<ContractStmt>()) {
     // P4283: Diagnose requires clause on non-templated function.
-    // NOTE: BuildContractStmt already skipped label-facet / dynamic-descriptor
-    // population for exactly this condition (see WillBeRejectedByP4283 there),
-    // so no populated state is discarded on this error path.  Keep the two
-    // predicates in sync.
-    if (CS->hasRequiresClause() && !CurContext->isDependentContext() &&
-        !CS->getRequiresClause()->isInstantiationDependent()) {
+    // BuildContractStmt skipped label-facet / dynamic-descriptor population
+    // for exactly this condition, so no populated state is discarded here.
+    if (hasNonTemplateRequiresClause(*this, CS)) {
       Diag(CS->getRequiresClause()->getBeginLoc(),
            diag::err_contract_requires_clause_non_template);
       return StmtError();
