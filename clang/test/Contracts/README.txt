@@ -37,5 +37,8 @@ Conventions
     (-fcontract-evaluation-semantic=...) when the test depends on it.
   * A run test that expects termination checks that its handler ran (a marker
     on stderr, matched by FileCheck), so that some other trap cannot pass it.
+  * A run test reports a failed check with __builtin_abort() (or a non-zero
+    exit), never assert(): -DNDEBUG removes it, and P3290 turns it into a
+    contract assertion whose semantic and handler the test may be changing.
   * A test that mirrors one in the GCC fork names it in a comment
     ("GCC mirror: g++.dg/contracts/cpp26/...").

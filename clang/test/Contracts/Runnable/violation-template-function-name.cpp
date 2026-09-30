@@ -16,7 +16,7 @@ unsigned calls = 0;
 
 void handle_contract_violation(const contract_violation& v) {
   ++calls;
-  assert(__builtin_strstr(v.location().function_name(), exp_needle) != nullptr);
+  if (!(__builtin_strstr(v.location().function_name(), exp_needle) != nullptr)) __builtin_abort();
 }
 
 template <class T> T f(T x) pre(x > 0) { return x; }
@@ -26,6 +26,6 @@ int main() {
   f<int>(-1);
   exp_needle = "T = double";
   f<double>(-1.0);
-  assert(calls == 2);
+  if (!(calls == 2)) __builtin_abort();
   return 0;
 }

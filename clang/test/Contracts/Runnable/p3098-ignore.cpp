@@ -5,7 +5,6 @@
 // Under ignore semantic: no captures constructed or destroyed.
 
 #include <cstdio>
-#include <cassert>
 
 int ctor_count = 0;
 int dtor_count = 0;
@@ -20,7 +19,7 @@ int f(int x) post [t = Tracker(x)] (true) { return x; }
 
 int main() {
   f(42);
-  assert(ctor_count == 0);
-  assert(dtor_count == 0);
+  if (!(ctor_count == 0)) __builtin_abort();
+  if (!(dtor_count == 0)) __builtin_abort();
   std::printf("PASS\n");
 }

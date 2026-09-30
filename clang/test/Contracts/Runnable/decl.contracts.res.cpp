@@ -6,30 +6,29 @@
 #undef NDEBUG
 #endif
 
-#include <cassert>
 struct FailureFlag {
   FailureFlag() = default;
   FailureFlag(FailureFlag const&) = delete;
 
   void expect_violation(bool value = true) {
-    assert(!have_expectation && !have_violation);
+    if (!(!have_expectation && !have_violation)) __builtin_abort();
     have_expectation = true;
     is_violation_expected = value;
   }
 
   void expect_none() {
-    assert(!have_expectation && !have_violation);
+    if (!(!have_expectation && !have_violation)) __builtin_abort();
     have_expectation = true;
     is_violation_expected = false;
   }
 
   void observe_violation() {
-    assert(have_expectation && !have_violation);
+    if (!(have_expectation && !have_violation)) __builtin_abort();
     have_violation = true;
   }
 
   void finish() {
-    assert(have_expectation && (is_violation_expected == have_violation));
+    if (!(have_expectation && (is_violation_expected == have_violation))) __builtin_abort();
     have_expectation = false;
     have_violation = false;
   }
@@ -39,7 +38,7 @@ struct FailureFlag {
   bool have_violation = false;
 
   ~FailureFlag() {
-    assert(!have_expectation || (have_expectation && is_violation_expected == have_violation));
+    if (!(!have_expectation || (have_expectation && is_violation_expected == have_violation))) __builtin_abort();
   }
 };
 

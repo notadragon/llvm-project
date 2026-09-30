@@ -23,6 +23,6 @@ int f()
 int main() {
   f();
   order[n] = '\0';
-  assert(__builtin_strcmp(order, "abcd") == 0);
+  if (!(__builtin_strcmp(order, "abcd") == 0)) __builtin_abort();
   return 0;
 }

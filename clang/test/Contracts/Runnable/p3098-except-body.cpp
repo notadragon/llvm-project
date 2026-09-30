@@ -4,7 +4,6 @@
 // When the function body throws, captures are destroyed without
 // evaluating postconditions.
 
-#include <cassert>
 #include <cstdio>
 
 int ctor_count = 0;
@@ -46,9 +45,9 @@ int main() {
   }
 
   // Capture was constructed then destroyed, postcondition was NOT evaluated
-  assert(ctor_count == 1);
-  assert(dtor_count == 1);
-  assert(!postcondition_evaluated);
+  if (!(ctor_count == 1)) __builtin_abort();
+  if (!(dtor_count == 1)) __builtin_abort();
+  if (!(!postcondition_evaluated)) __builtin_abort();
 
   std::printf("PASS\n");
 }

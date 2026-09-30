@@ -5,7 +5,6 @@
 // P3097: Ignore semantic -- no wrapper, no contract checks.
 
 #include <cstdio>
-#include <cassert>
 
 static int call_count = 0;
 
@@ -29,8 +28,8 @@ int main() {
   // Under ignore: no contract checks at all, but function still callable.
   call_count = 0;
   int r = b.f(-50);
-  assert(r == -50);
-  assert(call_count == 1);
+  if (!(r == -50)) __builtin_abort();
+  if (!(call_count == 1)) __builtin_abort();
 
   std::printf("PASS\n");
 }

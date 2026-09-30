@@ -21,5 +21,5 @@ void test(const int x) pre(counter(x)) post(counter(x)) { contract_assert(counte
 
 int main() {
   test(1);
-  assert(count == 3);
+  if (!(count == 3)) __builtin_abort();
 }

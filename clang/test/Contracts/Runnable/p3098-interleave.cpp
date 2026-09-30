@@ -4,7 +4,6 @@
 // Verify lexical ordering: preconditions and capture inits are
 // interleaved in declaration order.
 
-#include <cassert>
 #include <cstdio>
 
 int order_idx = 0;
@@ -26,10 +25,10 @@ int main() {
   f(1);
 
   // Lexical order: pre, capture-init, pre, capture-init
-  assert(order[0] == 1);
-  assert(order[1] == 2);
-  assert(order[2] == 3);
-  assert(order[3] == 4);
+  if (!(order[0] == 1)) __builtin_abort();
+  if (!(order[1] == 2)) __builtin_abort();
+  if (!(order[2] == 3)) __builtin_abort();
+  if (!(order[3] == 4)) __builtin_abort();
 
   std::printf("PASS\n");
 }

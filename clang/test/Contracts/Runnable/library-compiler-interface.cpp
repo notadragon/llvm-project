@@ -47,14 +47,14 @@ unsigned handler_called = 0;
 void handle_contract_violation(const contract_violation& v) {
   ++handler_called;
 
-  assert(v.semantic() == expected_semantic);
+  if (!(v.semantic() == expected_semantic)) __builtin_abort();
 
-  assert(v.detection_mode() == detection_mode::predicate_false ||
-         v.detection_mode() == detection_mode::evaluation_exception);
-  assert(v.detection_mode() == expected_mode);
+  if (!(v.detection_mode() == detection_mode::predicate_false ||
+        v.detection_mode() == detection_mode::evaluation_exception)) __builtin_abort();
+  if (!(v.detection_mode() == expected_mode)) __builtin_abort();
 
-  assert(expected_loc.file_name());
-  assert(location_equals(v.location(), expected_loc, expected_line_offset));
+  if (!(expected_loc.file_name())) __builtin_abort();
+  if (!(location_equals(v.location(), expected_loc, expected_line_offset))) __builtin_abort();
 
   if (v.semantic() == evaluation_semantic::enforce &&
       expected_semantic == evaluation_semantic::enforce) {
@@ -85,23 +85,23 @@ void test_contract_assert() {
   contract_assert
       [[clang::contract_group("observe")]]
   (check_evaluated(false));
-  assert(evaluated_count == 1);
-  assert(handler_called == 1);
+  if (!(evaluated_count == 1)) __builtin_abort();
+  if (!(handler_called == 1)) __builtin_abort();
   reset_counters();
 
   int was_evaluated = 0;
   contract_assert
     [[clang::contract_group("enforce")]]
   (check_evaluated(true));
-  assert(handler_called == 0);
-  assert(evaluated_count == 1);
+  if (!(handler_called == 0)) __builtin_abort();
+  if (!(evaluated_count == 1)) __builtin_abort();
   reset_counters();
 
   contract_assert
     [[clang::contract_group("ignore")]]
   (check_evaluated(false));
-  assert(handler_called == 0);
-  assert(evaluated_count == 0);
+  if (!(handler_called == 0)) __builtin_abort();
+  if (!(evaluated_count == 0)) __builtin_abort();
 
   expected_semantic = evaluation_semantic::enforce;
   expect_location(+1);
@@ -136,25 +136,25 @@ void has_pre_enforce(bool x)
 void test_pre_condition() {
   expected_semantic = evaluation_semantic::observe;
   has_pre_observe(true); // this sets the expected location
-  assert(evaluated_count == 1);
-  assert(handler_called == 0);
+  if (!(evaluated_count == 1)) __builtin_abort();
+  if (!(handler_called == 0)) __builtin_abort();
   reset_counters();
 
   expected_semantic = evaluation_semantic::observe;
 
   has_pre_observe(false);
-  assert(handler_called == 1);
-  assert(evaluated_count == 1);
+  if (!(handler_called == 1)) __builtin_abort();
+  if (!(evaluated_count == 1)) __builtin_abort();
   reset_counters();
 
   has_pre_enforce(true);
-  assert(handler_called == 0);
-  assert(evaluated_count == 1);
+  if (!(handler_called == 0)) __builtin_abort();
+  if (!(evaluated_count == 1)) __builtin_abort();
   reset_counters();
 
   has_pre_ignore(false);
-  assert(handler_called == 0);
-  assert(evaluated_count == 0);
+  if (!(handler_called == 0)) __builtin_abort();
+  if (!(evaluated_count == 0)) __builtin_abort();
 
   expected_semantic = evaluation_semantic::enforce;
   has_pre_enforce(true);
@@ -163,7 +163,7 @@ void test_pre_condition() {
 }
 
 int main(int argc, char **argv) {
-  assert(argc == 2);
+  if (!(argc == 2)) __builtin_abort();
   int test_case = atoi(argv[1]);
 
   switch (test_case) {
@@ -174,6 +174,6 @@ int main(int argc, char **argv) {
     test_pre_condition();
     break;
   default:
-    assert(false && "Not a valid test case");
+    if (!(false && "Not a valid test case")) __builtin_abort();
   }
 }

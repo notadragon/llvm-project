@@ -17,8 +17,8 @@ unsigned calls = 0;
 
 void handle_contract_violation(const contract_violation& v) {
   ++calls;
-  assert(v.kind() == exp_kind);
-  assert(__builtin_strcmp(v.comment(), exp_comment) == 0);
+  if (!(v.kind() == exp_kind)) __builtin_abort();
+  if (!(__builtin_strcmp(v.comment(), exp_comment) == 0)) __builtin_abort();
 }
 
 int g(const int x)
@@ -37,6 +37,6 @@ int main() {
   exp_kind = assertion_kind::pre;
   exp_comment = "x > 100";
   g(7); // pre, then assert, then post each violate under observe
-  assert(calls == 3);
+  if (!(calls == 3)) __builtin_abort();
   return 0;
 }

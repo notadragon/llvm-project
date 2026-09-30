@@ -59,21 +59,21 @@ struct B {
 int main() {
   int i = 101;
   long l = 42;
-  assert(fz == nullptr);
-  assert(f(i) == 101);
-  assert(fz != nullptr);
-  assert(gz<int> == nullptr);
-  assert(gz<long> == nullptr);
+  if (!(fz == nullptr)) __builtin_abort();
+  if (!(f(i) == 101)) __builtin_abort();
+  if (!(fz != nullptr)) __builtin_abort();
+  if (!(gz<int> == nullptr)) __builtin_abort();
+  if (!(gz<long> == nullptr)) __builtin_abort();
   g(42);
-  assert(gz<int> != nullptr);
-  assert(gz<long> == nullptr);
-  assert(*gz<int> == 42);
+  if (!(gz<int> != nullptr)) __builtin_abort();
+  if (!(gz<long> == nullptr)) __builtin_abort();
+  if (!(*gz<int> == 42)) __builtin_abort();
 
   A a;
-  assert(gz<A> == nullptr);
+  if (!(gz<A> == nullptr)) __builtin_abort();
   a.f(42);
-  assert(gz<A> != nullptr);
-  assert(gz<A>->z == 0);
+  if (!(gz<A> != nullptr)) __builtin_abort();
+  if (!(gz<A>->z == 0)) __builtin_abort();
 
 
 }

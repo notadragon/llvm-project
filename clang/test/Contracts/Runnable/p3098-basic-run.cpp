@@ -1,7 +1,6 @@
 // RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts -fcontracts-p3098 %libcxx_flags -o %t
 // RUN: %t
 
-#include <cassert>
 #include <cstdio>
 
 int side_effect_counter = 0;
@@ -30,14 +29,14 @@ int f5() post [x = 42] (x == 42) { return 100; }
 // int f6(int x) post [old = x] (old++ >= 0) { return x; }
 
 int main() {
-  assert(f1(5) == 6);
-  assert(f2(10) == 11);
+  if (!(f1(5) == 6)) __builtin_abort();
+  if (!(f2(10) == 11)) __builtin_abort();
 
   side_effect_counter = 0;
   f3(0);
-  assert(side_effect_counter == 2);
+  if (!(side_effect_counter == 2)) __builtin_abort();
 
-  assert(f4(3, 4) == 7);
-  assert(f5() == 100);
+  if (!(f4(3, 4) == 7)) __builtin_abort();
+  if (!(f5() == 100)) __builtin_abort();
   std::printf("PASS\n");
 }
