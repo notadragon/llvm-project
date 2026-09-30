@@ -14650,7 +14650,6 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
   // Decide whether the first capture was for a block or a lambda.
   DeclContext *DC = S.CurContext, *Prev = nullptr;
   unsigned ScopeIndex = S.FunctionScopes.size();
-  ((void)ScopeIndex);
 
   if (S.getContractConstification(Var) == CC_ApplyConst)
     return NCCK_Contract;
@@ -14686,7 +14685,6 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
   }
   // Unless we have an init-capture, we've gone one step too far.
   if (!Var->isInitCapture())
-
     DC = Prev;
 
   if (PassedThroughContract && !isa<PostconditionCaptureDecl>(Var))
@@ -20464,8 +20462,6 @@ struct ConstificationInfo {
 
   void disableDueToCopyCapture() { NeedsConstification = false; }
   bool isRefCaptureThroughContract() const { return NeedsConstification; }
-
-  bool isDisabled() const { return !NeedsConstification; }
 
   void enableDueToContract(SourceLocation Loc) {
     ContractLoc = Loc;
