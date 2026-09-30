@@ -54,5 +54,8 @@ int main() {
   no_attr(-1);
 
   std::fprintf(stderr, "All %d tests passed\n", test_num);
+  // Every call must have reached the handler.
+  if (test_num != 2)
+    __builtin_abort();
   return 0;
 }

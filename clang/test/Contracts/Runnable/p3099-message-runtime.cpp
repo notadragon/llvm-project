@@ -66,5 +66,8 @@ int main() {
   with_assert(0);
 
   std::fprintf(stderr, "All %d tests passed\n", test_num);
+  // Every call must have reached the handler.
+  if (test_num != 4)
+    __builtin_abort();
   return 0;
 }

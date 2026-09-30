@@ -169,8 +169,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
 | CLANG-577 | 16 P3100 `not --crash` tests pass with P3100 switched off | task | -- |
 | CLANG-578 | `Runnable/postcondition-throw-noexcept-terminate.cpp` cannot tell terminate from a caught exception | task | -- |
-| CLANG-579 | `p3099-message-runtime.cpp` / `p3099-message-attribute.cpp` pass with no handler call | task | -- |
-| CLANG-580 | `C/contracts-trigger-enforced.c` does not check that the handler is invoked | task | `contracts-trigger-observed.c` |
 | CLANG-581 | positive-only runtime tests: every case holds, so they pass with no contract evaluated | task | `library-compiler-interface.cpp` |
 | CLANG-582 | tests whose claim needs contract evaluation do not pin the semantic | task | -- |
 | CLANG-583 | two P3290 assert tests check claims with an assert that cannot fail | task | -- |
