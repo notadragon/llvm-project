@@ -143,3 +143,5 @@ int main() {
 
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

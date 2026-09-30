@@ -29,3 +29,5 @@ void f() {
   std::contracts::handle_enforced_contract_violation("x");
   std::contracts::handle_quick_enforced_contract_violation("x");
 }
+
+// REQUIRES: contracts-libcxx

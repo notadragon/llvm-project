@@ -34,3 +34,5 @@ int main() {
   f_outside(-1);    // observe -> handler called
   if (violations != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

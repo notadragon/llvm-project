@@ -27,3 +27,5 @@ int main () {
   if (w.a != 0 || w.b != 0) std::abort ();
   if (calls != 2) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

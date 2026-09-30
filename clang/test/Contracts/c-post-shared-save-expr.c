@@ -17,3 +17,5 @@ int f(int x) _Post(r: __extension__(count() ?: 1) > 0) {
 }
 
 int main(void) { return f(3) == 3 && calls == 1 ? 0 : 1; }
+
+// REQUIRES: contracts-libcxx, native

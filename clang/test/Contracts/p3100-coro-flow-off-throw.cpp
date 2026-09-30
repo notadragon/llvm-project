@@ -37,3 +37,5 @@ int main() {
   enf_ns::foo(false);
   if (ueh != 2 || dtors != 2) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

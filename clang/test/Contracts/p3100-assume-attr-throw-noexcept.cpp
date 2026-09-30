@@ -14,3 +14,5 @@ void handle_contract_violation(const std::contracts::contract_violation &) {
 namespace obs_ns { int f(int x) noexcept { [[assume(x > 0)]]; return x; } }
 
 int main() { return obs_ns::f(-1); }
+
+// REQUIRES: contracts-libcxx, native

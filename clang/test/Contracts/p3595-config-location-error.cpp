@@ -12,3 +12,5 @@
 // CHECK-NOT: error:
 
 int f(int x) { return x; }
+
+// REQUIRES: contracts-libcxx

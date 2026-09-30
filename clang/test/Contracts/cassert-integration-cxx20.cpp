@@ -26,3 +26,5 @@ int main() {
   assert(zero == 1);
   return 1;
 }
+
+// REQUIRES: contracts-libcxx, native

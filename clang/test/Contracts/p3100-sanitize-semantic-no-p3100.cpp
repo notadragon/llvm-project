@@ -19,3 +19,5 @@ int deref(int *p) { return *p; }
 
 // CHECK: warning: '-fsanitize-semantic=' has no effect without '-fcontracts-p3100'
 // QUIET-NOT: has no effect without
+
+// REQUIRES: contracts-libcxx

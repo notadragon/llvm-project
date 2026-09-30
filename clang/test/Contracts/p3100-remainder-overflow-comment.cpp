@@ -25,3 +25,5 @@ int main() {
   if (*last == '\0' || zero_says_rem != ovf_says_rem)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

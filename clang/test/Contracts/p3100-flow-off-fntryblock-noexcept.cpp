@@ -19,3 +19,5 @@ int main() {
   if (f(-1) != -1) std::abort();   // handler caught the throw, returned
   if (f(5) != 5) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

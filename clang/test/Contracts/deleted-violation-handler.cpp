@@ -13,3 +13,5 @@ void handle_contract_violation(const std::contracts::contract_violation &) = del
 // expected-error@-1 {{handle_contract_violation}}
 
 int main() {}
+
+// REQUIRES: contracts-libcxx

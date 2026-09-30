@@ -23,3 +23,5 @@ int main(void) {
 
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

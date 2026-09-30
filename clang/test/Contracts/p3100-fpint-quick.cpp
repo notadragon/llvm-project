@@ -8,3 +8,5 @@
 int fi(double x) { return (int) x; }
 
 int main() { return fi(1e30); }
+
+// REQUIRES: contracts-libcxx, native

@@ -41,3 +41,5 @@ int main() {
   if (inner != 1 || dtor != 1 || outer != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

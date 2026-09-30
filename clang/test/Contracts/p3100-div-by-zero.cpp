@@ -41,3 +41,5 @@ int main() {
   if (obs_ns::modi(10, 3) != 1) std::abort();
   if (calls != 2) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

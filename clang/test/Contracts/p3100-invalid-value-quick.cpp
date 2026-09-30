@@ -7,3 +7,5 @@
 __attribute__((noinline)) bool load(const bool* p) { return *p; }
 
 int main() { unsigned char c = 4; bool b; __builtin_memcpy(&b, &c, 1); return load(&b); }
+
+// REQUIRES: contracts-libcxx, native

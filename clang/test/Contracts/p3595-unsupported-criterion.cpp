@@ -20,3 +20,5 @@ int main() {
   f(-1);
   return 1; // the entry for another module turned the check off
 }
+
+// REQUIRES: contracts-libcxx, native

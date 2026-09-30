@@ -47,3 +47,5 @@ int main() {
   if (obs_ns::divi(kMin, 2) != kMin / 2) std::abort();
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

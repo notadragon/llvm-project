@@ -31,3 +31,5 @@ int main (void)
 
 // CHECK: handled
 // CHECK-NOT: survived
+
+// REQUIRES: contracts-libcxx, native

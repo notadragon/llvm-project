@@ -40,3 +40,5 @@ int main() {
   if (ign_ns::f(7) != 7) std::abort();
   if (calls != 2) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

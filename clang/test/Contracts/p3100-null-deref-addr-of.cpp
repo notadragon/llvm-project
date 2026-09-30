@@ -14,3 +14,5 @@ int main() {
   // &*p folds to p; no access occurs, so quick_enforce must not trap here.
   return addr_of_deref(p) == nullptr ? 0 : 1;
 }
+
+// REQUIRES: contracts-libcxx, native

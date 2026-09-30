@@ -25,3 +25,5 @@ int main() {
   if (violations != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

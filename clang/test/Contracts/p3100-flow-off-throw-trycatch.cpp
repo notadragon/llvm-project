@@ -28,3 +28,5 @@ int main() {
   if (steps != 11) std::abort();
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

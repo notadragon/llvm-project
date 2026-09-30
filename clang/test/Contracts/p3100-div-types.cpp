@@ -33,3 +33,5 @@ int main () {
   if (ml (-10L, 3L) != -1) std::abort ();
   if (dmix (100L, 7) != 14) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

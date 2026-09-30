@@ -80,3 +80,5 @@ static_assert(__cpp_lib_contracts_labels >= 202609L);
 // The facility itself, not just its macros: a handler signature naming the
 // type must compile at every dialect above.
 void handle(const std::contracts::contract_violation &);
+
+// REQUIRES: contracts-libcxx

@@ -28,3 +28,5 @@ int main() {
   if (divi(12, 3) != 4) std::abort();
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

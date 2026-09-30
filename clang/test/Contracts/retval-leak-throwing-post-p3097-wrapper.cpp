@@ -32,3 +32,5 @@ int main() {
   if (ctor != 1 || dtor != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

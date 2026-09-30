@@ -22,3 +22,5 @@ int main() {
   int *p = nullptr;
   return load_it(p);
 }
+
+// REQUIRES: contracts-libcxx, native

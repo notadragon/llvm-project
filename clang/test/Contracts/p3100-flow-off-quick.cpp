@@ -17,3 +17,5 @@ int classify(int x) {
 }
 
 int main() { classify(-1); }
+
+// REQUIRES: contracts-libcxx, native

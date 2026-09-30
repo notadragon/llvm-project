@@ -36,3 +36,5 @@ int main() {
   if (violations != 1) __builtin_abort();  // impl ignored, interface observed
   std::printf("PASS\n");
 }
+
+// REQUIRES: contracts-libcxx, native

@@ -38,3 +38,5 @@ int main ()
   if (b_pre != 1 || b_post != 1 || d_pre != 1 || d_post != 1)
     __builtin_abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

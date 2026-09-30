@@ -27,3 +27,5 @@ int main() {
   if (f(5) != 5) std::abort();
   if (S::dtors != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

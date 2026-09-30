@@ -52,3 +52,5 @@ int main() {
   f(1); // invalid: enforced violation, exits
   __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

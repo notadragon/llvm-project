@@ -7,3 +7,5 @@ void handle_contract_violation(const std::contracts::contract_violation&) {}
 int g[4] = { 1, 2, 3, 4 };
 __attribute__((noinline)) int rd(int i) { return g[i]; }
 int main() { return rd(100); }
+
+// REQUIRES: contracts-libcxx, native

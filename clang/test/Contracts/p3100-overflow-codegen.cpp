@@ -25,3 +25,5 @@ namespace obs_ns { int add(int a, int b) { return a + b; } }  // observe
 // CHECK: @llvm.sadd.with.overflow.i32
 // CHECK: br i1
 // CHECK: __cxa_contract_violation_implicit_observe
+
+// REQUIRES: contracts-libcxx

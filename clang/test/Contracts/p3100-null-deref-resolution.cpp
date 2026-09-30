@@ -31,3 +31,5 @@ int g_in(int *p) { return *p; }
 // CHECK-NOT: @llvm.trap
 // CHECK-LABEL: define {{.*}}g_in
 // CHECK: @llvm.trap
+
+// REQUIRES: contracts-libcxx

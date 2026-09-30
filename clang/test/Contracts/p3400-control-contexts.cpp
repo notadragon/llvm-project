@@ -57,3 +57,5 @@ int arr[arr_size];
 
 // 8. Nested contract_control inside an assertion-control expression.
 void nested(int x) pre<contract_control(my_label)>(x > 0) { }
+
+// REQUIRES: contracts-libcxx

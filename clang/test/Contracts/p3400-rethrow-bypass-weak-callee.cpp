@@ -40,3 +40,5 @@ int main() {
 }
 
 #endif
+
+// REQUIRES: contracts-libcxx, native

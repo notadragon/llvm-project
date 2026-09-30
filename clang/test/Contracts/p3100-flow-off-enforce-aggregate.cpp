@@ -16,3 +16,5 @@ int main () { Big b = f (-1); (void) b; return 0; }
 
 // The handler runs before termination; a native trap would not print this.
 // CHECK: contract handler ran
+
+// REQUIRES: contracts-libcxx, native

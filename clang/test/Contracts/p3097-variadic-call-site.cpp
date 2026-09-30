@@ -78,3 +78,5 @@ int main() {
   if (b.down(3) != 0 || violations != 4)
     __builtin_abort();              // recursive virtual calls
 }
+
+// REQUIRES: contracts-libcxx, native

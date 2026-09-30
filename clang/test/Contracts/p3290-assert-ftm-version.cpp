@@ -8,3 +8,5 @@
 #ifndef __cpp_lib_assert_can_use_contracts
 #error "__cpp_lib_assert_can_use_contracts not defined via <version>"
 #endif
+
+// REQUIRES: contracts-libcxx

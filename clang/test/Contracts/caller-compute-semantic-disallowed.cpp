@@ -22,3 +22,5 @@ constexpr L l{};
 
 void f(int x) pre<l>(x > 0); // expected-error {{not in the allowed evaluation semantics}}
 void g() { f(1); }
+
+// REQUIRES: contracts-libcxx

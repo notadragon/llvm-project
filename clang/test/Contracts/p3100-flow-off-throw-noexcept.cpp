@@ -34,3 +34,5 @@ int main() {
 // OBSERVE: contract handler ran, semantic 2
 // CHECK-NEXT: terminate called
 // CHECK-NOT: returned from f
+
+// REQUIRES: contracts-libcxx, native

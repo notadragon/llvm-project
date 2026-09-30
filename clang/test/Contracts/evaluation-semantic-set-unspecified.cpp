@@ -14,3 +14,5 @@ using std::contracts::evaluation_semantic_set;
 constexpr evaluation_semantic_set s(evaluation_semantic::unspecified);
 static_assert(
     !evaluation_semantic_set::all().contains(evaluation_semantic::unspecified));
+
+// REQUIRES: contracts-libcxx

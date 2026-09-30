@@ -26,3 +26,5 @@ constexpr rethrowing_t rethrowing{};
 int f(int i) pre<rethrowing>(boom()) { return i; }
 
 // CHECK: @__cxa_contract_violation_pre_noexcept_observe_ex_noexcept
+
+// REQUIRES: contracts-libcxx

@@ -23,3 +23,5 @@ int main () {
   if ((A () >> B (-1)) != 0) std::abort ();
   if (a_calls != 1 || b_calls != 1) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

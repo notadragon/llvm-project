@@ -20,3 +20,5 @@ void f(int a, int b) {
   assert((same<int, int>));
   assert(same<int, int>);
 }
+
+// REQUIRES: contracts-libcxx

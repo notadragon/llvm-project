@@ -11,3 +11,5 @@ int g(const int x) post<std::contracts::labels::empty_label>(r: r >= 0) { return
 void h() {
   contract_assert<std::contracts::labels::empty_label_t{}>(true);
 }
+
+// REQUIRES: contracts-libcxx

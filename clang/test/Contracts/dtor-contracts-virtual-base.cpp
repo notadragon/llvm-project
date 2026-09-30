@@ -22,3 +22,5 @@ int main() {
   if (ctor_pres != 1 || pres != 1 || posts != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

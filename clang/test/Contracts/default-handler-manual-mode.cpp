@@ -15,3 +15,5 @@ int main() {
 
 // CHECK: manual check
 // CHECK-NOT: exited via exception
+
+// REQUIRES: contracts-libcxx, native

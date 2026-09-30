@@ -27,3 +27,5 @@ constexpr L l{1};
 template <class T> T f(T x) pre<contract_control(lab::l)>(x > 0) { return x; }
 
 int main() { return f(1) - 1; }
+
+// REQUIRES: contracts-libcxx, native

@@ -55,3 +55,5 @@ constexpr terminating_t terminating{};
 
 // CHECK: allows no evaluation semantics
 void h(int x) pre<(terminating | observe_or_ignore)>(x > 0) { }
+
+// REQUIRES: contracts-libcxx

@@ -24,3 +24,5 @@ int main() {
   if (!s.r || !s.q || handled != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

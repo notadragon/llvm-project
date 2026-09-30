@@ -22,3 +22,5 @@ int main() {
   // (index == bound is easy to miss on the dereference path specifically).
   if (ign_ns::rd(opaque(3)) != h[0]) std::abort();   // deref -> h[0]
 }
+
+// REQUIRES: contracts-libcxx, native

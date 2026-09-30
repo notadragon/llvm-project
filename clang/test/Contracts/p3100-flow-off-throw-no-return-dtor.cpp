@@ -33,3 +33,5 @@ int main () {
   if (Tracked::ctors != 0) std::abort ();   // never constructed
   if (Tracked::dtors != 0) std::abort ();   // and never destroyed
 }
+
+// REQUIRES: contracts-libcxx, native

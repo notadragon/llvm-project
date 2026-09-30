@@ -44,3 +44,5 @@ int main() {
   if (calls != 1) std::abort();
   if (opaque_side != 0) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

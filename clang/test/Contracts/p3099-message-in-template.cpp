@@ -38,3 +38,5 @@ int main() {
   k(-1);
   return (seen == 4 && good == 4) ? 0 : 1;
 }
+
+// REQUIRES: contracts-libcxx, native

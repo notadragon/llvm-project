@@ -32,3 +32,5 @@ int f(int i) pre<rethrowing>(boom()) { return i; }
 
 // CHECK-LABEL: define {{.*}}@_Z1fi(
 // CHECK: invoke {{.*}}@_Z4boomv()
+
+// REQUIRES: contracts-libcxx

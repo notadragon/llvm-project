@@ -19,3 +19,5 @@ void store_it(int *p, int v) { *p = v; }
 // CHECK-NOT: llvm.trap
 // CHECK-NOT: __cxa_contract_violation
 // CHECK-NOT: nulldref
+
+// REQUIRES: contracts-libcxx

@@ -9,3 +9,5 @@ void handle_contract_violation (const std::contracts::contract_violation&) {}
 int shl (int a, int b) { return a << b; }
 
 int main () { return shl (1, 100); }
+
+// REQUIRES: contracts-libcxx, native

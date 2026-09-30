@@ -42,3 +42,5 @@ int main() {
   if (!is(message, "msg"))
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

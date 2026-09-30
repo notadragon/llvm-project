@@ -25,3 +25,5 @@ int main() {
 // CHECK: violation sem=2
 // CHECK-NOT: violation
 // CHECK: returned
+
+// REQUIRES: contracts-libcxx, native

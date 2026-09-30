@@ -22,3 +22,5 @@ namespace enf_ns { int f(int x) { [[assume(x > 0)]]; return x; } }   // enforce:
 // CHECK-LABEL: define {{.*}}enf_ns
 // CHECK: __cxa_contract_violation_implicit_enforce
 // CHECK: call void @llvm.assume
+
+// REQUIRES: contracts-libcxx

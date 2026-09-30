@@ -29,3 +29,5 @@
 #endif
 static_assert(__cpp_lib_assert_can_use_contracts == 202609L,
               "unexpected __cpp_lib_assert_can_use_contracts value");
+
+// REQUIRES: contracts-libcxx

@@ -31,3 +31,5 @@ int main() {
   if (!is(comment, "") || !is(message, ""))
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

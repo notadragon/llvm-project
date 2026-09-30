@@ -23,3 +23,5 @@ int main() {
   if (violations != 1) std::abort();
   if (r != 0) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

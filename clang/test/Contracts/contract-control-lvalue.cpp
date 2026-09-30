@@ -16,3 +16,5 @@ constexpr L make() { return L{3}; }
 static_assert(std::is_same_v<decltype((contract_control(42))), const int &>);
 static_assert(std::is_same_v<decltype((contract_control(make()))), const L &>);
 constexpr const L *p = &contract_control(make());
+
+// REQUIRES: contracts-libcxx

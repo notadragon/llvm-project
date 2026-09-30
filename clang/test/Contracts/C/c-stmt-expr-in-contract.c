@@ -15,3 +15,5 @@ int g(int x) _Post(r: __extension__({ int t = r; t >= 0; })) { return x; }
 int h(int x) _Pre(__extension__({ int t = x; t > 0; }));
 
 int main(void) { return f(1) + g(1) - 2; }
+
+// REQUIRES: contracts-libcxx, native

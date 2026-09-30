@@ -9,3 +9,5 @@
 void handle_contract_violation(const std::contracts::contract_violation& v) {
   v.report(); // expected-error {{no member named 'report' in 'std::contracts::contract_violation'}}
 }
+
+// REQUIRES: contracts-libcxx

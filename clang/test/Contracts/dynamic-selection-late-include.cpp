@@ -12,3 +12,5 @@ int g(int x) { return f(x); }
 #include <contracts>
 
 int h() { return g(1); }
+
+// REQUIRES: contracts-libcxx

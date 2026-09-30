@@ -22,3 +22,5 @@ int main() {
   if (handled != 0)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

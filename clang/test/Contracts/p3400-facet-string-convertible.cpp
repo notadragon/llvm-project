@@ -36,3 +36,5 @@ int main() {
   if (!is(comment, "conv") || !is(message, "conv"))
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

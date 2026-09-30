@@ -17,3 +17,5 @@
     __cpp_lib_replaceable_contract_violation_handler != 202603L
 #error "__cpp_lib_replaceable_contract_violation_handler"
 #endif
+
+// REQUIRES: contracts-libcxx

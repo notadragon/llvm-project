@@ -31,3 +31,5 @@ int main() {
   }
   return 1;
 }
+
+// REQUIRES: contracts-libcxx, native

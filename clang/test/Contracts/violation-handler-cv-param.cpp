@@ -11,3 +11,5 @@
 
 // expected-error@+1 {{handle_contract_violation}}
 void handle_contract_violation(const volatile std::contracts::contract_violation &) {}
+
+// REQUIRES: contracts-libcxx

@@ -34,3 +34,5 @@ int main() {
 #endif
 // RT: runtime handler ran
 // RT-NOT: continued after the violation
+
+// REQUIRES: contracts-libcxx, native

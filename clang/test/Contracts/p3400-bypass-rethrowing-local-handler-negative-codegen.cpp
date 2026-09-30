@@ -149,3 +149,5 @@ int f10(int i) pre<rethrows | logs_and_declines>(boom()) { return i; }
 // count exactly: one declaration plus ten call sites, and no eleventh.
 // CHECK-COUNT-11: @__cxa_contract_violation_pre_enforce_ex
 // CHECK-NOT: @__cxa_contract_violation_pre_enforce_ex
+
+// REQUIRES: contracts-libcxx

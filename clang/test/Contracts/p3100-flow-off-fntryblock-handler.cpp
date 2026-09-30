@@ -24,3 +24,5 @@ int main() {
   if (!caught) std::abort();
   if (calls != 2) std::abort();   // inside check + after-construct check
 }
+
+// REQUIRES: contracts-libcxx, native

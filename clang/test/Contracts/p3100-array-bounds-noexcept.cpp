@@ -26,3 +26,5 @@ int main() {
   if (calls != 1) std::abort();
   if (r != 10) std::abort();   // g[0]
 }
+
+// REQUIRES: contracts-libcxx, native

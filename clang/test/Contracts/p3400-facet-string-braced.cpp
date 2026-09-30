@@ -32,3 +32,5 @@ int main() {
   if (!is(comment, "braced") || !is(message, "braced"))
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

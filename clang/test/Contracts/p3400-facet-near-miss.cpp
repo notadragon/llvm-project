@@ -195,3 +195,5 @@ void r3(int x) post<mut_handler>(true) { (void)x; }
 
 // QUIET-NOT: warning:
 // QUIET-NOT: error:
+
+// REQUIRES: contracts-libcxx

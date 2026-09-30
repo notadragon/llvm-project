@@ -26,3 +26,5 @@ int main() {
   if (a.v != 1 || b.v != 1 || inits != 2)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

@@ -27,3 +27,5 @@ int main() {
   if (inits != 1 || observed != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

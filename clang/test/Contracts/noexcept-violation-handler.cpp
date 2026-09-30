@@ -11,3 +11,5 @@
 void handle_contract_violation(const std::contracts::contract_violation &) noexcept {}
 
 int main() {}
+
+// REQUIRES: contracts-libcxx

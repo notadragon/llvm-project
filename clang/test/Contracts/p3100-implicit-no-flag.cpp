@@ -7,3 +7,5 @@
 #ifdef __cpp_lib_contracts_implicit
 #error "__cpp_lib_contracts_implicit should not be defined without -fcontracts-p3100"
 #endif
+
+// REQUIRES: contracts-libcxx

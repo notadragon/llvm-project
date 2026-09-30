@@ -44,3 +44,5 @@ int main() {
   if (caught != 3)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

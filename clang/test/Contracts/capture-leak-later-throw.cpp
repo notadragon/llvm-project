@@ -35,3 +35,5 @@ int main() {
   if (live != 0)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

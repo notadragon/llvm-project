@@ -28,3 +28,5 @@ struct void_lab_t {
 };
 constexpr void_lab_t void_lab{};
 int g(int x) pre<void_lab>(x > 0) { return x; }
+
+// REQUIRES: contracts-libcxx

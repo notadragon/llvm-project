@@ -148,3 +148,5 @@ int f9(int i) pre<only_predicate_false | returns_handled>(boom()) { return i; }
 // Every check is still emitted; the implicit-check-not above proves not one of
 // them catches the predicate's exception.
 // CHECK-COUNT-9: @__cxa_contract_violation_pre_enforce_pf
+
+// REQUIRES: contracts-libcxx

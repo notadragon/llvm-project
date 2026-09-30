@@ -40,3 +40,5 @@ int main () {
   if (ft (1).a != 1) std::abort ();
   if (fbig (1).a[7] != 8) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

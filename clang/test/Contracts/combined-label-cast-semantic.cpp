@@ -39,3 +39,5 @@ constexpr evaluation_semantic r1 =
     c1.compute_semantic(evaluation_semantic::enforce);
 constexpr evaluation_semantic r2 =
     c2.compute_semantic(evaluation_semantic::enforce);
+
+// REQUIRES: contracts-libcxx

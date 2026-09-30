@@ -50,3 +50,5 @@ int f(int i) pre<label>(boom()) { return i; }
 // OBSERVE: invoke void @__cxa_contract_violation_pre_observe_ex(ptr {{(noundef )?}}%contract.ext.data
 // NXOBSERVE: invoke void @__cxa_contract_violation_pre_noexcept_observe_ex_noexcept(ptr {{(noundef )?}}%contract.ext.data
 // NXENFORCE: invoke void @__cxa_contract_violation_pre_noexcept_enforce_ex_noexcept(ptr {{(noundef )?}}%contract.ext.data
+
+// REQUIRES: contracts-libcxx

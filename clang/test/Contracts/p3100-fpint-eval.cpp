@@ -24,3 +24,5 @@ int main() {
   if (ign_ns::fi(42.9) != 42) std::abort();
   if (f_calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

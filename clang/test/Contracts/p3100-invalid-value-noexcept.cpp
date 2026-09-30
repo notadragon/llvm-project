@@ -27,3 +27,5 @@ int main() {
   if (calls != 1) std::abort();
   if (r != false) std::abort();   // defined value
 }
+
+// REQUIRES: contracts-libcxx, native

@@ -11,3 +11,5 @@
 #ifdef __cpp_lib_contracts_api
 #error "__cpp_lib_contracts_api should not be defined without -fcontracts-p3290"
 #endif
+
+// REQUIRES: contracts-libcxx

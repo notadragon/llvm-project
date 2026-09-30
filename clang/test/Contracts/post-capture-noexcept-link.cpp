@@ -25,3 +25,5 @@ int main() {
   int r = f(1);
   return r == 1 && handled == 1 && exception_mode ? 0 : 1;
 }
+
+// REQUIRES: contracts-libcxx, native

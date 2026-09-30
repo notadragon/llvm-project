@@ -11,3 +11,5 @@ void f() {
   std::contracts::contract_violation v(nullptr); // expected-error {{private constructor}}
                                                 // expected-note@*:* {{implicitly declared private here}}
 }
+
+// REQUIRES: contracts-libcxx

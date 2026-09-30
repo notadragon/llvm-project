@@ -40,3 +40,5 @@ int main () {
   if (obs_ns::shr (256, 2) != 64) std::abort ();
   if (calls != 2) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

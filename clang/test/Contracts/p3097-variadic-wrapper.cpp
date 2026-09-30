@@ -43,3 +43,5 @@ int main() {
   if (call(b) != 6 || call(d) != 106)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

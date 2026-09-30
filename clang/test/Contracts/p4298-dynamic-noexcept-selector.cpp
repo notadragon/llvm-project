@@ -35,3 +35,5 @@ int main () {
   f (-1);                           // noexcept_enforce: the handler exits
   __builtin_abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

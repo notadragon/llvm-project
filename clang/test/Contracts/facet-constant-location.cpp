@@ -23,3 +23,5 @@ void g() {
   // expected-error@+1 {{must be usable in a constant expression}}
   contract_assert<l>(true);
 }
+
+// REQUIRES: contracts-libcxx

@@ -111,3 +111,5 @@ int main() {
 // CHECK-NEXT: n: static_void_handler global
 // CHECK-NEXT: p: static_handler
 // CHECK-NEXT: q: static_handler
+
+// REQUIRES: contracts-libcxx, native

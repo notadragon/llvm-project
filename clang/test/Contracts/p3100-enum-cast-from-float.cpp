@@ -32,3 +32,5 @@ int main() {
   (void)e1;
   (void)e2;
 }
+
+// REQUIRES: contracts-libcxx, native

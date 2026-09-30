@@ -23,3 +23,5 @@ namespace obs_ns { int rd(int i) { return g[i]; } }  // observe
 // CHECK: select
 // CHECK: br i1
 // CHECK: __cxa_contract_violation_implicit_observe
+
+// REQUIRES: contracts-libcxx

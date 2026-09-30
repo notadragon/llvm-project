@@ -23,3 +23,5 @@ namespace obs_ns { bool load(const bool* p) { return *p; } }  // observe
 // CHECK: select
 // CHECK: br i1
 // CHECK: __cxa_contract_violation_implicit_observe
+
+// REQUIRES: contracts-libcxx

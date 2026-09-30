@@ -33,3 +33,5 @@ int main() {
   r = op(&b);
   return 2; // no handler call at all
 }
+
+// REQUIRES: contracts-libcxx, native

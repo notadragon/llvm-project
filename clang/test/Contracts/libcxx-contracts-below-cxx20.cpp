@@ -18,3 +18,5 @@
 #ifdef __cpp_contracts
 int f(int x) pre(x > 0) { return x; }
 #endif
+
+// REQUIRES: contracts-libcxx

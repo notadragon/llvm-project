@@ -55,3 +55,5 @@ int main() {
   if (obs_ns::loadb(&okb) != true) std::abort();
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

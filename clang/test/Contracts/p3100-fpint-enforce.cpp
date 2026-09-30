@@ -10,3 +10,5 @@ void handle_contract_violation(const std::contracts::contract_violation&) {}
 int fi(double x) { return (int) x; }
 
 int main() { return fi(1e30); }
+
+// REQUIRES: contracts-libcxx, native

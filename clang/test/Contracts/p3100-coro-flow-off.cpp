@@ -48,3 +48,5 @@ int main() {
   ign_ns::foo(false);
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

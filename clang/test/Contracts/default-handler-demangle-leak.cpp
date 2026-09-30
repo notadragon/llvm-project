@@ -17,3 +17,5 @@ int main() {
     f(i);
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

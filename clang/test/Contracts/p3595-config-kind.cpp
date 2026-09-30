@@ -25,3 +25,5 @@ int main() {
   has_assert(-1);   // ignore -> no handler
   if (violations != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

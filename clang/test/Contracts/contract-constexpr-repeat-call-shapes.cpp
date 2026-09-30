@@ -222,3 +222,5 @@ main ()
     __builtin_abort ();
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

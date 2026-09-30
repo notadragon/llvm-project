@@ -37,3 +37,5 @@ int main() {
   User::f(-1);
   return violations == 2 ? 0 : 1;
 }
+
+// REQUIRES: contracts-libcxx, native

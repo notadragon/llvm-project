@@ -13,3 +13,5 @@ int main() {
   if (lam(7) != 7 || inits != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

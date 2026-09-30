@@ -88,3 +88,5 @@ int main() {
 // CHECK-NEXT: f_msg_fixed: message "fixed msg"
 // CHECK-NEXT: f_msg_redact_pass: message "[message redacted]"
 // CHECK-NEXT: f_msg_pass_redact: message "[message redacted]"
+
+// REQUIRES: contracts-libcxx, native

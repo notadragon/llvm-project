@@ -20,3 +20,5 @@ int main() { f(-1); }
 
 // The handler runs before termination; a native trap would not print this.
 // CHECK: contract handler ran
+
+// REQUIRES: contracts-libcxx, native

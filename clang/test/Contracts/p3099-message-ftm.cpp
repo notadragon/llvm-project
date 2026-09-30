@@ -16,3 +16,5 @@ static_assert(__cpp_contracts_message >= 202609L);
 static_assert(__cpp_lib_contracts_message >= 202609L);
 
 int main() { }
+
+// REQUIRES: contracts-libcxx

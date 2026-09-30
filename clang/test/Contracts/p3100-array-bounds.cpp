@@ -45,3 +45,5 @@ int main() {
   if (calls != 1) std::abort();
   if (!all_implicit) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

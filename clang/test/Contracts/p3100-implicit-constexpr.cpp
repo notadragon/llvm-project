@@ -28,3 +28,5 @@ constexpr int ovf(int a, int b) { return a / b; }  // INT_MIN / -1 overflow
 // CHECK-NOT: contract
 constexpr int z = divz(1, 0);
 constexpr int o = ovf(kMin, -1);
+
+// REQUIRES: contracts-libcxx

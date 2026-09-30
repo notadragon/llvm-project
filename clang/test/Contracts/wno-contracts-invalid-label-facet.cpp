@@ -16,3 +16,5 @@ struct nonconst_t {
 constexpr nonconst_t nonconst{};
 
 void f(int x) pre<nonconst>(x > 0) {}
+
+// REQUIRES: contracts-libcxx

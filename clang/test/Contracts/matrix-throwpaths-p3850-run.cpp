@@ -358,3 +358,5 @@ main()
     return 12 * 100 + rc;
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

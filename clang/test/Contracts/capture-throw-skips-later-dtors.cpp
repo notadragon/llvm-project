@@ -30,3 +30,5 @@ int main() {
   if (reports != 1 || ctors != 1 || dtors != 1)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

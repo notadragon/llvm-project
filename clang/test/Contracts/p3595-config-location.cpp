@@ -35,3 +35,5 @@ int main() {
 
   printf("PASS\n");
 }
+
+// REQUIRES: contracts-libcxx, native

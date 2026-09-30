@@ -23,3 +23,5 @@ void i(int x) pre(x > 0) {}
 
 // Combined labels: group concatenation
 void j(int x) pre<"safety"group | "performance"group>(x > 0) {}
+
+// REQUIRES: contracts-libcxx

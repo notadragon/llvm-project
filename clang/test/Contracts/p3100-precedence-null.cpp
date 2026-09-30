@@ -29,3 +29,5 @@ int main() {
   r = op(nullptr);
   return 2; // no handler call at all
 }
+
+// REQUIRES: contracts-libcxx, native

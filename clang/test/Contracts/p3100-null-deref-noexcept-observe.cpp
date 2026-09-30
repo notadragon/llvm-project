@@ -30,3 +30,5 @@ int main() {
   load_it(p);
   std::abort();   // handler must have exited before we get here
 }
+
+// REQUIRES: contracts-libcxx, native

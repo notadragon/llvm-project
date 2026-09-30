@@ -17,3 +17,5 @@ constexpr to_assume_t to_assume{};
 
 // CHECK: error: {{.*}}compute_semantic result is not in the allowed
 void f(int x) pre<to_assume>(x > 0) {}
+
+// REQUIRES: contracts-libcxx

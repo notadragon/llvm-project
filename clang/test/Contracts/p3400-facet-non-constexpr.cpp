@@ -85,3 +85,5 @@ constexpr runtime_handler_t runtime_handler{};
 void h(int x) pre<runtime_handler>(x > 0) {}
 
 // CHECK-NOT: error:
+
+// REQUIRES: contracts-libcxx

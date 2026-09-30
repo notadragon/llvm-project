@@ -23,3 +23,5 @@ namespace B { constexpr int enf(int x) { contract_assert(x > 100); return x; } }
 // CHECK-DAG: error: contract failed during execution of constexpr function
 // CHECK-DAG: must be initialized by a constant expression
 constexpr int bad = A::obs(-1) + B::enf(-1);
+
+// REQUIRES: contracts-libcxx

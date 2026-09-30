@@ -89,3 +89,5 @@ int main() {
   CHECK(tmpl_prvalue_auto<int>(-1));
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

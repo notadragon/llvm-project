@@ -19,3 +19,5 @@ int main() {
   std::signal(SIGFPE, [](int) { std::_Exit(0); });
   return m (10, 0);
 }
+
+// REQUIRES: contracts-libcxx, native

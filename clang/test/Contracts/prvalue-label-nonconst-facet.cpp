@@ -36,3 +36,5 @@ int main() {
       std::strcmp(comment, "x > 0") != 0)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

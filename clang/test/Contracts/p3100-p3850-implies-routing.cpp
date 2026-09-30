@@ -26,3 +26,5 @@ int deref(int *p) { return *p; }
 
 // Without routing the stock sanitizer check is still there.
 // STOCK: __ubsan_handle
+
+// REQUIRES: contracts-libcxx

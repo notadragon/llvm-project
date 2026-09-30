@@ -45,3 +45,5 @@ int shape_load(int *p) { return *p; }
 // CHECK-NOT: llvm.trap
 // CHECK: ret ptr
 int *addr_of(int *p) { return &*p; }
+
+// REQUIRES: contracts-libcxx

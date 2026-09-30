@@ -35,3 +35,5 @@ int main() {
   nxo_ns::foo(false);
   if (calls != 1 || !ok) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

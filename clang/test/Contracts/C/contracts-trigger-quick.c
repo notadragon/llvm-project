@@ -17,3 +17,5 @@ int main(void) {
   stdc_handle_quick_enforced_contract_violation("manual check failed");
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

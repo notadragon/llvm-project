@@ -22,3 +22,5 @@ int main() {
   if (divi(10, 2) != 5) std::abort();
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

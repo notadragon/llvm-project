@@ -24,3 +24,5 @@ int main () {
   if (si (1, 5) != 32) std::abort ();
   if (sl (3L, 2) != 12L) std::abort ();
 }
+
+// REQUIRES: contracts-libcxx, native

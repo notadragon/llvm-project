@@ -29,3 +29,5 @@ constexpr int f(int x) {
 }
 
 constexpr int bad = f(-1);
+
+// REQUIRES: contracts-libcxx

@@ -103,3 +103,5 @@ int main() {
 // CHECK-NEXT: l: semantic 3
 // CHECK-NEXT: m: semantic 3
 // CHECK-NEXT: n: semantic 2
+
+// REQUIRES: contracts-libcxx, native

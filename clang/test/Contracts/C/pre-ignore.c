@@ -17,3 +17,5 @@ int main(void) {
   guarded(-1);
   return 0;
 }
+
+// REQUIRES: contracts-libcxx, native

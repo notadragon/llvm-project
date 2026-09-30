@@ -25,3 +25,5 @@ constexpr ne_only_t ne_only{};
 // The label permits only noexcept_enforce and compute_semantic selects it; this
 // must be accepted (no "allows no evaluation semantics" error).
 void f(int x) pre<ne_only>(x > 0) { }
+
+// REQUIRES: contracts-libcxx

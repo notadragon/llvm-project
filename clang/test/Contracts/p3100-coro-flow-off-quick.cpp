@@ -18,3 +18,5 @@ struct Task {
 Task foo(bool b) { if (b) co_return 1; }
 
 int main() { foo(false); return 0; }
+
+// REQUIRES: contracts-libcxx, native

@@ -81,3 +81,5 @@ int main() {
 // CHECK-NEXT: f_empty: comment "x > 0"
 // CHECK-NEXT: f_redact_empty: comment "[redacted]"
 // CHECK-NEXT: f_empty_redact: comment "[redacted]"
+
+// REQUIRES: contracts-libcxx, native

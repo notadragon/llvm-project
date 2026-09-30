@@ -26,3 +26,5 @@ int main() {
   if (violations != 2) __builtin_abort();
   std::printf("PASS\n");
 }
+
+// REQUIRES: contracts-libcxx, native

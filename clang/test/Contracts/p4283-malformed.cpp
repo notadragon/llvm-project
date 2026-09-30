@@ -10,3 +10,5 @@
 
 // CHECK: error: expected '(' after 'pre'
 template <class T> int a(T x) pre requires (true) ;
+
+// REQUIRES: contracts-libcxx

@@ -19,3 +19,5 @@ int main (void)
   f (-1);
   return handled == 1 ? 0 : 1;
 }
+
+// REQUIRES: contracts-libcxx, native

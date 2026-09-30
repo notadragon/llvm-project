@@ -26,3 +26,5 @@ int main() {
   if (calls != 1 || terminating || !nothrow_observe)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

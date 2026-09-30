@@ -30,3 +30,5 @@ int main() {
   if (!caught) std::abort();
   if (S::dtors != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

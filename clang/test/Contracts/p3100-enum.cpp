@@ -7,3 +7,5 @@
 
 static_assert(static_cast<int>(std::contracts::evaluation_semantic::assume) == 5,
               "assume must have value 5");
+
+// REQUIRES: contracts-libcxx

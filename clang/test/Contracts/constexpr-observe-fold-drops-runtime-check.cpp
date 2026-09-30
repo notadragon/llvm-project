@@ -21,3 +21,5 @@ int main() {
   if (n != 2 || p.v != -1 || arr[0] != -2)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

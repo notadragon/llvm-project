@@ -21,3 +21,5 @@ static_assert(
         std::declval<const std::contracts::contract_violation&>().message()));
 
 int main() { }
+
+// REQUIRES: contracts-libcxx

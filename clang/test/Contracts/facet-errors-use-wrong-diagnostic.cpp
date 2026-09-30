@@ -21,3 +21,5 @@ constexpr bad_t bad{};
 
 // expected-error-re@+1 {{{{^}}{{'?}}compute_semantic{{'?}} result is not in the allowed evaluation semantics}}
 void f(int x) pre<bad>(x > 0) {}
+
+// REQUIRES: contracts-libcxx

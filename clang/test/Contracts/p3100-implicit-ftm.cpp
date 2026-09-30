@@ -11,3 +11,5 @@
 
 static_assert(__cpp_lib_contracts_implicit >= 202609L,
               "__cpp_lib_contracts_implicit value too low");
+
+// REQUIRES: contracts-libcxx

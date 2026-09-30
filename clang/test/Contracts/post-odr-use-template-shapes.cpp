@@ -26,3 +26,5 @@ template <class T> bool t4(T x) post(typeid(x) == typeid(B)) { return true; } //
 bool u3 = t3(1); // expected-note {{in instantiation of}}
 B b;
 bool u4 = t4(b); // expected-note {{in instantiation of}}
+
+// REQUIRES: contracts-libcxx

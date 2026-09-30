@@ -42,3 +42,5 @@ struct late_facet_t {
 constexpr late_facet_t late_facet{};
 
 void g (int x) pre<late_facet> (x > 0) {}	// expected-error {{allowed_semantics facet of assertion-control object 'late_facet_t' must be usable in a constant expression}}
+
+// REQUIRES: contracts-libcxx

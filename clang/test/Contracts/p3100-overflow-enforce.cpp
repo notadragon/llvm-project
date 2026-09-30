@@ -10,3 +10,5 @@ void handle_contract_violation(const std::contracts::contract_violation&) {}
 int mul(int a, int b) { return a * b; }
 
 int main() { return mul(INT_MAX, 2); }
+
+// REQUIRES: contracts-libcxx, native

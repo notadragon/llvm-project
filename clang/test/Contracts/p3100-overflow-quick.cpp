@@ -9,3 +9,5 @@
 int add(int a, int b) { return a + b; }
 
 int main() { return add(INT_MAX, 1); }
+
+// REQUIRES: contracts-libcxx, native

@@ -23,3 +23,5 @@ int main() {
   if (violations != 0) std::abort();  // ignore never calls the handler
   if (r != 0) std::abort();           // defined fallback value
 }
+
+// REQUIRES: contracts-libcxx, native

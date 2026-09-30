@@ -27,3 +27,5 @@ int main() {
   if (violations != 1) std::abort();  // handler ran exactly once
   if (r != 0) std::abort();           // observe continues, defined 0
 }
+
+// REQUIRES: contracts-libcxx, native

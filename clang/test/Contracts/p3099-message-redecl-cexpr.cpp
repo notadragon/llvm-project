@@ -38,3 +38,5 @@ struct FixedMsg {
 
 void g(int x) pre(x > 0, FixedMsg{});
 void g(int x) pre(x > 0, FixedMsg{}); // OK, same text
+
+// REQUIRES: contracts-libcxx

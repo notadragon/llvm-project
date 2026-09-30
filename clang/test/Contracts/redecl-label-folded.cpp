@@ -15,3 +15,5 @@ void g(int x) pre<a>(x > 0); // expected-note {{contract previously specified wi
 
 void f(int x) pre<b>(x > 0) {}   // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
 void g(int x) pre<L{}>(x > 0) {} // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
+
+// REQUIRES: contracts-libcxx

@@ -35,3 +35,5 @@ int main() {
   if (n != 3 || last != assertion_kind::post_capture)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

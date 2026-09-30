@@ -15,3 +15,5 @@ int r = 5;
 int f(void) _Post(r: r > 0) { return r; }
 
 int main(void) { return f() == 5 && handled == 0 ? 0 : 1; }
+
+// REQUIRES: contracts-libcxx, native

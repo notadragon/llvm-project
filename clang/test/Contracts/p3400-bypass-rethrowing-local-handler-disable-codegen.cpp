@@ -31,3 +31,5 @@ int f(int i) pre<rethrowing>(boom()) { return i; }
 
 // ELIDED: @__cxa_contract_violation_pre_enforce_pf
 // KEPT: @__cxa_contract_violation_pre_enforce_ex
+
+// REQUIRES: contracts-libcxx

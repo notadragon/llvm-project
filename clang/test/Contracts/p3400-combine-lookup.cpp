@@ -18,3 +18,5 @@ void h(int x) pre<empty_label | empty_label>(x > 0) {}
 
 // Chaining
 void k(int x) pre<my_label | empty_label | my_label>(x > 0) {}
+
+// REQUIRES: contracts-libcxx

@@ -24,3 +24,5 @@ int main() {
   if (load_it(&valid) != 42) std::abort(); // non-null: no violation
   if (calls != 1) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

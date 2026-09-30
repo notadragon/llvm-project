@@ -27,3 +27,5 @@ int main() {
   if (calls != 1) std::abort();
   if (r != INT_MIN) std::abort();   // continued with the wrapped result
 }
+
+// REQUIRES: contracts-libcxx, native

@@ -27,3 +27,5 @@ void handle_contract_violation(const std::contracts::contract_violation &) {
 int f(int x)  pre(x > 0) { return x; }
 
 int main() { return f(-1) == -1 ? 0 : 1; }
+
+// REQUIRES: contracts-libcxx, native

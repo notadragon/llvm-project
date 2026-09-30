@@ -44,3 +44,5 @@ int main(int argc, char **) {
       __builtin_abort();
   }
 }
+
+// REQUIRES: contracts-libcxx, native

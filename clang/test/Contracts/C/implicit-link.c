@@ -8,3 +8,5 @@
 int f(int x) _Pre(x > 0) { return x; }
 
 int main(void) { return f(1) == 1 ? 0 : 1; }
+
+// REQUIRES: contracts-libcxx, native

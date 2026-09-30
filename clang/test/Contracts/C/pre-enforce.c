@@ -20,3 +20,5 @@ int main(void) {
   // Should not reach here: enforce terminates after handler returns.
   return 1;
 }
+
+// REQUIRES: contracts-libcxx, native

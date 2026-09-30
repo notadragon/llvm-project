@@ -15,3 +15,5 @@
 #endif
 
 int main() { }
+
+// REQUIRES: contracts-libcxx

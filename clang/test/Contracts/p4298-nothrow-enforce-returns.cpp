@@ -25,3 +25,5 @@ int main() {
   g();
   return 1; // a [[noreturn]] function returned
 }
+
+// REQUIRES: contracts-libcxx, native

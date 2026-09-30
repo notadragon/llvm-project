@@ -48,3 +48,5 @@ int main() {
   // ignore never calls the handler.
   if (calls != 0) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

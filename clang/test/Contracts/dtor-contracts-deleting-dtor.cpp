@@ -21,3 +21,5 @@ int main() {
   if (pres != 2 || posts != 2)
     __builtin_abort();
 }
+
+// REQUIRES: contracts-libcxx, native

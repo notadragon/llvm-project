@@ -130,3 +130,5 @@ int f7 (int i) pre<nothrow_call_then_throw> (boom ()) { return i; }
 // EX-NOT: @__cxa_contract_violation_pre_enforce_ex
 // PF-COUNT-8: @__cxa_contract_violation_pre_enforce_pf
 // PF-NOT: @__cxa_contract_violation_pre_enforce_pf
+
+// REQUIRES: contracts-libcxx

@@ -36,3 +36,5 @@ int main() {
   try { enf_clean::f(-1); } catch (E &) {}
   if (S::dtors != 2) std::abort();
 }
+
+// REQUIRES: contracts-libcxx, native

@@ -31,3 +31,5 @@ int main() {
   return calls; // runtime ignore: no handler call
 }
 #endif
+
+// REQUIRES: contracts-libcxx, native

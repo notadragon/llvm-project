@@ -21,3 +21,5 @@ int main() {
 }
 
 void lx(int) {}
+
+// REQUIRES: contracts-libcxx, native
