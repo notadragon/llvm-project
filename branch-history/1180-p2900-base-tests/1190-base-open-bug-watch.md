@@ -34,3 +34,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/OpenBugs/precondition-const-local-init.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-contract-every-problem.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-contract-observe-not-constant-init.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-contract-array-bound.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-contract-observe-warning-once.cpp : *
