@@ -67,7 +67,6 @@ observation still holds; check before acting.
 | CLANG-471 | Re-evaluating a constant initializer with contracts enabled is expensive; track "contract evaluated/failed" in `EvalStatus` instead (perf) | `lib/Sema/SemaDecl.cpp:15399,15412`, `include/clang/AST/Expr.h:630` |
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
 | CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
-| CLANG-474 | Rename to `ParseContractAfterKeyword`, pass kind + keyword loc | `lib/Parse/ParseContracts.cpp:577,581` |
 | CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |

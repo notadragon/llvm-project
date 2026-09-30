@@ -321,8 +321,10 @@ StmtResult Parser::ParseContractAssertStatement() {
     return StmtError();
   }
   bool IsInvalidTmp = false;
-  return ParseFunctionContractSpecifierImpl(
-      {}, ContractScopeOffset::FunctionContext, IsInvalidTmp);
+  SourceLocation KeywordLoc = ConsumeToken();
+  return ParseContractAfterKeyword(ContractKind::Assert, KeywordLoc, {},
+                                   ContractScopeOffset::FunctionContext,
+                                   IsInvalidTmp);
 }
 
 /// ParseContractSpecifierSequence - Parse a series of pre/post contracts on
@@ -448,8 +450,10 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   SmallVector<ContractStmt *, 4> Contracts;
   while (isFunctionContractKeyword(Tok)) {
     bool IsInvalidTmp = false;
-    StmtResult Contract = ParseFunctionContractSpecifierImpl(
-        ReturnTypeResolver,
+    ContractKind CK = *getContractKeyword(Tok);
+    SourceLocation KeywordLoc = ConsumeToken();
+    StmtResult Contract = ParseContractAfterKeyword(
+        CK, KeywordLoc, ReturnTypeResolver,
         EnterScope ? ContractScopeOffset::ParentContext
                    : ContractScopeOffset::FunctionContext,
         IsInvalidTmp);
@@ -492,11 +496,10 @@ void Parser::DiagnoseUnattachedLateParsedContracts(Declarator &D,
   D.getLateParsedContracts().clear();
 }
 
-StmtResult Parser::ParseFunctionContractSpecifierImpl(
+StmtResult Parser::ParseContractAfterKeyword(
+    ContractKind CK, SourceLocation KeywordLoc,
     llvm::function_ref<QualType()> ReturnTypeResolver,
     ContractScopeOffset ScopeOffset, bool &IsInvalid) {
-  assert(isAnyContractKeyword(Tok) && "Not a contract keyword?");
-  ContractKind CK = getContractKeyword(Tok).value();
   assert((CK == ContractKind::Assert || ReturnTypeResolver) &&
          "Missing return type resolver for function contract sequence");
   assert((ScopeOffset == ContractScopeOffset::FunctionContext ||
@@ -505,9 +508,6 @@ StmtResult Parser::ParseFunctionContractSpecifierImpl(
   auto SetInvalidOnExit = llvm::scope_exit([&]() { IsInvalid = true; });
 
   const char *CKStr = getContractKeywordStr(CK);
-
-  SourceLocation KeywordLoc = Tok.getLocation();
-  ConsumeToken();
 
   ExprResult LabelExpr;
   // Recognise the label syntax even when P3400 is off, so we can diagnose the
@@ -918,8 +918,11 @@ void Parser::ParseLexedFunctionContracts(
     assert(Actions.CurContext == FunctionToPush &&
            "contracts are parsed in the function's context");
     bool IsInvalidTmp = false;
-    StmtResult Contract = ParseFunctionContractSpecifierImpl(
-        ReturnTypeResolver, ContractScopeOffset::FunctionContext, IsInvalidTmp);
+    ContractKind CK = *getContractKeyword(Tok);
+    SourceLocation KeywordLoc = ConsumeToken();
+    StmtResult Contract = ParseContractAfterKeyword(
+        CK, KeywordLoc, ReturnTypeResolver,
+        ContractScopeOffset::FunctionContext, IsInvalidTmp);
     // dyn_cast, not ActionResult::getAs -- see the same guard in
     // ParseContractSpecifierSequence for why a static_cast is unsafe here.
     if (Contract.isUsable()) {

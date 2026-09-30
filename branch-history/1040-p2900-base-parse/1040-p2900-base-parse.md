@@ -110,7 +110,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
-- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @LateParseAngleBracketedTokens, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractS*, @ParseLexedFunctionCont*
+- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @LateParseAngleBracketedTokens, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseContractAfterKeyword, @ParseLexedFunctionCont*
 - clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12
 - clang/lib/Parse/ParseDeclCXX.cpp : #0, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15
 - clang/lib/Parse/ParseExprCXX.cpp : *

@@ -9256,11 +9256,13 @@ private:
   void ParseContractSpecifierSequence(Declarator &DeclarationInfo,
                                       bool EnterScope);
 
-  /// Parse one function-contract-specifier; \p ReturnTypeResolver gives the
+  /// Parse the rest of a contract assertion of kind \p CK whose keyword, at
+  /// \p KeywordLoc, has been consumed; \p ReturnTypeResolver gives the
   /// function's return type for a result name.
-  StmtResult ParseFunctionContractSpecifierImpl(
-      llvm::function_ref<QualType()> ReturnTypeResolver,
-      ContractScopeOffset ScopeOffset, bool &IsInvalid);
+  StmtResult
+  ParseContractAfterKeyword(ContractKind CK, SourceLocation KeywordLoc,
+                            llvm::function_ref<QualType()> ReturnTypeResolver,
+                            ContractScopeOffset ScopeOffset, bool &IsInvalid);
 
   /// Parse a postcondition's capture list into \p Captures.
   bool ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures);
