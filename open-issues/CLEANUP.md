@@ -51,7 +51,6 @@ observation still holds; check before acting.
 | CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
 | CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
 | CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
-| CLANG-448 | C suite: 14 unprefixed names vs GCC's prefixed mirrors, two comment styles, five near-duplicate handler-signature files with a loose `{{must have signature}}` pattern, `{{undeclared}}` | -- |
 | CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
 | CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
 | CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
