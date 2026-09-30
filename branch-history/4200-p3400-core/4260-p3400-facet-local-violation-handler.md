@@ -51,6 +51,7 @@ program keeps running and the violation is handled, just by the wrong code.
 - clang/lib/Sema/SemaContract.cpp : @getLabelFacetTrampoline
 - clang/test/Contracts/Runnable/p3400-combine-local-handler.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-local-chain.cpp : *
+- clang/test/Contracts/Runnable/p3400-local-handler-chain-order.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-local-exception.cpp : *
 - clang/test/Contracts/Runnable/p3400-local-handler-exception-path.cpp : *
 - clang/test/Contracts/Runnable/p3400-local-handler-static.cpp : *
