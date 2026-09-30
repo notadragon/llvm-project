@@ -567,10 +567,12 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
 }
 
 /// Try to call label.member_name(semantic_arg) and constant-evaluate.
-/// Returns the integer result, or -1 on failure.
-static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
-                               const CXXRecordDecl *RD, StringRef MethodName,
-                               unsigned SemVal, SourceLocation Loc) {
+/// Returns the integer result, or std::nullopt when the facet is absent or
+/// the call or its evaluation fails.
+static std::optional<int64_t>
+callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
+                const CXXRecordDecl *RD, StringRef MethodName, unsigned SemVal,
+                SourceLocation Loc) {
   // Probing must not diagnose: a member of the wrong shape simply means the
   // facet is absent.  The trap covers only the construction of the call --
   // constant evaluation below deliberately runs outside it, because a failure
@@ -579,14 +581,14 @@ static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   DeclarationName Name = &S.Context.Idents.get(MethodName);
   LookupResult R(S, Name, Loc, Sema::LookupMemberName);
   if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
-    return -1;
+    return std::nullopt;
   if (R.isAmbiguous()) {
     R.suppressDiagnostics();
-    return -1;
+    return std::nullopt;
   }
   dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
   if (R.empty())
-    return -1;
+    return std::nullopt;
 
   CXXScopeSpec SS;
 
@@ -596,21 +598,21 @@ static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                  /*FirstQualifierInScope=*/nullptr, R,
                                  /*TemplateArgs=*/nullptr, /*S=*/nullptr);
   if (MemberRef.isInvalid())
-    return -1;
+    return std::nullopt;
 
   Expr *Arg = buildSemanticFacetArg(S, SemVal, Loc);
   if (!Arg)
-    return -1;
+    return std::nullopt;
 
   ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, MemberRef.get(), Loc,
                                     {Arg}, Loc, /*ExecConfig=*/nullptr);
   if (Call.isInvalid())
-    return -1;
+    return std::nullopt;
 
   Expr::EvalResult Eval;
   if (!evaluateFacetConstant(S, Call.get(), Eval, MethodName, LabelTy, Loc) ||
       !Eval.Val.isInt())
-    return -1;
+    return std::nullopt;
   return Eval.Val.getInt().getExtValue();
 }
 
@@ -925,15 +927,15 @@ static void resolveContractConfig(Sema &S, ContractStmt *CS,
 /// scalar compile-error path (applyLabelFacets step 5) is unchanged for the
 /// eagerly-resolved default.
 ///
-/// LabelExpr/LabelTy/RD may be null for a dynamic contract with no label facets
-/// (matched by group/namespace/location); then compute_semantic is skipped and
-/// T(R) is just the clamp.
-static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
-                                   unsigned AllowedMask,
-                                   ArrayRef<std::string> Groups,
-                                   Expr *LabelExpr, QualType LabelTy,
-                                   const CXXRecordDecl *RD,
-                                   SourceLocation Loc) {
+/// HasComputeSemantic says whether the label's compute_semantic facet exists
+/// and evaluated when applied to the scalar semantic; without it T(R) is just
+/// the clamp.  LabelExpr/LabelTy/RD may then be null, for a dynamic contract
+/// with no label facets (matched by group/namespace/location).
+static void
+precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
+                       ArrayRef<std::string> Groups, Expr *LabelExpr,
+                       QualType LabelTy, const CXXRecordDecl *RD,
+                       bool HasComputeSemantic, SourceLocation Loc) {
   // As in applyLabelFacets: the label methods are constant-evaluated, and a
   // prvalue label's temporaries must not escape into the enclosing function.
   EnterExpressionEvaluationContext ConstantEvaluated(
@@ -966,19 +968,6 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
   if (!Dyn.Found)
     return;
 
-  // Does the label carry a compute_semantic facet?  (Only labeled contracts
-  // can.)  This governs whether stage b below applies a transform.
-  bool HasComputeSemantic = false;
-  if (RD) {
-    DeclarationName CSName = &S.Context.Idents.get("compute_semantic");
-    LookupResult CR(S, CSName, Loc, Sema::LookupMemberName);
-    if (S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(RD)) &&
-        !CR.isAmbiguous())
-      HasComputeSemantic = true;
-    else
-      CR.suppressDiagnostics();
-  }
-
   // Compute T(R) for each value R the selector may return: Ignore(1) to
   // QuickEnforce(4), and under -fcontracts-p4298 NoexceptObserve(6) and
   // NoexceptEnforce(7).  Any other value keeps the sentinel 0.
@@ -1001,11 +990,11 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
     // keep the clamp.  (The P4298 noexcept_* results are gated by the
     // AllowedMask check in stage c below.)
     if (HasComputeSemantic) {
-      int64_t Computed =
+      std::optional<int64_t> Computed =
           callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                           static_cast<unsigned>(Clamped), Loc);
-      if (isContractEvaluationSemanticValue(Computed))
-        Effective = static_cast<ContractEvaluationSemantic>(Computed);
+      if (Computed && isContractEvaluationSemanticValue(*Computed))
+        Effective = static_cast<ContractEvaluationSemantic>(*Computed);
     }
 
     // Stage c: unlike the eagerly-resolved scalar path (step 5), a disallowed
@@ -1111,11 +1100,11 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // Step 4: Apply compute_semantic transformation if present.  It may return
   // any semantic, including assume and the P4298 noexcept_* variants; a result
   // outside the allowed set is diagnosed in Step 5.
-  int64_t ComputeResult =
+  std::optional<int64_t> ComputeResult =
       callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                       static_cast<unsigned>(EffectiveSem), Loc);
-  if (isContractEvaluationSemanticValue(ComputeResult))
-    EffectiveSem = static_cast<ContractEvaluationSemantic>(ComputeResult);
+  if (ComputeResult && isContractEvaluationSemanticValue(*ComputeResult))
+    EffectiveSem = static_cast<ContractEvaluationSemantic>(*ComputeResult);
 
   // Step 5: A compute_semantic result outside the effective allowed set is an
   // error -- including assume when -fcontracts-allow-assume is not set, since
@@ -1136,7 +1125,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // evaluation); this is a separate, per-return-value computation whose
   // disallowed results become the runtime sentinel rather than a compile error.
   precomputeDynamicTable(S, CS, AllowedMask, LabelGroups, LabelExpr, LabelTy,
-                         RD, Loc);
+                         RD, ComputeResult.has_value(), Loc);
 
   // Also eagerly resolve CE semantic for labeled contracts.
   {
@@ -1153,13 +1142,13 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
     const auto &Opts = S.Context.getLangOpts().ContractOpts;
     ContractEvaluationSemantic CESem = Opts.resolveContractSemantic(CEQ);
 
-    if (ComputeResult >= 0) {
-      int64_t CECompute =
+    if (ComputeResult) {
+      std::optional<int64_t> CECompute =
           callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
                           static_cast<unsigned>(CESem), Loc);
-      if (isContractEvaluationSemanticValue(CECompute) &&
-          (AllowedMask & (1u << static_cast<unsigned>(CECompute))))
-        CESem = static_cast<ContractEvaluationSemantic>(CECompute);
+      if (CECompute && isContractEvaluationSemanticValue(*CECompute) &&
+          (AllowedMask & (1u << static_cast<unsigned>(*CECompute))))
+        CESem = static_cast<ContractEvaluationSemantic>(*CECompute);
     }
     CS->setCESemantic(CESem);
   }
@@ -1516,7 +1505,8 @@ void Sema::populateContractSemanticState(ContractStmt *CS) {
     // [[clang::contract_group]] attribute, matching resolveContractConfig.
     precomputeDynamicTable(*this, CS, AllowedMask, /*Groups=*/{},
                            /*LabelExpr=*/nullptr, /*LabelTy=*/QualType(),
-                           /*RD=*/nullptr, CS->getKeywordLoc());
+                           /*RD=*/nullptr, /*HasComputeSemantic=*/false,
+                           CS->getKeywordLoc());
   }
 }
 
