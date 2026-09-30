@@ -1826,7 +1826,7 @@ def offload_EQ : CommaJoined<["--"], "offload=">, Flags<[NoXarchOption]>, Alias<
 defm contracts : BoolFOption<"contracts",
   LangOpts<"Contracts">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option, CLOption],
-          "Enable support for C++ Contracts">,
+          "Enable support for C++ contracts">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-semantic=">,
@@ -1873,43 +1873,43 @@ defm contract_lambda_capture_restrictions : BoolFOption<"contract-lambda-capture
 defm contracts_p3099 : BoolFOption<"contracts-p3099",
   LangOpts<"ContractsP3099">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3099 syntactic contract diagnostic messages">,
+          "Enable P3099 user-defined diagnostic messages for contract assertions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3290 : BoolFOption<"contracts-p3290",
   LangOpts<"ContractsP3290">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3290 contract violation library API and assert integration">,
+          "Enable P3290 contract violation trigger API and assert integration">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3097 : BoolFOption<"contracts-p3097",
   LangOpts<"ContractsP3097">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3097 virtual function contracts">,
+          "Enable P3097 contract assertions on virtual functions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3098 : BoolFOption<"contracts-p3098",
   LangOpts<"ContractsP3098">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3098 postcondition captures">,
+          "Enable P3098 postcondition captures on contract assertions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3400 : BoolFOption<"contracts-p3400",
   LangOpts<"ContractsP3400">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3400 assertion-control labels">,
+          "Enable P3400 assertion-control labels on contract assertions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p4283 : BoolFOption<"contracts-p4283",
   LangOpts<"ContractsP4283">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P4283 requires clauses on contracts">,
+          "Enable P4283 requires clauses on contract assertions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3850 : BoolFOption<"contracts-p3850",
   LangOpts<"ContractsP3850">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3850 contract extensions (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301)">,
+          "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3100 : BoolFOption<"contracts-p3100",
@@ -1951,7 +1951,7 @@ defm contracts_allow_assume : BoolFOption<"contracts-allow-assume",
 defm contracts_p4299 : BoolFOption<"contracts-p4299",
   LangOpts<"ContractsP4299">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable C contracts support (P4299)">,
+          "Enable P4299 contract assertions for C">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 // C '_Defer' TS
