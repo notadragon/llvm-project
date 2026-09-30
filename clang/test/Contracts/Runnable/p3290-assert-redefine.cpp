@@ -11,8 +11,13 @@
 #include <cstdio>
 #include <cstdlib>
 
-static int hits = 0;
-void handle_contract_violation(const std::contracts::contract_violation&) { ++hits; }
+// A failed assert calls the handler and then aborts, so the handler reports
+// the verdict: reached from the re-enabled assert (success), or from the
+// NDEBUG one (failure).
+static bool ndebug_done = false;
+void handle_contract_violation(const std::contracts::contract_violation&) {
+  std::_Exit(ndebug_done ? 0 : 1);
+}
 
 #define NDEBUG
 #include <cassert>
@@ -20,12 +25,11 @@ static void ndebug_call() { assert(1 == 2); }   // no-op under NDEBUG
 
 #undef NDEBUG
 #include <cassert>
-static void active_call() { assert(1 == 1); }    // active again; passes
+static void active_call() { assert(1 == 2); }    // active again
 
 int main() {
   ndebug_call();
-  if (hits != 0)
-    return 1;   // NDEBUG assert must not have called the handler
+  ndebug_done = true;
   active_call();
-  return 0;
+  return 2;   // the re-enabled assert did not call the handler
 }

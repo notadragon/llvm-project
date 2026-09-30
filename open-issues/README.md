@@ -167,7 +167,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-171 | Upstreaming: move `[[clang::contract_group]]` and its sibling attributes out of the first PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D9) | task | `branch-history/`, `include/clang/Basic/Attr.td` |
 | CLANG-173 | `test/Parser/cxx-contracts.cpp` is still the 18-line original; source: "If that file ships in the series as-is, expect the comment again" | task | `test/Parser/cxx-contracts.cpp` |
 | CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
-| CLANG-583 | two P3290 assert tests check claims with an assert that cannot fail | task | -- |
 | CLANG-584 | CE-vs-runtime split tests check only the constant-evaluation half | task | -- |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
 | CLANG-586 | The contract diagnostic for modifying a by-copy lambda capture says "captured by reference" (`err_contract_lambda_decl_ref_not_modifiable_lvalue`); fix the wording whatever DECISIONS I2 rules | task | `DiagnosticSemaKinds.td`, `SemaExpr.cpp` |
