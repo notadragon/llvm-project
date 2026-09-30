@@ -149,17 +149,12 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-143 | MSan `report()` populator ignores context and returns a constant string (no origin/address/stack) | task | `compiler-rt/lib/msan/msan.cpp:269-271` |
 | CLANG-145 | ~100 top-level `clang/test/Contracts` tests link and execute against libc++ with no `REQUIRES:`/`UNSUPPORTED:` guard; `lit.local.cfg` hard-codes `x86_64-unknown-linux-gnu` | task | `clang/test/Contracts/lit.local.c`, `lit.local.c` |
 | CLANG-147 | ~47 expectations matching under 12 characters (`{{'p'}}`, `{{here}}`) | task | `lambda-capture-scope-diagnostics.cpp`, `initialization.cpp` |
-| CLANG-148 | Six tests use `-verify-ignore-unexpected=` on the RUN line | task | `sfinae-test.cpp`, `parse-contract-basics.cpp` |
 | CLANG-149 | Sixteen tests verify by exit status alone; p3400 facet tests' comments claim semantic transformations a `-fsyntax-only` compile cannot observe | task | `p3400-facet-review.cpp:1`, `p3400-facet-allowed.cpp:1` |
 | CLANG-150 | No in-tree note on the directory's conventions (top-level vs `Runnable/`, `%libcxx_flags` triple, generated files) | task | `lit.local.c` |
-| CLANG-151 | No test distinguishes observe from enforce for a throwing handler at flow-off in a noexcept function | task | -- |
 | CLANG-152 | Whether p3400 facet semantic transformations happen is not tested by the p3400 facet tests | task | -- |
-| CLANG-153 | `p3100-flow-off-default.cpp` claims "no check emitted" without a FileCheck | task | `p3100-flow-off-default.cpp:1`, `p3100-flow-off-default.cpp` |
 | CLANG-154 | `override_with_extensive_mode` no longer sets extensive mode; `override_with_unchecked_mode` lost `REQUIRES: stdlib=libc++` and gained a false `check_assertion.h` comment | task | `libcxx/test/libcxx/assertions/modes/override_with_extensive_mode.pass.cpp:14`, `override_with_unchecked_mode.pass.cpp:11-13` |
 | CLANG-155 | `Runnable/` and `C/` have no lit gating (libc++, sanitizer runtimes, native execution) and `%libcxx_flags` hard-codes the triple | task | `clang/test/Contracts/lit.local.c`, `Runnable/lit.local.c` |
-| CLANG-156 | Control assertions sit inside `XFAIL: *` files, so a control regression is masked | task | `OpenBugs/this-in-xobj-trailing-return-type.cpp:29-34`, `OpenBugs/this-in-xobj-noexcept-specifier.cpp:26-31` |
 | CLANG-157 | Replace the CWG GitHub issue URL with "CWG issue NNNN" once numbered | task | `Runnable/contract-retval-destroyed-on-unwind.cpp:15` |
-| CLANG-158 | `Sema/basic.contract.eval.cpp` has neither `-verify` nor FileCheck | task | `Sema/basic.contract.eval.cpp` |
 | CLANG-159 | `ranges.swap_ranges.pass.cpp`: seven `vector<bool>` cases now run only at compile time | task | `ranges.swap_ranges.pass.cpp` |
 | CLANG-161 | Resolve the `// FIXME: Figure out how to deal with VLA captures here` in the contract lambda-capture checker, with a test: VLA captures should be handled like any other (decided 2026-09-25, `p3850impl/DECISIONS.md` A12/G3: support VLAs) | task | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker::TraverseLambdaExpr`) |
 | CLANG-163 | Upstreaming: split everything lambda-related (P3098 captures, capture machinery) into its own PR(s) in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D2) | task | `branch-history/` |
