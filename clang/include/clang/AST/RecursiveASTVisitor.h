@@ -2629,8 +2629,6 @@ DEF_TRAVERSE_STMT(ObjCAtThrowStmt, {})
 DEF_TRAVERSE_STMT(ObjCAtTryStmt, {})
 DEF_TRAVERSE_STMT(ObjCForCollectionStmt, {})
 DEF_TRAVERSE_STMT(ObjCAutoreleasePoolStmt, {})
-// FIXME: This may have a declaration with a body eventually.
-// Will that need a different implementation.
 DEF_TRAVERSE_STMT(ContractStmt, {
   // Every part, in source order: the result name is traversed as a decl,
   // not through the DeclStmt that holds it.

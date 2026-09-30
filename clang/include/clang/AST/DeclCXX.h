@@ -4644,11 +4644,6 @@ class ResultNameDecl : public ValueDecl {
   /// during codegen and constant evaluation. This is necessary because the
   /// changes to the return value in the post conditions must be visible to
   /// subsequent post conditions.
-  ///
-  // FIXME: Remove this? I think we can dig the canonical result name
-  // out of the decl context? But I think that will be rather bug prone. Maybe
-  // we could make the ContractSpecifierDecl a DeclContext and dig it up from
-  // there?
   ResultNameDecl *CanonicalResultName = nullptr;
 
   /// Whether this result name is using a dummy placeholder type to represent
@@ -4768,9 +4763,9 @@ public:
 /// challenge it: a message (P3099), a label (P3400), a requires-clause
 /// (P4283) and captures (P3098) are all per-assertion and live on
 /// ContractStmt, while matching, instantiation and serialization stay
-/// sequence-level and live here. What this node is *not*, yet, is a
-/// DeclContext -- see the FIXME on ResultNameDecl::CanonicalResultName for
-/// the lookup that would simplify if it became one.
+/// sequence-level and live here. What this node is *not* is a DeclContext;
+/// if it became one, a result name's canonical declaration could be found by
+/// lookup rather than stored (ResultNameDecl::CanonicalResultName).
 class ContractSpecifierDecl final
     : public Decl,
       private llvm::TrailingObjects<ContractSpecifierDecl, ContractStmt *> {

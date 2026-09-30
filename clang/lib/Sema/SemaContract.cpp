@@ -1543,7 +1543,6 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
     StmtResult NewDeclStmt = ActOnDeclStmt(
         ConvertDeclToDeclGroup(RND), RND->getLocation(), RND->getLocation());
 
-    // FIXME: Can this happen?
     if (NewDeclStmt.isInvalid())
       return StmtError();
     RNDStmt = NewDeclStmt.getAs<DeclStmt>();
