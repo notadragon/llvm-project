@@ -31,27 +31,6 @@ class SanitizerArgs {
   SanitizerSet Sanitizers;
   SanitizerSet RecoverableSanitizers;
   SanitizerSet TrapSanitizers;
-
-  /// P3100: contract evaluation semantics explicitly requested per sanitizer
-  /// check via -fsanitize-semantic=.  Each entry's mask is a single sanitizer
-  /// bit; a check with no explicit request has no entry (its semantic is
-  /// derived, see resolvedSanitizerSemantic).  A validated request is never
-  /// out of the check's allowed set, so this store never holds an illegal
-  /// semantic for any bit.
-  std::vector<std::pair<SanitizerMask, ContractEvaluationSemantic>>
-      ExplicitSemantics;
-  /// Whether -fsanitize-semantic-print was requested (debug testing seam).
-  bool SanitizeSemanticPrint = false;
-  /// P3100: whether -fsanitize-noncontract-callbacks was requested --
-  /// the global opt-out that restores the sanitizer's stock reporting and
-  /// callback behavior instead of contract routing.
-  bool SanitizeNoncontractCallbacks = false;
-  /// Whether -fcontracts-p4298 is in effect (gates the noexcept semantics for
-  /// a routed sanitizer check; see isRoutedSanitizerCheck).
-  bool ContractsP4298 = false;
-  /// Whether -fcontracts-p3100 is in effect (routing to the contract-violation
-  /// handler is only active under it).
-  bool ContractsP3100 = false;
   SanitizerSet MergeHandlers;
   SanitizerMaskCutoffs SkipHotCutoffs;
   SanitizerSet AnnotateDebugInfo;
@@ -110,6 +89,27 @@ class SanitizerArgs {
   std::string MemtagMode;
   bool AllocTokenFastABI = false;
   bool AllocTokenExtended = false;
+
+  /// P3100: contract evaluation semantics explicitly requested per sanitizer
+  /// check via -fsanitize-semantic=.  Each entry's mask is a single sanitizer
+  /// bit; a check with no explicit request has no entry (its semantic is
+  /// derived, see resolvedSanitizerSemantic).  A validated request is never
+  /// out of the check's allowed set, so this store never holds an illegal
+  /// semantic for any bit.
+  std::vector<std::pair<SanitizerMask, ContractEvaluationSemantic>>
+      ExplicitSemantics;
+  /// Whether -fsanitize-semantic-print was requested (debug testing seam).
+  bool SanitizeSemanticPrint = false;
+  /// P3100: whether -fsanitize-noncontract-callbacks was requested --
+  /// the global opt-out that restores the sanitizer's stock reporting and
+  /// callback behavior instead of contract routing.
+  bool SanitizeNoncontractCallbacks = false;
+  /// Whether -fcontracts-p4298 is in effect (gates the noexcept semantics for
+  /// a routed sanitizer check; see isRoutedSanitizerCheck).
+  bool ContractsP4298 = false;
+  /// Whether -fcontracts-p3100 is in effect (routing to the contract-violation
+  /// handler is only active under it).
+  bool ContractsP3100 = false;
 
   /// P3100: parse every -fsanitize-semantic= argument, validate each request,
   /// and record accepted per-bit semantics into ExplicitSemantics.

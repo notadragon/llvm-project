@@ -529,6 +529,19 @@ public:
   /// Set of sanitizer checks that trap rather than diagnose.
   SanitizerSet SanitizeTrap;
 
+  /// Set of sanitizer checks that can merge handlers (smaller code size at
+  /// the expense of debuggability).
+  SanitizerSet SanitizeMergeHandlers;
+
+  /// Set of thresholds in a range [0.0, 1.0]: the top hottest code responsible
+  /// for the given fraction of PGO counters will be excluded from sanitization
+  /// (0.0 [default] to skip none, 1.0 to skip all).
+  SanitizerMaskCutoffs SanitizeSkipHotCutoffs;
+
+  /// Set of sanitizer checks, for which the instrumentation will be annotated
+  /// with extra debug info.
+  SanitizerSet SanitizeAnnotateDebugInfo;
+
   /// P3100: the resolved contract evaluation semantic per sanitizer check,
   /// fully resolved by the driver and passed via -fsanitize-semantic=.  Each
   /// entry's mask is a single sanitizer bit.  This is the representation the
@@ -547,29 +560,6 @@ public:
   /// callback behavior; the runtime guardrail, which keys off the
   /// same descriptor, is disengaged too.
   bool SanitizeNoncontractCallbacks = false;
-
-  /// P3100: the resolved contract evaluation semantic for the single-bit
-  /// sanitizer check Bit, or Enforce if none was recorded (a check with no
-  /// entry was not enabled / not routed and has no routed semantic to consume).
-  ContractEvaluationSemantic getSanitizerSemantic(SanitizerMask Bit) const {
-    for (const auto &Entry : SanitizeSemantics)
-      if (Entry.first & Bit)
-        return Entry.second;
-    return ContractEvaluationSemantic::Enforce;
-  }
-
-  /// Set of sanitizer checks that can merge handlers (smaller code size at
-  /// the expense of debuggability).
-  SanitizerSet SanitizeMergeHandlers;
-
-  /// Set of thresholds in a range [0.0, 1.0]: the top hottest code responsible
-  /// for the given fraction of PGO counters will be excluded from sanitization
-  /// (0.0 [default] to skip none, 1.0 to skip all).
-  SanitizerMaskCutoffs SanitizeSkipHotCutoffs;
-
-  /// Set of sanitizer checks, for which the instrumentation will be annotated
-  /// with extra debug info.
-  SanitizerSet SanitizeAnnotateDebugInfo;
 
   std::optional<double> AllowRuntimeCheckSkipHotCutoff;
 
@@ -776,6 +766,16 @@ public:
   bool hasSanitizeBinaryMetadata() const {
     return SanitizeBinaryMetadataCovered || SanitizeBinaryMetadataAtomics ||
            SanitizeBinaryMetadataUAR;
+  }
+
+  /// P3100: the resolved contract evaluation semantic for the single-bit
+  /// sanitizer check Bit, or Enforce if none was recorded (a check with no
+  /// entry was not enabled / not routed and has no routed semantic to consume).
+  ContractEvaluationSemantic getSanitizerSemantic(SanitizerMask Bit) const {
+    for (const auto &Entry : SanitizeSemantics)
+      if (Entry.first & Bit)
+        return Entry.second;
+    return ContractEvaluationSemantic::Enforce;
   }
 
   /// Reset all of the options that are not considered when building a
