@@ -16,4 +16,4 @@ constexpr S arr[2] = {make(3), make(4)}; // OK
 static_assert(arr[1].v == 4);
 
 constexpr S make7(const int x) post(r : r.v == 7) { return S{x}; } // expected-error {{contract failed during execution of constexpr function}}
-constexpr Outer o2{7, make7(5)}; // expected-error {{constexpr variable 'o2' must be initialized by a constant expression}} expected-note {{in call to}}
+constexpr Outer o2{7, make7(5)}; // expected-error {{constexpr variable 'o2' must be initialized by a constant expression}} expected-note {{in call to 'make7(5)'}}

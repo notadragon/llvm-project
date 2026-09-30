@@ -14,7 +14,7 @@ void foo(int a) {
       ++x;
       ++z1;
       ++z2;
-      contract_assert( // expected-note {{contract}}
+      contract_assert( // expected-note {{within contract context introduced here}}
           [&]
               (int v) {
             ++y; // expected-error {{inside a contract}}

@@ -10,7 +10,7 @@
 struct C {
   bool b;
   C(char) pre(C::b);      // expected-error {{cannot access non-static member 'b' in the precondition of a constructor}}
-  C(short) pre(&C::b != nullptr); // expected-warning {{always true}}
+  C(short) pre(&C::b != nullptr); // expected-warning {{comparison of address of 'C::b' not equal to a null pointer is always true}}
 };
 
 struct E {

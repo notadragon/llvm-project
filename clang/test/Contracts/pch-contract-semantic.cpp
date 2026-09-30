@@ -15,4 +15,4 @@ constexpr int f(int x) pre(x > 0) { return x; }
 
 //--- m.cpp
 // expected-error@*:* {{contract failed during execution of constexpr function}}
-constexpr int v = f(-1); // expected-error {{constexpr variable 'v' must be initialized by a constant expression}} expected-note {{in call to}}
+constexpr int v = f(-1); // expected-error {{constexpr variable 'v' must be initialized by a constant expression}} expected-note {{in call to 'f(-1)'}}

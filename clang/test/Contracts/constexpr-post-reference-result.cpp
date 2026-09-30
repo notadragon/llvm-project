@@ -12,7 +12,7 @@ constexpr int g = 5;
 constexpr int v = pick(g); // OK
 static_assert(v == 5);
 constexpr int z = 0;
-constexpr int bad = pick(z); // expected-error {{constexpr variable 'bad' must be initialized by a constant expression}} expected-note {{in call to}}
+constexpr int bad = pick(z); // expected-error {{constexpr variable 'bad' must be initialized by a constant expression}} expected-note {{in call to 'pick(z)'}}
 
 constexpr int gx = 5;
 constexpr decltype(auto) pick2() post(r : r > 0) { return (gx); }

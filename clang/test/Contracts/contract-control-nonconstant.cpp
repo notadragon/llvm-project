@@ -9,7 +9,7 @@ struct L { using assertion_control_object = L; int v; };
 
 int g(int x) { // expected-note {{declared here}}
   L l{x}; // expected-note {{declared here}}
-  auto a = contract_control(l);      // expected-error {{constant expression}} expected-note {{read of non-constexpr variable 'l'}} expected-note {{in call to}}
+  auto a = contract_control(l);      // expected-error {{constant expression}} expected-note {{read of non-constexpr variable 'l'}} expected-note {{in call to 'L(l)'}}
   auto b = contract_control(x + 1);  // expected-error {{constant expression}} expected-note {{function parameter 'x' with unknown value}}
   return a.v + b;
 }

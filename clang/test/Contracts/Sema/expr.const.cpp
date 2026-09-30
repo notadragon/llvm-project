@@ -5,7 +5,7 @@
 consteval int id(int i) { return i; }
 constexpr char id(char c) { return c; }
 
-template <class T> constexpr int f(T t) {   // expected-note {{here}}
+template <class T> constexpr int f(T t) {   // expected-note {{declared here}}
   return t + id(t); // expected-note {{consteval function 'id'}}
 }
 auto a = &f<char>; // OK, f<char> is not an immediate function

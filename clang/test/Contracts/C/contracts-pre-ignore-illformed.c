@@ -3,7 +3,7 @@
 // RUN: %clang_cc1 -fcontracts-p4299 -fcontract-evaluation-semantic=ignore -fsyntax-only -verify %s
 // (GCC mirror: gcc.dg/contracts/contracts-pre-ignore-illformed.c.)
 
-int foo(int x) _Pre(undeclared_var > 0) // expected-error{{undeclared}}
+int foo(int x) _Pre(undeclared_var > 0) // expected-error{{use of undeclared identifier 'undeclared_var'}}
 {
   return x;
 }

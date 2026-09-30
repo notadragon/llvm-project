@@ -93,10 +93,10 @@ namespace ClassScope {
 
           }(p);
 
-          [=](int p2) { // expected-error {{'local' is used only in contract assertions}} expected-error {{'p'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+          [=](int p2) { // expected-error {{'local' is used only in contract assertions}} expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
               contract_assert( // expected-note 2 {{contract context}}
-                p2 && p // expected-note {{here}}
-                && local && global ); // expected-note {{here}}
+                p2 && p // expected-note {{capture of local entity 'p' is required here}}
+                && local && global ); // expected-note {{capture of local entity 'local' is required here}}
           }(p);
           return 0;
       };
@@ -121,24 +121,24 @@ inline constexpr LambdaT lambda = +[](int p, int pppp) { // expected-note {{whil
   );
   contract_assert([=](int p2) { return p2 || p || local;   }(p));
 
-  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+  [&](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert( // expected-note 2 {{contract context}}
       p2
       &&
-      p // expected-note {{here}}
+      p // expected-note {{capture of local entity 'p' is required here}}
       &&
-      local); // expected-note {{here}}
+      local); // expected-note {{capture of local entity 'local' is required here}}
 
   }(p);
 
-  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+  [=](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert( // expected-note 2 {{contract context}}
       p2 && p && local );  // expected-note 2 {{here}}
   }(p);
   return 0;
 };
 
-auto Imp = lambda<int>; // expected-note {{here}}
+auto Imp = lambda<int>; // expected-note {{in instantiation of variable template specialization 'VarScope::lambda<int>' requested here}}
 
 
 } // namespace VarScope
@@ -158,12 +158,12 @@ auto lambda = +[](int p) {
   }(p));
   contract_assert([=](int p2) { return p2 && p && local;   }(p));
 
-    [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+    [&](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
       contract_assert(p2 && p && local); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
 
     }(p);
 
-    [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+    [=](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
       contract_assert(p2 && p && local ); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
     }(p);
     return 0;
@@ -184,16 +184,16 @@ auto tmpl_lambda = [](auto p) {
       }(p));
   contract_assert([=](int p2) { return p2 || p || local;   }(p));
 
-  [&](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+  [&](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert(p2 || p || local); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
 
   }(p);
 
-  [=](int p2) { // expected-error {{'p'}} expected-error {{'local'}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
+  [=](int p2) { // expected-error {{local entity 'p' is used only in contract assertions and must be captured explicitly}} expected-error {{local entity 'local' is used only in contract assertions and must be captured explicitly}} expected-note {{add 'local' to the capture list}} expected-note {{add 'p' to the capture list}}
     contract_assert(p2 || p || local ); // expected-note 2 {{contract context}} expected-note 2 {{required here}}
   }(p);
   return 1;
-}(1); // expected-note {{here}}
+}(1); // expected-note {{in instantiation of function template specialization 'NonDependentVarScope::(lambda)::operator()<int>' requested here}}
 
 }
 

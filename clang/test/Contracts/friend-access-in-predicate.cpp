@@ -54,6 +54,6 @@ class A {
 };
 
 template struct B<A, int>;  // OK
-template struct B<A, long>; // expected-note {{here}}
+template struct B<A, long>; // expected-note {{in instantiation of member function 'TemplateFriend::B<TemplateFriend::A, long>::f' requested here}}
 
 } // end namespace TemplateFriend

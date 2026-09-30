@@ -24,7 +24,7 @@ namespace test_two {
   void odr_use(const void*);
   void f(int x) {
     (void)[&]() // expected-error {{'x' is used only in contract assertions}} expected-note {{add 'x' to the capture list}}
-      pre( // expected-note {{contract}}
+      pre( // expected-note {{within contract context introduced here}}
       x // expected-note {{required here}}
       ) { };
     (void)[&]() pre(x) { odr_use(&x);};
@@ -173,7 +173,7 @@ namespace DoubleDeep {
       [&] (int x) { // expected-error {{'a' is used only in contract assertions}} expected-note {{add 'a' to the capture list}}
         ++y;
         ++x;
-        contract_assert( // expected-note {{contract}}
+        contract_assert( // expected-note {{within contract context introduced here}}
           [&]
           (int v) {
             ++y; // expected-error {{inside a contract}}

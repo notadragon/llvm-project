@@ -28,13 +28,13 @@ template<typename T> constexpr int is_constexpr() pre(T::error) { return T::erro
 
 
 template<typename T, class Boom = EnableIf<false, T, UNIQUE >> int not_constexpr_var = f<Boom>(0);
-template<typename T, class Boom = EnableIf<false, T, UNIQUE >> constexpr int is_constexpr_var = f<Boom>(0); // expected-note {{here}}
+template<typename T, class Boom = EnableIf<false, T, UNIQUE >> constexpr int is_constexpr_var = f<Boom>(0); // expected-note {{in instantiation of function template specialization 'f<EnableIf<false, int, 1>, int>' requested here}}
 
-template<typename T, class Boom = EnableIf<false, T, UNIQUE >> const int is_const_var = f<Boom>(0); // expected-note {{here}}
+template<typename T, class Boom = EnableIf<false, T, UNIQUE >> const int is_const_var = f<Boom>(0); // expected-note {{in instantiation of function template specialization 'f<EnableIf<false, int, 2>, int>' requested here}}
 template<typename T, class Boom = EnableIf<false, T, UNIQUE >> const volatile int is_const_volatile_var = f<Boom>(0);
-template<typename T, class Boom = EnableIf<false, T, UNIQUE >> T is_dependent_var = f<Boom>(T{0}); // expected-note {{here}}
+template<typename T, class Boom = EnableIf<false, T, UNIQUE >> T is_dependent_var = f<Boom>(T{0}); // expected-note {{in instantiation of function template specialization 'f<EnableIf<false, const int, 4>, int>' requested here}}
 int var = 0;
-template<typename T, class Boom = EnableIf<false, T, UNIQUE >> int &is_reference_var = (f<Boom>(0), var); // expected-note {{here}}
+template<typename T, class Boom = EnableIf<false, T, UNIQUE >> int &is_reference_var = (f<Boom>(0), var); // expected-note {{in instantiation of function template specialization 'f<EnableIf<false, int, 5>, int>' requested here}}
 template<typename T, class Boom = EnableIf<false, T, UNIQUE >> float is_float_var = f<Boom>(0.0);
 
 void test() {
@@ -53,13 +53,13 @@ void test() {
   // ... but do if they are potentially constant evaluated, and refer to
   // constexpr functions or to variables usable in constant expressions.
   (void)sizeof(int{not_constexpr<int>()});
-  (void)sizeof(int{is_constexpr<int>()}); // expected-note {{here}}
+  (void)sizeof(int{is_constexpr<int>()}); // expected-note {{in instantiation of function template specialization 'is_constexpr<int>' requested here}}
   (void)sizeof(int{not_constexpr_var<int>});
   (void)sizeof(int{is_constexpr_var<int>}); // expected-note 1+ {{here}}
-  (void)sizeof(int{is_const_var<int>}); // expected-note {{here}}
+  (void)sizeof(int{is_const_var<int>}); // expected-note {{in instantiation of variable template specialization 'is_const_var<int>' requested here}}
   (void)sizeof(int{is_const_volatile_var<int>});
   (void)sizeof(int{is_dependent_var<int>});
-  (void)sizeof(int{is_dependent_var<const int>}); // expected-note {{here}}
-  (void)sizeof(int{is_reference_var<int>}); // expected-note {{here}}
-  (void)sizeof(int{is_float_var<int>}); // expected-error {{cannot be narrowed}} expected-note {{cast}}
+  (void)sizeof(int{is_dependent_var<const int>}); // expected-note {{in instantiation of variable template specialization 'is_dependent_var<const int>' requested here}}
+  (void)sizeof(int{is_reference_var<int>}); // expected-note {{in instantiation of variable template specialization 'is_reference_var<int>' requested here}}
+  (void)sizeof(int{is_float_var<int>}); // expected-error {{cannot be narrowed}} expected-note {{insert an explicit cast to silence this issue}}
 }

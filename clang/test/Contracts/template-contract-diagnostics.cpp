@@ -51,7 +51,7 @@ struct Foo {
   template <class U = T>
   void bar(U u = {})
     // expected-note@-1 {{parameter of type 'int' is declared here}}
-    // expected-note@-2 {{'double'}} expected-note@-2 {{'long'}}
+    // expected-note@-2 {{parameter of type 'double' is declared here}} expected-note@-2 {{parameter of type 'long' is declared here}}
     pre(b(u))
     post(b(u)) // expected-error 1+ {{parameter 'u' referenced in contract postcondition must be declared const}}
   {}
