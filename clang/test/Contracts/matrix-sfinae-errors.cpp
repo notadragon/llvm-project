@@ -42,7 +42,7 @@ struct HasIt { bool nonexistent () const { return true; } };
 // --------------------------------------------------------------------------
 namespace odr_used_illformed_predicate_is_an_error {
 
-template <class T> int f (T t) pre (t.nonexistent ());  // expected-error {{}}
+template <class T> int f (T t) pre (t.nonexistent ());  // expected-error {{is not a structure or union}}
 
 int use () { return f (0); }
 }  // namespace odr_used_illformed_predicate_is_an_error
@@ -57,7 +57,7 @@ int use () { return f (0); }
 // --------------------------------------------------------------------------
 namespace illformed_predicate_does_not_sfinae_away {
 
-template <class T> int chosen (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{}}
+template <class T> int chosen (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{is not a structure or union}}
 int chosen (...) { return 2; }
 
 int use () { return chosen (0); }
@@ -72,7 +72,7 @@ int use () { return chosen (0); }
 namespace illformed_predicate_in_class_template_member {
 
 template <class T> struct S {
-  int f (T t) const pre (t.nonexistent ()) { return 1; }  // expected-error {{}}
+  int f (T t) const pre (t.nonexistent ()) { return 1; }  // expected-error {{is not a structure or union}}
 };
 
 int use () { S<int> s; return s.f (0); }
@@ -85,8 +85,8 @@ int use () { S<int> s; return s.f (0); }
 // --------------------------------------------------------------------------
 namespace recovery_other_diagnostics_still_reported {
 
-template <class T> int f (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{}}
+template <class T> int f (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{is not a structure or union}}
 
 int use () { return f (0); }
-int unrelated () { return undeclared_identifier; }  // expected-error {{}}
+int unrelated () { return undeclared_identifier; }  // expected-error {{use of undeclared identifier}}
 }  // namespace recovery_other_diagnostics_still_reported

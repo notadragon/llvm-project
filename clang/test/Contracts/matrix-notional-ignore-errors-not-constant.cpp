@@ -39,5 +39,5 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_NC_u_reads_ignore

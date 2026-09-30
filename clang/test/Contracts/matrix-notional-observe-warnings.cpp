@@ -33,7 +33,7 @@ namespace const_local_pp_T_F_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -55,7 +55,7 @@ namespace const_local_pp_T_NC_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -76,7 +76,7 @@ use (int p)
 namespace const_local_pp_F_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -98,8 +98,8 @@ use (int p)
 namespace const_local_pp_F_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -120,8 +120,8 @@ use (int p)
 namespace const_local_pp_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -142,7 +142,7 @@ use (int p)
 namespace const_local_pp_NR_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -164,8 +164,8 @@ use (int p)
 namespace const_local_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -186,8 +186,8 @@ use (int p)
 namespace const_local_pp_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -209,7 +209,7 @@ namespace const_local_pp_CD_F_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -230,7 +230,7 @@ use (int p)
 namespace const_local_pp_F_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -253,7 +253,7 @@ namespace const_local_pp_CD_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -274,7 +274,7 @@ use (int p)
 namespace const_local_pp_NC_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -297,7 +297,7 @@ namespace const_local_pp_NR_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -318,7 +318,7 @@ use (int p)
 namespace const_local_pp_NC_NR_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -340,8 +340,8 @@ use (int p)
 namespace const_local_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -362,8 +362,8 @@ use (int p)
 namespace const_local_pp_NC_F_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -385,7 +385,7 @@ namespace ns_nonconst_pp_T_F_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -402,7 +402,7 @@ namespace ns_nonconst_pp_T_NC_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -418,7 +418,7 @@ int k = f (g);
 namespace ns_nonconst_pp_F_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -435,8 +435,8 @@ int k = f (g);
 namespace ns_nonconst_pp_F_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -452,8 +452,8 @@ int k = f (g);
 namespace ns_nonconst_pp_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -469,7 +469,7 @@ int k = f (g);
 namespace ns_nonconst_pp_NR_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -486,8 +486,8 @@ int k = f (g);
 namespace ns_nonconst_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -503,8 +503,8 @@ int k = f (g);
 namespace ns_nonconst_pp_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -521,7 +521,7 @@ namespace ns_nonconst_pp_CD_F_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -537,7 +537,7 @@ int k = f (1);
 namespace ns_nonconst_pp_F_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -555,7 +555,7 @@ namespace ns_nonconst_pp_CD_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -571,7 +571,7 @@ int k = f (1);
 namespace ns_nonconst_pp_NC_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -589,7 +589,7 @@ namespace ns_nonconst_pp_NR_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -605,7 +605,7 @@ int k = f (1);
 namespace ns_nonconst_pp_NC_NR_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -622,8 +622,8 @@ int k = f (1);
 namespace ns_nonconst_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -639,8 +639,8 @@ int k = f (1);
 namespace ns_nonconst_pp_NC_F_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -657,7 +657,7 @@ namespace constexpr_var_pp_T_F_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -674,7 +674,7 @@ namespace constexpr_var_pp_T_NC_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -690,7 +690,7 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_F_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -707,8 +707,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_F_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -724,8 +724,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -741,7 +741,7 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_NR_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -758,8 +758,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -775,8 +775,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pp_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -793,7 +793,7 @@ namespace constexpr_var_pp_CD_F_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -809,7 +809,7 @@ constexpr int k = f (1);
 namespace constexpr_var_pp_F_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -827,7 +827,7 @@ namespace constexpr_var_pp_CD_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -843,7 +843,7 @@ constexpr int k = f (1);
 namespace constexpr_var_pp_NC_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -861,7 +861,7 @@ namespace constexpr_var_pp_NR_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -877,7 +877,7 @@ constexpr int k = f (1);
 namespace constexpr_var_pp_NC_NR_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -894,8 +894,8 @@ constexpr int k = f (1);
 namespace constexpr_var_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -911,8 +911,8 @@ constexpr int k = f (1);
 namespace constexpr_var_pp_NC_F_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -929,7 +929,7 @@ namespace vla_pp_T_F_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -951,7 +951,7 @@ namespace vla_pp_T_NC_u_const_observe {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -972,7 +972,7 @@ use (int p)
 namespace vla_pp_F_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -994,8 +994,8 @@ use (int p)
 namespace vla_pp_F_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1016,8 +1016,8 @@ use (int p)
 namespace vla_pp_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1038,7 +1038,7 @@ use (int p)
 namespace vla_pp_NR_T_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -1060,8 +1060,8 @@ use (int p)
 namespace vla_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1082,8 +1082,8 @@ use (int p)
 namespace vla_pp_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1105,7 +1105,7 @@ namespace vla_pp_CD_F_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1126,7 +1126,7 @@ use (int p)
 namespace vla_pp_F_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -1149,7 +1149,7 @@ namespace vla_pp_CD_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1170,7 +1170,7 @@ use (int p)
 namespace vla_pp_NC_CD_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -1193,7 +1193,7 @@ namespace vla_pp_NR_NC_k_const_observe {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1214,7 +1214,7 @@ use (int p)
 namespace vla_pp_NC_NR_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -1236,8 +1236,8 @@ use (int p)
 namespace vla_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1258,8 +1258,8 @@ use (int p)
 namespace vla_pp_NC_F_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1280,10 +1280,10 @@ use (int p)
 namespace const_local_pa_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-warning {{}}
+  contract_assert (rt ());  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1303,10 +1303,10 @@ use (int p)
 namespace const_local_pa_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (false);  // expected-warning {{}}
+  contract_assert (false);  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1326,10 +1326,10 @@ use (int p)
 namespace const_local_pa_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-warning {{}}
+  contract_assert (rt ());  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1349,8 +1349,8 @@ use (int p)
 namespace const_local_pq_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  post (r: rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1371,8 +1371,8 @@ use (int p)
 namespace const_local_pq_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  post (r: false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1393,8 +1393,8 @@ use (int p)
 namespace const_local_pq_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  post (r: rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1415,14 +1415,14 @@ use (int p)
 namespace const_local_nest_F_NC_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1443,14 +1443,14 @@ use (int p)
 namespace const_local_nest_NR_F_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1471,14 +1471,14 @@ use (int p)
 namespace const_local_nest_NR_NC_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1499,10 +1499,10 @@ use (int p)
 namespace constexpr_var_pa_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-warning {{}}
+  contract_assert (rt ());  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1517,10 +1517,10 @@ constexpr int k = f (g);
 namespace constexpr_var_pa_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (false);  // expected-warning {{}}
+  contract_assert (false);  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1535,10 +1535,10 @@ constexpr int k = f (g);
 namespace constexpr_var_pa_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-warning {{}}
+  contract_assert (rt ());  // expected-warning {{contract failed during execution of constexpr function}}
   return x;
 }
 
@@ -1553,8 +1553,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pq_F_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  post (r: rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1570,8 +1570,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pq_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  post (r: false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1587,8 +1587,8 @@ constexpr int k = f (g);
 namespace constexpr_var_pq_NR_NC_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  post (r: rt ())  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1604,14 +1604,14 @@ constexpr int k = f (g);
 namespace constexpr_var_nest_F_NC_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1627,14 +1627,14 @@ constexpr int k = f (g);
 namespace constexpr_var_nest_NR_F_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (false)  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1650,14 +1650,14 @@ constexpr int k = f (g);
 namespace constexpr_var_nest_NR_NC_u_const_observe {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-warning {{}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1673,8 +1673,8 @@ constexpr int k = f (g);
 namespace static_local_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1694,8 +1694,8 @@ use (int p)
 namespace static_local_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1715,8 +1715,8 @@ use (int p)
 namespace ns_const_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1733,8 +1733,8 @@ static_assert (k == 1);
 namespace ns_const_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1751,8 +1751,8 @@ static_assert (k == 1);
 namespace thread_local_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1768,8 +1768,8 @@ thread_local int k = f (g);
 namespace thread_local_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1785,8 +1785,8 @@ thread_local int k = f (1);
 namespace constinit_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1802,8 +1802,8 @@ constinit int k = f (g);
 namespace constinit_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1819,8 +1819,8 @@ constinit int k = f (1);
 namespace static_assert_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1836,8 +1836,8 @@ static_assert (f (g) == 1);
 namespace static_assert_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1853,8 +1853,8 @@ static_assert (f (1) == 1);
 namespace targ_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1871,8 +1871,8 @@ X<f (g)> x;
 namespace targ_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1889,8 +1889,8 @@ X<f (1)> x;
 namespace enumerator_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1906,8 +1906,8 @@ enum E { e = f (g) };
 namespace enumerator_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1923,8 +1923,8 @@ enum E { e = f (1) };
 namespace case_label_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1949,8 +1949,8 @@ use (int s)
 namespace case_label_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1975,8 +1975,8 @@ use (int s)
 namespace if_constexpr_pp_NR_F_u_const_observe {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-warning {{}}
-  pre (false)  // expected-warning {{}}
+  pre (v > 0)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1998,8 +1998,8 @@ use ()
 namespace if_constexpr_pp_F_NC_k_const_observe {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-warning {{}}
-  pre (rt ())  // expected-warning {{}}
+  pre (false)  // expected-warning {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-warning {{contract failed during execution of constexpr function}}
 {
   return 1;
 }

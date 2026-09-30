@@ -39,7 +39,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -56,7 +56,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -73,7 +73,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -90,7 +90,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_T_T_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -107,7 +107,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -124,7 +124,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NC_F_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -141,7 +141,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_F_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -159,7 +159,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_F_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -177,7 +177,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -195,7 +195,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_NR_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -213,7 +213,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_F_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -231,7 +231,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_CD_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -248,7 +248,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_F_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -265,7 +265,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -282,7 +282,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_NR_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -299,7 +299,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_F_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -316,7 +316,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_CD_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -339,7 +339,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_F_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -362,7 +362,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -385,7 +385,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_NR_NC_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -408,7 +408,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_F_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -431,7 +431,7 @@ f (const int &v)
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_CD_NC_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -448,7 +448,7 @@ f (const int &v)
 }
 
 int g = 1;
-constinit int k = f (g);  // expected-error {{}}
+constinit int k = f (g);  // expected-error {{variable does not have a constant initializer}}
 }  // namespace constinit_pp_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -465,7 +465,7 @@ f (const int &v)
 }
 
 int g = 1;
-constinit int k = f (1);  // expected-error {{}}
+constinit int k = f (1);  // expected-error {{variable does not have a constant initializer}}
 }  // namespace constinit_pp_T_T_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -482,7 +482,7 @@ f (const int &v)
 }
 
 int g = 1;
-static_assert (f (g) == 1);  // expected-error {{}}
+static_assert (f (g) == 1);  // expected-error {{static assertion expression is not an integral constant expression}}
 }  // namespace static_assert_pp_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -499,7 +499,7 @@ f (const int &v)
 }
 
 int g = 1;
-static_assert (f (1) == 1);  // expected-error {{}}
+static_assert (f (1) == 1);  // expected-error {{static assertion expression is not an integral constant expression}}
 }  // namespace static_assert_pp_T_T_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -517,7 +517,7 @@ f (const int &v)
 
 int g = 1;
 template <int> struct X {};
-X<f (g)> x;  // expected-error {{}}
+X<f (g)> x;  // expected-error {{non-type template argument is not a constant expression}}
 }  // namespace targ_pp_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -535,7 +535,7 @@ f (const int &v)
 
 int g = 1;
 template <int> struct X {};
-X<f (1)> x;  // expected-error {{}}
+X<f (1)> x;  // expected-error {{non-type template argument is not a constant expression}}
 }  // namespace targ_pp_T_T_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -552,7 +552,7 @@ f (const int &v)
 }
 
 int g = 1;
-enum E { e = f (g) };  // expected-error {{}}
+enum E { e = f (g) };  // expected-error {{expression is not an integral constant expression}}
 }  // namespace enumerator_pp_NR_F_u_reads_observe
 
 // --------------------------------------------------------------------------
@@ -569,7 +569,7 @@ f (const int &v)
 }
 
 int g = 1;
-enum E { e = f (1) };  // expected-error {{}}
+enum E { e = f (1) };  // expected-error {{expression is not an integral constant expression}}
 }  // namespace enumerator_pp_T_T_k_rt_observe
 
 // --------------------------------------------------------------------------
@@ -591,7 +591,7 @@ use (int s)
 {
   switch (s)
     {
-    case f (g):  // expected-error {{}}
+    case f (g):  // expected-error {{case value is not a constant expression}}
       return 1;
     }
   return 0;
@@ -617,7 +617,7 @@ use (int s)
 {
   switch (s)
     {
-    case f (1):  // expected-error {{}}
+    case f (1):  // expected-error {{case value is not a constant expression}}
       return 1;
     }
   return 0;
@@ -641,7 +641,7 @@ int g = 1;
 int
 use ()
 {
-  if constexpr (f (g) == 1)  // expected-error {{}}
+  if constexpr (f (g) == 1)  // expected-error {{constexpr if condition is not a constant expression}}
     return 1;
   return 0;
 }
@@ -664,7 +664,7 @@ int g = 1;
 int
 use ()
 {
-  if constexpr (f (1) == 1)  // expected-error {{}}
+  if constexpr (f (1) == 1)  // expected-error {{constexpr if condition is not a constant expression}}
     return 1;
   return 0;
 }

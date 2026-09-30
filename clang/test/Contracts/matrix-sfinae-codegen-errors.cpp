@@ -32,7 +32,7 @@ struct HasIt { bool nonexistent () const { return true; } };
 // --------------------------------------------------------------------------
 namespace recovery_after_illformed_predicate_at_codegen {
 
-template <class T> int f (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{}}
+template <class T> int f (T t) pre (t.nonexistent ()) { return 1; }  // expected-error {{is not a structure or union}}
 
 int use () { return f (0); }
 }  // namespace recovery_after_illformed_predicate_at_codegen

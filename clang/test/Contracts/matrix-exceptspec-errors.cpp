@@ -31,5 +31,5 @@ namespace noexcept_pointer_conversion_still_rejected {
 
 void guarded_throwing () pre (true);
 
-void (*p) () noexcept = &guarded_throwing;  // expected-error {{}}
+void (*p) () noexcept = &guarded_throwing;  // expected-error {{cannot initialize a variable of type}}
 }  // namespace noexcept_pointer_conversion_still_rejected

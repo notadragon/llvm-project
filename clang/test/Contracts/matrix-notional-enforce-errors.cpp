@@ -33,7 +33,7 @@ namespace const_local_pp_T_F_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -41,7 +41,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_T_F_u_const_enforce
@@ -54,7 +54,7 @@ namespace const_local_pp_T_NC_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -62,7 +62,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_T_NC_u_const_enforce
@@ -74,7 +74,7 @@ use (int p)
 namespace const_local_pp_F_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -83,7 +83,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_F_T_u_const_enforce
@@ -95,8 +95,8 @@ use (int p)
 namespace const_local_pp_F_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -104,7 +104,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_F_F_u_const_enforce
@@ -116,8 +116,8 @@ use (int p)
 namespace const_local_pp_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -125,7 +125,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_F_NC_u_const_enforce
@@ -137,7 +137,7 @@ use (int p)
 namespace const_local_pp_NR_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -146,7 +146,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NR_T_u_const_enforce
@@ -158,8 +158,8 @@ use (int p)
 namespace const_local_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -167,7 +167,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NR_F_u_const_enforce
@@ -179,8 +179,8 @@ use (int p)
 namespace const_local_pp_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -188,7 +188,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NR_NC_u_const_enforce
@@ -201,7 +201,7 @@ namespace const_local_pp_CD_F_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -209,7 +209,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_CD_F_k_const_enforce
@@ -221,7 +221,7 @@ use (int p)
 namespace const_local_pp_F_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -230,7 +230,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_F_CD_k_const_enforce
@@ -243,7 +243,7 @@ namespace const_local_pp_CD_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -251,7 +251,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_CD_NC_k_const_enforce
@@ -263,7 +263,7 @@ use (int p)
 namespace const_local_pp_NC_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -272,7 +272,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NC_CD_k_const_enforce
@@ -285,7 +285,7 @@ namespace const_local_pp_NR_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -293,7 +293,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NR_NC_k_const_enforce
@@ -305,7 +305,7 @@ use (int p)
 namespace const_local_pp_NC_NR_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -314,7 +314,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NC_NR_k_const_enforce
@@ -326,8 +326,8 @@ use (int p)
 namespace const_local_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -335,7 +335,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_F_NC_k_const_enforce
@@ -347,8 +347,8 @@ use (int p)
 namespace const_local_pp_NC_F_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -356,7 +356,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (1);  // expected-error {{}}
+  const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pp_NC_F_k_const_enforce
@@ -369,13 +369,13 @@ namespace ns_nonconst_pp_T_F_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_T_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -386,13 +386,13 @@ namespace ns_nonconst_pp_T_NC_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_T_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -402,14 +402,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_F_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_F_T_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -419,14 +419,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_F_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_F_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -436,14 +436,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_F_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -453,14 +453,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_NR_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NR_T_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -470,14 +470,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -487,14 +487,14 @@ int k = f (g);  // expected-error {{}}
 namespace ns_nonconst_pp_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (g);  // expected-error {{}}
+int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NR_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -505,13 +505,13 @@ namespace ns_nonconst_pp_CD_F_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_CD_F_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -521,14 +521,14 @@ int k = f (1);  // expected-error {{}}
 namespace ns_nonconst_pp_F_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_F_CD_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -539,13 +539,13 @@ namespace ns_nonconst_pp_CD_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_CD_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -555,14 +555,14 @@ int k = f (1);  // expected-error {{}}
 namespace ns_nonconst_pp_NC_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NC_CD_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -573,13 +573,13 @@ namespace ns_nonconst_pp_NR_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NR_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -589,14 +589,14 @@ int k = f (1);  // expected-error {{}}
 namespace ns_nonconst_pp_NC_NR_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NC_NR_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -606,14 +606,14 @@ int k = f (1);  // expected-error {{}}
 namespace ns_nonconst_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -623,14 +623,14 @@ int k = f (1);  // expected-error {{}}
 namespace ns_nonconst_pp_NC_F_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-int k = f (1);  // expected-error {{}}
+int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_nonconst_pp_NC_F_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -641,13 +641,13 @@ namespace constexpr_var_pp_T_F_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_T_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -658,13 +658,13 @@ namespace constexpr_var_pp_T_NC_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_T_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -674,14 +674,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_F_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_T_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -691,14 +691,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_F_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -708,14 +708,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -725,14 +725,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_NR_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_T_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -742,14 +742,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -759,14 +759,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pp_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -777,13 +777,13 @@ namespace constexpr_var_pp_CD_F_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_CD_F_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -793,14 +793,14 @@ constexpr int k = f (1);  // expected-error {{}}
 namespace constexpr_var_pp_F_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_CD_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -811,13 +811,13 @@ namespace constexpr_var_pp_CD_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_CD_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -827,14 +827,14 @@ constexpr int k = f (1);  // expected-error {{}}
 namespace constexpr_var_pp_NC_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NC_CD_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -845,13 +845,13 @@ namespace constexpr_var_pp_NR_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NR_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -861,14 +861,14 @@ constexpr int k = f (1);  // expected-error {{}}
 namespace constexpr_var_pp_NC_NR_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NC_NR_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -878,14 +878,14 @@ constexpr int k = f (1);  // expected-error {{}}
 namespace constexpr_var_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -895,14 +895,14 @@ constexpr int k = f (1);  // expected-error {{}}
 namespace constexpr_var_pp_NC_F_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (1);  // expected-error {{}}
+constexpr int k = f (1);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pp_NC_F_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -913,7 +913,7 @@ namespace vla_pp_T_F_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -921,7 +921,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_T_F_u_const_enforce
@@ -934,7 +934,7 @@ namespace vla_pp_T_NC_u_const_enforce {
 constexpr int
 f (const int &v)
   pre (true)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -942,7 +942,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_T_NC_u_const_enforce
@@ -954,7 +954,7 @@ use (int p)
 namespace vla_pp_F_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -963,7 +963,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_T_u_const_enforce
@@ -975,8 +975,8 @@ use (int p)
 namespace vla_pp_F_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -984,7 +984,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_F_u_const_enforce
@@ -996,8 +996,8 @@ use (int p)
 namespace vla_pp_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1005,7 +1005,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_u_const_enforce
@@ -1017,7 +1017,7 @@ use (int p)
 namespace vla_pp_NR_T_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
   pre (true)
 {
   return 1;
@@ -1026,7 +1026,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_T_u_const_enforce
@@ -1038,8 +1038,8 @@ use (int p)
 namespace vla_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1047,7 +1047,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_F_u_const_enforce
@@ -1059,8 +1059,8 @@ use (int p)
 namespace vla_pp_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1068,7 +1068,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_NC_u_const_enforce
@@ -1081,7 +1081,7 @@ namespace vla_pp_CD_F_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1089,7 +1089,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_CD_F_k_const_enforce
@@ -1101,7 +1101,7 @@ use (int p)
 namespace vla_pp_F_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -1110,7 +1110,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_CD_k_const_enforce
@@ -1123,7 +1123,7 @@ namespace vla_pp_CD_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v == 1 || rt ())
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1131,7 +1131,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_CD_NC_k_const_enforce
@@ -1143,7 +1143,7 @@ use (int p)
 namespace vla_pp_NC_CD_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v == 1 || rt ())
 {
   return 1;
@@ -1152,7 +1152,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NC_CD_k_const_enforce
@@ -1165,7 +1165,7 @@ namespace vla_pp_NR_NC_k_const_enforce {
 constexpr int
 f (const int &v)
   pre (v > 0)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1173,7 +1173,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_NC_k_const_enforce
@@ -1185,7 +1185,7 @@ use (int p)
 namespace vla_pp_NC_NR_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
   pre (v > 0)
 {
   return 1;
@@ -1194,7 +1194,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NC_NR_k_const_enforce
@@ -1206,8 +1206,8 @@ use (int p)
 namespace vla_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1215,7 +1215,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_k_const_enforce
@@ -1227,8 +1227,8 @@ use (int p)
 namespace vla_pp_NC_F_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (rt ())  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1236,7 +1236,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NC_F_k_const_enforce
@@ -1257,7 +1257,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_u_reads_enforce
@@ -1278,7 +1278,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_F_u_reads_enforce
@@ -1299,7 +1299,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NR_NC_u_reads_enforce
@@ -1320,7 +1320,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{}}
+  char a[f (p)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_T_T_u_reads_enforce
@@ -1341,7 +1341,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_k_rt_enforce
@@ -1362,7 +1362,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_NC_F_k_rt_enforce
@@ -1383,7 +1383,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{}}
+  char a[f (1)];  // expected-warning {{variable length arrays in C}}
   return sizeof a;
 }
 }  // namespace vla_pp_F_F_k_rt_enforce
@@ -1395,17 +1395,17 @@ use (int p)
 namespace const_local_pa_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-error {{}}
+  contract_assert (rt ());  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pa_F_NC_u_const_enforce
@@ -1417,17 +1417,17 @@ use (int p)
 namespace const_local_pa_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (false);  // expected-error {{}}
+  contract_assert (false);  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pa_NR_F_u_const_enforce
@@ -1439,17 +1439,17 @@ use (int p)
 namespace const_local_pa_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-error {{}}
+  contract_assert (rt ());  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pa_NR_NC_u_const_enforce
@@ -1461,8 +1461,8 @@ use (int p)
 namespace const_local_pq_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  post (r: rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1470,7 +1470,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pq_F_NC_u_const_enforce
@@ -1482,8 +1482,8 @@ use (int p)
 namespace const_local_pq_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  post (r: false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1491,7 +1491,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pq_NR_F_u_const_enforce
@@ -1503,8 +1503,8 @@ use (int p)
 namespace const_local_pq_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  post (r: rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1512,7 +1512,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_pq_NR_NC_u_const_enforce
@@ -1524,14 +1524,14 @@ use (int p)
 namespace const_local_nest_F_NC_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1539,7 +1539,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_nest_F_NC_u_const_enforce
@@ -1551,14 +1551,14 @@ use (int p)
 namespace const_local_nest_NR_F_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1566,7 +1566,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_nest_NR_F_u_const_enforce
@@ -1578,14 +1578,14 @@ use (int p)
 namespace const_local_nest_NR_NC_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
@@ -1593,7 +1593,7 @@ f (const int &v)
 int
 use (int p)
 {
-  const int k = f (p);  // expected-error {{}}
+  const int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace const_local_nest_NR_NC_u_const_enforce
@@ -1605,15 +1605,15 @@ use (int p)
 namespace constexpr_var_pa_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-error {{}}
+  contract_assert (rt ());  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_F_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1623,15 +1623,15 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pa_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (false);  // expected-error {{}}
+  contract_assert (false);  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1641,15 +1641,15 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pa_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   int x = 1;
-  contract_assert (rt ());  // expected-error {{}}
+  contract_assert (rt ());  // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pa_NR_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1659,14 +1659,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pq_F_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  post (r: rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_F_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1676,14 +1676,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pq_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  post (r: false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1693,14 +1693,14 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_pq_NR_NC_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  post (r: rt ())  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  post (r: rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_pq_NR_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1710,20 +1710,20 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_nest_F_NC_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_F_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1733,20 +1733,20 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_nest_NR_F_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (false)  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1756,20 +1756,20 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace constexpr_var_nest_NR_NC_u_const_enforce {
 constexpr int
 inner (const int &v)
-  pre (rt ())  // expected-error {{}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return inner (v);
 }
 
 int g = 1;
-constexpr int k = f (g);  // expected-error {{}}
+constexpr int k = f (g);  // expected-error {{must be initialized by a constant expression}}
 }  // namespace constexpr_var_nest_NR_NC_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1779,8 +1779,8 @@ constexpr int k = f (g);  // expected-error {{}}
 namespace static_local_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1788,7 +1788,7 @@ f (const int &v)
 int
 use (int p)
 {
-  static int k = f (p);  // expected-error {{}}
+  static int k = f (p);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace static_local_pp_NR_F_u_const_enforce
@@ -1800,8 +1800,8 @@ use (int p)
 namespace static_local_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -1809,7 +1809,7 @@ f (const int &v)
 int
 use (int p)
 {
-  static int k = f (1);  // expected-error {{}}
+  static int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
   return k;
 }
 }  // namespace static_local_pp_F_NC_k_const_enforce
@@ -1821,14 +1821,14 @@ use (int p)
 namespace ns_const_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-const int k = f (g);  // expected-error {{}}
+const int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_const_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1838,14 +1838,14 @@ const int k = f (g);  // expected-error {{}}
 namespace ns_const_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-const int k = f (1);  // expected-error {{}}
+const int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace ns_const_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1855,14 +1855,14 @@ const int k = f (1);  // expected-error {{}}
 namespace thread_local_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-thread_local int k = f (g);  // expected-error {{}}
+thread_local int k = f (g);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace thread_local_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1872,14 +1872,14 @@ thread_local int k = f (g);  // expected-error {{}}
 namespace thread_local_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-thread_local int k = f (1);  // expected-error {{}}
+thread_local int k = f (1);  // expected-error {{initialization of constant-initialized variable failed}}
 }  // namespace thread_local_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1889,14 +1889,14 @@ thread_local int k = f (1);  // expected-error {{}}
 namespace constinit_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constinit int k = f (g);  // expected-error {{}}
+constinit int k = f (g);  // expected-error {{variable does not have a constant initializer}}
 }  // namespace constinit_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1906,14 +1906,14 @@ constinit int k = f (g);  // expected-error {{}}
 namespace constinit_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-constinit int k = f (1);  // expected-error {{}}
+constinit int k = f (1);  // expected-error {{variable does not have a constant initializer}}
 }  // namespace constinit_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1923,14 +1923,14 @@ constinit int k = f (1);  // expected-error {{}}
 namespace static_assert_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-static_assert (f (g) == 1);  // expected-error {{}}
+static_assert (f (g) == 1);  // expected-error {{static assertion expression is not an integral constant expression}}
 }  // namespace static_assert_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1940,14 +1940,14 @@ static_assert (f (g) == 1);  // expected-error {{}}
 namespace static_assert_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-static_assert (f (1) == 1);  // expected-error {{}}
+static_assert (f (1) == 1);  // expected-error {{static assertion expression is not an integral constant expression}}
 }  // namespace static_assert_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1957,15 +1957,15 @@ static_assert (f (1) == 1);  // expected-error {{}}
 namespace targ_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
 template <int> struct X {};
-X<f (g)> x;  // expected-error {{}}
+X<f (g)> x;  // expected-error {{non-type template argument is not a constant expression}}
 }  // namespace targ_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1975,15 +1975,15 @@ X<f (g)> x;  // expected-error {{}}
 namespace targ_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
 template <int> struct X {};
-X<f (1)> x;  // expected-error {{}}
+X<f (1)> x;  // expected-error {{non-type template argument is not a constant expression}}
 }  // namespace targ_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -1993,14 +1993,14 @@ X<f (1)> x;  // expected-error {{}}
 namespace enumerator_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-enum E { e = f (g) };  // expected-error {{}}
+enum E { e = f (g) };  // expected-error {{expression is not an integral constant expression}}
 }  // namespace enumerator_pp_NR_F_u_const_enforce
 
 // --------------------------------------------------------------------------
@@ -2010,14 +2010,14 @@ enum E { e = f (g) };  // expected-error {{}}
 namespace enumerator_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
 
 int g = 1;
-enum E { e = f (1) };  // expected-error {{}}
+enum E { e = f (1) };  // expected-error {{expression is not an integral constant expression}}
 }  // namespace enumerator_pp_F_NC_k_const_enforce
 
 // --------------------------------------------------------------------------
@@ -2027,8 +2027,8 @@ enum E { e = f (1) };  // expected-error {{}}
 namespace case_label_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -2039,7 +2039,7 @@ use (int s)
 {
   switch (s)
     {
-    case f (g):  // expected-error {{}}
+    case f (g):  // expected-error {{case value is not a constant expression}}
       return 1;
     }
   return 0;
@@ -2053,8 +2053,8 @@ use (int s)
 namespace case_label_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -2065,7 +2065,7 @@ use (int s)
 {
   switch (s)
     {
-    case f (1):  // expected-error {{}}
+    case f (1):  // expected-error {{case value is not a constant expression}}
       return 1;
     }
   return 0;
@@ -2079,8 +2079,8 @@ use (int s)
 namespace if_constexpr_pp_NR_F_u_const_enforce {
 constexpr int
 f (const int &v)
-  pre (v > 0)  // expected-error {{}}
-  pre (false)  // expected-error {{}}
+  pre (v > 0)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -2089,7 +2089,7 @@ int g = 1;
 int
 use ()
 {
-  if constexpr (f (g) == 1)  // expected-error {{}}
+  if constexpr (f (g) == 1)  // expected-error {{constexpr if condition is not a constant expression}}
     return 1;
   return 0;
 }
@@ -2102,8 +2102,8 @@ use ()
 namespace if_constexpr_pp_F_NC_k_const_enforce {
 constexpr int
 f (const int &v)
-  pre (false)  // expected-error {{}}
-  pre (rt ())  // expected-error {{}}
+  pre (false)  // expected-error {{contract failed during execution of constexpr function}}
+  pre (rt ())  // expected-error {{contract failed during execution of constexpr function}}
 {
   return 1;
 }
@@ -2112,7 +2112,7 @@ int g = 1;
 int
 use ()
 {
-  if constexpr (f (1) == 1)  // expected-error {{}}
+  if constexpr (f (1) == 1)  // expected-error {{constexpr if condition is not a constant expression}}
     return 1;
   return 0;
 }

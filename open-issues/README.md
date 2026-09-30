@@ -148,7 +148,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-140 | `-lcontracts` only added on the GNU toolchain path (not Darwin/MinGW/MSVC/BareMetal) | task | `Gnu.cpp:527`, `g++spec.cc` |
 | CLANG-143 | MSan `report()` populator ignores context and returns a constant string (no origin/address/stack) | task | `compiler-rt/lib/msan/msan.cpp:269-271` |
 | CLANG-145 | ~100 top-level `clang/test/Contracts` tests link and execute against libc++ with no `REQUIRES:`/`UNSUPPORTED:` guard; `lit.local.cfg` hard-codes `x86_64-unknown-linux-gnu` | task | `clang/test/Contracts/lit.local.c`, `lit.local.c` |
-| CLANG-146 | Eight `expected-error {{}}` in generated `matrix-*-errors` cells (generator-level; GCC I-5 same) | task | `matrix-sfinae-errors.cpp`, `matrix-sfinae-codegen-errors.cpp` |
 | CLANG-147 | ~47 expectations matching under 12 characters (`{{'p'}}`, `{{here}}`) | task | `lambda-capture-scope-diagnostics.cpp`, `initialization.cpp` |
 | CLANG-148 | Six tests use `-verify-ignore-unexpected=` on the RUN line | task | `sfinae-test.cpp`, `parse-contract-basics.cpp` |
 | CLANG-149 | Sixteen tests verify by exit status alone; p3400 facet tests' comments claim semantic transformations a `-fsyntax-only` compile cannot observe | task | `p3400-facet-review.cpp:1`, `p3400-facet-allowed.cpp:1` |

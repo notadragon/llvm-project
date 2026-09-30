@@ -35,7 +35,7 @@ template <> struct scalarish<int> { static constexpr bool value = true; };
 template <class T> concept is_scalar = scalarish<T>::value;
 
 template <class T>
-int f (T t) pre requires (is_scalar<T>) (t.nonexistent ()) { return 1; }  // expected-error {{}}
+int f (T t) pre requires (is_scalar<T>) (t.nonexistent ()) { return 1; }  // expected-error {{is not a structure or union}}
 
 int use () { return f (0); }
 }  // namespace p4283_satisfied_still_substitutes_the_predicate
