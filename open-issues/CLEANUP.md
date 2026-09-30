@@ -87,7 +87,6 @@ observation still holds; check before acting.
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
 | CLANG-589 | RethrowAnalysis is a permissive allow-list interpreter | -- |
-| CLANG-590 | mislabelled argument comment | -- |
 | CLANG-591 | P3099 message lookahead duplicates ParseStaticAssertDeclaration | -- |
 | CLANG-592 | contract_control directive filtering is spread over three lookup sites | -- |
 | CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |

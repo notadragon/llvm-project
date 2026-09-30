@@ -109,7 +109,7 @@ struct SharedEnforceBlock {
 
     CGF.EmitCxaContractViolationCall(
         Kind, Enforce, PredicateFailed, This.IncomingPHI,
-        /*IsNoExcept=*/false, /*HasLocalHandler=*/false);
+        /*IsNoExcept=*/false, /*IsPostCapture=*/false);
     CGF.Builder.CreateUnreachable();
     CGF.Builder.ClearInsertionPoint();
     CGF.Builder.restoreIP(SavedIP);
