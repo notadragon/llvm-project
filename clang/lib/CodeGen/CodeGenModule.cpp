@@ -4117,6 +4117,11 @@ void CodeGenModule::emitLLVMUsed() {
 //   2 = enforce        (noexcept_enforce: call handler, then terminate)
 //   3 = quick_enforce  (terminate WITHOUT calling the handler)
 //
+// Every translation unit emits its own, but being weak they resolve to one
+// definition program-wide, and which translation unit's survives is
+// unspecified: a program whose translation units were compiled with different
+// routing flags gets one of their semantics for all of them.
+//
 // The descriptor is emitted here in the per-TU compile, where -fcontracts-p3100
 // and the resolved -fsanitize-semantic= flags are live.  It is a preserved
 // (used) weak global, so under (Thin)LTO it streams into the final image like a
