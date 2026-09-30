@@ -28,5 +28,5 @@ Net: the crash needs (a) the full `mp_units.core` module as mp-units ships
 it, and (b) a second module that imports it and constructs a
 `mp_units::symbol_text`. Neither ingredient alone reproduces it, and which
 *other* declaration in the full core module is the second necessary
-ingredient was not isolated (see README.md's note on why umbrella-level
-bisection doesn't work here).
+ingredient was not isolated (see the writeup, and row 5 above, on why umbrella-level
+bisection does not work here).
