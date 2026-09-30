@@ -103,3 +103,4 @@ the same function runs.
 - clang/test/Contracts/constexpr-contract-every-problem.cpp : *
 - clang/test/Contracts/constexpr-contract-array-bound.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-warning-once.cpp : *
+- clang/test/Contracts/matrix-notional-*.cpp : *
