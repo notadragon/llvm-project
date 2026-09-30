@@ -3429,9 +3429,10 @@ public:
                                ArrayRef<const Attr *> Attrs,
                                Expr *RequiresClause = nullptr);
 
-  // Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
-  // Shared by the primary-parse and template-instantiation paths; must only be
-  // called in a non-dependent context.
+  /// Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
+  /// Shared by the primary-parse and template-instantiation paths (both via
+  /// BuildContractStmt); must only be called in a non-dependent context, where
+  /// the label type and any config resolution are concrete.
   void populateContractSemanticState(ContractStmt *CS);
 
   // Check two function declarations for equivalent contract sequences.

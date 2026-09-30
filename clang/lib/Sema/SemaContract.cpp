@@ -566,8 +566,8 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
   }
 }
 
-// Try to call label.member_name(semantic_arg) and constant-evaluate.
-// Returns the integer result, or -1 on failure.
+/// Try to call label.member_name(semantic_arg) and constant-evaluate.
+/// Returns the integer result, or -1 on failure.
 static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                const CXXRecordDecl *RD, StringRef MethodName,
                                unsigned SemVal, SourceLocation Loc) {
@@ -614,10 +614,10 @@ static int64_t callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Eval.Val.getInt().getExtValue();
 }
 
-// Call label.method_name(const char* arg), convert the result to const char*
-// as the concept does, constant-evaluate it and read the string it points to
-// (from any base, offset included).  std::nullopt when the facet is absent or
-// yields no string; an empty string is a result like any other.
+/// Call label.method_name(const char* arg), convert the result to const char*
+/// as the concept does, constant-evaluate it and read the string it points to
+/// (from any base, offset included).  std::nullopt when the facet is absent or
+/// yields no string; an empty string is a result like any other.
 static std::optional<std::string>
 callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
                       const CXXRecordDecl *RD, StringRef MethodName,
@@ -688,13 +688,13 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Conv.get()->tryEvaluateString(S.Context);
 }
 
-// Extract the label's allowed_semantics restriction (bit N = semantic value N
-// allowed), probing every valid semantic including "assume" and the P4298
-// noexcept_enforce/noexcept_observe variants.  This is the flag-independent
-// restriction; the -fcontracts-allow-assume / -fcontracts-p4298 gates are
-// applied later, at query construction.  Returns
-// AllContractSemanticsMaskWithExtensions (no restriction) if no
-// allowed_semantics member exists.
+/// Extract the label's allowed_semantics restriction (bit N = semantic value N
+/// allowed), probing every valid semantic including "assume" and the P4298
+/// noexcept_enforce/noexcept_observe variants.  This is the flag-independent
+/// restriction; the -fcontracts-allow-assume / -fcontracts-p4298 gates are
+/// applied later, at query construction.  Returns
+/// AllContractSemanticsMaskWithExtensions (no restriction) if no
+/// allowed_semantics member exists.
 static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                    const CXXRecordDecl *RD,
                                    SourceLocation Loc) {
@@ -794,8 +794,8 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Mask;
 }
 
-// Extract group names from label's group_names member (identification_label).
-// Returns a vector of group name strings; empty if no group_names member.
+/// Extract group names from label's group_names member (identification_label).
+/// Returns a vector of group name strings; empty if no group_names member.
 static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
                                                   QualType LabelTy,
                                                   const CXXRecordDecl *RD,
@@ -875,8 +875,8 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
   return Groups;
 }
 
-// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
-// config system.
+/// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
+/// config system.
 static void resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
                                   ArrayRef<std::string> Groups) {
@@ -910,23 +910,23 @@ static void resolveContractConfig(Sema &S, ContractStmt *CS,
   CS->setCallerSemantic(CallerSem);
 }
 
-// P3595 dynamic selection: when a labeled contract's runtime resolution matches
-// a config entry carrying an "output.dynamic" descriptor, precompute the per-
-// return-value transform table T(R) = compute_semantic(clamp_to_allowed(R)) for
-// every selectable R (1..ContractStmt::NumDynRawSemantics) and cache it (plus
-// the descriptor) on the stmt.  Codegen turns this into a dispatch switch; it
-// does no Sema work of its own.
-//
-// This mirrors the eagerly-resolved scalar path (steps 3-5 below) but differs
-// in one way per P3595 design section 4: a compute_semantic result that lands
-// outside the allowed set records the sentinel 0 for that R (-> runtime
-// enforced violation in codegen) instead of emitting the compile error.  The
-// scalar compile-error path (applyLabelFacets step 5) is unchanged for the
-// eagerly-resolved default.
-//
-// LabelExpr/LabelTy/RD may be null for a dynamic contract with no label facets
-// (matched by group/namespace/location); then compute_semantic is skipped and
-// T(R) is just the clamp.
+/// P3595 dynamic selection: when a labeled contract's runtime resolution matches
+/// a config entry carrying an "output.dynamic" descriptor, precompute the per-
+/// return-value transform table T(R) = compute_semantic(clamp_to_allowed(R)) for
+/// every selectable R (1..ContractStmt::NumDynRawSemantics) and cache it (plus
+/// the descriptor) on the stmt.  Codegen turns this into a dispatch switch; it
+/// does no Sema work of its own.
+///
+/// This mirrors the eagerly-resolved scalar path (steps 3-5 below) but differs
+/// in one way per P3595 design section 4: a compute_semantic result that lands
+/// outside the allowed set records the sentinel 0 for that R (-> runtime
+/// enforced violation in codegen) instead of emitting the compile error.  The
+/// scalar compile-error path (applyLabelFacets step 5) is unchanged for the
+/// eagerly-resolved default.
+///
+/// LabelExpr/LabelTy/RD may be null for a dynamic contract with no label facets
+/// (matched by group/namespace/location); then compute_semantic is skipped and
+/// T(R) is just the clamp.
 static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
                                    unsigned AllowedMask,
                                    ArrayRef<std::string> Groups,
@@ -1020,6 +1020,11 @@ static void precomputeDynamicTable(Sema &S, ContractStmt *CS,
   CS->setDynamicInfo(StoredName, Dyn.Linkage, Dyn.ProvideWeak, Table);
 }
 
+/// Record on CS what its label's facets determine: the allowed-semantic
+/// restriction and group names, the semantic (compute_semantic, or a P3595
+/// dynamic-selection table), the local_violation_label and queryable_label
+/// facets, and the comment and message.  Does nothing for a missing or
+/// dependent label.
 static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   Expr *LabelExpr = CS->getLabelExpr();
   if (!LabelExpr)
@@ -1486,13 +1491,6 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
   return Res;
 }
 
-/// Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
-///
-/// Shared by the primary-parse path (Sema::ActOnContractAssert ->
-/// Sema::BuildContractStmt) and the template-instantiation path
-/// (TreeTransform::RebuildContractStmt -> Sema::BuildContractStmt).  Callers
-/// must only invoke this in a non-dependent context (the label type and any
-/// config resolution must be concrete).
 void Sema::populateContractSemanticState(ContractStmt *CS) {
   if (CS->hasLabel()) {
     applyLabelFacets(*this, CS);
@@ -2995,22 +2993,22 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   return NewCSD;
 }
 
-// ActOnContractsOnFinishFunctionBody
-//
-// This function ensures there is a usable version of the
-// function contracts attached to the definition declaration.
-//
-// This is already the case if the definition declaration was spelled with
-// contracts.
-//
-// Otherwise, we might have contracts on the first declaration.
-// If we do,
-//
-// (1) attach them to the defining declaration.
-// (2) rebind any references to parameters contained within the contracts.
-//
-// This is important because the definition's parameters are the ones
-// evaluated by ExprConstant/CodeGen.
+/// ActOnContractsOnFinishFunctionBody
+///
+/// This function ensures there is a usable version of the
+/// function contracts attached to the definition declaration.
+///
+/// This is already the case if the definition declaration was spelled with
+/// contracts.
+///
+/// Otherwise, we might have contracts on the first declaration.
+/// If we do,
+///
+/// (1) attach them to the defining declaration.
+/// (2) rebind any references to parameters contained within the contracts.
+///
+/// This is important because the definition's parameters are the ones
+/// evaluated by ExprConstant/CodeGen.
 void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
   assert(Def && "the function has a definition");
   // If we had a deduced return type on a non-template function, we can now

@@ -28,7 +28,6 @@ observation still holds; check before acting.
 | CLANG-194 | `FacetProbeArgs` is a struct at global scope with a generic name; an anonymous namespace would split its opening line into the P2900 base commit in the generated history, so it wants a rename or a home inside an existing anonymous namespace | `SemaContract.cpp` (`FacetProbeArgs`) |
 | CLANG-200 | Three different tests for "has compute_semantic" (lookup w/o accessibility filter, range, -1 sentinel) | `SemaContract.cpp:930-939` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
-| CLANG-202 | `///` vs `//` doc style split; `applyLabelFacets` undocumented; `populateContractSemanticState` doc duplicated on decl and def | `SemaContract.cpp:977`, `Sema.h:3280-3282` |
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
 | CLANG-209 | "odr-use of FD's own non-reference parameter" test written three times (one as an IIFE) | `SemaContract.cpp:2159` |
