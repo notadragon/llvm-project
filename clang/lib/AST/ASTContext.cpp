@@ -10414,18 +10414,25 @@ CreateSystemZBuiltinVaListDecl(const ASTContext *Context) {
   return Context->buildImplicitTypedef(VaListTagArrayType, "__builtin_va_list");
 }
 
+/// The fields of __builtin_contract_violation_info_t, in order: the
+/// __cxa_contract_data_block wire format of the __cxa_contract_violation ABI.
+/// File, function, line and column are laid out as source_location::__impl
+/// and __cxa_source_location are, and the descriptor's source_location field
+/// points at them.
+enum ViolationInfoField : unsigned {
+  VIF_Descriptor, // const void *: the descriptor table
+  VIF_Next,       // const void *: the next block, null
+  VIF_File,       // const char *
+  VIF_Function,   // const char *
+  VIF_Line,       // unsigned
+  VIF_Column,     // unsigned
+  VIF_Comment,    // const char *
+  VIF_Message,    // const char *, null for no message
+  VIF_Count
+};
+
 static RecordDecl *
 CreateBuiltinContractViolationRecordDecl(const ASTContext *Context) {
-  // The data block layout for the new __cxa_contract_violation ABI.
-  // This matches the __cxa_contract_data_block wire format:
-  //   Field 0: const void* __descriptor_   (pointer to descriptor table)
-  //   Field 1: const void* __next_         (pointer to next block, null)
-  //   Field 2: const char* __file_         \
-  //   Field 3: const char* __function_      > source_location layout
-  //   Field 4: unsigned    __line_          |
-  //   Field 5: unsigned    __column_       /
-  //   Field 6: const char* __comment_
-  //   Field 7: const char* __message_
   RecordDecl *ViolationInfoT =
       Context->buildImplicitRecord("__builtin_contract_violation_info_t");
   ViolationInfoT->startDefinition();
@@ -10435,17 +10442,16 @@ CreateBuiltinContractViolationRecordDecl(const ASTContext *Context) {
   QualType ConstVoidPtrTy =
       Context->getPointerType(Context->getConstType(Context->VoidTy));
   using Pt = std::pair<QualType, const char *>;
-  std::array<std::pair<QualType, const char *>, 8> FieldInfo = {
-      Pt{ConstVoidPtrTy, "__descriptor_"}, Pt{ConstVoidPtrTy, "__next_"},
-
-      // The {file, function, line, column} prefix matches the layout of
-      // the source_location::__impl struct and __cxa_source_location.
-      // The descriptor's source_location field ID points here.
-      Pt{ConstStrLiteralTy, "__file_"}, Pt{ConstStrLiteralTy, "__function_"},
+  // Indexed by ViolationInfoField.
+  std::array<std::pair<QualType, const char *>, VIF_Count> FieldInfo = {
+      Pt{ConstVoidPtrTy, "__descriptor_"},
+      Pt{ConstVoidPtrTy, "__next_"},
+      Pt{ConstStrLiteralTy, "__file_"},
+      Pt{ConstStrLiteralTy, "__function_"},
       Pt{Context->UnsignedIntTy, "__line_"},
       Pt{Context->UnsignedIntTy, "__column_"},
-
-      Pt{ConstStrLiteralTy, "__comment_"}, Pt{ConstStrLiteralTy, "__message_"}};
+      Pt{ConstStrLiteralTy, "__comment_"},
+      Pt{ConstStrLiteralTy, "__message_"}};
   const auto NumFields = FieldInfo.size();
 
   // Create fields
@@ -10507,50 +10513,33 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
                    /*OnePastTheEnd=*/false);
   };
 
-  const RecordDecl *ImplDecl = getBuiltinContractViolationRecordDecl();
-  assert(ImplDecl);
+  assert(std::distance(getBuiltinContractViolationRecordDecl()->field_begin(),
+                       getBuiltinContractViolationRecordDecl()->field_end()) ==
+             VIF_Count &&
+         "violation info fields out of sync with ViolationInfoField");
 
-  // Data block has 8 fields: descriptor, next, file, function, line, column,
-  // comment, message.
-  APValue Value(APValue::UninitStruct(), 0, 8);
-  for (const FieldDecl *F : ImplDecl->fields()) {
-    StringRef Name = F->getName();
-    if (Name == "__descriptor_") {
-      // Will be patched by codegen to point to the descriptor table.
-      // For now, emit a null pointer that codegen will replace.
-      Value.getStructField(F->getFieldIndex()) = MakeNullPtr();
-    } else if (Name == "__next_") {
-      // Null -- single-block chain.
-      Value.getStructField(F->getFieldIndex()) = MakeNullPtr();
-    } else if (Name == "__file_") {
-      SmallString<256> Path(PLoc.getFilename());
-      clang::Preprocessor::processPathForFileMacro(Path, Ctx.getLangOpts(),
-                                                   Ctx.getTargetInfo());
-      Value.getStructField(F->getFieldIndex()) = MakeStringLiteral(Path);
-    } else if (Name == "__function_") {
-      // PrettyFunction name, matching GCC's cxx_printable_name.
-      Value.getStructField(F->getFieldIndex()) = MakeStringLiteral(
-          CurDecl && !isa<TranslationUnitDecl>(CurDecl)
-              ? StringRef(PredefinedExpr::ComputeName(
-                    PredefinedIdentKind::PrettyFunction, CurDecl))
-              : "");
-    } else if (Name == "__line_") {
-      llvm::APSInt IntVal = Ctx.MakeIntValue(PLoc.getLine(), F->getType());
-      Value.getStructField(F->getFieldIndex()) = APValue(IntVal);
-    } else if (Name == "__column_") {
-      llvm::APSInt IntVal = Ctx.MakeIntValue(PLoc.getColumn(), F->getType());
-      Value.getStructField(F->getFieldIndex()) = APValue(IntVal);
-    } else if (Name == "__comment_") {
-      Value.getStructField(F->getFieldIndex()) = MakeStringLiteral(Comment);
-    } else if (Name == "__message_") {
-      // Null for no message (see above).
-      Value.getStructField(F->getFieldIndex()) =
-          Message ? MakeStringLiteral(*Message) : MakeNullPtr();
-    } else {
-      llvm_unreachable(
-          "unexpected field in __builtin_contract_violation_info_t");
-    }
-  }
+  APValue Value(APValue::UninitStruct(), 0, VIF_Count);
+  // The descriptor is patched by CodeGen; the chain is a single block.
+  Value.getStructField(VIF_Descriptor) = MakeNullPtr();
+  Value.getStructField(VIF_Next) = MakeNullPtr();
+  SmallString<256> Path(PLoc.getFilename());
+  clang::Preprocessor::processPathForFileMacro(Path, Ctx.getLangOpts(),
+                                               Ctx.getTargetInfo());
+  Value.getStructField(VIF_File) = MakeStringLiteral(Path);
+  // PrettyFunction name, matching GCC's cxx_printable_name.
+  Value.getStructField(VIF_Function) = MakeStringLiteral(
+      CurDecl && !isa<TranslationUnitDecl>(CurDecl)
+          ? StringRef(PredefinedExpr::ComputeName(
+                PredefinedIdentKind::PrettyFunction, CurDecl))
+          : "");
+  Value.getStructField(VIF_Line) =
+      APValue(Ctx.MakeIntValue(PLoc.getLine(), Ctx.UnsignedIntTy));
+  Value.getStructField(VIF_Column) =
+      APValue(Ctx.MakeIntValue(PLoc.getColumn(), Ctx.UnsignedIntTy));
+  Value.getStructField(VIF_Comment) = MakeStringLiteral(Comment);
+  // Null for no message (see above).
+  Value.getStructField(VIF_Message) =
+      Message ? MakeStringLiteral(*Message) : MakeNullPtr();
   QualType QT =
       Ctx.getBuiltinContractViolationRecordType().getUnqualifiedType();
   UnnamedGlobalConstantDecl *GV = Ctx.getUnnamedGlobalConstantDecl(QT, Value);
