@@ -33,3 +33,4 @@ int main() {
 }
 
 // CHECK-NOT: HANDLER-SHOULD-NOT-RUN
+// CHECK-NOT: Pure virtual function called
