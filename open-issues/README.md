@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-615
+**Next ID:** CLANG-617
 
 ## Layout
 
@@ -84,6 +84,7 @@ fix looks hard or invasive.
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-611 | A contract problem met during constant evaluation ends the evaluation: later problems are not reported, a not-constant predicate is only a note under the use site's error, and a violation is reported even when the rest of the expression is not constant | defect | -- | [clang-611-contracts-in-constant-evaluation.md](clang-611/clang-611-contracts-in-constant-evaluation.md) |
 | CLANG-614 | An observe contract warning is repeated when Clang evaluates the expression again (every static_assert; a constexpr variable whose evaluation fails) | defect | -- | [clang-611-contracts-in-constant-evaluation.md](clang-611/clang-611-contracts-in-constant-evaluation.md) |
+| CLANG-615 | Importing a module can segfault deserializing a contract specifier: its DeclContext's function is loaded first and hands `setOwningFunction` the half-read specifier, whose contract slots are still null (mp-units' modules build) | defect | -- | [clang-615-module-contract-specifier-reentrancy.md](clang-615/clang-615-module-contract-specifier-reentrancy.md) |
 
 ## Tasks
 
@@ -93,6 +94,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-616 | Reduce CLANG-615 to a self-contained reproducer (it needs an mp-units checkout today), then add its watch test in both suites | task | `open-issues/clang-615/` |
 | CLANG-74 | Route LeakSanitizer reports through the contract-violation handler (assume/enforce), as ASan/UBSan/TSan/MSan are | task | -- |
 | CLANG-75 | Sweep the remaining `-fsanitize=` checks (beyond ASan/UBSan/TSan/MSan) for contract routing | task | -- |
 | CLANG-76 | Diagnose a meta-group that restricts to an empty member set ("no members of <group> support <semantic> yet"); construct the trigger first | task | `gcc/opts.cc`, `Driver/DiagnosticDriverKinds.td` |
