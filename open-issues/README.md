@@ -92,7 +92,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-616 | Reduce the CLANG-615 module crash (fixed by `cf4af4ffd64c`: a contract specifier re-parented while half-read) to a self-contained regression test in both suites; today's reproducer needs an mp-units checkout | task | `open-issues/clang-616/` |
+| CLANG-616 | Reduce the CLANG-615 module crash (fixed by `cf4af4ffd64c`: a contract specifier re-parented while half-read) to a self-contained regression test in both suites.  A header reduction reached 4,576 lines of mp-units (from ~20,000) before the fix was installed; continuing needs a Clang built at `cf4af4ffd64c^` as the crash oracle.  State and script: notadragon `tmp/clang-616-reduction/` | task | `open-issues/clang-616/` |
 | CLANG-74 | Route LeakSanitizer reports through the contract-violation handler (assume/enforce), as ASan/UBSan/TSan/MSan are | task | -- |
 | CLANG-75 | Sweep the remaining `-fsanitize=` checks (beyond ASan/UBSan/TSan/MSan) for contract routing | task | -- |
 | CLANG-76 | Diagnose a meta-group that restricts to an empty member set ("no members of <group> support <semantic> yet"); construct the trigger first | task | `gcc/opts.cc`, `Driver/DiagnosticDriverKinds.td` |
