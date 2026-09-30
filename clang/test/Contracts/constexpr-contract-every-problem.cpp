@@ -1,15 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify -verify-ignore-unexpected=note %s
-// XFAIL: *
 
-// Open bug CLANG-611: during constant evaluation a false or not-constant
-// predicate must be recorded and evaluation continued.  If the evaluation
-// completes, every recorded problem is reported at its own assertion (Clang
-// stops at the first, and reports a not-constant predicate only as a note).
-// If it does not complete, nothing recorded is reported and the only error
-// is that the expression is not constant (Clang reports the contract).
+// During constant evaluation a false or not-constant predicate is recorded
+// and evaluation continues.  If the evaluation completes, every recorded
+// problem is reported at its own assertion, a not-constant one included.  If
+// it does not complete, nothing recorded is reported and the only error is
+// that the expression is not constant.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-problem.C,
-// an expected pass there.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-problem.C
 
 // Both preconditions are false and the evaluation completes.
 constexpr int f1(const int &v)

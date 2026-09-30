@@ -100,3 +100,6 @@ the same function runs.
 - clang/test/Contracts/contract-constexpr-repeat-call-shapes.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect.cpp : *
 - clang/test/Contracts/contract-postcondition-constexpr.cpp : *
+- clang/test/Contracts/constexpr-contract-every-problem.cpp : *
+- clang/test/Contracts/constexpr-contract-array-bound.cpp : *
+- clang/test/Contracts/constexpr-contract-observe-warning-once.cpp : *
