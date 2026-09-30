@@ -4779,12 +4779,6 @@ class ContractSpecifierDecl final
   /// The number of contracts in this sequence.
   unsigned NumContracts;
 
-  // Named functions rather than lambdas at the one use site each: they are
-  // the predicates handed to llvm::make_filter_range in preconditions() and
-  // postconditions(), and a lambda's closure type is unnameable, so the
-  // returned range types could not be spelled in those signatures.
-  static bool IsPreconditionPred(const ContractStmt *);
-  static bool IsPostconditionPred(const ContractStmt *);
   static ResultNameDecl *ExtractResultName(const ContractStmt *);
 
   ContractSpecifierDecl(DeclContext *DC, SourceLocation Loc,
@@ -4803,9 +4797,6 @@ class ContractSpecifierDecl final
 
   void setContracts(ArrayRef<ContractStmt *> Contracts);
 
-  using FilterRangeT = llvm::iterator_range<llvm::filter_iterator<
-      ArrayRef<ContractStmt *>::iterator, bool (*)(const ContractStmt *)>>;
-
   LLVM_DECLARE_VIRTUAL_ANCHOR_FUNCTION();
 
 public:
@@ -4820,6 +4811,12 @@ public:
   ArrayRef<ContractStmt *> contracts() const {
     return getTrailingObjects(NumContracts);
   }
+
+  /// The predicates preconditions() and postconditions() filter on, shared
+  /// with FunctionDecl's, whose range type (FunctionDecl::ContractRange)
+  /// names a function pointer and so cannot hold a lambda.
+  static bool IsPreconditionPred(const ContractStmt *);
+  static bool IsPostconditionPred(const ContractStmt *);
 
   /// Returns a range representing the preconditions in this contract sequence
   /// (in order of declaration)

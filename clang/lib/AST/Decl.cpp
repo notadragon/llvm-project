@@ -3890,17 +3890,13 @@ ArrayRef<ContractStmt *> FunctionDecl::contracts() const {
 }
 
 FunctionDecl::ContractRange FunctionDecl::postconditions() const {
-  return llvm::make_filter_range(
-      contracts(), +[](const ContractStmt *CS) {
-        return CS->getContractKind() == ContractKind::Post;
-      });
+  return llvm::make_filter_range(contracts(),
+                                 ContractSpecifierDecl::IsPostconditionPred);
 }
 
 FunctionDecl::ContractRange FunctionDecl::preconditions() const {
-  return llvm::make_filter_range(
-      contracts(), +[](const ContractStmt *CS) {
-        return CS->getContractKind() == ContractKind::Pre;
-      });
+  return llvm::make_filter_range(contracts(),
+                                 ContractSpecifierDecl::IsPreconditionPred);
 }
 
 /// Returns a value indicating whether this function corresponds to a builtin
