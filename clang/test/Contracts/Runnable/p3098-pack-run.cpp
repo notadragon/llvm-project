@@ -1,8 +1,13 @@
-// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts -fcontracts-p3098 %libcxx_flags -o %t
+// RUN: %clangxx -fcontract-evaluation-semantic=observe -std=c++26 %s -fcontracts -fcontracts-p3098 %libcxx_flags -o %t
 // RUN: %t
 
-#include <cassert>
+#include <contracts>
 #include <cstdio>
+
+static int violations = 0;
+void handle_contract_violation(const std::contracts::contract_violation &) {
+  ++violations;
+}
 
 template<typename... Args>
 int sum(Args... args)
@@ -10,7 +15,11 @@ int sum(Args... args)
 { return (args + ...); }
 
 int main() {
-  assert(sum(1, 2, 3) == 6);
-  assert(sum(10, 20) == 30);
+  if (sum(1, 2, 3) != 6 || sum(10, 20) != 30 || violations != 0)
+    __builtin_abort();
+  // Positive control: the folded capture predicate is false, once.
+  sum(-1, -2);
+  if (violations != 1)
+    __builtin_abort();
   std::printf("PASS\n");
 }

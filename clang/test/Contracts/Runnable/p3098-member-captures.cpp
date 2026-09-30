@@ -25,6 +25,12 @@ struct Widget {
   int add(int x) post [x] (r: r >= x) {
     return counter += x;
   }
+
+  // Positive control: the postcondition fails, so a capture or
+  // postcondition that is never evaluated is caught.
+  int bad() post [old_c = counter] (r: r == old_c + 2) {
+    return ++counter;
+  }
 };
 
 int main() {
@@ -40,6 +46,9 @@ int main() {
   r = w.add(5);  // x=5, counter becomes 6, 6>=5 -> true
   if (violation_count != 0) __builtin_abort();
   if (r != 6) __builtin_abort();
+
+  w.bad();
+  if (violation_count != 1) __builtin_abort();
 
   std::printf("PASS\n");
 }
