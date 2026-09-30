@@ -18,7 +18,6 @@ observation still holds; check before acting.
 | CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (also recorded as CLANG-181; was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
-| CLANG-182 | "This is a terrible hack" comment in libc++ `source_location`, flagged as a code-quality item before upstreaming | -- |
 | CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
 | CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
 | CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
@@ -53,7 +52,6 @@ observation still holds; check before acting.
 | CLANG-421 | P3290 descriptor/data block built twice (libcontracts `c_api.c` and `libcxx/src/contracts.cpp`); comment names GCC's copy instead | `libcxx/src/contracts.cpp:107`, `c_api.c` |
 | CLANG-422 | `libcxx/src/contracts.cpp` writes its default diagnostic through `<iostream>`/`std::cerr` where libc++'s other runtime sources use stdio | `libcxx/src/contracts.cpp` |
 | CLANG-426 | Unconditional `__is_empty_` `const_cast` helper in `view_interface.h` with no comment | `libcxx/include/__ranges/view_interface.h:119-122`, `view_interface.h` |
-| CLANG-427 | `source_location` "terrible hack" comment misplaced, typo; `__create_from_pointer` lacks HIDE_FROM_ABI/constexpr/noexcept, takes `const void*`, double `public:` | -- |
 | CLANG-428 | libcontracts auto-enable rule duplicated in two CMake files; `llvm/CMakeLists.txt` `LLVM_DEFAULT_RUNTIMES` not updated while `runtimes/CMakeLists.txt`'s is | `runtimes/CMakeLists.txt:47`, `llvm/runtimes/CMakeLists.txt:12-13` |
 | CLANG-429 | Upstream `#error` watchdog in `<cassert>` removed instead of moving the `__has_include(<assert.h>)` check into libc++'s `<assert.h>` as it instructed | `assert.h` |
 | CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
