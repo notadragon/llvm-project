@@ -1,4 +1,4 @@
-# CLANG-611..614: contract problems during constant evaluation
+# CLANG-611, 613, 614: contract problems during constant evaluation
 
 Found 2026-09-29 by the `notional` group of the contract test matrix, which
 encodes DECISIONS.md M7-M9 (notadragon repository):
@@ -39,16 +39,14 @@ something to record (inferred from the symptoms; not yet traced in
       constexpr int k3 = f3(g);
       // reports the contract; expected: only that k3 is not constant
 
-## CLANG-612: under observe, a not-constant predicate is an error
+## CLANG-612 (retired before landing)
 
-In the constant-initialization attempt (`SemaDecl.cpp`), a not-constant
-predicate under observe gives "initialization of constant-initialized
-variable failed" and the variable is not constant-initialized.  It should be
-a warning, and the variable constant-initialized.  (M1 (a) already made the
-`-Winvalid-constexpr` path behave this way.)
-
-      constexpr int f(const int &v) pre(v > 0) { return 1; }
-      int use(int p) { const int k = f(p); static_assert(k == 1); return k; }
+Filed from a matrix probe that ran against a local install predating batch
+87, which had already fixed it (DECISIONS.md M1 (a)): under observe, a
+not-constant predicate in a constant-initialization attempt warns and the
+variable stays constant-initialized.  Its watch test passed at the branch
+head and is now a regular test,
+`clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp`.
 
 ## CLANG-613: a bound constant apart from its predicate becomes a VLA
 
@@ -70,5 +68,5 @@ Clang evaluates it again to explain why.
 ## Watch tests
 
 `clang/test/Contracts/OpenBugs/constexpr-contract-{every-problem,
-observe-not-constant-init,array-bound,observe-warning-once}.cpp`, each an
-XFAIL, mirrored in GCC's `g++.dg/contracts/cpp26/`.
+array-bound,observe-warning-once}.cpp`, each an XFAIL, mirrored in GCC's
+`g++.dg/contracts/cpp26/`.
