@@ -73,5 +73,5 @@ call sites are in the later commits, not stubbed here.
 - clang/test/Contracts/predicate-instantiation-in-initializers.cpp : *
 - clang/test/Contracts/member-function-contracts.cpp : *
 - clang/test/Contracts/nested-class-contracts.cpp : *
-- clang/test/Contracts/over.call.func.p3.1.cpp : *
+- clang/test/Contracts/Sema/over.call.func.cpp : *
 - clang/test/Contracts/postcondition-redecl-no-diagnostics.cpp : *
