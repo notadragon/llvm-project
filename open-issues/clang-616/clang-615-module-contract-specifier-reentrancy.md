@@ -6,6 +6,9 @@ there is nothing to file).
 **Found in:** building `mpusz/mp-units` as C++20 modules against this branch
 (`bin/mp-units/build.py clang`, notadragon repository), 2026-09-29.
 **Affects:** measured 2026-09-30 on the branch install at `31e1aef06202`.
+**Status:** fixed here by `cf4af4ffd64c`; verified 2026-09-30 with the branch
+install at `58e651a5964d`, where both commands below succeed.  Kept as the
+input to CLANG-616, the self-contained regression test.
 
 ## Reproducer
 

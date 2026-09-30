@@ -82,7 +82,6 @@ fix looks hard or invasive.
 | CLANG-108 | P3595 per-module configuration stored in the CMI (callee uses its module's configuration, caller the TU's).  Deferred by the user 2026-09-25: revisit when other work runs out; do not raise it before then | deferred | -- | -- |
 | CLANG-111 | Explore supporting the `assume` semantic in more places (an optimiser assumption where sound); it lowers to `ignore` for now, which is valid and sometimes best.  Deferred by the user 2026-09-25 | deferred | -- | `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
-| CLANG-615 | Importing a module can segfault deserializing a contract specifier: its DeclContext's function is loaded first and hands `setOwningFunction` the half-read specifier, whose contract slots are still null (mp-units' modules build) | defect | -- | [clang-615-module-contract-specifier-reentrancy.md](clang-615/clang-615-module-contract-specifier-reentrancy.md) |
 
 ## Tasks
 
@@ -92,7 +91,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-616 | Reduce CLANG-615 to a self-contained reproducer (it needs an mp-units checkout today), then add its watch test in both suites | task | `open-issues/clang-615/` |
+| CLANG-616 | Reduce the CLANG-615 module crash (fixed by `cf4af4ffd64c`: a contract specifier re-parented while half-read) to a self-contained regression test in both suites; today's reproducer needs an mp-units checkout | task | `open-issues/clang-616/` |
 | CLANG-74 | Route LeakSanitizer reports through the contract-violation handler (assume/enforce), as ASan/UBSan/TSan/MSan are | task | -- |
 | CLANG-75 | Sweep the remaining `-fsanitize=` checks (beyond ASan/UBSan/TSan/MSan) for contract routing | task | -- |
 | CLANG-76 | Diagnose a meta-group that restricts to an empty member set ("no members of <group> support <semantic> yet"); construct the trigger first | task | `gcc/opts.cc`, `Driver/DiagnosticDriverKinds.td` |
