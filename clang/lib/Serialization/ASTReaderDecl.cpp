@@ -1168,11 +1168,14 @@ void ASTDeclReader::VisitFunctionDecl(FunctionDecl *FD) {
     Params.push_back(readDeclAs<ParmVarDecl>());
   FD->setParams(Reader.getContext(), Params);
 
-  if (HasContracts) {
-    ContractSpecifierDecl *CSD = readDeclAs<ContractSpecifierDecl>();
-    CSD->setOwningFunction(FD);
-    FD->setContracts(CSD);
-  }
+  // The specifier's DeclContext, and those of its result names and captures,
+  // were serialized with it, so it is not re-parented here.  It may be shared
+  // -- a class template specialization's member declarations share the
+  // pattern's until their contracts are instantiated -- and the function being
+  // read may be the specifier's own DeclContext, loaded while the specifier is
+  // still being read and its contract statements are not yet filled in.
+  if (HasContracts)
+    FD->Contracts = readDeclAs<ContractSpecifierDecl>();
 
   // If the declaration is a SYCL kernel entry point function as indicated by
   // the presence of a sycl_kernel_entry_point attribute, register it so that
