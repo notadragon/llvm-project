@@ -17,6 +17,12 @@ deliberately not filed against the features they touch, because they do not
 describe those features -- they describe what is broken.  `open-issues/`
 carries the writeups.
 
+Two passing files ride along: the controls for three of the watches
+(`this-in-member-declaration-controls.cpp`,
+`contract-redecl-mismatch-namespace-control.cpp`).  lit marks a whole file
+`XFAIL`, so a control inside a watch file would regress unseen; each sits
+next to the watch it anchors instead.
+
 They come after `1180-p2900-base-tests` because several exercise the base
 facility end to end and need the same harness.
 
@@ -28,9 +34,11 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-constexpr-contract-problems.cpp : *
 - clang/test/Contracts/OpenBugs/deferred-friend-contract-mismatch.cpp : *
+- clang/test/Contracts/contract-redecl-mismatch-namespace-control.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *
+- clang/test/Contracts/this-in-member-declaration-controls.cpp : *
 - clang/test/Contracts/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
