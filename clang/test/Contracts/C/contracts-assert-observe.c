@@ -1,5 +1,6 @@
-// Test _Post with observe semantic: handler called on violation, kind == POST.
+// Test _ContractAssert with observe semantic: handler called, kind == ASSERT.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-assert-observe.c.)
 
 #include <contracts.h>
 
@@ -11,21 +12,13 @@ void handle_contract_violation(const contract_violation_t *cv) {
   last_kind = stdc_contract_violation_kind(cv);
 }
 
-int positive(int x) _Post(r: r > 0) {
-  return x;
-}
-
 int main(void) {
-  // Good call: postcondition satisfied.
-  positive(1);
-  if (handler_called != 0)
-    __builtin_abort();
+  int x = -1;
+  _ContractAssert(x > 0);
 
-  // Bad call: returns -1, violating r > 0.
-  positive(-1);
   if (handler_called != 1)
     __builtin_abort();
-  if (last_kind != STDC_CONTRACT_POST)
+  if (last_kind != STDC_CONTRACT_ASSERT)
     __builtin_abort();
 
   return 0;

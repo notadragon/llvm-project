@@ -4,6 +4,7 @@
 // only a library-search-path substitution here, not an explicit library.)
 //
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-implicit-link.c.)
 
 int f(int x) _Pre(x > 0) { return x; }
 

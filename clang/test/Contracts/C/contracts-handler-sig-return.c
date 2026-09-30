@@ -1,5 +1,6 @@
 // Test that handle_contract_violation with wrong signature is diagnosed.
 // RUN: %clang_cc1 -fcontracts-p4299 -emit-obj -verify %s
+// (GCC mirror: gcc.dg/contracts/contracts-handler-sig-return.c.)
 
 #include <contracts.h>
 

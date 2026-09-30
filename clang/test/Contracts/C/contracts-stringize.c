@@ -1,23 +1,27 @@
-// Test _Post on void function with side-effect checking (no result name).
+// Test that the violation comment contains the predicate text.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-stringize.c.)
 
 #include <contracts.h>
+#include <string.h>
 
 static int handler_called = 0;
 
 void handle_contract_violation(const contract_violation_t *cv) {
+  const char *comment = stdc_contract_violation_comment(cv);
+  if (!comment)
+    __builtin_abort();
+  if (!strstr(comment, "x > 0"))
+    __builtin_abort();
   handler_called++;
 }
 
-static int value = 42;
-
-void reset(int *p) _Post(*p == 0) {
-  // Bug: does not actually reset *p.
-  (void)p;
+int guarded(int x) _Pre(x > 0) {
+  return x;
 }
 
 int main(void) {
-  reset(&value);
+  guarded(-1);
   if (handler_called != 1)
     __builtin_abort();
 

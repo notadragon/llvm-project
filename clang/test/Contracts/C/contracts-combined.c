@@ -2,6 +2,7 @@
 // Pass 0 so pre(0 > 0) fires, assert(0 != 0) fires, return -0 == 0
 // so post(r > 0) fires.  Verify 3 violations with correct kinds.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-combined.c.)
 
 #include <contracts.h>
 

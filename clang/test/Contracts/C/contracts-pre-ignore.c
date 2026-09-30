@@ -1,5 +1,6 @@
 // Test _Pre with ignore semantic: contract not evaluated, handler not called.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=ignore %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-pre-ignore.c.)
 
 #include <contracts.h>
 

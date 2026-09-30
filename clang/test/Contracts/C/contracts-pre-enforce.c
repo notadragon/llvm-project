@@ -2,6 +2,7 @@
 // Handler calls _Exit(0) to signal success; reaching main's return
 // means enforce failed to terminate.
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=enforce %libcxx_flags %s -o %t && %t
+// (GCC mirror: gcc.dg/contracts/contracts-pre-enforce.c.)
 
 #include <contracts.h>
 #include <stdlib.h>

@@ -4,6 +4,6 @@
 
 #include <contracts.h>
 
-void handle_contract_violation(int cv) { // expected-error {{must have signature}}
+void handle_contract_violation(int cv) { // expected-error {{'handle_contract_violation' must have signature 'void(const contract_violation_t *)' to be used as a contract-violation handler}}
   (void)cv;
 }
