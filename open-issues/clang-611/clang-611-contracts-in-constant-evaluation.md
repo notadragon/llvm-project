@@ -1,4 +1,4 @@
-# CLANG-611, 613, 614: contract problems during constant evaluation
+# CLANG-611 and CLANG-614: contract problems during constant evaluation
 
 Found 2026-09-29 by the `notional` group of the contract test matrix, which
 encodes DECISIONS.md M7-M9 (notadragon repository):
@@ -26,9 +26,9 @@ something to record (inferred from the symptoms; not yet traced in
 - A second problem after the first is never reported.
 - A not-constant predicate is not reported as its own diagnostic, only as a
   note under the use site's error.
-- In a context that requires a constant, a violation is reported even when
-  the rest of the expression is not constant (and in a VLA bound that is not
-  constant apart from its predicate).
+- In a context that requires a constant, or an array bound that is a VLA
+  anyway, a violation is reported even when the rest of the expression is
+  not constant (under observe, a warning).
 
       constexpr int f1(const int &v) pre(false) pre(false) { return 1; }
       int use1(int p) { const int k = f1(p); return k; }
@@ -48,13 +48,15 @@ variable stays constant-initialized.  Its watch test passed at the branch
 head and is now a regular test,
 `clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp`.
 
-## CLANG-613: a bound constant apart from its predicate becomes a VLA
+## CLANG-613 (retired before landing)
 
-      constexpr int f(const int &v) pre(false) { return 1; }
-      int use(int p) { char a[f(p)]; return sizeof a; }
-
-Clang reports only "variable length arrays in C++ are a Clang extension".
-Expected: the contract error, and a constant bound (M9).
+Filed, like CLANG-612, from the stale-install probe, where a bound constant
+apart from its predicate became a VLA with no contract diagnostic at all.
+At the branch head the contract error is reported and the bound is constant
+under observe (sizeof is usable); after an enforce error Clang recovers by
+treating the bound as a VLA, which is error recovery, as GCC's is.  The watch
+test `OpenBugs/constexpr-contract-array-bound.cpp` now watches CLANG-611's
+array-bound case: the contract reported for a bound that really is a VLA.
 
 ## CLANG-614: an observe warning is repeated
 

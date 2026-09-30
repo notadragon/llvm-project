@@ -1,12 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify -verify-ignore-unexpected=note %s
 // XFAIL: *
 
-// Open bug CLANG-613: an array bound whose only non-constant part is a
-// contract predicate is a constant bound, so the violation is diagnosed and
-// the array is not a VLA.  Clang treats the failed evaluation as a
-// non-constant bound and makes a VLA, with only the VLA-extension warning.
-// A bound that is not constant apart from its predicate is a VLA, and its
-// predicate is left to run time.
+// Open bug CLANG-611, in array bounds: a bound whose only non-constant part
+// is a contract predicate is a constant bound, and the violation is
+// diagnosed (after which Clang recovers by treating the bound as a VLA,
+// hence the extension warning there).  A bound that is not constant apart
+// from its predicate is a VLA, and its predicate is left to run time -- Clang
+// reports the contract there too.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-array-bound.C,
 // an expected pass there.
@@ -20,7 +20,7 @@ constexpr int f(const int &v)
 }
 
 int use(int p) {
-  char a[f(p)];
+  char a[f(p)]; // expected-warning {{variable length arrays in C++ are a Clang extension}}
   return sizeof a;
 }
 
