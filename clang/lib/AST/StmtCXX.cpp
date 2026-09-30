@@ -448,7 +448,7 @@ ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
                                     const DeclContext *FnCtx) const {
   return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
                                /*InConstantEvaluation=*/false,
-                               CachedRuntimeSemantic_);
+                               CachedRuntimeSemantic);
 }
 
 ContractEvaluationSemantic
@@ -456,7 +456,7 @@ ContractStmt::ensureCESemantic(const ASTContext &Ctx,
                                const DeclContext *FnCtx) const {
   return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
                                /*InConstantEvaluation=*/true,
-                               CachedCESemantic_);
+                               CachedCESemantic);
 }
 
 ContractEvaluationSemantic
@@ -464,5 +464,5 @@ ContractStmt::ensureCallerSemantic(const ASTContext &Ctx,
                                    const DeclContext *FnCtx) const {
   return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/true,
                                /*InConstantEvaluation=*/false,
-                               CachedCallerSemantic_);
+                               CachedCallerSemantic);
 }

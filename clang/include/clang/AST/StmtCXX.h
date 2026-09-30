@@ -1173,40 +1173,40 @@ private:
 
   // Lazily-resolved evaluation semantics.  0 = not yet resolved;
   // 1-4 = ContractEvaluationSemantic enum value (cached).
-  mutable uint8_t CachedRuntimeSemantic_ = 0;
-  mutable uint8_t CachedCESemantic_ = 0;
-  mutable uint8_t CachedCallerSemantic_ = 0;
+  mutable uint8_t CachedRuntimeSemantic = 0;
+  mutable uint8_t CachedCESemantic = 0;
+  mutable uint8_t CachedCallerSemantic = 0;
 
   // P3595 dynamic (link-/run-time) evaluation-semantic selection.
   //
   // When a labeled contract's runtime resolution matches a config entry with an
   // "output.dynamic" descriptor, Sema (applyLabelFacets) precomputes a per-
   // return-value transform table here so codegen can build the dispatch switch
-  // without any Sema machinery of its own.  DynName_ empty means "not dynamic";
+  // without any Sema machinery of its own.  DynName empty means "not dynamic";
   // codegen reads these via the accessors below.
   //
-  // DynName_ points at ASTContext-allocated storage (via
+  // DynName points at ASTContext-allocated storage (via
   // ASTContext::backupStr), like TransformedComment/TransformedMessage above.
   // It holds the selector function's name (possibly a qualified C++ name, or a
   // verbatim C symbol).
-  StringRef DynName_;
-  ContractDynamicLinkage DynLinkage_ = ContractDynamicLinkage::CXX;
-  bool DynProvideWeak_ = false;
-  bool DynIsDynamic_ = false; // true once a dynamic descriptor was resolved
+  StringRef DynName;
+  ContractDynamicLinkage DynLinkage = ContractDynamicLinkage::CXX;
+  bool DynProvideWeak = false;
+  bool DynIsDynamic = false; // true once a dynamic descriptor was resolved
   // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
   // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
   // the sentinel 0 when R is not a value the selector may return (Assume, and
   // the noexcept semantics without -fcontracts-p4298) or its transform is
   // disallowed (codegen maps 0 to a runtime enforced violation).
-  uint8_t DynTable_[NumDynRawSemantics] = {};
+  uint8_t DynTable[NumDynRawSemantics] = {};
 
   // P3400: the functions through which the runtime calls the label's local
   // violation handler and query facets, synthesized by Sema when it detects
   // the facet (null when the label has none).  CodeGen has no Sema, so the
   // call -- overload resolution, default arguments, result conversion -- is
   // built there and only emitted here.
-  FunctionDecl *LocalHandlerFn_ = nullptr;
-  FunctionDecl *QueryFn_ = nullptr;
+  FunctionDecl *LocalHandlerFn = nullptr;
+  FunctionDecl *QueryFn = nullptr;
 
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
@@ -1407,20 +1407,20 @@ public:
         Mask & AllContractSemanticsMaskWithExtensions;
   }
 
-  bool hasTransformedSemantic() const { return CachedRuntimeSemantic_ != 0; }
+  bool hasTransformedSemantic() const { return CachedRuntimeSemantic != 0; }
   ContractEvaluationSemantic getTransformedSemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic_);
+    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic);
   }
   void setTransformedSemantic(ContractEvaluationSemantic S) {
-    CachedRuntimeSemantic_ = static_cast<uint8_t>(S);
+    CachedRuntimeSemantic = static_cast<uint8_t>(S);
   }
 
-  bool hasCESemantic() const { return CachedCESemantic_ != 0; }
+  bool hasCESemantic() const { return CachedCESemantic != 0; }
   ContractEvaluationSemantic getCESemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedCESemantic_);
+    return static_cast<ContractEvaluationSemantic>(CachedCESemantic);
   }
   void setCESemantic(ContractEvaluationSemantic S) {
-    CachedCESemantic_ = static_cast<uint8_t>(S);
+    CachedCESemantic = static_cast<uint8_t>(S);
   }
 
   bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
@@ -1431,11 +1431,11 @@ public:
   bool hasQuery() const { return ContractStmtBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
 
-  // The synthesized trampolines for those facets (see LocalHandlerFn_).
-  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn_; }
-  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn_ = FD; }
-  FunctionDecl *getQueryFn() const { return QueryFn_; }
-  void setQueryFn(FunctionDecl *FD) { QueryFn_ = FD; }
+  // The synthesized trampolines for those facets (see LocalHandlerFn).
+  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn; }
+  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn = FD; }
+  FunctionDecl *getQueryFn() const { return QueryFn; }
+  void setQueryFn(FunctionDecl *FD) { QueryFn = FD; }
 
   // Set but empty is a result (a facet that redacts): test for having been
   // set, not for being non-empty.
@@ -1451,12 +1451,12 @@ public:
   void setTransformedMessage(StringRef S) { TransformedMessage = S; }
   StringRef getTransformedMessage() const { return TransformedMessage; }
 
-  bool hasCallerSemantic() const { return CachedCallerSemantic_ != 0; }
+  bool hasCallerSemantic() const { return CachedCallerSemantic != 0; }
   ContractEvaluationSemantic getCallerSemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic_);
+    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic);
   }
   void setCallerSemantic(ContractEvaluationSemantic S) {
-    CachedCallerSemantic_ = static_cast<uint8_t>(S);
+    CachedCallerSemantic = static_cast<uint8_t>(S);
   }
 
   // P3595 dynamic (link-/run-time) evaluation-semantic selection.
@@ -1465,17 +1465,17 @@ public:
   // a named selector function (see the "output.dynamic" config descriptor).
   // Populated by Sema (applyLabelFacets); codegen consults it to decide whether
   // to emit the dispatch switch instead of a single-semantic check body.
-  bool isDynamic() const { return DynIsDynamic_; }
+  bool isDynamic() const { return DynIsDynamic; }
 
   // The selector function's name, as getDynLinkage() says to read it: a
   // qualified C++ name or a verbatim C symbol.  Empty unless isDynamic().
-  StringRef getDynName() const { return DynName_; }
+  StringRef getDynName() const { return DynName; }
 
-  ContractDynamicLinkage getDynLinkage() const { return DynLinkage_; }
+  ContractDynamicLinkage getDynLinkage() const { return DynLinkage; }
 
   // Whether the compiler should emit a weak definition of the selector that
   // returns the compile-time default semantic (design "provideweak").
-  bool getDynProvideWeak() const { return DynProvideWeak_; }
+  bool getDynProvideWeak() const { return DynProvideWeak; }
 
   // T(rawSem) for rawSem in Ignore..NoexceptEnforce (1..7): the effective
   // evaluation semantic to dispatch to when the selector returns rawSem, or the
@@ -1485,7 +1485,7 @@ public:
   ContractEvaluationSemantic getDynTransform(unsigned rawSem) const {
     if (rawSem < 1 || rawSem > NumDynRawSemantics)
       return static_cast<ContractEvaluationSemantic>(0);
-    return static_cast<ContractEvaluationSemantic>(DynTable_[rawSem - 1]);
+    return static_cast<ContractEvaluationSemantic>(DynTable[rawSem - 1]);
   }
 
   // Record the full dynamic descriptor + precomputed transform table.  Called
@@ -1495,12 +1495,12 @@ public:
   void setDynamicInfo(StringRef Name, ContractDynamicLinkage Linkage,
                       bool ProvideWeak,
                       const uint8_t Table[NumDynRawSemantics]) {
-    DynName_ = Name;
-    DynLinkage_ = Linkage;
-    DynProvideWeak_ = ProvideWeak;
-    DynIsDynamic_ = true;
+    DynName = Name;
+    DynLinkage = Linkage;
+    DynProvideWeak = ProvideWeak;
+    DynIsDynamic = true;
     for (unsigned I = 0; I < NumDynRawSemantics; ++I)
-      DynTable_[I] = Table[I];
+      DynTable[I] = Table[I];
   }
 
 public:
