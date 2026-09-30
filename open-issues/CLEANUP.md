@@ -56,7 +56,6 @@ observation still holds; check before acting.
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
-| CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
 | CLANG-412 | New members spliced into upstream member runs in `SanitizerArgs.h`/`CodeGenOptions.h`, inline function mid data block | `SanitizerArgs.h`, `CodeGenOptions.h:539` |
 | CLANG-413 | `initConfig` defaulted-null parameters advertise a lazy call the body asserts against | `ContractOptions.h:377-378`, `ContractOptions.cpp:473` |
 | CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |

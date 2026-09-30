@@ -113,7 +113,7 @@ class SanitizerArgs {
 
   /// P3100: parse every -fsanitize-semantic= argument, validate each request,
   /// and record accepted per-bit semantics into ExplicitSemantics.
-  void parseSanitizeSemanticArgs(const Driver &TCDriver,
+  void parseSanitizeSemanticArgs(const Driver &D,
                                  const llvm::opt::ArgList &Args,
                                  bool DiagnoseErrors);
 
@@ -125,7 +125,7 @@ class SanitizerArgs {
   /// a noexcept_* semantic -- explicit or derived from -fsanitize-recover= --
   /// is a hard error (a throwing handler cannot propagate).  Applied after all
   /// masks and explicit semantics are known, so the derived case is covered.
-  void applyRoutedSemanticP4298Gate(const Driver &TCDriver,
+  void applyRoutedSemanticP4298Gate(const Driver &D,
                                     bool DiagnoseErrors);
 
 public:
