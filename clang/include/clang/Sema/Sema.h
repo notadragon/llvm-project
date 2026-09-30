@@ -7335,7 +7335,11 @@ public:
            ExpressionEvaluationContextRecord::ExpressionKind::EK_AttrArgument;
   }
 
-  bool isContractAssertionContext() const;
+  /// True if the current context is directly the predicate of the innermost
+  /// contract assertion being parsed -- not a lambda or other context nested
+  /// inside it.  (ExpressionEvaluationContextRecord::isContractAssertionContext
+  /// says instead whether an evaluation context was pushed for one.)
+  bool isDirectlyInContractPredicate() const;
 
   /// True while the initializer of a postcondition capture (P3098) is being
   /// parsed: it runs at function entry, so in a constructor it may not name

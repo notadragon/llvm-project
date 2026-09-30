@@ -3044,7 +3044,7 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
 
   // Fast Path: We're in an immediate contract assertion expression evaluation
   // context.
-  if (isContractAssertionContext())
+  if (isDirectlyInContractPredicate())
     return true;
 
   // A variable that needs no capture to be named is visible everywhere, so
@@ -3084,7 +3084,7 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // and pushes a scope of its own before it does any work.
   //
   // Reaching here at all requires an unevaluated operand in the predicate: the
-  // isContractAssertionContext() fast path above answers every use that is
+  // isDirectlyInContractPredicate() fast path above answers every use that is
   // directly in the predicate.  A requires-expression is the case that gets
   // this far, and without this guard it walks off the bottom of the scope
   // stack and fails ScopeWalker::nextFuncScope's assertion.
@@ -3458,7 +3458,7 @@ void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
   LambdaCaptureChecker::Check(*this, LE);
 }
 
-bool Sema::isContractAssertionContext() const {
+bool Sema::isDirectlyInContractPredicate() const {
   auto *CR = getCurrentContractEntry();
   if (!CR)
     return false;

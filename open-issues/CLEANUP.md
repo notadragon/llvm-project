@@ -54,7 +54,6 @@ observation still holds; check before acting.
 | CLANG-367 | Four guard styles for "TU has contracts"; `ActOnContractsOnFinishFunctionDecl` guarded at one call site only | `SemaDeclCXX.cpp:11140`, `SemaDecl.cpp:12872` |
 | CLANG-372 | `isReferenceToNonConstCapture` has three constification oracles, `((void)ScopeIndex)` on a live var, duplicated comment; `ConstificationInfo` at global namespace with dead `isDisabled()` | `SemaExpr.cpp:14280-14320` |
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
-| CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |

@@ -14842,7 +14842,7 @@ static void DiagnoseConstAssignment(Sema &S, const Expr *E,
 
   // If we're inside a contract statement, note that in case it's helpful. Maybe
   // the variable was constified?
-  if (S.isContractAssertionContext() &&
+  if (S.isDirectlyInContractPredicate() &&
       !S.getCurrentContractKeywordLoc().isInvalid())
     S.Diag(S.getCurrentContractKeywordLoc(), diag::note_contract_context);
 }
