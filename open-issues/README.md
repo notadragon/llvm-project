@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-622
+**Next ID:** CLANG-623
 
 ## Layout
 
@@ -149,10 +149,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-143 | MSan `report()` populator ignores context and returns a constant string (no origin/address/stack) | task | `compiler-rt/lib/msan/msan.cpp:269-271` |
 | CLANG-145 | ~100 top-level `clang/test/Contracts` tests link and execute against libc++ with no `REQUIRES:`/`UNSUPPORTED:` guard; `lit.local.cfg` hard-codes `x86_64-unknown-linux-gnu` | task | `clang/test/Contracts/lit.local.c`, `lit.local.c` |
 | CLANG-147 | ~47 expectations matching under 12 characters (`{{'p'}}`, `{{here}}`) | task | `lambda-capture-scope-diagnostics.cpp`, `initialization.cpp` |
-| CLANG-149 | Sixteen tests verify by exit status alone; p3400 facet tests' comments claim semantic transformations a `-fsyntax-only` compile cannot observe | task | `p3400-facet-review.cpp:1`, `p3400-facet-allowed.cpp:1` |
 | CLANG-150 | No in-tree note on the directory's conventions (top-level vs `Runnable/`, `%libcxx_flags` triple, generated files) | task | `lit.local.c` |
-| CLANG-152 | Whether p3400 facet semantic transformations happen is not tested by the p3400 facet tests | task | -- |
-| CLANG-154 | `override_with_extensive_mode` no longer sets extensive mode; `override_with_unchecked_mode` lost `REQUIRES: stdlib=libc++` and gained a false `check_assertion.h` comment | task | `libcxx/test/libcxx/assertions/modes/override_with_extensive_mode.pass.cpp:14`, `override_with_unchecked_mode.pass.cpp:11-13` |
 | CLANG-155 | `Runnable/` and `C/` have no lit gating (libc++, sanitizer runtimes, native execution) and `%libcxx_flags` hard-codes the triple | task | `clang/test/Contracts/lit.local.c`, `Runnable/lit.local.c` |
 | CLANG-157 | Replace the CWG GitHub issue URL with "CWG issue NNNN" once numbered | task | `Runnable/contract-retval-destroyed-on-unwind.cpp:15` |
 | CLANG-159 | `ranges.swap_ranges.pass.cpp`: seven `vector<bool>` cases now run only at compile time | task | `ranges.swap_ranges.pass.cpp` |
