@@ -1204,6 +1204,17 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
               S.BuildCallExpr(/*Scope=*/nullptr, MR.get(), Loc, ArgExprs, Loc,
                               /*ExecConfig=*/nullptr);
           Viable = !Call.isInvalid();
+          // The concept also requires the result to be void or convertible to
+          // violation_handled; a handler returning anything else is not the
+          // facet.  The trampoline makes the same conversion.
+          if (Viable && !Call.get()->getType()->isVoidType()) {
+            QualType HandledTy =
+                getStdContractsTagType(S, "violation_handled", Loc);
+            Viable = !HandledTy.isNull() &&
+                     !S.PerformImplicitConversion(Call.get(), HandledTy,
+                                                  AssignmentAction::Converting)
+                          .isInvalid();
+          }
         }
       }
       HandlerViable = Viable;
