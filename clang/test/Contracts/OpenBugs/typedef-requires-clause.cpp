@@ -5,11 +5,11 @@
 // contracts involved): a requires-clause may only appear on a declarator that
 // declares a templated function ([dcl.decl.general]), but
 // `typedef int F (int) requires true;' is accepted.  The same clause on a
-// variable is diagnosed (the control).
+// variable is diagnosed; that control lives in the passing
+// CXX/dcl.decl/dcl.decl.general/p4-20.cpp, since lit XFAILs a whole file and
+// would mask a regression here.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-typedef-requires-clause.C,
 // which passes -- GCC diagnoses it.
 
 typedef int F (int) requires true; // expected-error {{requires clause}}
-
-int x requires true;               // expected-error {{trailing requires clause can only be used when declaring a function}}

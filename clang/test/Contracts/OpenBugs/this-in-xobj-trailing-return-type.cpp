@@ -17,6 +17,10 @@
 // because DejaGnu's xfail is per line. Both compilers accept this row.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-this-in-xobj-declaration.C
+//
+// The controls (the static form rejected, the implicit object form accepted)
+// live in ../this-in-member-declaration-controls.cpp: lit XFAILs a whole
+// file, so a control here could regress unseen.
 
 struct S {
   int x;
@@ -25,11 +29,4 @@ struct S {
   // THE OPEN BUG.
   // expected-error@+1 {{'this' cannot be used in a static member function declaration}}
   auto f1(this S &self) -> decltype(this->x);
-
-  // Control: the static form is correctly rejected today.
-  // expected-error@+1 {{'this' cannot be used in a static member function declaration}}
-  static auto g1() -> decltype(this->x);
-
-  // Control: the implicit object form must stay accepted.
-  auto h1() -> decltype(this->x);
 };

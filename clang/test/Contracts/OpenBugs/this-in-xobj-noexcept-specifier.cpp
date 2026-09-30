@@ -14,6 +14,10 @@
 // expectation -- which is why the mirror is worth having.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-this-in-xobj-declaration.C
+//
+// The controls (the static form rejected, the implicit object form accepted)
+// live in ../this-in-member-declaration-controls.cpp: lit XFAILs a whole
+// file, so a control here could regress unseen.
 
 struct S {
   int x;
@@ -22,11 +26,4 @@ struct S {
   // THE OPEN BUG (Clang only).
   // expected-error@+1 {{'this' cannot be used in a static member function declaration}}
   void f2(this S &self) noexcept(noexcept(this->x));
-
-  // Control: the static form is correctly rejected today.
-  // expected-error@+1 {{'this' cannot be used in a static member function declaration}}
-  static void g2() noexcept(noexcept(this->x));
-
-  // Control: the implicit object form must stay accepted.
-  void h2() noexcept(noexcept(this->x));
 };

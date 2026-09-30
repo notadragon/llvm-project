@@ -15,6 +15,11 @@
 // with it, before end-of-class late parsing runs -- so by the time anything
 // could compare them there is nothing left. The Clang side has not been
 // investigated.
+//
+// The control -- the identical mismatch at namespace scope IS diagnosed,
+// which places the gap on the friend path rather than on contract matching
+// -- lives in ../contract-redecl-mismatch-namespace-control.cpp, since lit
+// XFAILs a whole file and would mask a regression here.
 
 struct C {
   friend int f(int x) pre(x > 0);
@@ -23,11 +28,3 @@ struct C {
 };
 
 int f(int x) { return x; }
-
-// CONTROL: the identical mismatch at namespace scope IS diagnosed, which is
-// what places the gap on the friend path rather than on contract matching.
-// expected-note@+1 {{contract previously specified with a non-equivalent condition}}
-int g(int x) pre(x > 0);
-// expected-error@+2 {{function redeclaration differs in contract specifier sequence}}
-// expected-note@+1 {{in contract specified here}}
-int g(int x) pre(x < 0);
