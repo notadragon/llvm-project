@@ -1,7 +1,7 @@
 # CLANG-617: the bytecode constant interpreter does not report contract problems as M7-M9 require
 
-**Status:** Open.
-**Kind:** defect.
+**Status:** Open; deferred by the user 2026-09-30 (do not address it now).
+**Kind:** deferred.
 **Affects:** measured 2026-09-30 on the branch install at `58e651a5964d`, with
 `-fexperimental-new-constant-interpreter`.  The tree evaluator (the default)
 is correct since CLANG-611/614.
@@ -49,3 +49,61 @@ The watch test runs the tree evaluator's three M7-M9 regression tests
 (`constexpr-contract-every-problem.cpp`, `constexpr-contract-array-bound.cpp`,
 `constexpr-contract-observe-warning-once.cpp`) under the interpreter; all
 three fail today.
+
+## Other Contracts tests failing under the interpreter
+
+Measured 2026-09-30 at `e551cc96e842` by running each Contracts test's plain
+`%clang_cc1 ... -verify` RUN lines (239 of the 883 files have one that passes
+today) with and without `-fexperimental-new-constant-interpreter`.  25 fail
+under the interpreter only:
+
+- M7-M9 reporting (this issue proper): `constexpr-contract-array-bound`,
+  `constexpr-contract-every-problem`, `constexpr-contract-observe-not-constant-init`,
+  `constexpr-contract-observe-warning-once`, `constexpr-observe-nonconstant-predicate`,
+  and seven `matrix-notional-*` files (enforce/observe/quick-enforce errors,
+  their not-constant variants, observe warnings).
+- Contracts on constexpr constructors, destructors and virtual interfaces:
+  `constexpr-ctor-contracts`, `constexpr-dtor-contracts`,
+  `constexpr-virtual-interface-contracts`.
+- Not yet diagnosed (some may be upstream interpreter differences, not ours):
+  `Sema/expr.const.cpp`, `coroutine-compat`, `lambda-capture-scope-diagnostics`,
+  `p3400-control-scope`, `parse-contract-grammar`, `postcondition-param-lambda`,
+  `result-name-shadows-lambda-capture`, `noncopyable-capture-on-declaration`,
+  `contract-control-using-qualified-in-label`, `OpenBugs/constexpr-double-destroy`.
+
+The other 644 files (driver, FileCheck and runnable RUN lines) were not
+measured; the first step below covers them.
+
+## Plan (when this is picked up)
+
+The goal is that every Contracts test runs under both evaluators without
+duplicating any test by hand, so a gap shows up as soon as it is introduced.
+
+The switch already exists: `-f[no-]experimental-new-constant-interpreter`,
+whose default is the CMake option `CLANG_USE_EXPERIMENTAL_CONST_INTERP`
+(off).  Upstream's own approach, two RUN lines per file with
+`-verify=ref,both` / `-verify=expected,both` prefixes where diagnostics
+differ (about 490 upstream test files), is the manual duplication to avoid.
+A second build with the CMake option on would run all of clang/test through
+the interpreter but costs a second 2.5-hour tree; not worth it.
+
+1. Add `clang/test/Contracts/lit.local.cfg` (about 20 lines): when a lit
+   parameter is set, append `-fexperimental-new-constant-interpreter` to the
+   `%clang_cc1`, `%clang` and `%clangxx` substitutions for the directory and
+   add a lit feature (`contracts-bytecode`).  Add a `--contracts-bytecode`
+   option to notadragon `bin/clang/test.sh`.  The directory runs in about 15
+   seconds of lit time, so the second run is nearly free.
+2. Run the whole Contracts suite both ways on the Space to get the complete
+   failure list, including the files the measurement above could not run.
+3. Triage each failure: ours (fix it) or an upstream interpreter limitation
+   (`UNSUPPORTED: contracts-bytecode` with a comment, or `ref`/`expected`
+   verify prefixes where only the diagnostics differ).  Record each in the
+   ledger.
+4. Fix this issue: port the tree evaluator's M7-M9 reporting (ExprConstant.cpp
+   `ContractProblemReport`: report once the evaluation completes, every
+   problem at its own assertion, observe warnings deduplicated per expression)
+   into the interpreter's contract code (`Compiler::visitContractStmt`,
+   `ContractFailed`).  When the watch test XPASSes, retire it.
+5. Make the both-ways run part of the normal Contracts gate.
+
+The switch alone is about an hour; the cost is in steps 3 and 4.
