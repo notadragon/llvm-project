@@ -226,8 +226,8 @@ static FunctionDecl *getLabelFacetTrampoline(Sema &S, QualType LabelTy,
   }
 
   // Name it after the label type: one per type, and the same in every TU.
-  std::string Name = IsQuery ? "__clang_contract_query_"
-                             : "__clang_contract_local_handler_";
+  std::string Name =
+      IsQuery ? "__clang_contract_query_" : "__clang_contract_local_handler_";
   {
     llvm::raw_string_ostream OS(Name);
     std::unique_ptr<MangleContext> MC(C.createMangleContext());
@@ -742,8 +742,8 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   // is not a facet.  A conversion or contains() that is not a constant
   // expression is diagnosed, once.
   QualType SetTy = getStdContractsTagType(S, "evaluation_semantic_set", Loc);
-  const CXXRecordDecl *SetRD = SetTy.isNull() ? nullptr
-                                              : SetTy->getAsCXXRecordDecl();
+  const CXXRecordDecl *SetRD =
+      SetTy.isNull() ? nullptr : SetTy->getAsCXXRecordDecl();
   if (!SetRD)
     return AllContractSemanticsMaskWithExtensions;
   DeclarationName ContainsName = &S.Context.Idents.get("contains");
@@ -769,11 +769,11 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
     LookupResult CR(S, ContainsName, Loc, Sema::LookupMemberName);
     if (!S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(SetRD)))
       return AllContractSemanticsMaskWithExtensions;
-    ExprResult ContainsRef = S.BuildMemberReferenceExpr(
-        Set.get(), SetTy, Loc, /*IsArrow=*/false, SS,
-        /*TemplateKWLoc=*/SourceLocation(),
-        /*FirstQualifierInScope=*/nullptr, CR,
-        /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+    ExprResult ContainsRef =
+        S.BuildMemberReferenceExpr(Set.get(), SetTy, Loc, /*IsArrow=*/false, SS,
+                                   /*TemplateKWLoc=*/SourceLocation(),
+                                   /*FirstQualifierInScope=*/nullptr, CR,
+                                   /*TemplateArgs=*/nullptr, /*S=*/nullptr);
     Expr *Arg = buildSemanticFacetArg(S, Sem, Loc);
     if (ContainsRef.isInvalid() || !Arg)
       return AllContractSemanticsMaskWithExtensions;
@@ -910,12 +910,13 @@ static void resolveContractConfig(Sema &S, ContractStmt *CS,
   CS->setCallerSemantic(CallerSem);
 }
 
-/// P3595 dynamic selection: when a labeled contract's runtime resolution matches
-/// a config entry carrying an "output.dynamic" descriptor, precompute the per-
-/// return-value transform table T(R) = compute_semantic(clamp_to_allowed(R)) for
-/// every selectable R (1..ContractStmt::NumDynRawSemantics) and cache it (plus
-/// the descriptor) on the stmt.  Codegen turns this into a dispatch switch; it
-/// does no Sema work of its own.
+/// P3595 dynamic selection: when a labeled contract's runtime resolution
+/// matches a config entry carrying an "output.dynamic" descriptor, precompute
+/// the per-return-value transform table
+/// T(R) = compute_semantic(clamp_to_allowed(R)) for every selectable R
+/// (1..ContractStmt::NumDynRawSemantics) and cache it (plus the descriptor) on
+/// the stmt.  Codegen turns this into a dispatch switch; it does no Sema work
+/// of its own.
 ///
 /// This mirrors the eagerly-resolved scalar path (steps 3-5 below) but differs
 /// in one way per P3595 design section 4: a compute_semantic result that lands
@@ -1071,8 +1072,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
         LabelTy.withConst(), LabelExpr, /*BoundToLvalueReference=*/true);
   else if (!LabelTy.isConstQualified())
     LabelExpr = ImplicitCastExpr::Create(S.Context, LabelTy.withConst(),
-                                         CK_NoOp, LabelExpr, nullptr,
-                                         VK_LValue, FPOptionsOverride());
+                                         CK_NoOp, LabelExpr, nullptr, VK_LValue,
+                                         FPOptionsOverride());
   LabelTy = LabelExpr->getType();
 
   // Step 1: Extract the flag-independent label restriction from the label's
@@ -1266,9 +1267,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
             S.BuildCallExpr(/*Scope=*/nullptr, QueryMember, Loc, ArgExprs, Loc,
                             /*ExecConfig=*/nullptr);
         // labels::queryable_label requires exactly void*.
-        QueryViable = !Call.isInvalid() && S.Context.hasSameType(
-                                               Call.get()->getType(),
-                                               S.Context.VoidPtrTy);
+        QueryViable =
+            !Call.isInvalid() &&
+            S.Context.hasSameType(Call.get()->getType(), S.Context.VoidPtrTy);
       }
     } else {
       QR.suppressDiagnostics();
@@ -1294,8 +1295,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // Step 8: Apply compute_message facet.
   {
     std::string Msg = CS->getUserMessage(S.Context);
-    bool IsNull = Msg.empty() && !CS->hasMessage() &&
-                  !CS->getAttr<ContractMessageAttr>();
+    bool IsNull =
+        Msg.empty() && !CS->hasMessage() && !CS->getAttr<ContractMessageAttr>();
     if (std::optional<std::string> Result = callLabelStringMethod(
             S, LabelExpr, LabelTy, RD, "compute_message", Msg, IsNull, Loc))
       CS->setTransformedMessage(S.Context.backupStr(*Result));
@@ -2345,9 +2346,9 @@ private:
 /// declarations may disagree about writing `const` and still both be const
 /// after substitution -- `f<const int>` for `T a` and `T const a` -- so
 /// comparing the written qualifiers would reject a well-formed program.
-static void
-diagnoseRedeclParamConst(Sema &S, FunctionDecl *FD,
-                         const llvm::MapVector<unsigned, SourceLocation> &Used) {
+static void diagnoseRedeclParamConst(
+    Sema &S, FunctionDecl *FD,
+    const llvm::MapVector<unsigned, SourceLocation> &Used) {
   if (Used.empty())
     return;
 
@@ -2549,8 +2550,7 @@ void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
   for (const ParmVarDecl *PVD : Finder.Found) {
     Diag(PVD->getLocation(), diag::err_contract_coroutine_postcondition_param)
         << PVD;
-    Diag(PVD->getLocation(),
-         diag::note_contract_coroutine_postcondition_param);
+    Diag(PVD->getLocation(), diag::note_contract_coroutine_postcondition_param);
     FD->setInvalidDecl();
   }
 }
@@ -2831,9 +2831,9 @@ struct RebuildFunctionContracts
 ContractSpecifierDecl *
 Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
 
-  assert((Def->getContracts() == First->getContracts() ||
-          !Def->hasContracts()) &&
-         "the definition shares or lacks the first declaration's contracts");
+  assert(
+      (Def->getContracts() == First->getContracts() || !Def->hasContracts()) &&
+      "the definition shares or lacks the first declaration's contracts");
   Def->setContracts(nullptr);
   Sema::ContextRAII SavedContext(*this, Def);
   assert(FunctionScopes.empty() && "no function is being parsed");
@@ -2983,8 +2983,7 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   }
 
   auto *NewCSD = ContractSpecifierDecl::Create(
-      Context, FD, FD->getContracts()->getLocation(), NewContracts,
-      IsInvalid);
+      Context, FD, FD->getContracts()->getLocation(), NewContracts, IsInvalid);
 
   FD->setContracts(NewCSD);
   if (NewCSD->isInvalidDecl())
@@ -3350,8 +3349,7 @@ private:
                    diag::err_contract_lambda_implicit_capture_only)
           << (int)CapturesThis << ND;
       SourceLocation UsageLoc = Bad.UsageLoc;
-      Actions.Diag(UsageLoc,
-                   diag::note_contract_lambda_implicit_capture_usage)
+      Actions.Diag(UsageLoc, diag::note_contract_lambda_implicit_capture_usage)
           << (int)CapturesThis << ND;
       if (Bad.UsedInContract)
         Actions.Diag(Bad.UsedInContract->getBeginLoc(),
@@ -3360,13 +3358,13 @@ private:
       // Reaching here means the lambda has a capture-default (the capture is
       // implicit), so its introducer is never empty and the entity can always
       // be appended to the list as ", x" just inside the ']'.
-      std::string Insertion = CapturesThis ? std::string(", this")
-                                           : (", " + ND->getNameAsString());
+      std::string Insertion =
+          CapturesThis ? std::string(", this") : (", " + ND->getNameAsString());
       Actions.Diag(CurLambda->getIntroducerRange().getEnd(),
                    diag::note_contract_lambda_implicit_capture_explicit)
           << (int)CapturesThis << ND
-          << FixItHint::CreateInsertion(CurLambda->getIntroducerRange().getEnd(),
-                                        Insertion);
+          << FixItHint::CreateInsertion(
+                 CurLambda->getIntroducerRange().getEnd(), Insertion);
     }
   }
 
@@ -3538,7 +3536,6 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
     }
   }
 
-
   if (Record.FunctionScopeAtPush) {
     auto *LastScope = Record.FunctionScopeAtPush;
     Record.PrevFunctionScopeContractIndex = LastScope->ContractScopeIndex;
@@ -3656,8 +3653,7 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
     return ExprError();
   QualType T = Conv.get()->getType().getNonReferenceType().getUnqualifiedType();
   if (!T->isRecordType() && !T->isScalarType()) {
-    Diag(Loc, diag::err_contract_control_bad_type)
-        << T << E->getSourceRange();
+    Diag(Loc, diag::err_contract_control_bad_type) << T << E->getSourceRange();
     return ExprError();
   }
   ExprResult Init = PerformCopyInitialization(
