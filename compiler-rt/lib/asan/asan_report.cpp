@@ -862,9 +862,15 @@ void NOINLINE __asan_set_error_report_callback(void (*callback)(const char*)) {
   // fatal error naming the opt-out.  When routing is off (opt-out set via
   // -fsanitize-noncontract-callbacks, or a non-p3100 program), the descriptor
   // is absent, AsanContractSemantic() reads stock, and behavior is unchanged.
-  const unsigned char route = AsanContractSemantic();
-  if (route == kContractRouteObserve || route == kContractRouteEnforce ||
-      route == kContractRouteQuick) {
+  // Any routed check counts: with the address check at assume (no descriptor)
+  // pointer-compare or pointer-subtract may still be routed.
+  auto routed = [](unsigned char route) {
+    return route == kContractRouteObserve || route == kContractRouteEnforce ||
+           route == kContractRouteQuick;
+  };
+  if (routed(AsanContractSemantic(kAsanCheckAddress)) ||
+      routed(AsanContractSemantic(kAsanCheckPointerCompare)) ||
+      routed(AsanContractSemantic(kAsanCheckPointerSubtract))) {
     Report(
         "ERROR: AddressSanitizer: stock error-report callbacks are disabled "
         "under contract routing (-fcontracts-p3100); rebuild with "
