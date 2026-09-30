@@ -29,7 +29,6 @@ observation still holds; check before acting.
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `FacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
 | CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause satisfaction test duplicated in SemaContract and TreeTransform; clause substituted/evaluated twice on instantiation path; ordering comment unexplained | `SemaContract.cpp:2494-2506`, `TreeTransform.h:9407-9412` |
-| CLANG-221 | Idioms spelled 2-3 ways: base alias (`inherited`/`super`/`Inherited`, two unused), `dyn_cast_or_null`/`cast_or_null` vs `dyn_cast_if_present`, `*this`/`SemaRef`/`auto &S = *this`, `-1`/`unsigned(-1)` sentinel, `not` | `SemaContract.cpp:123` |
 | CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |
 | CLANG-237 | Local-handler and query trampoline builders are ~50-line near-copies (style drift Int32Ty vs SizeTy) | `CGContracts.cpp:598` |
 | CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |

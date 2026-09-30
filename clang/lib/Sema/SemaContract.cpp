@@ -2124,7 +2124,7 @@ namespace {
 /// Finds, in the postcondition predicates of a function, the odr-uses of its
 /// non-reference parameters that [dcl.contract.func]/7 requires to be const.
 struct ParamReferenceChecker : RecursiveASTVisitor<ParamReferenceChecker> {
-  typedef RecursiveASTVisitor<ParamReferenceChecker> super;
+  using super = RecursiveASTVisitor<ParamReferenceChecker>;
 
 private:
   Sema &Actions;
@@ -2263,7 +2263,7 @@ public:
     //   parameter, ... that parameter shall be declared const and shall not
     //   have array or function type. [ Note: This requirement applies even to
     //   declarations that do not specify the postcondition-specifier.]
-    auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
+    auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
     if (!PVD || PVD->getType()->isDependentType() || DiagnosedDecls.count(PVD))
       return true;
 
@@ -2429,7 +2429,7 @@ public:
   llvm::MapVector<unsigned, SourceLocation> Used;
 
   bool VisitDeclRefExpr(DeclRefExpr *E) {
-    const auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
+    const auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
     if (!PVD || E->isNonOdrUse() || PVD->getFunctionScopeDepth() != 0 ||
         PVD->getType()->isReferenceType() ||
         !isa_and_present<FunctionDecl>(PVD->getDeclContext()))
@@ -2480,7 +2480,7 @@ public:
   bool VisitDeclRefExpr(DeclRefExpr *E) {
     // A reference parameter is fine: [dcl.fct.def.coroutine]/5 binds its copy
     // to the same object.
-    const auto *PVD = dyn_cast_or_null<ParmVarDecl>(E->getDecl());
+    const auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
     if (!PVD || !isOwnValueParmOdrUse(FD, PVD, E))
       return true;
     if (!llvm::is_contained(Found, PVD))
@@ -2778,8 +2778,6 @@ namespace {
 /// every node rather than reusing unchanged ones.
 struct RebuildFunctionContracts
     : public TreeTransform<RebuildFunctionContracts> {
-
-  using Inherited = TreeTransform<RebuildFunctionContracts>;
   bool IsAlwaysRebuild = false;
   bool AlwaysRebuild() const { return IsAlwaysRebuild; }
 
@@ -3065,12 +3063,11 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
 /// paragraph's own example opens with a namespace-scope `int n` and
 /// `pre(++n) // error: attempting to modify const lvalue`.
 ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
-  auto &S = *this;
-  if (!S.LangOpts.ContractConstification)
+  if (!LangOpts.ContractConstification)
     return CC_None;
 
   assert(VD && "only a declaration is asked about");
-  const ContractScopeRecord *CSR = S.getCurrentContractEntry();
+  const ContractScopeRecord *CSR = getCurrentContractEntry();
 
   // Only constify entities that are declared *outside* the contract predicate
   // and referenced across the contract boundary.  An entity declared *inside*
@@ -3114,8 +3111,8 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   if (AsVar && AsVar->isLocalVarDecl() &&
       !isa<PostconditionCaptureDecl>(AsVar) && CSR->KeywordLoc.isValid() &&
       AsVar->getLocation().isValid() &&
-      S.getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
-                                                     AsVar->getLocation()))
+      getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
+                                                   AsVar->getLocation()))
     return CC_None;
 
   // If there is no contract scope that encloses the current context, then we
@@ -3260,8 +3257,6 @@ struct CaptureUsage {
 /// [expr.prim.lambda.capture] makes ill-formed.  Run once the lambda is
 /// complete, since only then is it known whether a capture is used elsewhere.
 struct LambdaCaptureChecker : RecursiveASTVisitor<LambdaCaptureChecker> {
-  typedef RecursiveASTVisitor<LambdaCaptureChecker> super;
-
   Sema &Actions;
   const LambdaExpr *const CurLambda = nullptr;
   const ContractStmt *CurContract = nullptr;
@@ -3307,7 +3302,7 @@ private:
       if (Bad.UsedInContract == nullptr)
         continue;
       bool CapturesThis = Bad.Capture.capturesThis();
-      auto *ND = cast_or_null<NamedDecl>(Var);
+      auto *ND = cast_if_present<NamedDecl>(Var);
       Actions.Diag(CurLambda->getCaptureDefaultLoc(),
                    diag::err_contract_lambda_implicit_capture_only)
           << (int)CapturesThis << ND;
