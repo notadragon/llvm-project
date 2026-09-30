@@ -6048,17 +6048,9 @@ void Sema::InstantiateFunctionContractsOnUse(
   if (!getLangOpts().Contracts)
     return;
 
-  // [dcl.contract.func]/9: the contract assertions of a function are needed
-  // when the function is odr-used OR defined.  Instantiating them only with
-  // the definition misses a declaration-only template that is called: the
-  // predicate stays dependent, so [dcl.contract.func]/7 -- the rule that a
-  // non-reference parameter odr-used by a postcondition be const -- is never
-  // applied to it at all.
-  //
-  // A virtual function needs this for the further P3097 reason that the
-  // contract wrapper around the vtable dispatch evaluates its interface
-  // contracts, so they must exist as a non-dependent specifier even when the
-  // function's own definition is never instantiated.
+  // Why this exists is on its declaration.  Among what a never-substituted
+  // predicate escapes is [dcl.contract.func]/7, the rule that a non-reference
+  // parameter odr-used by a postcondition be const.
 
   // Only for template instantiations: the pattern must carry contracts, and
   // the instantiation must not already have a substituted specifier of its own

@@ -19751,11 +19751,8 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
        (NeededForConstantEvaluation && !Func->isPureVirtual()));
 
   // [dcl.contract.func]: a function's contract assertions are needed when it
-  // is odr-used, not only when it is defined.  Instantiate them here so that a
-  // declaration-only template that is merely called still gets its predicate
-  // substituted and checked, and so that a virtual function's interface
-  // contracts exist for the P3097 wrapper around the vtable dispatch even if
-  // its own definition is never instantiated.
+  // is odr-used, not only when it is defined; see
+  // InstantiateFunctionContractsOnUse.
   //
   // Odr-use alone is too narrow, because of pure virtual functions.  A pure
   // virtual called by unqualified virtual dispatch is deliberately not
@@ -19768,8 +19765,7 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
   // instantiate either.
   //
   // [dcl.contract.func] does not currently cover that.  A core issue --
-  // "function contract assertions aren't needed enough", filed 2026-09-06 --
-  // proposes adding "in a potentially evaluated expression, the function is
+  // "function contract assertions aren't needed enough" -- proposes adding "in a potentially evaluated expression, the function is
   // selected by overload resolution" alongside its existing odr-used and
   // defined bullets.  [except.spec] already carries the equivalent bullet,
   // which is why the exception specification of the very same pure virtual
