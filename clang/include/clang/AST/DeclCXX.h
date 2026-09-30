@@ -4769,7 +4769,7 @@ public:
 class ContractSpecifierDecl final
     : public Decl,
       private llvm::TrailingObjects<ContractSpecifierDecl, ContractStmt *> {
-  friend class TrailingObjects;
+  friend TrailingObjects;
   friend class ASTDeclReader;
   friend class ASTDeclWriter;
 

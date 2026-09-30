@@ -939,7 +939,6 @@ protected:
     // wide enough to hold every semantic value, including QuickEnforce (bit 4),
     // the P3100 "assume" semantic (bit 5), and the P4298 NoexceptEnforce /
     // NoexceptObserve semantics (bits 6 and 7).
-    LLVM_PREFERRED_TYPE(unsigned)
     unsigned AllowedMask : 8;
 
     LLVM_PREFERRED_TYPE(bool)
@@ -956,7 +955,6 @@ protected:
 
     enum { NumContractStmtBits = 17 };
 
-    LLVM_PREFERRED_TYPE(unsigned)
     unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };
 

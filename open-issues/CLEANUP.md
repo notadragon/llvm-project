@@ -46,7 +46,7 @@ observation still holds; check before acting.
 | CLANG-331 | Pre/post filter predicate and filter-range typedef duplicated in FunctionDecl and ContractSpecifierDecl | `Decl.h:3313`, `Decl.cpp:3836-3848` |
 | CLANG-332 | Violation-object field layout written 3x in ASTContext (block comment, FieldInfo array, string `if Name ==` chain ending in llvm_unreachable) | `ASTContext.cpp:10449` |
 | CLANG-338 | Drive-by upstream edits: de-attributed FIXME(EricWF) in isUsualDeallocationFunction, extra parens in assert, TextNodeDumper re-indent, ExprClassification reorder, ~12 whitespace-only hunks | `DeclCXX.cpp:2698`, `Decl.cpp:2665` |
-| CLANG-340 | Class-body style: redundant second `public:`, friend placement split, `friend class TrailingObjects` vs `friend TrailingObjects`, anchor spelled two ways, `LLVM_PREFERRED_TYPE(unsigned)` on unsigned fields, ContractStmt lacks `///` class doc and accessor docs | `StmtCXX.h:1296,1475`, `DeclCXX.h:4780,4788` |
+| CLANG-340 | Class-body style: friend placement split, anchor spelled two ways, ContractStmt accessors lack `///` docs (the redundant `public:`, `friend class TrailingObjects`, `LLVM_PREFERRED_TYPE(unsigned)` and the missing class doc are done) | `StmtCXX.h`, `DeclCXX.h:4780,4788` |
 | CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
 | CLANG-358 | `[dcl.contract.func]/9` rationale written three times, diverged; dated core-issue reference inside upstream `MarkFunctionReferenced` | `Sema.h:3345`, `SemaExpr.cpp:19344` |
 | CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |

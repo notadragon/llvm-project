@@ -1107,6 +1107,11 @@ public:
 };
 class SemaContractHelper;
 
+/// A contract assertion: a precondition or postcondition of a function, held
+/// by the function's ContractSpecifierDecl, a contract_assert statement, or
+/// an implicit assertion the compiler inserted.  Its parts -- the predicate,
+/// and optionally a result name, a message, a label, captures and a
+/// requires-clause -- are trailing objects, present as the Has* bits say.
 class ContractStmt final
     : public Stmt,
       private llvm::TrailingObjects<ContractStmt, Stmt *, const Attr *> {
@@ -1503,7 +1508,6 @@ public:
       DynTable[I] = Table[I];
   }
 
-public:
   /// The keyword spelling of a contract kind: pre, post, contract_assert, or
   /// implicit for a check the compiler inserted.
   static StringRef ContractKindAsString(ContractKind Kind);
