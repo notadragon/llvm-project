@@ -25,6 +25,7 @@
 #include "Solaris.h"
 #include "ToolChains/Cuda.h"
 #include "clang/Basic/CodeGenOptions.h"
+#include "clang/Basic/LangStandard.h"
 #include "clang/Config/config.h"
 #include "clang/Driver/Action.h"
 #include "clang/Driver/Compilation.h"
@@ -1036,17 +1037,19 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
     return false;
   if (Args.hasArg(options::OPT_fcontracts))
     return true;
-  // C++26 and later enable contracts.  Every standard at or above C++26
-  // belongs in this list, in both its year and its provisional spelling, and
-  // the next one must be added when it appears; one left out silently stops
-  // enabling contracts there.
+  // C++26 and later enable contracts: ask the standard, so that a new one,
+  // or another spelling of one, needs no change here.
   StringRef Std = Args.getLastArgValue(options::OPT_std_EQ);
-  if (Std == "c++26" || Std == "gnu++26" || Std == "c++2c" ||
-      Std == "gnu++2c" || Std == "c++2d" || Std == "gnu++2d" ||
-      Std == "c++latest" || Std == "gnu++latest")
-    return true;
-  // clang-cl: /std:c++latest selects the newest standard (c++2d).
-  if (Args.getLastArgValue(options::OPT__SLASH_std) == "c++latest")
+  if (!Std.empty()) {
+    LangStandard::Kind K = LangStandard::getLangKind(Std);
+    if (K != LangStandard::lang_unspecified &&
+        LangStandard::getLangStandardForKind(K).isCPlusPlus26())
+      return true;
+  }
+  // clang-cl: /std:c++latest selects the newest standard (c++2d), and
+  // /std:c++26preview C++26.
+  StringRef SlashStd = Args.getLastArgValue(options::OPT__SLASH_std);
+  if (SlashStd == "c++latest" || SlashStd == "c++26preview")
     return true;
   // Any per-paper C++ contracts sub-flag implies -fcontracts, unless a later
   // -fno- form cancels it.  The C-only -fcontracts-p4299 is deliberately

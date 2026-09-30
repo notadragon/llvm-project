@@ -18,7 +18,6 @@ observation still holds; check before acting.
 | CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
-| CLANG-179 | Decide "C++26 or later" from the standard's value, not a hardcoded list of `-std` spellings (third instance of the bug) | `g++spec.cc:180-211`, `CommonArgs.cpp:1025-1029` |
 | CLANG-181 | Before upstreaming the CLANG-1 fix, give the implicit derived-to-virtual-base conversion its own note: it currently says "dynamic_cast of ..." | `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-182 | "This is a terrible hack" comment in libc++ `source_location`, flagged as a code-quality item before upstreaming | -- |
 | CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
@@ -57,7 +56,6 @@ observation still holds; check before acting.
 | CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
 | CLANG-390 | Two `isContractAssertionContext` functions answering different questions | `Sema.h:7111` |
 | CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
-| CLANG-398 | Two "C++26 or later" `-std=` lists still disagree: `wantsCxxContracts` omits `c++26preview`, which `HaveCxx20` in `Clang.cpp` lists | `CommonArgs.cpp:1025-1028`, `Clang.cpp` |
 | CLANG-407 | Help text for `-fcontracts-p3290`/`-p3097`/`-p3850` differs between compilers; "C++ Contracts" capitalised | `Options.td:1825`, `LangOptions.def:124-125` |
 | CLANG-411 | Mixed braced/unbraced chains; `TCDriver` vs `D` parameter names between decl and defn | `SanitizerArgs.h:115`, `SanitizerArgs.cpp:1610` |
 | CLANG-412 | New members spliced into upstream member runs in `SanitizerArgs.h`/`CodeGenOptions.h`, inline function mid data block | `SanitizerArgs.h`, `CodeGenOptions.h:539` |
