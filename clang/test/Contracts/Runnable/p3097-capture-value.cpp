@@ -22,6 +22,12 @@ struct Derived : Base {
   int f() override { shared += 1; return shared; }
 };
 
+// Positive control: returns old + 2, so the interface postcondition fails.
+// Without it, an interface postcondition that is never evaluated would pass.
+struct Derived2 : Base {
+  int f() override { shared += 2; return shared; }
+};
+
 int main() {
   Derived d;
   Base& b = d;
@@ -33,4 +39,9 @@ int main() {
   int r2 = b.f();         // old = 101; Derived returns 102; 102 == 101 + 1 holds
   if (r2 != 102) __builtin_abort();
   if (viol != 0) __builtin_abort();
+
+  Derived2 d2;
+  Base& b2 = d2;
+  b2.f();
+  if (viol != 1) __builtin_abort();
 }

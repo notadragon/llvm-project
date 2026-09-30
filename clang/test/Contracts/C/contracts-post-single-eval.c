@@ -17,6 +17,9 @@ static int side(void) { return ++calls; } // returns 1 on the first (only) call
 
 int f(void) _Post(r: r > 0) { return side(); }
 
+// Positive control: this postcondition fails, once.
+int g(void) _Post(r: r < 0) { return side(); }
+
 int main(void) {
   int v = f();
   if (calls != 1)          // evaluated exactly once
@@ -24,6 +27,9 @@ int main(void) {
   if (v != 1)              // the (only) evaluation is what is returned
     __builtin_abort();
   if (handler_called != 0) // 1 > 0: postcondition holds
+    __builtin_abort();
+  g();
+  if (calls != 2 || handler_called != 1)
     __builtin_abort();
   return 0;
 }

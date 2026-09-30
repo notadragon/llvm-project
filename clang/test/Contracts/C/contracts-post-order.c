@@ -20,9 +20,18 @@ static int compute(void) {
 
 int h(void) _Post(state == 1) { return compute(); }
 
+// Positive control: after compute() the state is 1, so this fails -- but it
+// would hold if the check ran before the return value were computed, and it
+// cannot fail if the postcondition is not evaluated at all.
+int h2(void) _Post(state == 0) { return compute(); }
+
 int main(void) {
   h();
   if (handler_called != 0) // state == 1 holds once compute() has run
+    __builtin_abort();
+  state = 0;
+  h2();
+  if (handler_called != 1)
     __builtin_abort();
   return 0;
 }
