@@ -13,8 +13,9 @@ encodes DECISIONS.md M7-M9 (notadragon repository):
   constant is simply not constant.
 
 None of this is upstream Clang (contracts are not upstream), so there is
-nothing to file.  GCC has its own versions: GCC-618 (reports what an
-incomplete evaluation recorded) and GCC-619 (reports only the first problem).
+nothing to file.  GCC had its own versions, fixed there: GCC-618 (reported
+what an incomplete evaluation recorded) and GCC-619 (reported only the first
+problem).
 
 ## CLANG-611: a contract problem ends the evaluation
 

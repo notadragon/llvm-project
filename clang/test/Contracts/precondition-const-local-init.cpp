@@ -1,13 +1,13 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 // expected-no-diagnostics
 
-// Mirror of an open GCC bug (GCC-618, no upstream PR found): whether a const
-// local is constant-initialized is decided by evaluating its initializer
-// with every contract assertion ignored ([expr.const]).  GCC checks the
-// contracts during that attempt and rejects both forms below; Clang accepts
-// them, and this pins that.
+// A contract assertion met while deciding whether a const local is
+// constant-initialized is evaluated, and a false or not-constant predicate
+// recorded.  When the rest of the initializer is not constant either,
+// nothing recorded is reported: the local is initialized at run time and the
+// predicate is evaluated there.  (GCC-618 on the GCC side, fixed there.)
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-precondition-const-local-init.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/precondition-const-local-init.C
 
 // The precondition reads the caller's parameter, which is not a constant.
 constexpr int get_one(const int &value) pre(value != 0) {

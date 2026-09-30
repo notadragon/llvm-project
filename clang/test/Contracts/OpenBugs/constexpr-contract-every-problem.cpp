@@ -8,8 +8,8 @@
 // If it does not complete, nothing recorded is reported and the only error
 // is that the expression is not constant (Clang reports the contract).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-constexpr-contract-every-problem.C,
-// which fails there too (GCC-618, GCC-619).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-problem.C,
+// an expected pass there.
 
 // Both preconditions are false and the evaluation completes.
 constexpr int f1(const int &v)
