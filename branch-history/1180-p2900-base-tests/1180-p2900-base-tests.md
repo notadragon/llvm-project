@@ -154,6 +154,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
 - clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
 - clang/test/Contracts/explicit-spec-member-template-contracts.cpp : *
+- clang/test/Contracts/friend-contract-class-scope.cpp : *
 - clang/test/Contracts/Runnable/explicit-spec-decl-renamed-params.cpp : *
 - clang/test/Contracts/Runnable/contracts-tmpl-spec2.cpp : *
 - clang/test/Contracts/Runnable/contracts-friend1.cpp : *
