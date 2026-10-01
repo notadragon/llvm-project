@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-625
+**Next ID:** CLANG-626
 
 ## Layout
 
@@ -157,3 +157,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-479 | Add `__STDC_VERSION_CONTRACTS_H__` to `<contracts.h>` and predefine `__clang_contracts_p4299` under `-fcontracts-p4299`, both with the current private date (decided 2026-09-25, `p3850impl/DECISIONS.md` A8/G1, A9) | task | `clang/lib/Headers/contracts.h`, `clang/lib/Frontend/InitPreprocessor.cpp` |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
 | CLANG-586 | The contract diagnostic for modifying a by-copy lambda capture says "captured by reference" (`err_contract_lambda_decl_ref_not_modifiable_lvalue`); fix the wording whatever DECISIONS I2 rules | task | `DiagnosticSemaKinds.td`, `SemaExpr.cpp` |
+| CLANG-625 | In constant evaluation, undo what a contract predicate modifies once its value is known (an evaluation without side effects that produces the same value, which P2900 permits) instead of letting the modification stand, as the EDG fork does (its EDG-23; notadragon_wg21 `DECISIONS.md` E8, 2026-10-01).  Change the tests that pin the modification (`contract-constexpr-side-effect.cpp`, `Sema/basic.contract.eval.cpp`) and the GCC mirrors in step (GCC-631) | task | `clang/lib/AST/ExprConstant.cpp` (`EvaluateContract`) |
