@@ -42,5 +42,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/constexpr-double-destroy.cpp : *
 - clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
+- clang/test/Contracts/OpenBugs/stmt-expr-local-lambda-deduced-post.cpp : *
+- clang/test/Contracts/stmt-expr-local-lambda-pre.cpp : *
 - clang/test/Contracts/precondition-const-local-init.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
