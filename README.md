@@ -11,6 +11,15 @@ experience and explore design alternatives.
 A concurrent implementation of this same work in GCC is available at:
 https://github.com/notadragon/gnu_gcc (contracts-p3850 branch)
 
+## Compiler Explorer
+
+A build of this branch is available on compiler explorer.  You can use it by
+selecting the "x86-64 clang (P3850 contracts)" entry in the compiler dropdown
+when editing C++ code at https://godbolt.org/.   
+
+Current nightly build status:
+[![Status](https://github.com/compiler-explorer/compiler-workflows/actions/workflows/build-daily-clang_notadragon_contracts_p3850.yml/badge.svg)](https://github.com/compiler-explorer/compiler-workflows/actions/workflows/build-daily-clang_notadragon_contracts_p3850.yml)![Last success](https://img.shields.io/badge/dynamic/json?color=success&label=Last+OK&query=%24.last_success.timestamp&url=https%3A%2F%2Flambda.compiler-explorer.com%2Fcompiler-build%2Fclang_notadragon_contracts_p3850)![Last build](https://img.shields.io/badge/dynamic/json?color=yellow&label=Last+build&query=%24.last_build.timestamp&url=https%3A%2F%2Flambda.compiler-explorer.com%2Fcompiler-build%2Fclang_notadragon_contracts_p3850)
+
 ## Branch
 
 - `contracts-p3850` -- Full P3850 implementation
@@ -39,26 +48,23 @@ Some papers were called out as ready in P3850, others have been written and impl
 - ABI compatability: This compiler is fully ABI-compatible with the corresponding
   clang implementation.
 
-## Upcoming Work
-
-- P3100
-  - Ongoing work in progress, see [D4277R0] for details.
-- P3400
-  - The Dimensions label has not yet been implemented as its final design is being reconsidered
-
 ## Known Bugs and Open Issues
 
-Two lists, answering two different questions. Each is kept as a separate file
-alongside the per-bug writeups it links to.
+Open issues with this branch are tracked in the branch itself so that
+consumers have one place to go to see the current state.  Details can be
+found in two distinct lists:
 
-- [open-issues/README.md](open-issues/README.md) -- **what is still broken on
-  this branch**, whatever its origin. Start here if you hit something: a row
-  means we already know, and says whether there is a way around it. A row is
-  deleted when we fix it. Contracts are not upstream in Clang, so most
-  contracts issues are branch-only and appear only here.
-- [bug-reports/README.md](bug-reports/README.md) -- bugs that reproduce on
-  **stock upstream Clang**, independent of anything in this branch, including
-  ones we have already fixed here. A row survives until upstream fixes it.
+- [open-issues/README.md](open-issues/README.md) -- **everything
+  contracts-related that is known to be broken on this branch**, whatever
+  its origin.  If you encounter issues, double-check here to see if they
+  are known.  Some of these are underlying issues that we have deferred,
+  others are in progress.
+- [bug-reports/README.md](bug-reports/README.md) -- bugs that exist in
+  the upstream trunk build of Clang, many of which have been fixed in this
+  branch.
+
+Some items that exist upstream which we have not yet fixed are in both
+lists.
 
 ## Contact
 
