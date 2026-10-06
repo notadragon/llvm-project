@@ -37,3 +37,21 @@ constexpr int f() { Y y; return y.p != nullptr; }
 // expected-error@+1 {{static assertion expression is not an integral constant expression}}
 static_assert((f(), true));
 } // namespace direct_member
+
+// Through a pointer to the unbuilt member (the EDG fork's EDG-45 shapes):
+// forming &z is fine, &p->k is not.  The controls, which pass, are in
+// ../constexpr-member-before-construction.cpp.
+namespace through_pointer {
+struct Z {
+  int k;
+  constexpr Z() : k(0) {}
+};
+struct Y {
+  Z *p;
+  int *r;
+  Z z;
+  constexpr Y() : p(&z), r(&p->k) {}
+};
+// expected-error@+1 {{static assertion expression is not an integral constant expression}}
+static_assert((Y(), true));
+} // namespace through_pointer

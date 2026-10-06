@@ -49,3 +49,13 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/lambda-pre-fold-capture.cpp : *
 - clang/test/Contracts/precondition-const-local-init.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
+- clang/test/Contracts/OpenBugs/nested-copy-capture-in-predicate.cpp : *
+- clang/test/Contracts/OpenBugs/param-cv-out-of-class-member-definition.cpp : *
+- clang/test/Contracts/OpenBugs/postcondition-discarded-member-access.cpp : *
+- clang/test/Contracts/OpenBugs/postcondition-unnamed-param-diagnostic.cpp : *
+- clang/test/Contracts/OpenBugs/pre-without-parenthesis.cpp : *
+- clang/test/Contracts/OpenBugs/qualified-friend-member-contract-mismatch.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-lambda-enclosing-parameter.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-lambda-hides-enclosing-name.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-underscore.cpp : *
+- clang/test/Contracts/constexpr-member-before-construction.cpp : *

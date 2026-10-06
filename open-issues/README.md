@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-628
+**Next ID:** CLANG-641
 
 ## Layout
 
@@ -86,6 +86,19 @@ fix looks hard or invasive.
 | CLANG-617 | Under `-fexperimental-new-constant-interpreter`, contract problems in constant evaluation are not reported as DECISIONS.md M7-M9 require (a not-constant predicate fails the evaluation, only the first problem is reported, an observe warning can repeat), and about 25 Contracts tests fail under the interpreter; the default tree evaluator is correct.  Deferred by the user 2026-09-30; the writeup holds the plan (run the Contracts suite under both evaluators from one lit switch, then fix) | deferred | -- | [clang-617-bytecode-constexpr-contract-problems.md](clang-617/clang-617-bytecode-constexpr-contract-problems.md) |
 | CLANG-626 | A variable declared in a GNU statement expression in the postcondition of a lambda with a deduced return type, naming its result, crashes code generation ("undeduced type in IR-generation"); with an explicit return type it compiles | defect | -- | [clang-626-stmt-expr-local-lambda-deduced-post.md](clang-626/clang-626-stmt-expr-local-lambda-deduced-post.md) |
 | CLANG-627 | A generic lambda with a trailing return type whose precondition names one of its captures fails an assertion (`cast<CapturingScopeInfo>`); without the trailing return type it compiles | defect | -- | [clang-627-generic-lambda-trailing-return-pre-capture.md](clang-627/clang-627-generic-lambda-trailing-return-pre-capture.md) |
+| CLANG-628 | An out-of-class definition of a member of a class template takes its parameters' top-level cv-qualifiers from the in-class declaration, for parameters of dependent type (stock Clang too; not a contracts bug) | defect | [#29713](https://github.com/llvm/llvm-project/issues/29713) | [../bug-reports/clang-628/clang-628-param-cv-out-of-class-member.md](../bug-reports/clang-628/clang-628-param-cv-out-of-class-member.md) |
+| CLANG-629 | In a contract predicate, a by-copy capture made by a mutable lambda nested in a lambda in the predicate is const (decided valid: notadragon_wg21 `DECISIONS.md` E32) | defect | -- | [clang-629-nested-copy-capture-in-predicate.md](clang-629/clang-629-nested-copy-capture-in-predicate.md) |
+| CLANG-630 | A P3098 capture naming a parameter pack unexpanded (`post [xs]`) is not diagnosed in the template and crashes when instantiated | defect | -- | [clang-630-p3098-unexpanded-pack-capture.md](clang-630/clang-630-p3098-unexpanded-pack-capture.md) |
+| CLANG-631 | A repeated name in a P3098 capture list (`post [y = x, y = x]`, `[x, x]`, a repeated pack) is accepted | defect | -- | [clang-631-p3098-duplicate-capture.md](clang-631/clang-631-p3098-duplicate-capture.md) |
+| CLANG-632 | A lambda in a function template whose only contract specifier is discarded in an instance (unsatisfied requires-clause) fails an assertion in `ActOnFinishContractSpecifierSequence` | defect | -- | [clang-632-p4283-lambda-only-contract-discarded.md](clang-632/clang-632-p4283-lambda-only-contract-discarded.md) |
+| CLANG-633 | `-Wunused-but-set-parameter` for a parameter read only in a precondition's predicate or a P3098 capture initializer and assigned in the body | defect | -- | [clang-633-param-set-used-in-contract.md](clang-633/clang-633-param-set-used-in-contract.md) |
+| CLANG-634 | A lambda's postcondition result name hides an enclosing variable of the same name after the lambda-expression ("use of undeclared identifier") | defect | -- | [clang-634-result-name-lambda-hides-enclosing-name.md](clang-634/clang-634-result-name-lambda-hides-enclosing-name.md) |
+| CLANG-635 | A lambda's postcondition result name with the name of an enclosing function's parameter is rejected ("shadows parameter") | defect | -- | [clang-635-result-name-lambda-enclosing-parameter.md](clang-635/clang-635-result-name-lambda-enclosing-parameter.md) |
+| CLANG-636 | A result name `_` is rejected beside a parameter or init-capture `_`, though name-independent | defect | -- | [clang-636-result-name-underscore.md](clang-636/clang-636-result-name-underscore.md) |
+| CLANG-637 | A by-value parameter named only as the object of a discarded member access in a postcondition (`post((s.m, true))`) is required to be const | defect | -- | [clang-637-postcondition-discarded-member-access.md](clang-637/clang-637-postcondition-discarded-member-access.md) |
+| CLANG-638 | `pre`/`post` followed by anything but `(` or `[` at namespace scope fails an assertion in `Declarator::clear` after the parse error | defect | -- | [clang-638-pre-without-parenthesis.md](clang-638/clang-638-pre-without-parenthesis.md) |
+| CLANG-639 | A friend declaration redeclaring another class's member (`friend void Inner::fn(int n) pre(n < 0);`) is not checked against the member's contracts | defect | -- | [clang-639-qualified-friend-member-contract-mismatch.md](clang-639/clang-639-qualified-friend-member-contract-mismatch.md) |
+| CLANG-640 | For a redeclaration with an unnamed parameter, the postcondition const-parameter diagnostic names it "(null)" | defect | -- | [clang-640-postcondition-unnamed-param-diagnostic.md](clang-640/clang-640-postcondition-unnamed-param-diagnostic.md) |
 
 ## Tasks
 

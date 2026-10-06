@@ -2,8 +2,8 @@
 
 // A postcondition result name that conflicts with a parameter is ill-formed
 // ([basic.scope.contract]) whatever the evaluation semantic and whether or not
-// the declaration is a definition.  The lambda-capture case, which Clang
-// misses, is in OpenBugs/result-name-shadows-lambda-capture.cpp.
+// the declaration is a definition.  The lambda-capture case is in
+// result-name-shadows-lambda-capture.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-shadows-parameter.C
 

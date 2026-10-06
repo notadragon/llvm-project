@@ -67,3 +67,13 @@ This is the still-open remainder of the same defect whose row (a)
 (virtual-base member) is CLANG-1, already fixed here. GCC's counterpart,
 covering all four rows of the same table, is tracked as GCC-2 in the
 `gnu_gcc` fork.
+
+## Also through a pointer (2026-10-06)
+
+The EDG fork's EDG-45 adds a shape: a mem-initializer forming the address of
+a member of the unbuilt member through a pointer to it,
+`struct Y { Z *p; int *r; Z z; constexpr Y() : p(&z), r(&p->k) {} };`.
+`&z` itself is fine ([class.cdtor]/3); `&p->k` is not.  Clang and GCC both
+accept it; only a read (`q(z.k)`) is diagnosed.  The watch test
+(`OpenBugs/address-before-ctor-member.cpp`) carries it, and the passing
+controls are in `clang/test/Contracts/constexpr-member-before-construction.cpp`.
