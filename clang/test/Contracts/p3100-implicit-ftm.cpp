@@ -9,7 +9,7 @@
 #error "__cpp_lib_contracts_implicit not defined after including <contracts>"
 #endif
 
-static_assert(__cpp_lib_contracts_implicit >= 202609L,
+static_assert(__cpp_lib_contracts_implicit >= 202610L,
               "__cpp_lib_contracts_implicit value too low");
 
 // REQUIRES: contracts-libcxx

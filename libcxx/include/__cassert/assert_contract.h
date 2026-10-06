@@ -31,7 +31,7 @@
 // the assert integration, independent of whether __STDC_WANT_ASSERT_USES_CONTRACTS__ is
 // defined at the point of inclusion.
 #  if !defined(__cpp_lib_assert_can_use_contracts)
-#    define __cpp_lib_assert_can_use_contracts 202609L
+#    define __cpp_lib_assert_can_use_contracts 202610L
 #  endif
 
 #  if !defined(NDEBUG) && defined(__STDC_WANT_ASSERT_USES_CONTRACTS__)

@@ -5,6 +5,6 @@
 #error "__cpp_contracts_requires not defined"
 #endif
 
-#if __cpp_contracts_requires != 202609L
+#if __cpp_contracts_requires != 202610L
 #error "__cpp_contracts_requires has wrong value"
 #endif

@@ -27,7 +27,7 @@
 #ifndef __cpp_lib_assert_can_use_contracts
 #  error "__cpp_lib_assert_can_use_contracts must be defined"
 #endif
-static_assert(__cpp_lib_assert_can_use_contracts == 202609L,
+static_assert(__cpp_lib_assert_can_use_contracts == 202610L,
               "unexpected __cpp_lib_assert_can_use_contracts value");
 
 // REQUIRES: contracts-libcxx

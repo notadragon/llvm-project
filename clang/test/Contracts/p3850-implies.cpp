@@ -9,7 +9,7 @@
 // feature-test macro names -- __clang_contracts_p3100/p3290 vs GCC's __gcc_*.)
 
 // Every sub-feature that predefines a gate/feature-test macro must be on.
-#ifndef __cpp_contracts                          // P3097 (base bumped to 202609)
+#ifndef __cpp_contracts                          // P3097 (base bumped to 202610)
 #  error "-fcontracts-p3850 must enable base contracts"
 #endif
 #ifndef __cpp_contracts_message                  // P3099

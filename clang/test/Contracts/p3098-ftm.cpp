@@ -9,6 +9,6 @@
 #error "__cpp_contracts_postcondition_captures not defined"
 #endif
 
-#if __cpp_contracts_postcondition_captures != 202609L
+#if __cpp_contracts_postcondition_captures != 202610L
 #error "__cpp_contracts_postcondition_captures has wrong value"
 #endif

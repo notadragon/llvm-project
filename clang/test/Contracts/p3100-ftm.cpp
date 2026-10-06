@@ -6,6 +6,6 @@
 #error "__clang_contracts_p3100 not defined"
 #endif
 
-#if __clang_contracts_p3100 != 202609L
+#if __clang_contracts_p3100 != 202610L
 #error "__clang_contracts_p3100 has wrong value"
 #endif

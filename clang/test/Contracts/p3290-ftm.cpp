@@ -13,7 +13,7 @@
 #error "__cpp_lib_contracts_api not defined after including <contracts>"
 #endif
 
-static_assert(__cpp_lib_contracts_api >= 202609L,
+static_assert(__cpp_lib_contracts_api >= 202610L,
               "__cpp_lib_contracts_api value too low");
 
 // REQUIRES: contracts-libcxx
