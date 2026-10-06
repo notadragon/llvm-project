@@ -3,9 +3,8 @@
 
 // A variable declared in a GNU statement expression in a lambda's
 // precondition, and in the postcondition of a lambda with an explicit return
-// type.  GCC ICEs on both in its gimplifier: this is the mirror of its watch
-// test gcc/testsuite/g++.dg/contracts/cpp26/open-bug-stmt-expr-local-lambda-pre.C.
-// (A deduced return type is OpenBugs/stmt-expr-local-lambda-deduced-post.cpp.)
+// type.  Mirror: gcc/testsuite/g++.dg/contracts/cpp26/stmt-expr-local-lambda-pre.C.
+// (A deduced return type is stmt-expr-local-lambda-deduced-post.cpp.)
 
 void f() {
   auto l1 = [](const int x) pre(({ int y = x; y > 0; })) {};

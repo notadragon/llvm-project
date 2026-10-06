@@ -6124,25 +6124,53 @@ void Sema::InstantiateFunctionContractsOnUse(
   // Function resets the immediate-function-context tracking, so a predicate
   // substituted from inside a consteval function's contract does not inherit
   // that function's immediate context.
-  PushFunctionScope();
-  PushExpressionEvaluationContextForFunction(
-      ExpressionEvaluationContext::PotentiallyEvaluated, Function);
-  llvm::scope_exit LeaveFunctionScope([&] {
-    PopExpressionEvaluationContext();
-    PopFunctionScopeInfo();
-  });
-
+  //
+  // A lambda's call operator gets the lambda's own scope instead, rebuilt
+  // from its closure type, as for its exception specification: a predicate
+  // may name the lambda's captures, and capturing finds them only in a
+  // lambda scope.  This path is reached for one before its body is
+  // instantiated (which would otherwise provide that scope) when the
+  // call operator's return type is not deduced, so that a call can be formed
+  // without the definition.
   LocalInstantiationScope Scope(*this);
 
   MultiLevelTemplateArgumentList TemplateArgs = getTemplateInstantiationArgs(
       Function, Function->getLexicalDeclContext(), /*Final=*/false,
       /*Innermost=*/std::nullopt, /*RelativeToPrimary=*/false, PatternDecl);
 
+  const bool IsLambda = isLambdaCallOperator(Function);
+  std::optional<LambdaScopeForCallOperatorInstantiationRAII> LambdaScope;
+  if (IsLambda)
+    LambdaScope.emplace(*this, Function, TemplateArgs, Scope,
+                        /*ShouldAddDeclsFromParentScope=*/false);
+  else
+    PushFunctionScope();
+  PushExpressionEvaluationContextForFunction(
+      ExpressionEvaluationContext::PotentiallyEvaluated, Function);
+  llvm::scope_exit LeaveFunctionScope([&] {
+    PopExpressionEvaluationContext();
+    if (!IsLambda)
+      PopFunctionScopeInfo();
+  });
+
   // Make the instantiated parameters visible so the contract predicate's
   // references resolve to this function's own parameters.
   if (addInstantiatedParametersToScope(Function, PatternDecl, Scope,
                                        TemplateArgs))
     return;
+
+  // And a lambda's init-captures, which the predicate names as the pattern's.
+  // Their instantiations are the closure type's captures, which a closure
+  // type still being instantiated does not have yet.
+  if (IsLambda) {
+    const CXXRecordDecl *Closure = cast<CXXMethodDecl>(Function)->getParent();
+    const CXXRecordDecl *ClosurePattern =
+        cast<CXXMethodDecl>(PatternDecl)->getParent();
+    if (Closure->capture_size() || !ClosurePattern->capture_size())
+      if (addInstantiatedCapturesToScope(Function, PatternDecl, Scope,
+                                         TemplateArgs))
+        return;
+  }
 
   InstantiateContractSpecifier(PointOfInstantiation, Function, PatternDecl,
                                TemplateArgs);

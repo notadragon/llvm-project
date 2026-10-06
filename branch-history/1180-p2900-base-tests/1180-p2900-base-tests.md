@@ -220,3 +220,11 @@ waiting one commit for its runtime.
 - clang/test/Contracts/result-name-deduced.cpp : *
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
+- clang/test/Contracts/stmt-expr-local-lambda-deduced-post.cpp : *
+- clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *
+- clang/test/Contracts/result-name-lambda-enclosing-scope.cpp : *
+- clang/test/Contracts/result-name-underscore.cpp : *
+- clang/test/Contracts/contract-unexpanded-pack.cpp : *
+- clang/test/Contracts/lambda-contract-only-capture-constant-template.cpp : *
+- clang/test/Contracts/predicate-lambda-pack-capture.cpp : *
+- clang/test/Contracts/stmt-expr-local-generic-lambda.cpp : *

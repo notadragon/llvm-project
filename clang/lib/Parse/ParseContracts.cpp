@@ -820,10 +820,17 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       }
     }
 
-    Decl *Capture = Actions.ActOnPostconditionCapture(
-        getCurScope(), IdLoc, Id, Init.get(), IsPackExpansion);
-    if (Capture)
+    // A name may appear only once in a capture list, as in a lambda's
+    // ([expr.prim.lambda.capture]); a second capture of it is dropped.
+    bool Repeated = llvm::any_of(Captures, [&](Decl *D) {
+      return cast<NamedDecl>(D)->getIdentifier() == Id;
+    });
+    if (Repeated) {
+      Diag(IdLoc, diag::err_capture_more_than_once) << Id;
+    } else if (Decl *Capture = Actions.ActOnPostconditionCapture(
+                   getCurScope(), IdLoc, Id, Init.get(), IsPackExpansion)) {
       Captures.push_back(Capture);
+    }
 
     if (Tok.is(tok::comma)) {
       ConsumeToken();

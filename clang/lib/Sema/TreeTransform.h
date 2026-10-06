@@ -17037,12 +17037,17 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
         NewContracts.push_back(CStmt);
     }
 
-    if (ContractSpecifierDecl *NewCSD =
-            getDerived().RebuildContractSpecifierDecl(
-                NewContracts, OldCSD->getLocation(), ContractsInvalid))
-      NewCallOperator->setContracts(NewCSD);
-    else if (!NewContracts.empty())
-      Invalid = true;
+    // When every contract was discarded so, the call operator has none: an
+    // empty specifier sequence is not one, as on the other paths that
+    // instantiate contracts.
+    if (!NewContracts.empty() || ContractsInvalid) {
+      if (ContractSpecifierDecl *NewCSD =
+              getDerived().RebuildContractSpecifierDecl(
+                  NewContracts, OldCSD->getLocation(), ContractsInvalid))
+        NewCallOperator->setContracts(NewCSD);
+      else if (!NewContracts.empty())
+        Invalid = true;
+    }
   }
 
   {

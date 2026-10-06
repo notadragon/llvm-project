@@ -6,9 +6,9 @@
 // result-name-shadows-lambda-capture.cpp: an init-capture by reference, a
 // pack init-capture, a generic lambda, a lambda in a function template.  A
 // function declared in a lambda's body has its own parameter scope.  (EDG
-// M16b shapes.)  The accepted shapes Clang gets wrong -- "_", and an outer
-// name used after the lambda -- are in OpenBugs/result-name-underscore.cpp and
-// OpenBugs/result-name-lambda-hides-enclosing-name.cpp.
+// M16b shapes.)  The accepted shapes -- "_", and an outer name used after
+// the lambda -- are in result-name-underscore.cpp and
+// result-name-lambda-enclosing-scope.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-init-capture.C
 

@@ -1330,6 +1330,18 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
       return nullptr;
     }
 
+    // Conversely, a function parameter pack named without the `...' is an
+    // unexpanded pack, ill-formed in the template definition as a lambda's
+    // `[xs]' is; left alone, the capture's dependent pack type reaches the
+    // instantiation unexpanded.
+    if (!IsPackExpansion && PVD->isParameterPack()) {
+      ExprResult Ref = BuildDeclRefExpr(
+          PVD, PVD->getType().getNonReferenceType(), VK_LValue, IdLoc);
+      if (Ref.isInvalid() ||
+          DiagnoseUnexpandedParameterPack(Ref.get(), UPPC_Initializer))
+        return nullptr;
+    }
+
     QualType T = PVD->getType().getNonReferenceType();
     TypeSourceInfo *TInfo = Context.getTrivialTypeSourceInfo(T, IdLoc);
     auto *Cap = PostconditionCaptureDecl::Create(Context, DC, IdLoc, IdLoc, Id,
@@ -1371,6 +1383,9 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
     Diag(IdLoc, diag::err_pack_expansion_without_parameter_packs);
     return nullptr;
   }
+  // And one that is not a pack expansion may not contain one ([y = xs]).
+  if (!IsPackExpansion && DiagnoseUnexpandedParameterPack(Init, UPPC_Initializer))
+    return nullptr;
 
   // Init-capture [old = expr] -- deduce type from initializer.
   QualType DeducedType = Init->getType();
@@ -1628,6 +1643,22 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   return Res;
 }
 
+/// Whether \p PVD is a parameter of the function whose contract is being
+/// parsed in the contract scope \p S: one declared between \p S and the
+/// nearest function boundary.  That boundary is a function prototype scope
+/// (a declarator's parameters, also when they are re-entered to late-parse
+/// its contracts) or, for a lambda, its body scope, which holds the lambda's
+/// parameters and init-captures.
+static bool isOwnParameterScope(Scope *S, const ParmVarDecl *PVD) {
+  for (Scope *Sc = S ? S->getParent() : nullptr; Sc; Sc = Sc->getParent()) {
+    if (Sc->isDeclScope(PVD))
+      return true;
+    if (Sc->isFunctionPrototypeScope() || (Sc->getFlags() & Scope::BlockScope))
+      return false;
+  }
+  return false;
+}
+
 /// ActOnResultNameDeclarator - Called from Parser::ParseFunctionDeclarator()
 /// to introduce parameters into function prototype scope.
 ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
@@ -1674,7 +1705,17 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
     New->setInvalidDecl();
 
   // Check for redeclaration of parameters, e.g. int foo(int x, int x);
-  if (II) {
+  //
+  // Only on the parser's path (S non-null).  The other callers -- template
+  // instantiation and the rebuilds that replace a placeholder result type or
+  // move a declaration's contracts onto its definition -- make a copy of a
+  // result name that was checked when it was parsed, and have no scope to
+  // look anything up in.
+  //
+  // A name-independent result name (`_`, [basic.scope.scope]) conflicts with
+  // nothing: [basic.scope.contract] restricts only a result-name-introducer
+  // that is not name-independent.
+  if (II && S && !(getLangOpts().CPlusPlus && II->isPlaceholder())) {
     LookupResult R(*this, II, IDLoc, LookupOrdinaryName,
                    RedeclarationKind::ForVisibleRedeclaration);
     LookupName(R, S);
@@ -1688,7 +1729,15 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
       }
       // NOTE: PrevDecl is deliberately cleared above for a shadowed template
       // parameter, so this must tolerate null.
-      if (auto *PVD = dyn_cast_if_present<ParmVarDecl>(PrevDecl)) {
+      //
+      // [basic.scope.contract]: the conflict is with a parameter of the
+      // function this postcondition belongs to.  Lookup from a lambda's
+      // contract scope carries on past the lambda into the enclosing
+      // function, whose parameters are simply hidden by the result name.
+      auto *PVD = dyn_cast_if_present<ParmVarDecl>(PrevDecl);
+      if (PVD && !isOwnParameterScope(S, PVD))
+        PVD = nullptr;
+      if (PVD) {
         Diag(IDLoc, diag::err_contract_result_name_shadows_param) << II;
         Diag(PVD->getLocation(), diag::note_previous_declaration);
         New->setInvalidDecl(true);
@@ -1712,11 +1761,16 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
   assert((!S || S->isContractAssertScope()) &&
          "a contract scope is a contract-assertion scope");
 
-  // Add the parameter declaration into this scope.
-  if (S)
+  // Add the parameter declaration into this scope.  Without a scope nothing
+  // would ever remove it from the identifier resolver again, and the copy
+  // would go on hiding whatever the name means in the enclosing scope for
+  // the rest of the translation unit -- a lambda whose return type is
+  // deduced has its result names rebuilt that way once the body is parsed.
+  // The copies are found through the rebuild's own declaration map.
+  if (S) {
     S->AddDecl(New);
-
-  IdResolver.AddDecl(New);
+    IdResolver.AddDecl(New);
+  }
 
   return New;
 }
@@ -2835,6 +2889,50 @@ struct RebuildFunctionContracts
 
   RebuildFunctionContracts(Sema &S, bool Rebuild = false)
       : TreeTransform<RebuildFunctionContracts>(S), IsAlwaysRebuild(Rebuild) {}
+
+  /// The function whose own local variables the predicates may declare -- in
+  /// a GNU statement expression, which only a lambda's contract can contain.
+  /// Null when no such variable can occur.
+  const DeclContext *LocalsOf = nullptr;
+
+  /// A local variable declared in a predicate gets a copy whose type and
+  /// initializer are rebuilt with the rest of it.  The default keeps the
+  /// original declaration, whose initializer may name a result name of the
+  /// placeholder type this rebuild exists to replace, and that type would
+  /// then reach code generation undeduced.
+  Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
+    auto *OldVar = dyn_cast<VarDecl>(D);
+    if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
+        isa<ParmVarDecl, PostconditionCaptureDecl, DecompositionDecl>(
+            OldVar) ||
+        OldVar->getDeclContext() != LocalsOf)
+      return TreeTransform::TransformDefinition(Loc, D);
+
+    TypeSourceInfo *TSI =
+        getDerived().TransformType(OldVar->getTypeSourceInfo());
+    if (!TSI)
+      return nullptr;
+    auto *NewVar = VarDecl::Create(
+        SemaRef.Context, OldVar->getDeclContext(), OldVar->getInnerLocStart(),
+        OldVar->getLocation(), OldVar->getIdentifier(), TSI->getType(), TSI,
+        OldVar->getStorageClass());
+    NewVar->setConstexpr(OldVar->isConstexpr());
+    OldVar->getDeclContext()->addHiddenDecl(NewVar);
+    transformedLocalDecl(OldVar, {NewVar});
+
+    if (Expr *OldInit = OldVar->getInit()) {
+      ExprResult Init = getDerived().TransformInitializer(
+          OldInit, OldVar->getInitStyle() == VarDecl::CallInit);
+      if (Init.isInvalid())
+        NewVar->setInvalidDecl();
+      else
+        SemaRef.AddInitializerToDecl(NewVar, Init.get(),
+                                     OldVar->isDirectInit());
+    } else {
+      SemaRef.ActOnUninitializedDecl(NewVar);
+    }
+    return NewVar;
+  }
 };
 
 } // namespace
@@ -2936,6 +3034,7 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   }
 
   RebuildFunctionContracts Rebuilder(*this, true);
+  Rebuilder.LocalsOf = FD;
 
   QualType Replacement;
   auto CheckFunctionReturnType = [&](SourceLocation Loc) -> bool {

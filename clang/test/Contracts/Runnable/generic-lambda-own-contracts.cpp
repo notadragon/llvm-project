@@ -14,9 +14,8 @@
 // in each instance -- which may be instantiated after the enclosing function
 // is done (mk) -- and in a lambda in a template; a captureless generic
 // lambda converted to a function pointer keeps its precondition.  Each
-// VIOLATE case breaks one of them.  (With a trailing return type Clang
-// asserts: OpenBugs/generic-lambda-trailing-return-pre-capture.cpp, so none
-// is used here.)
+// VIOLATE case breaks one of them.  (A trailing return type is in
+// ../generic-lambda-pre-capture.cpp.)
 //
 // Mirror of the EDG fork's codegen/generic_lambda_own_contracts test.  No
 // GCC mirror: GCC ICEs on every generic lambda whose precondition names a

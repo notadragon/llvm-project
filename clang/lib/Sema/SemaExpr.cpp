@@ -20487,6 +20487,7 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
   }
 
   bool ShouldConstify = false;
+  bool CopiesConstifiedReference = false;
   SourceLocation ConstLoc;
   if (ByRef) {
     if (ConstInfo.isRefCaptureThroughContract()) {
@@ -20496,6 +20497,7 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
   } else {
     if (ConstInfo.isRefCaptureThroughContract()) {
       ConstInfo.disableDueToCopyCapture();
+      CopiesConstifiedReference = true;
     }
   }
 
@@ -20541,6 +20543,16 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
         CaptureType = RefType->getPointeeType();
       }
     }
+
+    // The member's type is that of the captured entity.  When the copy is
+    // taken from an enclosing lambda's by-reference capture that a contract
+    // predicate constified, the const on that reference belongs to the
+    // enclosing capture, not to the entity: a mutable lambda created inside
+    // the predicate may modify its own copy ([expr.prim.id.unqual] applies
+    // the by-copy rule before constification).
+    if (CopiesConstifiedReference && !CaptureType->isFunctionType() &&
+        !Var->getType().getNonReferenceType().isConstQualified())
+      CaptureType.removeLocalConst();
 
     // Forbid the lambda copy-capture of autoreleasing variables.
     if (!Invalid &&
