@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-642
+**Next ID:** CLANG-643
 
 ## Layout
 
@@ -163,3 +163,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
 | CLANG-586 | The contract diagnostic for modifying a by-copy lambda capture says "captured by reference" (`err_contract_lambda_decl_ref_not_modifiable_lvalue`); fix the wording whatever DECISIONS I2 rules (was also CLANG-600) | task | `DiagnosticSemaKinds.td`, `SemaExpr.cpp` |
 | CLANG-625 | In constant evaluation, undo what a contract predicate modifies once its value is known (an evaluation without side effects that produces the same value, which P2900 permits) instead of letting the modification stand, as the EDG fork does (its EDG-23; notadragon_wg21 `DECISIONS.md` E8, 2026-10-01).  Change the tests that pin the modification (`contract-constexpr-side-effect.cpp`, `Sema/basic.contract.eval.cpp`) and the GCC mirrors in step (GCC-631) | task | `clang/lib/AST/ExprConstant.cpp` (`EvaluateContract`) |
+| CLANG-642 | Stop pinning the values of unadopted papers' feature-test macros in the tests: the P3850 papers' macros (`__cpp_contracts_*`, `__cpp_lib_contracts_*`, and `__cpp_contracts` under P3097) and the `__clang_contracts_pNNNN` vendor macros change with every revision, so each FTM date refresh edits the tests.  Check only that each is defined and positive (P3097: `__cpp_contracts > 202502L`); keep P2900's adopted values (`202502L`, `__cpp_lib_replaceable_contract_violation_handler` `202603L`) pinned.  The EDG fork's suite does this since `66a7b96da6`; about 31 files pin a 2026 date today | task | `clang/test/Contracts/`, `libcxx/test/` |
