@@ -49,7 +49,8 @@ line and no cut can divide them.
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
-an initializer is constant.
+an initializer is constant.  `ByteCode/EvalSettings.h` carries the
+same flag into the bytecode interpreter's `InterpState`.
 
 The bytecode interpreter (`-fexperimental-new-constant-interpreter`) gets
 the same behaviour in `ByteCode/Compiler.cpp`: a `ContractStmt` compiles to
@@ -85,6 +86,7 @@ the same function runs.
 ## Contents
 - clang/lib/AST/ByteCode/Compiler.cpp : *
 - clang/lib/AST/ByteCode/Compiler.h : *
+- clang/lib/AST/ByteCode/EvalSettings.h : *
 - clang/lib/AST/ByteCode/Interp.cpp : *
 - clang/lib/AST/ByteCode/Interp.h : *
 - clang/lib/AST/ByteCode/InterpState.cpp : *
