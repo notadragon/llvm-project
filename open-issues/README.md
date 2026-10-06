@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-643
+**Next ID:** CLANG-644
 
 ## Layout
 
@@ -91,6 +91,7 @@ fix looks hard or invasive.
 | CLANG-639 | A friend declaration redeclaring another class's member (`friend void Inner::fn(int n) pre(n < 0);`) is not checked against the member's contracts | defect | -- | [clang-639-qualified-friend-member-contract-mismatch.md](clang-639/clang-639-qualified-friend-member-contract-mismatch.md) |
 | CLANG-640 | For a redeclaration with an unnamed parameter, the postcondition const-parameter diagnostic names it "(null)" | defect | -- | [clang-640-postcondition-unnamed-param-diagnostic.md](clang-640/clang-640-postcondition-unnamed-param-diagnostic.md) |
 | CLANG-641 | A P3098 postcondition capture initialized from `this` (`post [p = this] (++p->m > 0)`) is an `S *`, not a pointer to const: the modification is accepted | defect | -- | [clang-641-p3098-capture-this-not-const.md](clang-641/clang-641-p3098-capture-this-not-const.md) |
+| CLANG-643 | A mutable lambda in a postcondition that captures a P3098 capture by copy cannot modify its copy (`[=]() mutable { return ++old > 1; }()`): the copy is const | defect | -- | [clang-643-p3098-mutable-lambda-copies-capture.md](clang-643/clang-643-p3098-mutable-lambda-copies-capture.md) |
 
 ## Tasks
 

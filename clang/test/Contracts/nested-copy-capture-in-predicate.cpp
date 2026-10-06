@@ -32,6 +32,6 @@ int k(int p) {
 
 // A const entity's copy is const.
 void c() {
-  const int lc = 1;
+  const int lc = 1; // expected-note {{variable 'lc' declared const here}}
   contract_assert([&] { return [=]() mutable { return ++lc; }(); }() > 0); // expected-error {{cannot assign to}}
 }
