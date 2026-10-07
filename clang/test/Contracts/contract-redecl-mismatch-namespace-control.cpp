@@ -1,10 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
-// Control for the CLANG-12 open-bug file
-// OpenBugs/deferred-friend-contract-mismatch.cpp, kept out of it because lit
-// XFAILs a whole file: the mismatch that two friend declarations get away
-// with is diagnosed at namespace scope, which places that gap on the friend
-// path rather than on contract matching.
+// The namespace-scope control for contract-friend-deferred-mismatch.cpp:
+// the mismatch between two friend declarations (CLANG-12, fixed) is
+// diagnosed at namespace scope too, with the same diagnostic, which kept that
+// gap on the friend path rather than on contract matching while it was
+// open.
 
 // expected-note@+1 {{contract previously specified with a non-equivalent condition}}
 int g(int x) pre(x > 0);

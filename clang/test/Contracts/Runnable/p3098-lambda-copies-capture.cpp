@@ -4,7 +4,7 @@
 
 // A lambda in a postcondition may capture a P3098 capture by copy (or by
 // reference); it sees the value captured at the call.  (A mutable lambda
-// modifying its copy is OpenBugs/p3098-mutable-lambda-copies-capture.cpp,
+// modifying its copy is ../p3098-mutable-lambda-copies-capture.cpp, fixed as
 // CLANG-643.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3098-lambda-copies-capture.C

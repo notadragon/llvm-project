@@ -159,6 +159,15 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   ContractKind CK = getContractKeyword(Tok).value();
   const char *CKStr = getContractKeywordStr(CK);
 
+  // A specifier that fails to cache before its predicate has been diagnosed
+  // here; drop what was cached of it, or its replay would diagnose it a
+  // second time (CLANG-638).
+  const size_t Start = Toks.size();
+  auto Fail = [&] {
+    Toks.truncate(Start);
+    return false;
+  };
+
   Toks.push_back(Tok); // contract keyword
   ConsumeToken();
 
@@ -170,12 +179,12 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   // to replace ("expected '(' after 'pre'", "expected ';' at end of
   // declaration list").
   if (Tok.is(tok::less) && !LateParseAngleBracketedTokens(Toks))
-    return false;
+    return Fail();
 
   // P4283: cache an optional requires-clause before the
   // attributes/captures/predicate.
   if (Tok.is(tok::kw_requires) && !LateParseContractRequiresClause(Toks))
-    return false;
+    return Fail();
 
   // Cache attribute tokens [[...]] and capture tokens [...].  An unterminated
   // group leaves Tok at the ';' or end of file that stopped it, which the
@@ -201,10 +210,12 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
 
   if (!Tok.is(tok::l_paren)) {
     Diag(Tok, diag::err_expected_lparen_after) << CKStr;
-    return false;
+    return Fail();
   }
   Toks.push_back(Tok); // '('
   ConsumeParen();
+  // An unterminated predicate is not diagnosed here: its tokens stay cached
+  // and the replay diagnoses it.
   return ConsumeAndStoreUntil(tok::r_paren, Toks,
                               /*StopAtSemi=*/true,
                               /*ConsumeFinalToken=*/true);
@@ -566,6 +577,11 @@ StmtResult Parser::ParseContractAfterKeyword(
       Diag(Tok.getLocation(), diag::err_postcondition_captures_require_flag);
       SkipUntil(tok::l_paren, StopBeforeMatch);
     } else {
+      // A capture's initializer is part of the contract assertion: an entity
+      // declared outside it, `this' included, is constified there as in the
+      // predicate (P3098; CLANG-641).
+      Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
+                                                KeywordLoc);
       if (!ParsePostconditionCaptures(CaptureDecls))
         return StmtError();
     }

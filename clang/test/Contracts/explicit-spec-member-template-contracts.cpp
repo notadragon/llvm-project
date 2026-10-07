@@ -4,9 +4,10 @@
 // specialization is a function template of its own: its contracts are its
 // first declaration's, not the primary member template's (CLANG-621: they
 // were compared with the primary's), and its later redeclarations get the
-// ordinary checks.
-// (GCC mirror: g++.dg/contracts/cpp26/open-bug-member-template-spec-contracts.C,
-// xfailed there as GCC-627.)
+// ordinary checks.  A definition without contracts keeps its declaration's,
+// in terms of its own parameters.
+// (GCC mirror: g++.dg/contracts/cpp26/member-template-spec-contracts.C,
+// GCC-627.)
 
 template<typename T>
 struct A {
@@ -54,3 +55,18 @@ void use() {
   A<double>().f(1.0, 0);
   A<short>().f(short(1), 0);
 }
+
+// A definition without contracts keeps the declaration's, in terms of its
+// own parameters.
+template<typename T>
+struct B {
+  template<typename P> constexpr int g(T t, P) pre(t > 0) { return 0; }
+};
+template<>
+template<typename Q>
+constexpr int B<int>::g(int a, Q) pre(a > 3); // expected-error {{contract failed during execution of constexpr function}}
+template<>
+template<typename Q>
+constexpr int B<int>::g(int b, Q) { return b; }
+static_assert(B<int>{}.g(4, 0) == 4);
+constexpr int bad = B<int>{}.g(2, 0); // expected-error {{constexpr variable 'bad' must be initialized by a constant expression}} expected-note {{in call to}}

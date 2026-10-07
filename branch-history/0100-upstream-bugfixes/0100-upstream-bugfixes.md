@@ -7,8 +7,8 @@ fixes: []
 ---
 
 ## Rationale
-Two upstream Clang defects found while implementing contracts, neither
-contracts-specific and neither ours.  They lead the branch because a
+Three upstream Clang defects found while implementing contracts, none
+contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
 The constant evaluator accepted a derived-to-virtual-base conversion on an
@@ -29,11 +29,20 @@ naming a parameter from a precondition and the frame copy from a
 postcondition and getting two different objects for one name, but the fault
 is upstream's and predates contracts.
 
+A trailing requires-clause on a typedef of a function type,
+`typedef int F(int) requires true;`, was accepted and ignored.
+[dcl.decl.general] allows one only on a declarator that declares a
+templated function, and `ParseTrailingRequiresClause` diagnosed only a
+declarator without a function chunk, which a typedef of function type has;
+it now tests the storage class too.  GCC rejects it.
+
 ## Compile gap
-None.  Both are self-contained fixes to existing upstream code, and neither
+None.  All three are self-contained fixes to existing upstream code, and none
 references anything this branch adds.
 
 ## Contents
 - clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
 - clang/test/SemaCXX/constexpr-vbase-lifetime.cpp : *
+- clang/lib/Parse/ParseDeclCXX.cpp : #16
+- clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *

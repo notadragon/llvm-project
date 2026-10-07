@@ -21015,6 +21015,11 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
 
   ConstificationInfo ConstTracker;
 
+  // A postcondition capture (P3098) is declared inside its contract assertion
+  // and is not constified, and neither is a lambda's copy of it: every scope
+  // the capture crosses is inside the assertion (CLANG-643).
+  const bool DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
+
   if (getContractConstification(Var) == CC_ApplyConst) {
     ConstTracker.enableDueToContract(ExprLoc);
   }
@@ -21029,14 +21034,14 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   // gate this on FunctionScopesStart: during template instantiation
   // Sema::ContextRAII raises FunctionScopesStart past the function's own scope,
   // which would otherwise drop the const and wrongly accept the mutation.
-  if (FunctionScopesIndex < FunctionScopes.size() &&
+  if (!DeclaredInContract && FunctionScopesIndex < FunctionScopes.size() &&
       FunctionScopes[FunctionScopesIndex]->isInContract())
     ConstTracker.enableDueToContract(
         ContractScopeStack[FunctionScopes[FunctionScopesIndex]
                                ->ContractScopeIndex]
             .KeywordLoc);
 
-  if (AcrossContract == ContractTag::Yes) {
+  if (!DeclaredInContract && AcrossContract == ContractTag::Yes) {
     ConstTracker.enableDueToContract(ExprLoc);
   }
 
@@ -21078,7 +21083,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
           LSI, Var, ExprLoc, BuildAndDiagnose, CaptureType, DeclRefType, Nested,
           Kind, EllipsisLoc,
           /*IsTopScope*/ I == N - 1, *this, ConstTracker, Invalid);
-      if (LSI->isInContract())
+      if (!DeclaredInContract && LSI->isInContract())
         ConstTracker.enableDueToContract(getContractLocForFunctionScope(LSI));
       Nested = true;
     }

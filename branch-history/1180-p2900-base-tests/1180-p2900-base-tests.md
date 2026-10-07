@@ -228,3 +228,9 @@ waiting one commit for its runtime.
 - clang/test/Contracts/lambda-contract-only-capture-constant-template.cpp : *
 - clang/test/Contracts/predicate-lambda-pack-capture.cpp : *
 - clang/test/Contracts/stmt-expr-local-generic-lambda.cpp : *
+- clang/test/Contracts/Runnable/predicate-lambda-pack-capture.cpp : *
+- clang/test/Contracts/Runnable/stmt-expr-local-generic-lambda.cpp : *
+- clang/test/Contracts/pre-without-parenthesis.cpp : *
+- clang/test/Contracts/postcondition-discarded-member-access.cpp : *
+- clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
+- clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *

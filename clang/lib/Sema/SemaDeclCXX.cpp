@@ -11677,6 +11677,16 @@ void Sema::ActOnFinishDelayedCXXMethodDeclaration(Scope *S, Decl *MethodD) {
   if (!Method->isInvalidDecl())
     CheckCXXDefaultArguments(Method);
 
+  // A friend may redeclare a function declared before it -- at namespace
+  // scope, or a member of another class -- and its contracts, parsed only now,
+  // were not there to compare when the declarations were merged (CLANG-639).
+  if (!Method->isInvalidDecl() && Method->getFriendObjectKind())
+    if (FunctionDecl *Prev = Method->getPreviousDecl();
+        Prev && CheckEquivalentContractSequence(Prev, Method)) {
+      Method->setInvalidDecl();
+      return;
+    }
+
   if (!Method->isInvalidDecl())
     ActOnContractsOnFinishFunctionDecl(Method,
                                        Method->isThisDeclarationADefinition());

@@ -33,7 +33,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 ## Contents
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-constexpr-contract-problems.cpp : *
-- clang/test/Contracts/OpenBugs/deferred-friend-contract-mismatch.cpp : *
 - clang/test/Contracts/contract-redecl-mismatch-namespace-control.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
@@ -41,15 +40,10 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/this-in-member-declaration-controls.cpp : *
 - clang/test/Contracts/constexpr-delete-nonvirtual-dtor.cpp : *
 - clang/test/Contracts/constexpr-double-destroy.cpp : *
-- clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp : *
 - clang/test/Contracts/stmt-expr-local-lambda-pre.cpp : *
 - clang/test/Contracts/generic-lambda-pre-capture.cpp : *
 - clang/test/Contracts/lambda-pre-fold-capture.cpp : *
 - clang/test/Contracts/precondition-const-local-init.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
 - clang/test/Contracts/OpenBugs/param-cv-out-of-class-member-definition.cpp : *
-- clang/test/Contracts/OpenBugs/postcondition-discarded-member-access.cpp : *
-- clang/test/Contracts/OpenBugs/postcondition-unnamed-param-diagnostic.cpp : *
-- clang/test/Contracts/OpenBugs/pre-without-parenthesis.cpp : *
-- clang/test/Contracts/OpenBugs/qualified-friend-member-contract-mismatch.cpp : *
 - clang/test/Contracts/constexpr-member-before-construction.cpp : *

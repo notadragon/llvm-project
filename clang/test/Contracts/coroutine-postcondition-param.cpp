@@ -134,6 +134,12 @@ Task unevaluated_decltype(int x) post(pred<decltype(x)>()) { co_return; }
 Task unevaluated_sizeof(int x) post(sizeof(x) > 0) { co_return; }
 Task unevaluated_requires(int x) post(requires { +x; }) { co_return; }
 
+// Nor is naming it as a discarded-value expression, or as the object of a
+// discarded member access (CLANG-646: these were rejected as odr-uses).
+struct Agg { int m; };
+Task discarded(const int x) post((x, true)) { co_return; } // expected-warning {{left operand of comma operator has no effect}}
+Task discarded_member(const Agg a) post((a.m, true)) { co_return; } // expected-warning {{left operand of comma operator has no effect}}
+
 // The same restriction inside a template, where the function is only known
 // to be a coroutine once its body is parsed.  Deliberately not instantiated:
 // the GCC mirror found that an instantiation repeats the same diagnostic at

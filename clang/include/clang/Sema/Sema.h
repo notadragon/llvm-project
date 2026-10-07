@@ -3414,6 +3414,9 @@ public:
   Decl *ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
                                   IdentifierInfo *Id, Expr *Init,
                                   bool IsPackExpansion);
+  /// The type of a postcondition init-capture (P3098) initialized by \p
+  /// Init, deduced as `auto' would be.
+  QualType deducePostconditionCaptureType(const Expr *Init);
   void ActOnFinishPostconditionCaptures(Scope *S, ArrayRef<Decl *> Captures);
 
   ResultNameDecl *ActOnResultNameDeclarator(ContractKind CK, Scope *S,

@@ -1,17 +1,15 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fsyntax-only -verify -verify-ignore-unexpected=note %s
-// XFAIL: *
 
-// OPEN BUG (CLANG-639).  A friend declaration whose declarator-id names a member
-// function of another class redeclares that member ([dcl.contract.func]),
-// so its contract specifiers, if any, must be the same as the member's.
-// Clang accepts the three marked mismatches silently (an out-of-class
-// definition with the same mismatch is diagnosed).  Possibly the same
-// friend path as CLANG-12 (two friend declarations of one function); CLANG-120
-// is the task that asked for this pin.  When the mismatches are diagnosed,
-// the XFAIL becomes an XPASS (the expected wording may need adjusting then).
+// A friend declaration whose declarator-id names a member function of another
+// class redeclares that member ([dcl.contract.func]), so its contract
+// specifiers, if any, must be the same as the member's (CLANG-639: Clang
+// accepted the marked mismatches; the friend's contracts are parsed at the end
+// of the class, after the declarations were merged, and were never compared).
+// So must a friend's redeclaring a function declared at namespace scope.
+// CLANG-120 is the task that asked for this pin.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/qualified-friend-member-contract-mismatch.C
-// in the gnu_gcc fork, which passes.  Found by the EDG fork's
+// in the gnu_gcc fork.  Found by the EDG fork's
 // sema/friend_member_redeclaration test.
 
 struct Inner {
@@ -36,4 +34,14 @@ struct O2 {
   friend void In::fn(int n) pre(n > 0 && bob > 1);  // OK
   friend void In::fn2(int n) pre(n > 1);  // expected-error {{function redeclaration differs in contract specifier sequence}}
   static int bob;
+};
+
+// A friend redeclaring a function declared at namespace scope.
+void g(int n) pre(n > 0);
+void h(int n);
+void k(int n) pre(n > 0);
+struct A {
+  friend void g(int n) pre(n < 0);  // expected-error {{function redeclaration differs in contract specifier sequence}}
+  friend void h(int n) pre(n < 0);  // expected-error {{function redeclaration differs in contract specifier sequence}}
+  friend void k(int m) pre(m > 0);  // OK
 };

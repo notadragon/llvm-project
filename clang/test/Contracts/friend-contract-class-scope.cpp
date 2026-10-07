@@ -4,9 +4,8 @@
 // A friend declared in a class is in that class's scope, so an unqualified
 // name in its contract predicate finds the class's members
 // ([basic.lookup.unqual]), whether the friend is defined in the class or
-// outside it.
-// (GCC mirror: g++.dg/contracts/cpp26/open-bug-friend-contract-class-scope.C,
-// xfailed there as GCC-630.)
+// outside it, and a class template's friend defined in it.
+// (GCC mirror: g++.dg/contracts/cpp26/friend-contract-class-scope.C, GCC-630.)
 
 struct S {
   static constexpr int limit = 10;
@@ -16,3 +15,12 @@ struct S {
 };
 
 int declared(int x) { return x; }
+
+template <class T>
+struct U {
+  static constexpr T limit = 10;
+  friend T tdefined(U, T x) pre(x != limit) { return x; }
+};
+
+U<int> u;
+int a = declared(1) + tdefined(u, 3);

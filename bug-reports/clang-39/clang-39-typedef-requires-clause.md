@@ -1,8 +1,8 @@
 # CLANG-39: A requires-clause on a typedef of a function type is accepted
 
 **Kind:** defect (accepts-invalid)
-**Status:** Open -- found 2026-09-25 (review round #12, C-bugtrail#63,
-B-misc#60)
+**Status:** Fixed here (M5-Clang, 2026-10-06) -- found 2026-09-25 (review
+round #12, C-bugtrail#63, B-misc#60)
 **Component:** clang / Parse
 **Upstream Link:** None found (searched 2026-09-25: GitHub issue search on
 llvm/llvm-project for "requires-clause typedef", "typedef requires clause",
@@ -50,9 +50,11 @@ then ignores the clause.  The branch already works around the same trap for
 contracts in `Parser::ParseContractSpecifierSequence`
 (`clang/lib/Parse/ParseContracts.cpp`), whose comment explains it.
 
-Not added to `verify-cases.txt` (the lead owns `verify.sh --record`).
-Proposed row:
-`CLANG-39 | clang-39/clang-39-typedef-requires-clause.cpp | syntax | -std=c++20`
+Its `verify.sh` case is `CLANG-39` in `verify-cases.txt`.
 
-Watch test: `clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp`
-(XFAIL), mirrored in the GCC fork as an expected pass.
+Fixed on this branch by testing the storage class there too
+(`ParseTrailingRequiresClause`); the regression test is the typedef cases
+added to `clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp` (a namespace
+typedef and a member typedef of a class template), which replaced the
+watch test `clang/test/Contracts/OpenBugs/typedef-requires-clause.cpp`.
+Mirrored in the GCC fork as an expected pass.

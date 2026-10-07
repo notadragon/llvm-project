@@ -20,6 +20,7 @@
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclObjC.h"
 #include "clang/AST/DeclTemplate.h"
+#include "clang/AST/DynamicRecursiveASTVisitor.h"
 #include "clang/AST/EvaluatedExprVisitor.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
@@ -2231,6 +2232,27 @@ void Sema::DiagnoseUnusedDecl(const NamedDecl *D, DiagReceiverTy DiagReceiver) {
   DiagReceiver(DiagLoc, PDiag(DiagID) << D << Hint << SourceRange(DiagLoc));
 }
 
+/// Whether \p PVD is named in its function's contract assertions: in a
+/// predicate, or in a P3098 capture's initializer.
+static bool isParamNamedInContracts(const ParmVarDecl *PVD) {
+  const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
+  if (!FD)
+    return false;
+  struct Finder : ConstDynamicRecursiveASTVisitor {
+    const ParmVarDecl *PVD;
+    bool Found = false;
+    explicit Finder(const ParmVarDecl *PVD) : PVD(PVD) {}
+    bool VisitDeclRefExpr(const DeclRefExpr *E) override {
+      Found = E->getDecl() == PVD;
+      return !Found;
+    }
+  } F(PVD);
+  for (const ContractStmt *CS : FD->contracts())
+    if (!F.TraverseStmt(CS))
+      return true;
+  return false;
+}
+
 void Sema::DiagnoseUnusedButSetDecl(const VarDecl *VD,
                                     DiagReceiverTy DiagReceiver) {
   // If it's not referenced, it can't be set. If it has the Cleanup attribute,
@@ -2295,6 +2317,14 @@ void Sema::DiagnoseUnusedButSetDecl(const VarDecl *VD,
     if (!UnusedCXXCondDecl)
       return;
   }
+
+  // A parameter read in its function's contract assertions is used, but the
+  // count above does not see it: the contracts are parsed in a scope of their
+  // own that re-enters the parameters, and popping it drops their counts
+  // (CLANG-633).
+  if (const auto *PVD = dyn_cast<ParmVarDecl>(VD);
+      PVD && isParamNamedInContracts(PVD))
+    return;
 
   unsigned DiagID;
   if (isa<ParmVarDecl>(VD))

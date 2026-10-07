@@ -4864,7 +4864,7 @@ Decl *TemplateDeclInstantiator::VisitPostconditionCaptureDecl(
   // unaffected: their type is a template parameter that SubstType resolves.
   if (!D->isParameterCapture() && NewInit.isUsable() &&
       NewType->isDependentType()) {
-    NewType = NewInit.get()->getType();
+    NewType = SemaRef.deducePostconditionCaptureType(NewInit.get());
     NewTInfo =
         SemaRef.Context.getTrivialTypeSourceInfo(NewType, D->getLocation());
   }

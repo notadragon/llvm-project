@@ -1303,6 +1303,21 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   }
 }
 
+QualType Sema::deducePostconditionCaptureType(const Expr *Init) {
+  // As `auto' deduces from it: an array or a function decays, and top-level
+  // cv-qualifiers are dropped.  The initializer is in the contract assertion,
+  // so an entity declared outside it is constified there; the capture is
+  // declared inside it and is not (P3098; CLANG-641, CLANG-643).
+  QualType T = Init->getType();
+  if (T.isNull() || T->isDependentType())
+    return T;
+  if (T->isArrayType())
+    T = Context.getArrayDecayedType(T);
+  else if (T->isFunctionType())
+    T = Context.getPointerType(T);
+  return T.getUnqualifiedType();
+}
+
 Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
                                       IdentifierInfo *Id, Expr *Init,
                                       bool IsPackExpansion) {
@@ -1388,11 +1403,7 @@ Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
     return nullptr;
 
   // Init-capture [old = expr] -- deduce type from initializer.
-  QualType DeducedType = Init->getType();
-  if (DeducedType.isNull() || DeducedType->isDependentType()) {
-    // In dependent context, just use the expression type as-is.
-    DeducedType = Init->getType();
-  }
+  QualType DeducedType = deducePostconditionCaptureType(Init);
   // A pack init-capture [...c = e] is itself a pack, as a lambda's is: its
   // type is a pack expansion, so a use of `c' contains an unexpanded pack and
   // can be expanded in the predicate.  Instantiation (TransformContractStmt)
@@ -2148,8 +2159,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                         OrigContracts.back()->getEndLoc());
 
   // Otherwise, we're producing a diagnostic.
+  // A friend redeclaring a member of another class is not its out-of-line
+  // definition.
   Diag(NewDecl->getLocation(), diag::err_function_different_contract_seq)
-      << isa<CXXMethodDecl>(NewDecl) << NewContractRange;
+      << (isa<CXXMethodDecl>(NewDecl) && !NewDecl->getFriendObjectKind())
+      << NewContractRange;
 
   if (DK == DK_NumContracts || DK == DK_OrigMissing) {
     int PluralSelect =
@@ -2203,6 +2217,33 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   return true;
 }
 
+/// The name to give FD's parameter \p Idx in a diagnostic.  The declaration
+/// whose parameters a check sees -- a definition, or an instantiation from
+/// one -- may leave the parameter unnamed, where the declaration whose
+/// postcondition names it does not: then take the name from another
+/// declaration of FD, or of the template it was instantiated from
+/// (CLANG-640: the diagnostic printed "(null)").
+static const IdentifierInfo *getParamNameForDiag(const FunctionDecl *FD,
+                                                 unsigned Idx) {
+  auto NameIn = [&](const FunctionDecl *D) -> const IdentifierInfo * {
+    for (const FunctionDecl *R : D->redecls())
+      if (R->getNumParams() == FD->getNumParams())
+        if (const IdentifierInfo *II = R->getParamDecl(Idx)->getIdentifier())
+          return II;
+    return nullptr;
+  };
+  if (const IdentifierInfo *II = FD->getParamDecl(Idx)->getIdentifier())
+    return II;
+  if (const IdentifierInfo *II = NameIn(FD))
+    return II;
+  if (const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern())
+    if (const IdentifierInfo *II = NameIn(Pattern))
+      return II;
+  if (const FunctionTemplateDecl *FTD = FD->getPrimaryTemplate())
+    return NameIn(FTD->getTemplatedDecl());
+  return nullptr;
+}
+
 /// Is USAGE an odr-use of one of FD's own non-reference parameters?  That is
 /// what makes [dcl.contract.func]'s const requirement apply at all (and what
 /// [dcl.fct.def.coroutine] forbids in a coroutine's postcondition), and it is
@@ -2220,32 +2261,15 @@ static bool isOwnValueParmOdrUse(const FunctionDecl *FD, const ParmVarDecl *PVD,
 }
 
 namespace {
-/// Finds, in the postcondition predicates of a function, the odr-uses of its
-/// non-reference parameters that [dcl.contract.func]/7 requires to be const.
-struct ParamReferenceChecker : RecursiveASTVisitor<ParamReferenceChecker> {
-  using super = RecursiveASTVisitor<ParamReferenceChecker>;
+/// A visitor of a postcondition that does not visit the potential results of
+/// a discarded-value expression in it, which are not odr-used: the visitors
+/// that look for the odr-uses of a function's parameters there derive from
+/// it.
+template <typename Derived>
+struct PostconditionOdrUseVisitor : RecursiveASTVisitor<Derived> {
+  using super = RecursiveASTVisitor<Derived>;
 
-private:
-  Sema &Actions;
-  const FunctionDecl *FD;
-
-public:
-  ContractStmt *CurrentContract = nullptr;
-  ContractSpecifierDecl *CSD = nullptr;
-
-public:
-  ParamReferenceChecker(Sema &S, const FunctionDecl *FD)
-      : Actions(S), FD(FD), CSD(FD->getContracts()) {
-    assert(CSD && "only functions with contracts are checked");
-  }
-
-  bool TraverseContractStmt(ContractStmt *CS) {
-    ValueRAII<ContractStmt *> SetCurrent(CurrentContract, CS,
-                                         CurrentContract == nullptr);
-    if (CS->getCond())
-      TraverseStmt(CS->getCond());
-    return true;
-  }
+  Derived &derived() { return *static_cast<Derived *>(this); }
 
   // [expr.context]: the left operand of a comma is a discarded-value
   // expression, and the lvalue-to-rvalue conversion is applied to one only
@@ -2258,7 +2282,7 @@ public:
       return super::TraverseBinaryOperator(E);
     if (!TraverseDiscardedValue(E->getLHS()))
       return false;
-    return TraverseStmt(E->getRHS());
+    return derived().TraverseStmt(E->getRHS());
   }
 
   // Traverse E as a discarded-value expression.  Its potential results
@@ -2296,19 +2320,58 @@ public:
     if (auto *CO = dyn_cast<ConditionalOperator>(S)) {
       // The condition is evaluated for its value; the arms supply the
       // potential results.
-      if (!TraverseStmt(CO->getCond()))
+      if (!derived().TraverseStmt(CO->getCond()))
         return false;
       if (!TraverseDiscardedValue(CO->getTrueExpr()))
         return false;
       return TraverseDiscardedValue(CO->getFalseExpr());
     }
 
+    // A class member access naming a non-static data member has the
+    // potential results of its object expression ([basic.def.odr]/2), so
+    // `(s.m, true)` does not odr-use `s` either.  A `->` operand is a prvalue,
+    // which is evaluated, and a volatile member is loaded: the lvalue-to-
+    // rvalue conversion wraps it, as it wraps a volatile parameter, so neither
+    // reaches here (CLANG-637).
+    if (auto *ME = dyn_cast<MemberExpr>(S))
+      if (!ME->isArrow() && isa<FieldDecl>(ME->getMemberDecl()))
+        return TraverseDiscardedValue(ME->getBase());
+
     // A potential result naming a parameter: exempt, and nothing below it
     // needs visiting.
     if (isa<DeclRefExpr>(S))
       return true;
 
-    return TraverseStmt(E);
+    return derived().TraverseStmt(E);
+  }
+};
+
+/// Finds, in the postcondition predicates of a function, the odr-uses of its
+/// non-reference parameters that [dcl.contract.func]/7 requires to be const.
+struct ParamReferenceChecker
+    : PostconditionOdrUseVisitor<ParamReferenceChecker> {
+  using super = PostconditionOdrUseVisitor<ParamReferenceChecker>;
+
+private:
+  Sema &Actions;
+  const FunctionDecl *FD;
+
+public:
+  ContractStmt *CurrentContract = nullptr;
+  ContractSpecifierDecl *CSD = nullptr;
+
+public:
+  ParamReferenceChecker(Sema &S, const FunctionDecl *FD)
+      : Actions(S), FD(FD), CSD(FD->getContracts()) {
+    assert(CSD && "only functions with contracts are checked");
+  }
+
+  bool TraverseContractStmt(ContractStmt *CS) {
+    ValueRAII<ContractStmt *> SetCurrent(CurrentContract, CS,
+                                         CurrentContract == nullptr);
+    if (CS->getCond())
+      TraverseStmt(CS->getCond());
+    return true;
   }
 
   bool TraversePackIndexingExpr(PackIndexingExpr *E) {
@@ -2380,7 +2443,8 @@ public:
 
       Actions.Diag(E->getLocation(),
                    diag::err_contract_postcondition_parameter_type_invalid)
-          << PVD->getIdentifier() << DiagSelect
+          << getParamNameForDiag(FD, PVD->getFunctionScopeIndex())
+          << DiagSelect
           << CurrentContract->getSourceRange();
       Actions.Diag(PVD->getTypeSpecStartLoc(), diag::note_parameter_type)
           << (DiagSelect == DS_NotConst ? PVD->getType()
@@ -2494,8 +2558,7 @@ static void diagnoseRedeclParamConst(
         continue;
 
       S.Diag(UseLoc, diag::err_contract_postcondition_parameter_type_invalid)
-          << FD->getParamDecl(Idx)->getIdentifier()
-          << ParamReferenceChecker::DS_NotConst;
+          << getParamNameForDiag(FD, Idx) << ParamReferenceChecker::DS_NotConst;
       S.Diag(P->getTypeSpecStartLoc(), diag::note_parameter_type)
           << T << P->getSourceRange();
       FD->getContracts()->setInvalidDecl(true);
@@ -2519,13 +2582,18 @@ static void diagnoseParamTypes(Sema &S, FunctionDecl *FD,
 }
 
 namespace {
-/// Collects the parameters of a function -- by index, with the location of
-/// the first odr-use -- that its postconditions odr-use: non-reference
-/// parameters of the function itself, not of a lambda in a predicate.
+/// Collects the parameters of a function -- by index, with the first odr-use
+/// and the parameter it names -- that its postconditions odr-use:
+/// non-reference parameters of the function itself, not of a lambda in a
+/// predicate.
 class PostconditionParamUseCollector
-    : public RecursiveASTVisitor<PostconditionParamUseCollector> {
+    : public PostconditionOdrUseVisitor<PostconditionParamUseCollector> {
 public:
-  llvm::MapVector<unsigned, SourceLocation> Used;
+  struct Use {
+    SourceLocation Loc;
+    const ParmVarDecl *Parm;
+  };
+  llvm::MapVector<unsigned, Use> Used;
 
   bool VisitDeclRefExpr(DeclRefExpr *E) {
     const auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
@@ -2533,7 +2601,7 @@ public:
         PVD->getType()->isReferenceType() ||
         !isa_and_present<FunctionDecl>(PVD->getDeclContext()))
       return true;
-    Used.insert({PVD->getFunctionScopeIndex(), E->getExprLoc()});
+    Used.insert({PVD->getFunctionScopeIndex(), {E->getExprLoc(), PVD}});
     return true;
   }
 };
@@ -2548,7 +2616,7 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
   for (ContractStmt *CS : CSD->postconditions())
     Collector.TraverseStmt(CS);
 
-  for (const auto &[Idx, UseLoc] : Collector.Used) {
+  for (const auto &[Idx, Use] : Collector.Used) {
     if (Idx >= NewDecl->getNumParams())
       continue;
     const ParmVarDecl *P = NewDecl->getParamDecl(Idx);
@@ -2558,17 +2626,21 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
     if (T->isDependentType() || T->isReferenceType() || P->isParameterPack() ||
         T.isConstQualified())
       continue;
+    // The redeclaration may leave the parameter unnamed; then name it as the
+    // postcondition does (CLANG-640).
+    const IdentifierInfo *Name =
+        P->getIdentifier() ? P->getIdentifier() : Use.Parm->getIdentifier();
     Diag(P->getTypeSpecStartLoc(),
          diag::err_contract_postcondition_parameter_type_invalid)
-        << P->getIdentifier() << ParamReferenceChecker::DS_NotConst;
-    Diag(UseLoc, diag::note_contract_postcondition_parameter_use);
+        << Name << ParamReferenceChecker::DS_NotConst;
+    Diag(Use.Loc, diag::note_contract_postcondition_parameter_use);
   }
 }
 
 namespace {
 /// Finds an odr-use of a non-reference parameter of FD in a postcondition.
 class CoroutineParamUseFinder
-    : public RecursiveASTVisitor<CoroutineParamUseFinder> {
+    : public PostconditionOdrUseVisitor<CoroutineParamUseFinder> {
   const FunctionDecl *FD;
 
 public:
@@ -2611,7 +2683,7 @@ void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
 
   for (const ParmVarDecl *PVD : Finder.Found) {
     Diag(PVD->getLocation(), diag::err_contract_coroutine_postcondition_param)
-        << PVD;
+        << getParamNameForDiag(FD, PVD->getFunctionScopeIndex());
     Diag(PVD->getLocation(), diag::note_contract_coroutine_postcondition_param);
     FD->setInvalidDecl();
   }

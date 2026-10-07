@@ -4,12 +4,12 @@
 // An await-expression or a yield-expression may appear in a contract
 // predicate only inside a lambda-expression in it ([expr.await], P2900):
 // beyond coroutine-compat.cpp's plain forms, the bare operand, a
-// parenthesized co_yield, one inside a statement expression, and one in a
-// coroutine's precondition are errors, and a lambda that is itself a
-// coroutine is fine.  (From the EDG fork's sema/predicate_await, EDG-59.)
+// parenthesized co_yield, one inside a statement expression, one as a comma
+// operand, one in a coroutine's precondition and a co_yield in its
+// postcondition are errors, and a lambda that is itself a coroutine is fine.
+// (From the EDG fork's sema/predicate_await, EDG-59.)
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-await-in-predicate.C
-// (GCC does not implement the rule, a GCC defect).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/await-in-predicate.C (GCC-643).
 
 #include <coroutine>
 
@@ -40,3 +40,5 @@ task c4() {
   co_return;
 }
 task c5() pre((co_await A{}, true)) { co_return; } // expected-error {{'co_await' cannot be used inside a contract}}
+task c6(int) post(((co_yield 1), true)) { co_return; } // expected-error {{'co_yield' cannot be used inside a contract}}
+task c7() { contract_assert((co_await A{}, true)); co_return; } // expected-error {{'co_await' cannot be used inside a contract}}
