@@ -171,15 +171,24 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   Toks.push_back(Tok); // contract keyword
   ConsumeToken();
 
-  // P3400: cache a label.  Cache it even when P3400 is off, so the re-parse
-  // reaches the proper err_contract_label_require_flag.  Skipping the label
-  // here instead leaves the cached token stream starting at '<', which the
-  // re-parse cannot make sense of -- a late-parsed (member function) contract
-  // then produces the same cascade of unrelated errors this diagnostic exists
-  // to replace ("expected '(' after 'pre'", "expected ';' at end of
-  // declaration list").
-  if (Tok.is(tok::less) && !LateParseAngleBracketedTokens(Toks))
-    return Fail();
+  // P3400: cache a label.  When P3400 is off, diagnose it here instead, before
+  // anything wrong inside it (CLANG-648: a label with no '>' reported only
+  // the missing '>'), and drop its tokens once consumed, so the re-parse
+  // neither sees nor diagnoses it again.  The label must still be consumed:
+  // leaving the cached token stream starting at '<' is what the re-parse
+  // cannot make sense of -- a late-parsed (member function) contract then
+  // produces the same cascade of unrelated errors this diagnostic exists to
+  // replace ("expected '(' after 'pre'", "expected ';' at end of declaration
+  // list").
+  if (Tok.is(tok::less)) {
+    const size_t LabelStart = Toks.size();
+    if (!getLangOpts().ContractsP3400)
+      Diag(Tok, diag::err_contract_label_require_flag);
+    if (!LateParseAngleBracketedTokens(Toks))
+      return Fail();
+    if (!getLangOpts().ContractsP3400)
+      Toks.truncate(LabelStart);
+  }
 
   // P4283: cache an optional requires-clause before the
   // attributes/captures/predicate.
@@ -526,8 +535,12 @@ StmtResult Parser::ParseContractAfterKeyword(
   // instead would derail the whole declaration and bury the real problem under
   // unrelated parse errors.  Mirrors the P4283 requires-clause handling below
   // and GCC's "assertion-control labels require %<-fcontracts-p3400%>".
+  // The missing flag is diagnosed before anything wrong inside the label
+  // (CLANG-648).
   if (Tok.is(tok::less)) {
     SourceLocation LabelLoc = ConsumeToken();
+    if (!getLangOpts().ContractsP3400)
+      Diag(LabelLoc, diag::err_contract_label_require_flag);
     llvm::SaveAndRestore OldGreater(GreaterThanIsOperator, false);
     llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
     ExprResult Parsed = ParseConstantExpression();
@@ -535,8 +548,6 @@ StmtResult Parser::ParseContractAfterKeyword(
       return StmtError();
     if (getLangOpts().ContractsP3400)
       LabelExpr = Parsed;
-    else
-      Diag(LabelLoc, diag::err_contract_label_require_flag);
   }
 
   // Parse optional requires clause (P4283): pre <label> requires C ...

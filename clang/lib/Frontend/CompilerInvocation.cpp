@@ -2359,17 +2359,6 @@ bool CompilerInvocation::ParseCodeGenArgs(CodeGenOptions &Opts, ArgList &Args,
   // (CodeGenModule::emitAsanContractSemanticDescriptor).
   Opts.SanitizeNoncontractCallbacks =
       Args.hasArg(OPT_fsanitize_noncontract_callbacks);
-  if (Opts.SanitizeSemanticPrint) {
-    // Debug seam: print each recorded check's resolved semantic to stderr as
-    // "<check>: <semantic>" lines (mirrors GCC's -fsanitize-semantic-print).
-    for (const auto &Entry : Opts.SanitizeSemantics) {
-      SanitizerSet Set;
-      Set.Mask |= Entry.first;
-      for (StringRef Name : serializeSanitizerKinds(Set))
-        llvm::errs() << Name << ": " << contractSemanticName(Entry.second)
-                     << "\n";
-    }
-  }
   parseSanitizerKinds("-fsanitize-merge=",
                       Args.getAllArgValues(OPT_fsanitize_merge_handlers_EQ),
                       Diags, Opts.SanitizeMergeHandlers);
@@ -5525,13 +5514,27 @@ bool CompilerInvocation::CreateFromArgsImpl(
   return Diags.getNumErrors() == NumErrorsBefore;
 }
 
+/// Print each recorded check's resolved semantic to stderr as
+/// "<check>: <semantic>" lines, for -fsanitize-semantic-print (a debug seam;
+/// mirrors GCC's).  Called once the arguments are parsed, not while parsing
+/// them: a round trip parses them twice (CLANG-139).
+static void printSanitizeSemantics(const CodeGenOptions &Opts) {
+  for (const auto &Entry : Opts.SanitizeSemantics) {
+    SanitizerSet Set;
+    Set.Mask |= Entry.first;
+    for (StringRef Name : serializeSanitizerKinds(Set))
+      llvm::errs() << Name << ": " << contractSemanticName(Entry.second)
+                   << "\n";
+  }
+}
+
 bool CompilerInvocation::CreateFromArgs(CompilerInvocation &Invocation,
                                         ArrayRef<const char *> CommandLineArgs,
                                         DiagnosticsEngine &Diags,
                                         const char *Argv0) {
   CompilerInvocation DummyInvocation;
 
-  return RoundTrip(
+  bool Success = RoundTrip(
       [](CompilerInvocation &Invocation, ArrayRef<const char *> CommandLineArgs,
          DiagnosticsEngine &Diags, const char *Argv0) {
         return CreateFromArgsImpl(Invocation, CommandLineArgs, Diags, Argv0);
@@ -5542,6 +5545,9 @@ bool CompilerInvocation::CreateFromArgs(CompilerInvocation &Invocation,
         Invocation.generateCC1CommandLine(Args, SA);
       },
       Invocation, DummyInvocation, CommandLineArgs, Diags, Argv0);
+  if (Invocation.getCodeGenOpts().SanitizeSemanticPrint)
+    printSanitizeSemantics(Invocation.getCodeGenOpts());
+  return Success;
 }
 
 std::string CompilerInvocation::computeContextHash() const {

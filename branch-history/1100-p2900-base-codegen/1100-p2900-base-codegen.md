@@ -46,10 +46,12 @@ in `CGException.cpp` could do that before.  It asserts its narrow contract
 
 `CGCall.cpp`'s four changes are all in `EmitFunctionEpilog`: postconditions
 run after the return value exists and before the function returns, and that
-is the only place that ordering can be expressed.  `CGDebugInfo` and
-`CGDecl` are small accommodations so a predicate's code is attributed to
-the contract rather than to the line the function happens to start on --
-`debug-info.cpp` pins that.
+is the only place that ordering can be expressed.  `CGDecl` only teaches
+`EmitDecl` the new declaration kinds: a contract specifier and a result
+name never appear in a declaration statement, and a postcondition capture is
+emitted as the local variable it is.  `CGDebugInfo` needs nothing:
+`codegen-debug-info.cpp` compiles contract checks, the synthetic catch-all
+`try` among them, with debug information on an assertions build.
 
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and
@@ -80,7 +82,6 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CGClass.cpp : *
 - clang/lib/CodeGen/CGCall.cpp : *
 - clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @FunctionCanThrow, @StmtCanThrow, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic
-- clang/lib/CodeGen/CGDebugInfo.cpp : *
 - clang/lib/CodeGen/CGDecl.cpp : *
 - clang/lib/CodeGen/CGException.cpp : *
 - clang/lib/CodeGen/CGStmt.cpp : #0, #1, #3

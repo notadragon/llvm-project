@@ -15,7 +15,7 @@ void f(int x) pre x > 0;          // expected-error {{expected '(' after 'pre'}}
 void g(int x) post x;             // expected-error {{expected '(' after 'post'}} expected-error {{expected function body after function declarator}}
 void h(int x) pre(x > 0) post x;  // expected-error {{expected '(' after 'post'}} expected-error {{expected function body after function declarator}}
 void i(int x) pre(x > 0) garbage; // expected-error {{expected function body after function declarator}}
-void j(int x) pre<1 x;            // expected-error {{expected '>'}}
+void j(int x) pre<1 x;            // expected-error {{assertion-control labels require '-fcontracts-p3400'}} expected-error {{expected '>'}}
 void l() {
   void lf(int x) pre(x > 0) {}    // expected-error {{function definition is not allowed here}}
 }

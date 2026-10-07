@@ -20835,16 +20835,12 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
       // parameter list is parsed, so it arrives here; and the enclosing
       // function's parameters are not reparented onto it yet, so
       // isFunctionOrMethod() is false. That combination is well-formed under
-      // [expr.prim.lambda.capture]/3.3 -- let the walk continue. (Note the
-      // bail-out below is "return true", i.e. nothing to capture, so with
-      // assertions off this path silently dropped the capture and CodeGen
-      // later died on the DeclRefExpr.)
+      // [expr.prim.lambda.capture]/3.3 -- let the walk continue, as the early
+      // return at the top of this function does.
       if (isa<ParmVarDecl>(Var) &&
           !Var->getDeclContext()->isFunctionOrMethod() &&
-          !getFirstEnclosingContractScopeForContext(CurContext)) {
-        assert(false);
+          !getFirstEnclosingContractScopeForContext(CurContext))
         return true;
-      }
     }
     // If the variable is declared in the current context, there is no need to
     // capture it.

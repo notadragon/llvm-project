@@ -158,6 +158,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/explicit-spec-decl-renamed-params.cpp : *
 - clang/test/Contracts/Runnable/contracts-tmpl-spec2.cpp : *
 - clang/test/Contracts/Runnable/contracts-friend1.cpp : *
+- clang/test/Contracts/Runnable/contract-outlined-lambda-in-template.cpp : *
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
@@ -232,5 +233,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/stmt-expr-local-generic-lambda.cpp : *
 - clang/test/Contracts/pre-without-parenthesis.cpp : *
 - clang/test/Contracts/postcondition-discarded-member-access.cpp : *
+- clang/test/Contracts/postcondition-discarded-member-template.cpp : *
+- clang/test/Contracts/contract-lambda-declaration-gc.cpp : *
 - clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
