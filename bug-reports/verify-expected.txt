@@ -7,7 +7,7 @@
 # here, or a fix here, and the README Status column should follow.
 #
 # stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 33891afe2ebb48678b15ec9ce2223e3010a6c776)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 2f603d63b57d2cb985e80f1ef291b3bdfc09399a)
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git e1bb6ee6dc5ef721ee2303a550942498a31be0d7)
 # dated:  2026-10-06
 #
 # id | stock | branch
@@ -28,5 +28,5 @@ CLANG-8-9|clean|clean
 CLANG-8-10|clean|clean
 CLANG-8-11|error[1:3a66dce8]|error[1:3a66dce8]
 CLANG-9|clean[1:0bf35b81]|clean[1:0bf35b81]
-CLANG-39|clean|clean
+CLANG-39|clean|error[1:a26b8547]
 CLANG-628|error[3:8052c61c]|error[3:8052c61c]
