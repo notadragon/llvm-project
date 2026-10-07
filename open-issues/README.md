@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-650
+**Next ID:** CLANG-651
 
 ## Layout
 
@@ -135,3 +135,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-166 | Upstreaming: move `-fcontract-group-evaluation-semantic=` and `-fcontract-exceptions` to a later PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D5) | task | `branch-history/`, `include/clang/Options/Options.td` |
 | CLANG-171 | Upstreaming: move `[[clang::contract_group]]` and its sibling attributes out of the first PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D9) | task | `branch-history/`, `include/clang/Basic/Attr.td` |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
+| CLANG-650 | Mirror the edge cases GCC's M7 added (gnu_gcc `e17c26f8bae`; the GCC test is `g++.dg/contracts/cpp26/contract-assert-vla-implicit-capture.C`), not measured on Clang: a VLA named in a `contract_assert` and then outside it in the same `[&]` lambda (accepted, `after`), the same followed by two nested lambdas that name it (accepted, `nested_after`), and a VLA named in a `contract_assert` predicate both directly and in a lambda within that predicate (diagnosed, `nested_inside_after`).  GCC diagnosed the first two (GCC-670) because name lookup finds the VLA's capture proxy rather than the VLA | task | `clang/test/Contracts/contract-assert-vla-implicit-capture.cpp` |
