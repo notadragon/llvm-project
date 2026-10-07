@@ -9,7 +9,8 @@
 #error "__cpp_lib_contracts_implicit not defined after including <contracts>"
 #endif
 
-static_assert(__cpp_lib_contracts_implicit >= 202610L,
-              "__cpp_lib_contracts_implicit value too low");
+// Unadopted: the value is the date of the implemented revision.
+static_assert(__cpp_lib_contracts_implicit > 0,
+              "__cpp_lib_contracts_implicit not positive");
 
 // REQUIRES: contracts-libcxx

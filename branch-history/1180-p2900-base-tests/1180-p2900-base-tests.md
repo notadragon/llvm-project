@@ -237,3 +237,4 @@ waiting one commit for its runtime.
 - clang/test/Contracts/contract-lambda-declaration-gc.cpp : *
 - clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
+- clang/test/Contracts/violation-handler-signature-wording.cpp : *

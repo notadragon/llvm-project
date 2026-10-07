@@ -1,12 +1,13 @@
 // RUN: %clang -std=c23 -g -fsanitize=address -fsanitize-recover=address \
-// RUN:   -fcontracts-p3100 -fcontracts-p4298 %s -o %t && not %t 2>&1 | FileCheck %s
+// RUN:   -fcontracts-p3100 -fcontracts-p4298 -c %s -o %t.o
+// RUN: %clang -fsanitize=address %t.o -o %t && not %t 2>&1 | FileCheck %s
 
-// C with -fcontracts-p3100 but without -fcontracts-p4299 routes the address
-// check (the descriptor is emitted) but links no contracts runtime, so the
-// report falls back to the stock one.  That report must be whole: its first
-// line, the "=====" banner, is printed only once the runtime knows no
-// handler is linked.  (GCC links the contracts runtime for -fcontracts-p3100
-// in C, so this fallback is not reachable there.)
+// A C object compiled with -fcontracts-p3100 routes the address check (the
+// descriptor is emitted); linked without the contracts runtime -- this link
+// names no contracts option, and the driver links the runtime when one does
+// (p3100-c-link-driver.c) -- the report falls back to the stock one.  That
+// report must be whole: its first line, the "=====" banner, is printed only
+// once the runtime knows no handler is linked.
 
 #include <stdlib.h>
 

@@ -2673,11 +2673,28 @@ void TextNodeDumper::VisitResultNameDecl(const ResultNameDecl *D) {
   dumpName(D);
   dumpType(D->getType());
   if (!D->isCanonicalResultName()) {
-    OS << " canonical ";
+    OS << " canonical";
     dumpPointer(D->getCanonicalResultName());
   } else {
     dumpPointer(D);
   }
+}
+
+void TextNodeDumper::VisitPostconditionCaptureDecl(
+    const PostconditionCaptureDecl *D) {
+  VisitVarDecl(D);
+  if (D->isParameterCapture())
+    OS << " parameter_capture";
+  if (D->isPackExpansion())
+    OS << " pack";
+}
+
+void TextNodeDumper::VisitContractSpecifierDecl(
+    const ContractSpecifierDecl *D) {
+  OS << " pre " << llvm::range_size(D->preconditions()) << " post "
+     << llvm::range_size(D->postconditions());
+  if (D->hasCaptures())
+    OS << " captures";
 }
 
 void TextNodeDumper::VisitCapturedDecl(const CapturedDecl *D) {

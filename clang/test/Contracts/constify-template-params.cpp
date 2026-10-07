@@ -25,7 +25,7 @@ void f(T x) {
     auto foo(T z) {
       return [=]() mutable { // expected-note {{while substituting into a lambda expression here}}
 
-        contract_assert(++z); // expected-error {{cannot assign to a variable captured by reference which was captured as const because it is inside a contract}}
+        contract_assert(++z); // expected-error {{cannot assign to a variable captured by copy which was captured as const because it is inside a contract}}
 
       };
     }

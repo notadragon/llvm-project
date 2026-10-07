@@ -14611,6 +14611,22 @@ static bool IsReadonlyMessage(Expr *E, Sema &S) {
   return Base->getMethodDecl() != nullptr;
 }
 
+/// Whether \p E names a variable through a by-copy capture of the innermost
+/// lambda that captures it (an init-capture is one), rather than by reference.
+static bool isCopyCapturedInInnermostLambda(Sema &S, Expr *E) {
+  auto *DRE = dyn_cast<DeclRefExpr>(E->IgnoreParens());
+  if (!DRE)
+    return false;
+  ValueDecl *Value = DRE->getDecl();
+  if (auto *Var = dyn_cast<VarDecl>(Value); Var && Var->isInitCapture())
+    return true;
+  for (sema::FunctionScopeInfo *FSI : llvm::reverse(S.FunctionScopes))
+    if (auto *LSI = dyn_cast<sema::LambdaScopeInfo>(FSI);
+        LSI && LSI->isCaptured(Value))
+      return LSI->getCapture(Value).isCopyCapture();
+  return false;
+}
+
 /// Is the given expression (which must be 'const') a reference to a
 /// variable which was originally non-const, but which has become
 /// 'const' due to being captured within a block?
@@ -14938,10 +14954,15 @@ static bool CheckForModifiableLvalue(Expr *E, SourceLocation Loc, Sema &S) {
     // Use a specialized diagnostic when we're assigning to an object
     // from an enclosing function or block.
     if (NonConstCaptureKind NCCK = isReferenceToNonConstCapture(S, E)) {
+      if (NCCK == NCCK_Contract) {
+        S.Diag(Loc, diag::err_contract_lambda_decl_ref_not_modifiable_lvalue)
+            << isCopyCapturedInInnermostLambda(S, E) << E->getSourceRange()
+            << (Loc != OrigLoc ? SourceRange(OrigLoc, OrigLoc)
+                               : SourceRange());
+        return true;
+      }
       if (NCCK == NCCK_Block)
         DiagID = diag::err_block_decl_ref_not_modifiable_lvalue;
-      else if (NCCK == NCCK_Contract)
-        DiagID = diag::err_contract_lambda_decl_ref_not_modifiable_lvalue;
       else
         DiagID = diag::err_lambda_decl_ref_not_modifiable_lvalue;
       break;

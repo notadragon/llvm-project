@@ -5,6 +5,7 @@
 #error "__cpp_contracts_requires not defined"
 #endif
 
-#if __cpp_contracts_requires != 202610L
-#error "__cpp_contracts_requires has wrong value"
+// Unadopted: the value is the date of the implemented revision.
+#if __cpp_contracts_requires <= 0
+#error "__cpp_contracts_requires not positive"
 #endif

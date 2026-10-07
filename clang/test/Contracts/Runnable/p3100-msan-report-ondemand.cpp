@@ -1,12 +1,16 @@
 // P3100 RF (Clang-only): on the routed path MSan emits NOTHING; the handler owns
-// all output and retrieves the sanitizer's description on demand via
-// contract_violation::report() (requires -fcontracts-p4301).  v1: a concise
-// description; full multi-line capture is a documented follow-up.
+// all output and retrieves the sanitizer's report on demand via
+// contract_violation::report() (requires -fcontracts-p4301): the error, its
+// stack, and with -fsanitize-memory-track-origins where the value came from.
 
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
 // RUN:   -fcontracts-p4301 -fsanitize=memory \
 // RUN:   -fsanitize-semantic=memory:noexcept_observe %libcxx_flags -o %t \
-// RUN:   && %t 2>&1 | FileCheck %s
+// RUN:   && %t 2>&1 | FileCheck %s --check-prefixes=CHECK,NOORIGIN
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
+// RUN:   -fcontracts-p4301 -fsanitize=memory -fsanitize-memory-track-origins \
+// RUN:   -fsanitize-semantic=memory:noexcept_observe %libcxx_flags -o %t2 \
+// RUN:   && %t2 2>&1 | FileCheck %s --check-prefixes=CHECK,ORIGIN
 
 #include <contracts>
 #include <cstdio>
@@ -34,6 +38,11 @@ int main() {
   return 0;
 }
 
-// The report() text (concise v1 description) is the first output.
+// The report() text is the first output: the error, then its stack, then
+// (with origin tracking) the origin.  MSan itself prints nothing.
+// CHECK-NOT: WARNING: MemorySanitizer
 // CHECK: report=MemorySanitizer: use-of-uninitialized-value
+// CHECK-NEXT: #0 0x
+// ORIGIN: Uninitialized value was created by an allocation of '{{.*}}y{{.*}}' in the stack frame
+// NOORIGIN-NOT: Uninitialized value was created
 // CHECK: survived

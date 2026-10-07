@@ -2970,32 +2970,17 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
       OS << " ";
   }
 
-  // Then the P3098 postcondition captures (if present).  A capture of a
-  // parameter prints as just its name -- it carries a synthesized copy-init
-  // from that parameter, and printing that too would produce `[n = n]`.
+  // Then the P3098 postcondition captures (if present), as DeclPrinter
+  // prints each.
   if (DeclStmt *Captures = Node->getCapturesDeclStmt()) {
     OS << " [";
-    bool First = true;
+    llvm::ListSeparator Sep;
     for (Decl *D : Captures->decls()) {
       auto *Cap = dyn_cast<PostconditionCaptureDecl>(D);
       if (!Cap)
         continue;
-      if (!First)
-        OS << ", ";
-      First = false;
-      if (Cap->isParameterCapture()) {
-        OS << Cap->getName();
-        if (Cap->isPackExpansion())
-          OS << "...";
-        continue;
-      }
-      if (Cap->isPackExpansion())
-        OS << "...";
-      OS << Cap->getName();
-      if (Expr *Init = Cap->getInit()) {
-        OS << " = ";
-        PrintExpr(Init);
-      }
+      OS << Sep;
+      Cap->print(OS, Policy, IndentLevel);
     }
     OS << "]";
   }

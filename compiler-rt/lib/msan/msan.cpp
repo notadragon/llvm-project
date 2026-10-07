@@ -264,11 +264,21 @@ static unsigned char MsanContractSemantic() {
 // must match { const char* (*)(const void*), const void* }).
 
 
-// v1 lazy populator: a concise, producer-owned description (full multi-line
-// capture is a documented follow-up).  The routed sanitizer emits nothing
-// itself; the handler owns all output and gets this via report().
-static const char* msan_contract_report_populate(const void*) {
-  return "MemorySanitizer: use-of-uninitialized-value";
+// The routed sanitizer emits nothing itself; the handler owns all output and
+// gets MSan's report via report(), rendered on first request from the error's
+// stack and origin, which this context keeps for the handler call.
+struct MsanContractReportCtx {
+  StackTrace *stack;
+  u32 origin;
+  InternalScopedString rendered;
+};
+
+static const char* msan_contract_report_populate(const void* ctx_v) {
+  auto* ctx = const_cast<MsanContractReportCtx*>(
+      static_cast<const MsanContractReportCtx*>(ctx_v));
+  if (ctx->rendered.length() == 0)
+    RenderUMRForContract(&ctx->rendered, ctx->stack, ctx->origin);
+  return ctx->rendered.data();
 }
 
 bool MsanContractRouted() {
@@ -303,8 +313,13 @@ void PrintWarningWithOrigin(uptr pc, uptr bp, u32 origin) {
     const unsigned char route = MsanContractSemantic();
     if (route == kContractRouteQuick)
       Die();  // silent: no report, no handler
+    GET_FATAL_STACK_TRACE_PC_BP(pc, bp);
+    MsanContractReportCtx report_ctx = {
+        &stack,
+        (__msan_get_track_origins() && Origin::isValidId(origin)) ? origin : 0,
+        {}};
     ContractReportPopulator populator = {&msan_contract_report_populate,
-                                         nullptr};
+                                         &report_ctx};
     __cxa_contract_violation_sanitizer("uninitialized-value", /*file=*/"",
                                        /*line=*/0, route, &populator);
     if (route == kContractRouteEnforce)

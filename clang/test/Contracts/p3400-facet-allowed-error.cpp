@@ -19,7 +19,7 @@ struct nothing_allowed_t {
 };
 constexpr nothing_allowed_t nothing{};
 
-// CHECK: allows no evaluation semantics
+// CHECK: p3400-facet-allowed-error.cpp:[[@LINE+1]]:15: error: assertion-control label of type 'nothing_allowed_t' allows no evaluation semantics{{$}}
 void f(int x) pre<nothing>(x > 0) { }
 
 // Allowed only observe, but compute_semantic returns enforce.
@@ -33,7 +33,7 @@ struct bad_compute_t {
 };
 constexpr bad_compute_t bad_compute{};
 
-// CHECK: compute_semantic result is not in the allowed
+// CHECK: p3400-facet-allowed-error.cpp:[[@LINE+1]]:15: error: compute_semantic result is not in the allowed evaluation semantics of assertion-control label of type 'bad_compute_t'{{$}}
 void g(int x) pre<bad_compute>(x > 0) { }
 
 // Two labels whose allowed_semantics are disjoint.  Combining them with
@@ -53,7 +53,7 @@ struct terminating_t {
 };
 constexpr terminating_t terminating{};
 
-// CHECK: allows no evaluation semantics
+// CHECK: p3400-facet-allowed-error.cpp:[[@LINE+1]]:15: error: assertion-control label of type '__combined_label<terminating_t, observe_or_ignore_t>' allows no evaluation semantics{{$}}
 void h(int x) pre<(terminating | observe_or_ignore)>(x > 0) { }
 
 // REQUIRES: contracts-libcxx

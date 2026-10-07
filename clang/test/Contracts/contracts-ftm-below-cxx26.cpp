@@ -70,12 +70,14 @@
 #endif
 
 static_assert(__cpp_lib_contracts >= 202502L);
-static_assert(__cpp_lib_contracts_message >= 202610L);
-static_assert(__cpp_lib_contracts_report >= 202610L);
-static_assert(__cpp_lib_contracts_api >= 202610L);
-static_assert(__cpp_lib_assert_can_use_contracts >= 202610L);
-static_assert(__cpp_lib_contracts_implicit >= 202610L);
-static_assert(__cpp_lib_contracts_labels >= 202610L);
+// The unadopted papers' macros carry the date of the implemented revision,
+// which changes with every revision: only check that they are positive.
+static_assert(__cpp_lib_contracts_message > 0);
+static_assert(__cpp_lib_contracts_report > 0);
+static_assert(__cpp_lib_contracts_api > 0);
+static_assert(__cpp_lib_assert_can_use_contracts > 0);
+static_assert(__cpp_lib_contracts_implicit > 0);
+static_assert(__cpp_lib_contracts_labels > 0);
 
 // The facility itself, not just its macros: a handler signature naming the
 // type must compile at every dialect above.

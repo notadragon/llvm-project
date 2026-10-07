@@ -1072,6 +1072,32 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
   return false;
 }
 
+bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
+                                  const ArgList &Args) {
+  // A link whose inputs are all C sources has no C++ contracts in it, and
+  // leaving the option unclaimed there lets it draw the usual "argument
+  // unused" warning, as the compile step does.
+  if (linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args))
+    return true;
+  if (Args.hasFlag(options::OPT_fcontracts_p4299,
+                   options::OPT_fno_contracts_p4299, false))
+    return true;
+  // P3100 routes sanitizer reports to the contract-violation handler in C as
+  // well, whenever a sanitizer is enabled.  -fcontracts-p3850 implies
+  // -fcontracts-p3100, and either reaches -cc1 only with the C++ contracts
+  // options (wantsCxxContracts).
+  if (!wantsCxxContracts(Args))
+    return false;
+  bool P3100;
+  if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p3100,
+                               options::OPT_fno_contracts_p3100))
+    P3100 = A->getOption().matches(options::OPT_fcontracts_p3100);
+  else
+    P3100 = Args.hasFlag(options::OPT_fcontracts_p3850,
+                         options::OPT_fno_contracts_p3850, false);
+  return P3100 && TC.getSanitizerArgs(Args).hasAnySanitizer();
+}
+
 bool tools::isTLSDESCEnabled(const ToolChain &TC,
                              const llvm::opt::ArgList &Args) {
   const llvm::Triple &Triple = TC.getEffectiveTriple();

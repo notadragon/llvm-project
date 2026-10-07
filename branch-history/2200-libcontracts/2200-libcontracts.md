@@ -41,9 +41,12 @@ says so, and its glob patterns are what let the per-paper entry points
 be added later without editing it again.
 
 `clang/lib/Headers/contracts.h` and `stdcontracts.h` are the freestanding
-declarations a translation unit gets without libc++; `Gnu.cpp` is the
-driver knowing to link the library; `CodeGenModule.cpp` is the compiler
-emitting the descriptor tables the chain walk reads.
+declarations a translation unit gets without libc++; `Gnu.cpp`, and the
+Darwin, MinGW, bare-metal and MSVC linkers alike, are the driver knowing to
+link the library (`tools::needsContractsRuntime` decides when), and libc++'s
+x86_64 Linux ABI list records the entry points it exports;
+`CodeGenModule.cpp` is the compiler emitting the descriptor tables the chain
+walk reads.
 
 ## Compile gap
 None inward that is not already satisfied: this commit is self-contained C
@@ -92,3 +95,9 @@ later commit reopens it.
 - clang/test/Contracts/Runnable/trampoline-handler-default-arg.cpp : *
 - clang/test/Contracts/Runnable/trampoline-handler-explicit-object.cpp : *
 - clang/test/Contracts/Runnable/trampoline-handler-member-template.cpp : *
+- clang/lib/Driver/ToolChains/BareMetal.cpp : *
+- clang/lib/Driver/ToolChains/Darwin.cpp : *
+- clang/lib/Driver/ToolChains/MinGW.cpp : *
+- clang/lib/Driver/ToolChains/MSVC.cpp : *
+- clang/test/Contracts/contracts-runtime-link-toolchains.cpp : *
+- libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : *

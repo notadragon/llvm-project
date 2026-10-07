@@ -42,3 +42,4 @@ dependencies for that reason.
 - clang/test/Contracts/Runnable/p3100-msan-observe-halt-on-error.cpp : *
 - clang/test/Contracts/Runnable/p3100-msan-interceptor-routed.cpp : *
 - clang/test/Contracts/Runnable/p3100-msan-guardrail-death-callback.cpp : *
+- compiler-rt/lib/msan/msan_report.h : *

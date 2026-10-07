@@ -6,14 +6,15 @@
 #ifndef __cpp_contracts_report
 #error "__cpp_contracts_report not defined"
 #endif
-static_assert(__cpp_contracts_report == 202610L);
+// Unadopted: the value is the date of the implemented revision.
+static_assert(__cpp_contracts_report > 0);
 
 #include <contracts>
 
 #ifndef __cpp_lib_contracts_report
 #error "__cpp_lib_contracts_report not defined"
 #endif
-static_assert(__cpp_lib_contracts_report == 202610L);
+static_assert(__cpp_lib_contracts_report > 0);
 
 int main() { }
 

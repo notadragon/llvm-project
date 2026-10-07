@@ -13,7 +13,8 @@
 #error "__cpp_lib_contracts_api not defined after including <contracts>"
 #endif
 
-static_assert(__cpp_lib_contracts_api >= 202610L,
-              "__cpp_lib_contracts_api value too low");
+// Unadopted: the value is the date of the implemented revision.
+static_assert(__cpp_lib_contracts_api > 0,
+              "__cpp_lib_contracts_api not positive");
 
 // REQUIRES: contracts-libcxx

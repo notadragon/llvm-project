@@ -11,6 +11,10 @@
 #ifndef __CLANG_CONTRACTS_H
 #define __CLANG_CONTRACTS_H
 
+// The header's version, as every C23 standard header has one: the date of
+// the implemented revision of P4299 until it is adopted.
+#define __STDC_VERSION_CONTRACTS_H__ 202610L
+
 #ifdef __cplusplus
 extern "C" {
 #endif

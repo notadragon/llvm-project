@@ -15,7 +15,7 @@ struct to_assume_t {
 };
 constexpr to_assume_t to_assume{};
 
-// CHECK: error: {{.*}}compute_semantic result is not in the allowed
+// CHECK: p3100-compute-assume-error.cpp:[[@LINE+1]]:15: error: compute_semantic result is not in the allowed evaluation semantics of assertion-control label of type 'to_assume_t'{{$}}
 void f(int x) pre<to_assume>(x > 0) {}
 
 // REQUIRES: contracts-libcxx

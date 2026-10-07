@@ -516,18 +516,9 @@ void tools::gnutools::Linker::ConstructJob(Compilation &C, const JobAction &JA,
       // __c_contract_check_*, stdc_*).  These are direct references from the
       // user's objects, so libcontracts must be on the link line explicitly
       // (an indirect DT_NEEDED via libc++ does not satisfy them under the
-      // default --no-copy-dt-needed-entries).  C++ contracts are detected with
-      // the shared tools::wantsCxxContracts predicate (base -fcontracts, C++26
-      // mode, or any C++ sub-flag -- the same predicate that drives -cc1
-      // forwarding); the C-only -fcontracts-p4299 independently needs
-      // libcontracts too.  Placed before the runtime libs and -lc so
-      // libcontracts' own libc references resolve.
-      // A link whose inputs are all C sources has no C++ contracts in it, and
-      // leaving the option unclaimed there lets it draw the usual "argument
-      // unused" warning, as the compile step does.
-      if ((linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args)) ||
-          Args.hasFlag(options::OPT_fcontracts_p4299,
-                       options::OPT_fno_contracts_p4299, false))
+      // default --no-copy-dt-needed-entries).  Placed before the runtime libs
+      // and -lc so libcontracts' own libc references resolve.
+      if (needsContractsRuntime(ToolChain, JA, Args))
         CmdArgs.push_back("-lcontracts");
 
       AddRunTimeLibs(ToolChain, D, CmdArgs, Args);

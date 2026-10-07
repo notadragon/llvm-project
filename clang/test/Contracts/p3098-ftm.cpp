@@ -9,6 +9,7 @@
 #error "__cpp_contracts_postcondition_captures not defined"
 #endif
 
-#if __cpp_contracts_postcondition_captures != 202610L
-#error "__cpp_contracts_postcondition_captures has wrong value"
+// Unadopted: the value is the date of the implemented revision.
+#if __cpp_contracts_postcondition_captures <= 0
+#error "__cpp_contracts_postcondition_captures not positive"
 #endif

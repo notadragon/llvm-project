@@ -189,6 +189,14 @@ bool linksCxxOrUnknownInput(const Action &A);
 /// contracts implication, shared by the driver's -cc1 forwarding and its link
 /// decision (which cannot observe the cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
+
+/// Returns true if the link of action \p JA needs the contracts runtime
+/// (libcontracts), which the objects reference directly: C++ contracts in a
+/// link that may hold C++, P4299 C contracts, or P3100 routing a sanitizer's
+/// reports to the contract-violation handler (which C does too).  Every
+/// toolchain that links a C++ standard library asks this.
+bool needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
+                           const llvm::opt::ArgList &Args);
 // Parse -mtls-dialect=. Return true if the target supports both general-dynamic
 // and TLSDESC, and TLSDESC is requested.
 bool isTLSDESCEnabled(const ToolChain &TC, const llvm::opt::ArgList &Args);

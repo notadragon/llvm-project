@@ -30,6 +30,18 @@ either a diagnostic into a hard error or a hard error into silence, and
 `contract-constexpr-observe-cap.cpp` pin both the behaviour and the cap on
 how many observes one evaluation reports.
 
+**What a predicate modifies is undone.**  `[basic.contract.eval]` permits
+an evaluation that produces a predicate's value without its side effects,
+so `EvaluateContract` evaluates the predicate for real and then undoes
+everything it modified (`PredicateRollback`): the enclosing evaluation
+proceeds as if the predicate had not been evaluated and means the same
+under every evaluation semantic.  `findSubobject`, which every modifying
+access goes through, saves the complete object the first time; restoring
+happens in place, because the enclosing evaluation may be initializing a
+subobject of it; locals and temporaries the predicate created are left
+alone (`createLocal` reports them), and a heap allocation it deallocates
+is revived.  `contract-constexpr-side-effect-rollback.cpp` has the shapes.
+
 **Reading a result name needs a hole in `findCompleteObject`.**  A
 postcondition names the return value of a call that, at constant-evaluation
 time, has no object to point at -- so `ResultNameDecl` is resolved against
@@ -92,7 +104,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : *
-- clang/lib/AST/ExprConstant.cpp : @namespace, #30, #35, @evaluateVarDeclInit, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #18:0, #21:1, @EvaluateAsInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/
+- clang/lib/AST/ExprConstant.cpp : @namespace, #37, #42, @evaluateVarDeclInit, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #24:0, #27:1, @EvaluateAsInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, #15, #16, /InPredicate\(/
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -106,3 +118,9 @@ the same function runs.
 - clang/test/Contracts/constexpr-contract-array-bound.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-warning-once.cpp : *
 - clang/test/Contracts/matrix-notional-*.cpp : *
+- clang/test/Contracts/contract-constexpr-side-effect-rollback.cpp : *
+- clang/test/Contracts/contract-constexpr-side-effect-nested.cpp : *
+- clang/test/Contracts/contract-constexpr-side-effect-warn.cpp : *
+- clang/test/Contracts/contract-nested-modifiable-tracker.cpp : *
+- clang/test/Contracts/contract-assume-nesting-permutations.cpp : *
+- clang/test/Contracts/contract-discardable-evaluation.cpp : *

@@ -80,6 +80,10 @@ namespace {
     void VisitLabelDecl(LabelDecl *D);
     void VisitParmVarDecl(ParmVarDecl *D);
     void VisitResultNameDecl(ResultNameDecl *RND);
+    void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
+    void VisitContractSpecifierDecl(ContractSpecifierDecl *D);
+    void printContractSpecifierSeq(const ContractSpecifierDecl *D,
+                                   const PrintingPolicy &P);
     void VisitFileScopeAsmDecl(FileScopeAsmDecl *D);
     void VisitTopLevelStmtDecl(TopLevelStmtDecl *D);
     void VisitImportDecl(ImportDecl *D);
@@ -871,11 +875,8 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
   // with no enclosing brackets.
   if (PrintContracts)
     if (const ContractSpecifierDecl *Contracts = D->getContracts()) {
-      for (const auto *Contract : Contracts->contracts()) {
-        Out << " ";
-        Contract->printPretty(Out, nullptr, SubPolicy, Indentation, "\n",
-                              &Context);
-      }
+      Out << ' ';
+      printContractSpecifierSeq(Contracts, SubPolicy);
     }
 
   if (D->isPureVirtual())
@@ -2073,6 +2074,40 @@ void DeclPrinter::VisitResultNameDecl(ResultNameDecl *RND) {
   if (!RND->isCanonicalResultName()) {
     Out << " = ";
     RND->getCanonicalResultName()->printQualifiedName(Out);
+  }
+}
+
+// As written in a postcondition's capture list: a capture of a parameter as
+// just its name (it carries a synthesized copy-initialization from that
+// parameter, and printing that too would produce `[n = n]`), and any other as
+// an init-capture.
+void DeclPrinter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
+  if (D->isParameterCapture()) {
+    Out << D->getName();
+    if (D->isPackExpansion())
+      Out << "...";
+    return;
+  }
+  if (D->isPackExpansion())
+    Out << "...";
+  Out << D->getName();
+  if (Expr *Init = D->getInit()) {
+    Out << " = ";
+    Init->printPretty(Out, nullptr, Policy, Indentation, "\n", &Context);
+  }
+}
+
+// A function-contract-specifier-seq, its specifiers separated by a space.
+void DeclPrinter::VisitContractSpecifierDecl(ContractSpecifierDecl *D) {
+  printContractSpecifierSeq(D, Policy);
+}
+
+void DeclPrinter::printContractSpecifierSeq(const ContractSpecifierDecl *D,
+                                            const PrintingPolicy &P) {
+  llvm::ListSeparator Sep(" ");
+  for (const ContractStmt *Contract : D->contracts()) {
+    Out << Sep;
+    Contract->printPretty(Out, nullptr, P, Indentation, "\n", &Context);
   }
 }
 

@@ -3054,6 +3054,16 @@ AST_MATCHER(FunctionDecl, hasFunctionContracts) {
 extern const internal::VariadicDynCastAllOfMatcher<Decl, ResultNameDecl>
     resultNameDecl;
 
+/// Matches C++ postcondition capture declarations (P3098).
+///
+/// Example matches \c old in \c post [old = x] (r : r > old)
+/// \code
+///   int f(int x) post [old = x] (r : r > old);
+/// \endcode
+extern const internal::VariadicDynCastAllOfMatcher<Decl,
+                                                   PostconditionCaptureDecl>
+    postconditionCaptureDecl;
+
 /// Matches designated initializer expressions that contain
 /// a specific number of designators.
 ///

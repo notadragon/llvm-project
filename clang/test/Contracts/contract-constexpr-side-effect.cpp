@@ -1,24 +1,24 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
 // A contract predicate that modifies an object of the enclosing constant
-// evaluation is still a core constant expression.
+// evaluation is still a core constant expression, and the modification does
+// not reach the enclosing evaluation.
 //
 // [basic.contract.eval] says an evaluation using a checking semantic
 // "determines the value of the predicate", that "it is unspecified whether the
 // predicate is evaluated", and that an alternative evaluation "that produces
-// the same value as the predicate but has no side effects can occur" -- can,
-// not must.  A contract violation on constant-evaluation grounds occurs only
-// when the predicate "is not a core constant expression".  Modifying an object
-// whose lifetime began within the enclosing evaluation is fine in one, so this
-// is all well-formed.
+// the same value as the predicate but has no side effects can occur".  A
+// contract violation on constant-evaluation grounds occurs only when the
+// predicate "is not a core constant expression".  Modifying an object whose
+// lifetime began within the enclosing evaluation is fine in one, so this is
+// all well-formed.  Clang evaluates the predicate to determine its value and
+// then undoes whatever it modified, so the enclosing evaluation proceeds as if
+// the predicate had not been evaluated, whatever the evaluation semantic.  At
+// run time the predicate is evaluated, side effect and all.
 //
-// Mirror of gnu_gcc's contract-constexpr-side-effect.C.  GCC evaluated the
-// predicate under a tracker that refuses such a modification and then read the
-// refusal as "not a core constant expression", rejecting these programs with
-// "contract condition is not constant"; it now falls back to a real evaluation.
-// Clang always accepted them, and this test pins the two compilers to the same
-// answers -- including that the modification is visible afterwards, which is
-// unspecified but is what both now do.
+// Mirror of gnu_gcc's contract-constexpr-side-effect.C.  The shapes of
+// modification the undo has to cope with are in
+// contract-constexpr-side-effect-rollback.cpp.
 
 constexpr bool bump(unsigned *p) {
   *p += 1;
@@ -36,7 +36,7 @@ constexpr unsigned run_one() {
   return one_side_effect(&x);
 }
 
-static_assert(run_one() == 2);
+static_assert(run_one() == 1);
 
 // A precondition doing the same, reached twice, so this is not a one-shot.
 constexpr unsigned pre_side_effect(unsigned *p) pre(bump(p)) { return *p; }
@@ -48,7 +48,7 @@ constexpr unsigned run_pre() {
   return a * 10 + b;
 }
 
-static_assert(run_pre() == 12);
+static_assert(run_pre() == 0);
 
 // Modification and a genuine read of enclosing state together.
 struct counter {
@@ -72,7 +72,7 @@ constexpr unsigned run_guarded() {
   return guarded(&c);
 }
 
-static_assert(run_guarded() == 3);
+static_assert(run_guarded() == 0);
 
 int main() {
   // The same at run time: the predicate runs, side effect and all, exactly

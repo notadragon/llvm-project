@@ -3589,7 +3589,10 @@ public:
     // inner lambda has a valid usage of the capture. If it doesn't, we'll
     // diagnose that separately.
     for (auto C : LE->captures()) {
-      // FIXME: Figure out how to deal with VLA captures here
+      // A capture of a VLA's type carries the array's bound, which names no
+      // entity: the array itself, and any variable the bound uses, are
+      // captured as variables wherever they are named.  So it takes no part
+      // in the rule, here or among the captures Init collects.
       if (C.capturesVLAType())
         continue;
 

@@ -13347,19 +13347,19 @@ def err_contract_compute_semantic_disallowed : Error<
   "assertion-control label of type %0">;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
-  "'::handle_contract_violation' shall not be declared 'inline'|"
-  "'::handle_contract_violation' shall have C++ language linkage|"
-  "'::handle_contract_violation' shall be attached to the global module|"
-  "'::handle_contract_violation' shall return 'void'|"
-  "'::handle_contract_violation' shall have a single parameter of type "
+  "'::handle_contract_violation' must not be declared 'inline'|"
+  "'::handle_contract_violation' must have C++ language linkage|"
+  "'::handle_contract_violation' must be attached to the global module|"
+  "'::handle_contract_violation' must return 'void'|"
+  "'::handle_contract_violation' must have a single parameter of type "
   "'const std::contracts::contract_violation&'|"
-  "parameter of '::handle_contract_violation' shall be an lvalue reference to "
+  "parameter of '::handle_contract_violation' must be an lvalue reference to "
   "'const std::contracts::contract_violation'|"
-  "parameter of '::handle_contract_violation' shall be a reference to "
+  "parameter of '::handle_contract_violation' must be a reference to "
   "'const std::contracts::contract_violation'|"
-  "parameter of '::handle_contract_violation' shall be of type "
+  "parameter of '::handle_contract_violation' must be of type "
   "'const std::contracts::contract_violation&'|"
-  "'::handle_contract_violation' shall not be deleted}0">;
+  "'::handle_contract_violation' must not be deleted}0">;
 
 def err_contract_result_name_shadows_param : Error<
   "declaration of result name %0 shadows parameter">;
@@ -13446,7 +13446,8 @@ def err_keyword_not_allowed_in_contract : Error<
 
 
 def err_contract_lambda_decl_ref_not_modifiable_lvalue : Error<
-  "cannot assign to a variable captured by reference which was captured as const because it is inside a contract">;
+  "cannot assign to a variable captured by %select{reference|copy}0 which was "
+  "captured as const because it is inside a contract">;
 def err_contract_message_and_attribute : Error<
   "cannot use both a syntactic diagnostic message and "
   "'[[clang::contract_message]]' on the same contract assertion">;

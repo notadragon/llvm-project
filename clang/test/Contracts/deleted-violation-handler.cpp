@@ -10,7 +10,7 @@
 #include <contracts>
 
 void handle_contract_violation(const std::contracts::contract_violation &) = delete;
-// expected-error@-1 {{handle_contract_violation}}
+// expected-error@-1 {{'::handle_contract_violation' must not be deleted}}
 
 int main() {}
 

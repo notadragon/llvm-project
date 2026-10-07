@@ -6,6 +6,7 @@
 #error "__clang_contracts_p3100 not defined"
 #endif
 
-#if __clang_contracts_p3100 != 202610L
-#error "__clang_contracts_p3100 has wrong value"
+// Unadopted: the value is the date of the implemented revision.
+#if __clang_contracts_p3100 <= 0
+#error "__clang_contracts_p3100 not positive"
 #endif

@@ -90,6 +90,7 @@ namespace {
   struct LValue;
   class CallStackFrame;
   class EvalInfo;
+  class PredicateRollback;
 
   using SourceLocExprScopeGuard =
       CurrentSourceLocExprScope::SourceLocExprScopeGuard;
@@ -896,6 +897,10 @@ namespace {
     /// evaluation order.  Reported only if the evaluation completes; see
     /// EvaluateContract and ContractProblemReport.
     SmallVector<ContractProblem, 2> ContractProblems;
+
+    /// The innermost contract predicate being evaluated, whose modifications
+    /// are undone once its value is known; see PredicateRollback.
+    PredicateRollback *Rollback = nullptr;
 
     /// The current array initialization index, if we're performing array
     /// initialization.
@@ -1827,12 +1832,15 @@ APValue &CallStackFrame::createParam(CallRef Args, const ParmVarDecl *PVD,
   return createLocal(Base, PVD, PVD->getType(), ScopeKind::Call);
 }
 
+static void noteCreatedInPredicate(EvalInfo &Info, const APValue *V);
+
 APValue &CallStackFrame::createLocal(APValue::LValueBase Base, const void *Key,
                                      QualType T, ScopeKind Scope) {
   assert(Base.getCallIndex() == Index && "lvalue for wrong frame");
   unsigned Version = Base.getVersion();
   APValue &Result = Temporaries[MapKeyTy(Key, Version)];
   assert(Result.isAbsent() && "local created multiple times");
+  noteCreatedInPredicate(Info, &Result);
 
   // If we're creating a local immediately in the operand of a speculative
   // evaluation, don't register a cleanup to be run outside the speculative
@@ -4327,7 +4335,142 @@ struct CompleteObject {
 
   explicit operator bool() const { return !Type.isNull(); }
 };
+
+/// Undoes what a contract predicate modifies during constant evaluation.
+///
+/// [basic.contract.eval] leaves it unspecified whether a predicate is
+/// evaluated, and permits an evaluation that produces its value without its
+/// side effects.  The predicate is evaluated for real -- modifying an object
+/// of the enclosing evaluation is fine in a core constant expression -- and
+/// everything it modified is undone once its value is known, so that the
+/// enclosing evaluation proceeds as if the predicate had not been evaluated
+/// and means the same under every evaluation semantic.
+///
+/// An object is saved the first time the predicate is about to modify it
+/// (findSubobject, for every modifying access) and restored in place when the
+/// predicate's evaluation ends, because the enclosing evaluation may hold a
+/// reference into it: a constructor initializes its subobjects in place.
+/// Objects created during the predicate are not saved; they end with it.  A
+/// heap allocation that existed when the predicate started is saved by its
+/// index instead, so that one the predicate deallocates is revived.
+/// Instances nest, and each restores the state at its own start.
+class PredicateRollback {
+  EvalInfo &Info;
+  PredicateRollback *Outer;
+  /// Heap allocations from this index on were made during the predicate.
+  unsigned FirstNewHeapAlloc;
+  llvm::SmallPtrSet<const APValue *, 8> Created;
+  llvm::SmallPtrSet<const APValue *, 8> SavedObjects;
+  SmallVector<std::pair<APValue *, APValue>, 4> Saved;
+  std::map<DynamicAllocLValue, DynAlloc, DynAllocOrder> SavedHeap;
+
+  static void restoreInPlace(APValue &Dst, const APValue &Src);
+
+public:
+  explicit PredicateRollback(EvalInfo &Info)
+      : Info(Info), Outer(Info.Rollback),
+        FirstNewHeapAlloc(Info.NumHeapAllocs) {
+    Info.Rollback = this;
+  }
+  PredicateRollback(const PredicateRollback &) = delete;
+  PredicateRollback &operator=(const PredicateRollback &) = delete;
+  ~PredicateRollback();
+
+  PredicateRollback *outer() const { return Outer; }
+
+  /// The object a local or temporary is being created in.
+  void created(const APValue *V) { Created.insert(V); }
+
+  /// Obj, or a subobject of it, is about to be modified.
+  void save(const CompleteObject &Obj) {
+    if (DynamicAllocLValue DA = Obj.Base.dyn_cast<DynamicAllocLValue>()) {
+      saveHeap(DA);
+      return;
+    }
+    if (!Obj.Value || Created.contains(Obj.Value) ||
+        !SavedObjects.insert(Obj.Value).second)
+      return;
+    Saved.emplace_back(Obj.Value, *Obj.Value);
+  }
+
+  /// The heap allocation DA is about to be modified or deallocated.
+  void saveHeap(DynamicAllocLValue DA) {
+    if (DA.getIndex() >= FirstNewHeapAlloc || SavedHeap.count(DA))
+      return;
+    if (std::optional<DynAlloc *> Alloc = Info.lookupDynamicAlloc(DA))
+      SavedHeap.emplace(DA, **Alloc);
+  }
+};
 } // end anonymous namespace
+
+void PredicateRollback::restoreInPlace(APValue &Dst, const APValue &Src) {
+  if (Dst.getKind() == Src.getKind()) {
+    switch (Src.getKind()) {
+    case APValue::Struct:
+      if (Dst.getStructNumBases() != Src.getStructNumBases() ||
+          Dst.getStructNumFields() != Src.getStructNumFields())
+        break;
+      for (unsigned I = 0, N = Src.getStructNumBases(); I != N; ++I)
+        restoreInPlace(Dst.getStructBase(I), Src.getStructBase(I));
+      for (unsigned I = 0, N = Src.getStructNumFields(); I != N; ++I)
+        restoreInPlace(Dst.getStructField(I), Src.getStructField(I));
+      return;
+    case APValue::Union:
+      if (Dst.getUnionField() == Src.getUnionField())
+        restoreInPlace(Dst.getUnionValue(), Src.getUnionValue());
+      else
+        // setUnion assigns into the member's existing storage.
+        Dst.setUnion(Src.getUnionField(), Src.getUnionValue());
+      return;
+    case APValue::Array: {
+      // A modification can only have expanded the array: elements past the
+      // ones Src holds take Src's filler.
+      unsigned SrcElts = Src.getArrayInitializedElts();
+      if (Dst.getArraySize() != Src.getArraySize() ||
+          Dst.getArrayInitializedElts() < SrcElts)
+        break;
+      for (unsigned I = 0, N = Dst.getArrayInitializedElts(); I != N; ++I)
+        restoreInPlace(Dst.getArrayInitializedElt(I),
+                       I < SrcElts ? Src.getArrayInitializedElt(I)
+                                   : Src.getArrayFiller());
+      if (Dst.hasArrayFiller())
+        restoreInPlace(Dst.getArrayFiller(), Src.getArrayFiller());
+      return;
+    }
+    default:
+      break;
+    }
+  }
+  Dst = Src;
+}
+
+PredicateRollback::~PredicateRollback() {
+  Info.Rollback = Outer;
+  for (auto &[Object, Value] : Saved)
+    restoreInPlace(*Object, Value);
+  for (auto &[DA, Alloc] : SavedHeap) {
+    auto It = Info.HeapAllocs.find(DA);
+    if (It != Info.HeapAllocs.end())
+      restoreInPlace(It->second.Value, Alloc.Value);
+    else
+      Info.HeapAllocs.emplace(DA, std::move(Alloc));
+  }
+}
+
+static void noteCreatedInPredicate(EvalInfo &Info, const APValue *V) {
+  for (PredicateRollback *R = Info.Rollback; R; R = R->outer())
+    R->created(V);
+}
+
+static void noteModifiedInPredicate(EvalInfo &Info, const CompleteObject &Obj) {
+  for (PredicateRollback *R = Info.Rollback; R; R = R->outer())
+    R->save(Obj);
+}
+
+static void noteDeallocatedInPredicate(EvalInfo &Info, DynamicAllocLValue DA) {
+  for (PredicateRollback *R = Info.Rollback; R; R = R->outer())
+    R->saveHeap(DA);
+}
 
 static QualType getSubobjectType(QualType ObjType, QualType SubobjType,
                                  bool IsMutable = false) {
@@ -4361,6 +4504,9 @@ findSubobject(EvalInfo &Info, const Expr *E, const CompleteObject &Obj,
       Info.FFDiag(E);
     return handler.failed();
   }
+
+  if (isModification(handler.AccessKind) && Info.Rollback)
+    noteModifiedInPredicate(Info, Obj);
 
   APValue *O = Obj.Value;
   QualType ObjType = Obj.Type;
@@ -6085,12 +6231,21 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // evaluation, so they behave as their plain counterparts.
   const bool NonTerminating = Sem == CES::Observe || Sem == CES::NoexceptObserve;
 
+  // Whatever the predicate modifies is undone once its value is known (see
+  // PredicateRollback), in every kind of evaluation.  Its temporaries are
+  // destroyed at its end, so that their destructors are undone too.
+  PredicateRollback Rollback(Info);
+  auto EvaluatePredicate = [&] {
+    FullExpressionRAII Scope(Info);
+    return EvaluateCond(Info, nullptr, E, Result) && Scope.destroy();
+  };
+
   // Outside a manifestly constant-evaluated context -- constant folding, or a
   // speculative evaluation such as the unused-variable check's -- nothing is
   // reported: a problem makes the evaluation non-constant, so the check is
   // emitted and runs at run time.
   if (!Info.InConstantContext) {
-    if (!EvaluateCond(Info, nullptr, E, Result))
+    if (!EvaluatePredicate())
       return false;
     if (!Result) {
       std::string UserMsg = S->getUserMessage(Ctx);
@@ -6112,7 +6267,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   if (Info.checkingPotentialConstantExpression()) {
     if (NonTerminating)
       return true;
-    if (!EvaluateCond(Info, nullptr, E, Result))
+    if (!EvaluatePredicate())
       return false;
     if (!Result) {
       std::string UserMsg = S->getUserMessage(Ctx);
@@ -6132,10 +6287,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   //
   // So the predicate's own failure must not end the evaluation.  Evaluate it
   // for real -- it may modify objects of the enclosing evaluation, which is
-  // permitted -- but with its diagnostics collected here and the evaluation
-  // status restored if it fails, together with any contract problems it met.
-  // A predicate that evaluates but gathers a note is not a core constant
-  // expression either.
+  // permitted, and Rollback undoes that -- but with its diagnostics collected
+  // here and the evaluation status restored if it fails, together with any
+  // contract problems it met.  A predicate that evaluates but gathers a note
+  // is not a core constant expression either.
   //
   // EvaluateCond, not Expr::EvaluateAsBooleanCondition: the latter is the
   // external entry point and starts an evaluation of its own, which is not
@@ -6145,11 +6300,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   unsigned Before = Info.ContractProblems.size();
   Expr::EvalStatus Saved = Info.EvalStatus;
   Info.EvalStatus.Diag = &Why;
-  bool Evaluated;
-  {
-    FullExpressionRAII Scope(Info);
-    Evaluated = EvaluateCond(Info, nullptr, E, Result) && Scope.destroy();
-  }
+  bool Evaluated = EvaluatePredicate();
   bool NonConstant = !Evaluated || !Why.empty();
   if (NonConstant) {
     Info.EvalStatus = Saved;
@@ -8431,6 +8582,7 @@ static bool HandleOperatorDeleteCall(EvalInfo &Info, const CallExpr *E) {
   if (!CheckDeleteKind(Info, E, Pointer, DynAllocKind::StdAllocator))
     return false;
 
+  noteDeallocatedInPredicate(Info, Pointer.Base.get<DynamicAllocLValue>());
   Info.HeapAllocs.erase(Pointer.Base.get<DynamicAllocLValue>());
   return true;
 }
@@ -22637,6 +22789,7 @@ bool VoidExprEvaluator::VisitCXXDeleteExpr(const CXXDeleteExpr *E) {
     }
   }
 
+  noteDeallocatedInPredicate(Info, Pointer.Base.get<DynamicAllocLValue>());
   if (!HandleDestruction(Info, E->getExprLoc(), Pointer.getLValueBase(),
                          (*Alloc)->Value, AllocType))
     return false;
