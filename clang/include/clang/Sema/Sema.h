@@ -3475,6 +3475,15 @@ public:
   /// ([basic.contract.handler]).
   void CheckContractViolationHandler(FunctionDecl *FD);
 
+  /// Give \p FD the contracts \p Transform makes of \p Contracts, which
+  /// belong to the specifier at \p Loc: each one transformed, an invalid
+  /// placeholder for one that cannot be, and nothing for one an unsatisfied
+  /// P4283 requires-clause discards.  With every contract discarded, \p FD
+  /// has none.  Returns the new specifier, or null.
+  ContractSpecifierDecl *SetTransformedContracts(
+      FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
+      llvm::function_ref<StmtResult(ContractStmt *)> Transform);
+
   /// Build the invalid placeholder that stands in a contract specifier
   /// sequence for a contract of kind \p CK, at \p KeywordLoc, that could not
   /// be built at all, so that the sequence is invalid because it holds an

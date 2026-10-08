@@ -2826,45 +2826,52 @@ void Sema::InstantiateContractSpecifier(
 
   LocalInstantiationScope Scope(*this, true);
 
-  SmallVector<ContractStmt *> NewContracts;
-  for (auto *CS : PatternCSD->contracts()) {
-    StmtResult NewStmt = SubstStmt(CS, TemplateArgs);
-    if (NewStmt.isInvalid()) {
-      NewContracts.push_back(
-          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
-      continue;
-    }
-    // dyn_cast, not ActionResult::getAs, which is a static_cast:
-    // TransformContractStmt hands back a NullStmt for a contract P4283
-    // discarded, and that must be dropped rather than reinterpreted as a
-    // ContractStmt.
-    if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
-      NewContracts.push_back(NewCS);
-  }
-
-  // P4283: If every contract was discarded by an unsatisfied requires-clause,
-  // clear the instantiation's contracts.  Returning early here would leave the
-  // instantiation pointing at the pattern's dependent contract specifier (the
-  // placeholder installed at class-template instantiation), so downstream
-  // consumers -- in particular the P3097 virtual interface wrapper -- would
-  // emit the pattern's discarded contract and reference the pattern's
-  // parameters (crashing in CodeGen).  A null specifier makes hasContracts()
-  // false, so the wrapper is skipped and no check is emitted; the on-use
-  // re-entry guard (InstantiateVirtualFunctionContractsOnUse) also treats a
-  // null specifier as "already resolved".
-  if (NewContracts.empty()) {
-    Instantiation->setContracts(nullptr);
+  // P4283: if every contract is discarded by an unsatisfied requires-clause,
+  // the instantiation's contracts are cleared rather than left alone.  Leaving
+  // them would leave the instantiation pointing at the pattern's dependent
+  // contract specifier (the placeholder installed at class-template
+  // instantiation), so downstream consumers -- in particular the P3097
+  // virtual interface wrapper -- would emit the pattern's discarded contract
+  // and reference the pattern's parameters (crashing in CodeGen).  A null
+  // specifier makes hasContracts() false, so the wrapper is skipped and no
+  // check is emitted; the on-use re-entry guard
+  // (InstantiateVirtualFunctionContractsOnUse) also treats a null specifier as
+  // "already resolved".
+  if (!SetTransformedContracts(
+          Instantiation, PatternCSD->contracts(), PatternCSD->getLocation(),
+          [&](ContractStmt *CS) { return SubstStmt(CS, TemplateArgs); }))
     return;
-  }
 
-  ContractSpecifierDecl *NewCSD = ContractSpecifierDecl::Create(
-      Context, Instantiation, PatternCSD->getLocation(), NewContracts);
-  assert(NewCSD && "building a contract specifier cannot fail");
-
-  Instantiation->setContracts(NewCSD);
   if (!Instantiation->isDependentContext())
     CheckFunctionContracts(Instantiation, /*IsDefinition=*/false,
                            /*IsInstantiation=*/true);
+}
+
+ContractSpecifierDecl *Sema::SetTransformedContracts(
+    FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
+    llvm::function_ref<StmtResult(ContractStmt *)> Transform) {
+  SmallVector<ContractStmt *> NewContracts;
+  for (ContractStmt *CS : Contracts) {
+    StmtResult NewStmt = Transform(CS);
+    if (NewStmt.isInvalid())
+      NewContracts.push_back(
+          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
+    // dyn_cast, not ActionResult::getAs, which is a static_cast: a contract
+    // discarded by an unsatisfied P4283 requires-clause comes back as a
+    // NullStmt and must be dropped, not stored as a bogus ContractStmt.
+    else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
+      NewContracts.push_back(NewCS);
+  }
+
+  // Every contract discarded is not an error: the function simply has no
+  // contracts, and a specifier has at least one.
+  if (NewContracts.empty()) {
+    FD->setContracts(nullptr);
+    return nullptr;
+  }
+  auto *CSD = ContractSpecifierDecl::Create(Context, FD, Loc, NewContracts);
+  FD->setContracts(CSD);
+  return CSD;
 }
 
 /// ActOnFinishContractSpecifierSequence - This is called after a
@@ -3151,33 +3158,10 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
       Rebuilder.transformedLocalDecl(OldCap, NewCap);
     }
   }
-  SmallVector<ContractStmt *> NewContracts;
-  for (auto *CS : First->contracts()) {
-    StmtResult NewStmt = Rebuilder.TransformContractStmt(CS);
-    if (NewStmt.isInvalid())
-      NewContracts.push_back(
-          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
-    // dyn_cast, not ActionResult::getAs, which is a static_cast: a contract
-    // discarded by an unsatisfied P4283 requires-clause comes back as a
-    // NullStmt and must be dropped, not stored as a bogus ContractStmt.
-    else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
-      NewContracts.push_back(NewCS);
-  }
-
-  // Every contract discarded by an unsatisfied P4283 requires-clause and none
-  // left: the definition simply has no contracts.  ContractSpecifierDecl::
-  // Create requires at least one contract unless the specifier is invalid, and
-  // this is not an error, so leave the definition without a specifier.
-  if (NewContracts.empty()) {
-    Def->setContracts(nullptr);
-    return nullptr;
-  }
-
-  auto *CSD = ContractSpecifierDecl::Create(
-      Context, Def, First->getContracts()->getLocation(), NewContracts);
-  Def->setContracts(CSD);
-
-  if (CSD->isInvalidDecl())
+  ContractSpecifierDecl *CSD = SetTransformedContracts(
+      Def, First->contracts(), First->getContracts()->getLocation(),
+      [&](ContractStmt *CS) { return Rebuilder.TransformContractStmt(CS); });
+  if (CSD && CSD->isInvalidDecl())
     Def->setInvalidDecl();
   return CSD;
 }
@@ -3234,32 +3218,13 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   for (auto [K, V] : Transformed)
     Rebuilder.transformedLocalDecl(K, {V});
 
-  SmallVector<ContractStmt *> NewContracts;
-  for (auto *CS : FD->contracts()) {
-    StmtResult NewStmt = Rebuilder.TransformContractStmt(CS);
-    if (NewStmt.isInvalid())
-      NewContracts.push_back(
-          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
-    // dyn_cast, not ActionResult::getAs -- see RebuildContractSpecifierForDecl.
-    else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
-      NewContracts.push_back(NewCS);
-  }
-
-  // As in RebuildContractSpecifierForDecl: everything discarded by an
-  // unsatisfied requires-clause is not an error, and an empty specifier cannot
-  // be built, so the function is left with none.
-  if (NewContracts.empty()) {
-    FD->setContracts(nullptr);
+  ContractSpecifierDecl *NewCSD = SetTransformedContracts(
+      FD, FD->contracts(), FD->getContracts()->getLocation(),
+      [&](ContractStmt *CS) { return Rebuilder.TransformContractStmt(CS); });
+  if (!NewCSD)
     return DeclResult(/*IsInvalid*/ false);
-  }
-
-  auto *NewCSD = ContractSpecifierDecl::Create(
-      Context, FD, FD->getContracts()->getLocation(), NewContracts);
-
-  FD->setContracts(NewCSD);
   if (NewCSD->isInvalidDecl())
     FD->setInvalidDecl();
-
   return NewCSD;
 }
 
