@@ -70,6 +70,7 @@ specific things are *rejected*.
 - clang/include/clang/Sema/Scope.h : *
 - clang/include/clang/Sema/ScopeInfo.h : #0, #1
 - clang/include/clang/Sema/Sema.h : #2, #3, #4, #8
+- clang/lib/Sema/SemaContract.cpp : @isUsingDirectiveInEffect
 - clang/lib/Sema/Scope.cpp : *
 - clang/lib/Sema/SemaCoroutine.cpp : *
 - clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #15, #16, #17, #18

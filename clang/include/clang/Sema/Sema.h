@@ -3480,6 +3480,12 @@ public:
       const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
       const TemplateArgumentListInfo *TemplateArgs);
 
+  /// Whether name lookup goes through the using-directive \p UD here: it is
+  /// visible, and it is not a contract_control directive (P3400) outside an
+  /// assertion-control expression, which is the only place one nominates its
+  /// namespace, for qualified lookup as for unqualified.
+  bool isUsingDirectiveInEffect(const UsingDirectiveDecl *UD);
+
   /// Diagnose \p FD if it is a replacement of the contract-violation handler,
   /// ::handle_contract_violation, that the language does not allow
   /// ([basic.contract.handler]).
