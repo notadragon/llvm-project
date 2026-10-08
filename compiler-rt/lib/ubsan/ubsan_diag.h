@@ -252,7 +252,7 @@ class ScopedReport {
   // (0 = stock / not routed).  Computed in the constructor from the per-TU weak
   // table __ubsan_contract_semantic[]; consumed by the destructor to route the
   // report into the contract-violation handler.  See ubsan_diag.cpp.
-  unsigned char contract_wire_;
+  unsigned char ContractRoute;
 
 public:
   ScopedReport(ReportOptions Opts, Location SummaryLoc, ErrorType Type);

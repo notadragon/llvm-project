@@ -15,12 +15,13 @@
 // All types and enumerators must remain binary-compatible with the GCC
 // implementation in bits/contracts_abi.h.
 
+#include <__config>
+#include <cstddef>
+#include <cstdint>
+
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
 #endif
-
-#include <cstddef>
-#include <cstdint>
 
 namespace __cxxabiv1 {
 
@@ -82,7 +83,7 @@ enum __cxa_field_id_t : __UINT8_TYPE__ {
   CXA_FIELD_DETECTION_MODE      = 0x09,
   CXA_FIELD_EXCEPTION_PTR       = 0x0A,
   CXA_FIELD_REPORT              = 0x0B, // producer-populated lazy report
-                                        // 0x0C - 0x3F: reserved for future standard fields.
+  // 0x0C - 0x3F: reserved for future standard fields.
 
   // Extended fields (>= 0x40): use direct pointer, not offset.
   CXA_FIELD_EXTENDED = 0x40,
@@ -159,7 +160,7 @@ using __cxa_query_fn_t = void* (*)(const void* /*label_ptr*/, const void* /*key*
 // Lazy report populator: report() calls populate(ctx) on demand and returns a
 // producer-owned NUL-terminated string valid for the violation's lifetime.
 struct __cxa_contract_report_populator {
-  const char* (*populate)(const void* __ctx);
+  const char* (*populate)(const void*);
   const void* ctx;
 };
 
@@ -173,7 +174,8 @@ __cxa_find_field(const __cxa_contract_data_block* __chain, const __UINT8_TYPE__*
 
 // Typed convenience: find a scalar value field.
 template <typename _Tp>
-_Tp __cxa_find_field_value(const __cxa_contract_data_block* __chain, __UINT8_TYPE__ __field_id, _Tp __default_value) {
+_LIBCPP_HIDE_FROM_ABI _Tp
+__cxa_find_field_value(const __cxa_contract_data_block* __chain, __UINT8_TYPE__ __field_id, _Tp __default_value) {
   __UINT8_TYPE__ __ids[] = {__field_id};
   auto __p               = __cxa_find_field(__chain, __ids, 1);
   if (__p)
@@ -183,7 +185,8 @@ _Tp __cxa_find_field_value(const __cxa_contract_data_block* __chain, __UINT8_TYP
 
 // Typed convenience: find a pointer to structured field data.
 template <typename _Tp>
-const _Tp* __cxa_find_field_ptr(const __cxa_contract_data_block* __chain, __UINT8_TYPE__ __field_id) {
+_LIBCPP_HIDE_FROM_ABI const _Tp*
+__cxa_find_field_ptr(const __cxa_contract_data_block* __chain, __UINT8_TYPE__ __field_id) {
   __UINT8_TYPE__ __ids[] = {__field_id};
   return static_cast<const _Tp*>(__cxa_find_field(__chain, __ids, 1));
 }

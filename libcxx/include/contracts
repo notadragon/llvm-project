@@ -314,7 +314,7 @@ private:
 };
 
 template<assertion_group_label _Gp>
-constexpr auto operator"" group() { return _Gp; }
+constexpr auto operator""group() { return _Gp; }
 
 template<typename _Tp>
 constexpr unsigned __group_count = 0;

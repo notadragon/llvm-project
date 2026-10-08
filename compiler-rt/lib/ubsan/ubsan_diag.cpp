@@ -660,12 +660,12 @@ ScopedReport::Initializer::Initializer() { InitAsStandaloneIfNecessary(); }
 ScopedReport::ScopedReport(ReportOptions Opts, Location SummaryLoc,
                            ErrorType Type)
     : Opts(Opts), SummaryLoc(SummaryLoc), Type(Type),
-      contract_wire_(UbsanContractSemantic(ErrorTypeToRoutedId(Type))) {
+      ContractRoute(UbsanContractSemantic(ErrorTypeToRoutedId(Type))) {
   // P3100: begin capturing the rendered diagnostic (and suppressing stderr) for
   // any routed report, so the destructor can hand it to the contract-violation
   // handler.  The report lock is already held (member init above), which
   // serializes access to the capture statics.
-  if (contract_wire_ != kContractRouteStock)
+  if (ContractRoute != kContractRouteStock)
     ContractCaptureBegin();
 }
 
@@ -676,7 +676,7 @@ ScopedReport::~ScopedReport() {
   // have already rendered into g_contract_capture with stderr suppressed; here
   // we dispatch that to the handler (observe/enforce) or terminate silently
   // (quick).
-  const unsigned char route = contract_wire_;
+  const unsigned char route = ContractRoute;
   if (route != kContractRouteStock) {
     ContractCaptureEnd();
     const bool handler_linked =
