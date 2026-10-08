@@ -8,16 +8,12 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale
-Instantiating a contract into a template specialization, and carrying one
-onto a lambda's call operator.
+Instantiating a contract into a template specialization.
 
 `TransformContractStmt` is the bulk of it: substituting the predicate, the
 result name, the captures, the label and the attributes, and rebuilding the
-statement.  The lambda half is smaller and was a real defect -- a
-`pre` or `post` on a lambda inside a template was silently dropped, because
-`TransformLambdaExpr` builds a fresh call operator and nothing copied the
-contract specifier onto it.  No diagnostic, no violation, no crash: the
-contract simply was not checked.
+statement.  Carrying a lambda's contracts onto the call operator that
+`TransformLambdaExpr` builds afresh is `1170-p2900-base-lambdas`.
 
 ## Compile gap
 `TransformContractStmt` is claimed here in two pieces with P4283's
@@ -33,8 +29,8 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 
 ## Contents
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : @TransformDeclRefExpr
-- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : *
-- clang/lib/Sema/TreeTransform.h : #0, #1, #2, #3:0, #3:2, #4, #5, #6, #7
+- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #10, #11, #12, #13
+- clang/lib/Sema/TreeTransform.h : #0, #1, #2, #3:0, #3:2
 - clang/test/Contracts/Sema/contract-unexpanded-pack.cpp : *
 - clang/test/Contracts/Sema/deducing-this-postcondition-param-dependent.cpp : *
 - clang/test/Contracts/Sema/postcondition-pack-const.cpp : *
@@ -43,8 +39,6 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 - clang/test/Contracts/constify-template-params.cpp : *
 - clang/test/Contracts/contract-dependent-predicate-temporary-ast.cpp : *
 - clang/test/Contracts/contract-instantiate-on-use.cpp : *
-- clang/test/Contracts/lambda-in-generic-lambda-smoke.cpp : *
-- clang/test/Contracts/contract-assert-in-lambda-in-template.cpp : *
 - clang/test/Contracts/overload-resolution-ignores-contracts.cpp : *
 - clang/test/Contracts/template-contract-diagnostics.cpp : *
 - clang/test/Contracts/variadic-contracts.cpp : *

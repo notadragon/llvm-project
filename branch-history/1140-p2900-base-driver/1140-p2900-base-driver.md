@@ -8,7 +8,7 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale
-`-fcontracts` and the three behaviour switches beside it, plus the one
+`-fcontracts` and the two behaviour switches beside it, plus the one
 function that decides whether a compilation wants contracts at all.
 
 `tools::wantsCxxContracts` is the part worth reading.  It answers the
@@ -29,11 +29,12 @@ the obvious improvement and is deliberately not attempted here.
 `-fcontracts-p4299` is excluded from the implying set on purpose: it is the
 C front end's flag, and implying the C++ feature from it would be wrong.
 
-The other three options are behaviour switches for the base facility rather
-than features -- `-fcontract-exceptions`, `-fcontract-constification` and
-`-fcontract-lambda-capture-restrictions`, all defaulting on.  They exist to
-turn off a rule while measuring its cost, and each has a `-fno-` spelling
-that reaches `-cc1`.
+The other two options are behaviour switches for the base facility rather
+than features -- `-fcontract-exceptions` and `-fcontract-constification`,
+both defaulting on.  They exist to turn off a rule while measuring its
+cost, and each has a `-fno-` spelling that reaches `-cc1`.
+(`-fcontract-lambda-capture-restrictions`, the third, is
+`1170-p2900-base-lambdas`'s.)
 
 `Driver/ToolChains/Clang.cpp` is untouched by this commit.  The gate lives
 in `CommonArgs.cpp`, which does its own standard matching, so nothing in
@@ -42,7 +43,7 @@ this branch does add there forwards the per-paper flags and belongs to
 `6900-cross-paper-options`.
 
 ## Compile gap
-Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the three
+Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the two
 behaviour LangOpts; it precedes this commit.
 
 **`wantsCxxContracts` names ten options that do not exist yet** -- the nine
@@ -66,7 +67,7 @@ without contracts rather than failing.
 
 ## Contents
 - clang/include/clang/Driver/CommonArgs.h : *
-- clang/include/clang/Options/Options.td : @contracts, @exceptions, @constification, @restrictions
+- clang/include/clang/Options/Options.td : @contracts, @exceptions, @constification
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : *
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *

@@ -33,14 +33,9 @@ is upstream's format, not ours; it is here because the contract bit added
 to `FunctionDecl` pushed the neighbouring fields past where the unpacked
 form was still convenient.
 
-**Contract state on existing nodes is serialized too.**  Sema marks a
-`DeclRefExpr` constified or made inside a contract, a `FieldDecl` as a
-constified capture, and a `LambdaCapture` as captured across a contract; the
-two `DeclRefExpr` bits are appended to its packing bits (and keep a
-reference out of the abbreviated form, which stores only the low five), the
-`FieldDecl` bit rides in its storage-kind word, and the capture's bit in its
-capture bits, followed by the contract location when set
-(`pch-contract-bits.cpp`).
+The contract state Sema puts on a lambda's captures (a `FieldDecl`
+constified capture, a `LambdaCapture` made across a contract) is
+serialized by `1170-p2900-base-lambdas`, with the rest of that state.
 
 **Contracts are part of a definition's ODR hash.**  `ODRHash` hashes each
 contract's kind and predicate, and the ODR diagnostic names "function
@@ -74,8 +69,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
 - clang/lib/AST/ODRHash.cpp : *
 - clang/lib/Serialization/ASTCommon.cpp : *
-- clang/lib/Serialization/ASTReaderDecl.cpp : *
+- clang/lib/Serialization/ASTReaderDecl.cpp : #0, #1, #2, #3, #4, #6, #8, #9, #11
 - clang/lib/Serialization/ASTReaderStmt.cpp : *
-- clang/lib/Serialization/ASTWriter.cpp : #0
-- clang/lib/Serialization/ASTWriterDecl.cpp : *
+- clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #6, #7
 - clang/lib/Serialization/ASTWriterStmt.cpp : *

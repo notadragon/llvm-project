@@ -9,14 +9,15 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 
 ## Rationale
 What a contract predicate may name, and what naming it means:
-constification, the lambda-capture rules, and the odr-use rules.
+constification and the odr-use rules.  What a lambda in a predicate
+captures, and how, is `1170-p2900-base-lambdas`.
 
 This is split out from `1060-p2900-base-sema-core` because it is a
 different question.  That commit answers "is this contract-specifier
 well-formed and does it agree with the other declarations of its
 function"; this one answers "inside the predicate, what does an identifier
 denote".  Almost none of it is in `SemaContract.cpp` -- it is in
-`SemaExpr.cpp`, `SemaLambda.cpp`, `SemaLookup.cpp` and `Scope.h`, because
+`SemaExpr.cpp`, `SemaLookup.cpp` and `Scope.h`, because
 the rules are modifications to how ordinary name handling behaves in one
 context.
 
@@ -24,9 +25,9 @@ context.
 id-expression naming a variable, a parameter or `this` behave as
 const-qualified inside a predicate, so that a predicate cannot write to
 what it is describing.  `getContractConstification` is the one place that
-decides; `DeclRefExpr` grows `isConstified()` and `isInContractContext()`
-so the answer travels with the expression, and the assignment diagnostics
-consult those rather than re-deriving the context.  The `note_contract_context`
+decides, from the contract scope the predicate is parsed (or instantiated)
+in: the reference gets a const type, and the assignment diagnostics ask
+the same scope while they are given.  The `note_contract_context`
 note exists because the error is otherwise unexplainable -- a variable is
 const here and not three lines away, and the note is what points at the
 `pre` that made it so.
@@ -42,21 +43,6 @@ the enum's own fixed underlying type and Clang did not build on Windows at
 all.  The `static_assert` beside it now checks the width; the signedness
 assertion that was already there did not catch this.
 
-**Captures are where the rules interact badly and the tests are dense.**
-A lambda inside a predicate capturing a constified variable, a predicate on
-a lambda naming its own capture, a capture crossing a contract boundary
-(`LambdaCapture::isCapturedAcrossContract`), `NCCK_Contract` as a fourth
-kind of non-const capture -- each is a case where the ordinary rule gives
-the wrong answer and the contract rule has to override it.  The
-capture-depth, capture-scope and capture-note-location tests are pinning
-diagnostics that were wrong in observable ways before.  Whether a name used
-inside a lambda in a predicate crosses the contract is decided by walking the
-scopes between the use and the variable or result name
-(`getInterveningScopeEntries`): a copy capture on the way, including an
-implicit one under `[=]`, makes the name the closure's own; by reference it
-stays the entity's, and const.  A generic lambda's potential captures of
-such names are resolved like any other, so it captures what it names.
-
 `SemaCoroutine.cpp` carries [dcl.fct.def.coroutine]/5: an odr-use of a
 non-reference parameter in a coroutine's postcondition is ill-formed.
 Neither compiler enforced it until this branch did.
@@ -67,56 +53,41 @@ Needs `1060-p2900-base-sema-core` for the contract-scope stack
 and for `ResultNameDecl` attachment; it precedes this commit.
 
 **No stubs are owed forward.**  Everything here is a rule applied on an
-existing path -- `BuildDeclRefExpr`, `CheckForModifiableLvalue`,
-`tryCaptureVariable` -- rather than a new entry point somebody else calls.
+existing path -- `BuildDeclarationNameExpr`, `DiagnoseConstAssignment` --
+rather than a new entry point somebody else calls.  `getCurrentThisType`
+keeps the uncontracted `this` type for `1170-p2900-base-lambdas`'s
+`*this`-capture path, which is its only reader.
 
 **Behaviour trap, and it is the important one for this commit:** without
 it, every path still compiles and every predicate still evaluates.  What is
-lost is silent -- a predicate may assign to the variable it is testing, a
-lambda in a predicate captures by the ordinary rules, and the coroutine
-parameter rule is not applied.  The failure mode of omitting this commit is
+lost is silent -- a predicate may assign to the variable it is testing, and
+the coroutine parameter rule is not applied.  The failure mode of omitting this commit is
 a program that builds and runs and quietly means something else, which is
-why its 24 test files are nearly all `-verify` tests asserting that
+why its 16 test files are nearly all `-verify` tests asserting that
 specific things are *rejected*.
 
 ## Contents
-- clang/include/clang/AST/LambdaCapture.h : *
 - clang/include/clang/Sema/Scope.h : *
-- clang/include/clang/Sema/ScopeInfo.h : *
-- clang/include/clang/Sema/Sema.h : #2, #3, #4, #5, #6, #7, #8
+- clang/include/clang/Sema/ScopeInfo.h : #0, #1
+- clang/include/clang/Sema/Sema.h : #2, #3, #4, #8
 - clang/lib/Sema/Scope.cpp : *
 - clang/lib/Sema/SemaCoroutine.cpp : *
-- clang/lib/Sema/SemaExpr.cpp : *
-- clang/lib/Sema/SemaExprCXX.cpp : *
-- clang/lib/Sema/SemaLambda.cpp : *
+- clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #15, #16, #17, #18
+- clang/lib/Sema/SemaExprCXX.cpp : #2
 - clang/lib/Sema/SemaLookup.cpp : *
-- clang/test/Contracts/lambda-modifies-param-in-pre.cpp : *
-- clang/test/Contracts/generic-lambda-modifies-param.cpp : *
-- clang/test/Contracts/result-name-lambda-diag.cpp : *
-- clang/test/Contracts/generic-lambda-contract-capture.cpp : *
-- clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *
 - clang/test/Contracts/Sema/deducing-this-postcondition-param.cpp : *
 - clang/test/Contracts/Sema/expr.prim.closure.cpp : *
 - clang/test/Contracts/Sema/postcondition-discarded-operand-dependent.cpp : *
-- clang/test/Contracts/Sema/postcondition-lambda-param.cpp : *
 - clang/test/Contracts/Sema/postcondition-unevaluated-operand.cpp : *
 - clang/test/Contracts/Sema/pr126897.cpp : *
 - clang/test/Contracts/constification.cpp : *
 - clang/test/Contracts/contract-capture-note-location.cpp : *
-- clang/test/Contracts/contract-lambda-capture-constify.cpp : *
 - clang/test/Contracts/coroutine-compat.cpp : *
 - clang/test/Contracts/coroutine-postcondition-param.cpp : *
-- clang/test/Contracts/lambda-capture-constify-generic-function.cpp : *
-- clang/test/Contracts/lambda-capture-in-contract-error.cpp : *
-- clang/test/Contracts/lambda-capture-scope-diagnostics.cpp : *
-- clang/test/Contracts/lambda-contract-diagnostics.cpp : *
-- clang/test/Contracts/nested-lambda-contract-capture-depth.cpp : *
 - clang/test/Contracts/postcondition-param-and-capture-diagnostics.cpp : *
-- clang/test/Contracts/postcondition-param-lambda.cpp : *
 - clang/test/Contracts/result-name-shadows-template-param.cpp : *
-- clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : *
 - clang/test/Contracts/result-name-and-assertion-scope.cpp : *
 - clang/test/Contracts/this-in-out-of-line-member-contract.cpp : *
 - clang/test/Contracts/unused-param-in-contract.cpp : *

@@ -20,8 +20,8 @@ CodeGen and a runtime to call -- so there is no earlier commit they could
 travel with.
 
 They are also the only tests that can catch a whole class of failure: a
-contract that is silently not evaluated.  A predicate on a lambda inside a
-template that never runs, a result binding that names a copy so a mutation
+contract that is silently not evaluated.  A predicate in a template that
+never runs, a result binding that names a copy so a mutation
 through it is lost, a coroutine postcondition that reads a destroyed frame
 -- each produces no diagnostic and no crash, and each is invisible to a
 `-verify` test.  Only counting what the handler saw distinguishes them from
@@ -43,8 +43,8 @@ whose answer is not obvious from the code:
 * **exceptions out of a predicate or out of a body** -- the throwing
   handler, the escaping postcondition, the destroyed return value on
   unwind, the function-try-block with no catch, `noexcept` termination.
-* **lambdas and templates**, which is where the base facility's
-  instantiation paths were thinnest.
+* **templates**, which is where the base facility's instantiation paths
+  were thinnest.  (The lambda tests are `1170-p2900-base-lambdas`'s.)
 
 `contract-declarator-positions.cpp` is the fourth, and the clearest example
 of why these tests run rather than compile.  A
@@ -86,7 +86,6 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/contract-classtemplate-outofline.cpp : *
 - clang/test/Contracts/Runnable/contract-declarator-positions.cpp : *
 - clang/test/Contracts/Runnable/contract-dependent-predicate-temporary.cpp : *
-- clang/test/Contracts/contract-assert-lambda-cleanups.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-identity.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-mutation-class.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-mutation.cpp : *
@@ -99,11 +98,6 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/deducing-this-runtime.cpp : *
 - clang/test/Contracts/Runnable/evaluation-order.cpp : *
 - clang/test/Contracts/Runnable/function-try-block-no-catch.cpp : *
-- clang/test/Contracts/Runnable/lambda-capture-contract-in-template.cpp : *
-- clang/test/Contracts/Runnable/lambda-capture-in-contract.cpp : *
-- clang/test/Contracts/Runnable/lambda-contract-in-template.cpp : *
-- clang/test/Contracts/Runnable/lambda-in-postcondition-result-name.cpp : *
-- clang/test/Contracts/Runnable/lambda-test.cpp : *
 - clang/test/Contracts/Runnable/my_assert.h : *
 - clang/test/Contracts/Runnable/noexceptions-contracts.cpp : *
 - clang/test/Contracts/Runnable/postcondition-result-name-mangling.cpp : *
@@ -130,7 +124,6 @@ waiting one commit for its runtime.
 - clang/test/Contracts/constexpr-observe-fold-drops-runtime-check.cpp : *
 - clang/test/Contracts/constexpr-observe-nonconstant-predicate.cpp : *
 - clang/test/Contracts/constexpr-post-reference-result.cpp : *
-- clang/test/Contracts/constexpr-result-name-in-lambda.cpp : *
 - clang/test/Contracts/constexpr-result-name-subobject.cpp : *
 - clang/test/Contracts/constify-ref-nttp.cpp : *
 - clang/test/Contracts/constify-structured-binding.cpp : *
@@ -141,11 +134,9 @@ waiting one commit for its runtime.
 - clang/test/Contracts/contract-on-deleted-or-defaulted.cpp : *
 - clang/test/Contracts/contract-ref-capture-constify.cpp : *
 - clang/test/Contracts/ctor-contracts-no-ctor-aliases.cpp : *
-- clang/test/Contracts/ctor-pre-member-in-lambda.cpp : *
 - clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
 - clang/test/Contracts/ctor-pre-static-overload.cpp : *
 - clang/test/Contracts/ctor-pre-unevaluated-member.cpp : *
-- clang/test/Contracts/decl-contract-lambda-default-arg.cpp : *
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/default-outofline-contract.cpp : *
 - clang/test/Contracts/deleted-violation-handler.cpp : *
@@ -158,19 +149,14 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/explicit-spec-decl-renamed-params.cpp : *
 - clang/test/Contracts/Runnable/contracts-tmpl-spec2.cpp : *
 - clang/test/Contracts/Runnable/contracts-friend1.cpp : *
-- clang/test/Contracts/Runnable/contract-outlined-lambda-in-template.cpp : *
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
-- clang/test/Contracts/generic-lambda-free-function-capture.cpp : *
 - clang/test/Contracts/hidden-friend-template-pre.cpp : *
-- clang/test/Contracts/lambda-contract-only-capture.cpp : *
-- clang/test/Contracts/local-class-in-contract-lambda.cpp : *
 - clang/test/Contracts/module-inline-checked-contract.cpp : *
 - clang/test/Contracts/module-template-contract-export.cpp : *
 - clang/test/Contracts/nested-assert-in-stmt-expr.cpp : *
 - clang/test/Contracts/noexcept-violation-handler.cpp : *
-- clang/test/Contracts/nsdmi-lambda-contract-this.cpp : *
 - clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
@@ -184,36 +170,21 @@ waiting one commit for its runtime.
 - clang/test/Contracts/predicate-throw-default-arg.cpp : *
 - clang/test/Contracts/predicate-throw-new-array.cpp : *
 - clang/test/Contracts/redecl-condition-folded.cpp : *
-- clang/test/Contracts/redecl-contract-lambda-template.cpp : *
-- clang/test/Contracts/redecl-omit-contract-lambda.cpp : *
 - clang/test/Contracts/redecl-post-param-const-class-template.cpp : *
 - clang/test/Contracts/redecl-post-param-const.cpp : *
 - clang/test/Contracts/redecl-result-name-presence.cpp : *
-- clang/test/Contracts/result-binding-lambda-capture.cpp : *
-- clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : *
-- clang/test/Contracts/result-binding-lambda-ref-constify.cpp : *
 - clang/test/Contracts/result-name-attributes.cpp : *
 - clang/test/Contracts/result-name-decl-printed-twice.cpp : *
 - clang/test/Contracts/result-name-explicit-capture.cpp : *
-- clang/test/Contracts/result-name-shadows-lambda-capture.cpp : *
 - clang/test/Contracts/result-name-shadows-parameter.cpp : *
 - clang/test/Contracts/stmt-expr-local-constified.cpp : *
-- clang/test/Contracts/template-decl-contract-lambda.cpp : *
 - clang/test/Contracts/violation-handler-cv-param.cpp : *
-- clang/test/Contracts/Runnable/generic-lambda-own-contracts.cpp : *
-- clang/test/Contracts/Runnable/lambda-declaration-entities.cpp : *
 - clang/test/Contracts/Runnable/pch-contracts-runtime.cpp : *
 - clang/test/Contracts/Runnable/predicate-exception-quick-enforce.cpp : *
 - clang/test/Contracts/Runnable/result-name-deduced.cpp : *
 - clang/test/Contracts/Runnable/this-param-out-of-class.cpp : *
 - clang/test/Contracts/constexpr-object-lifetime.cpp : *
 - clang/test/Contracts/constexpr-postcondition-param-address.cpp : *
-- clang/test/Contracts/lambda-contract-only-capture-constant.cpp : *
-- clang/test/Contracts/lambda-contract-only-capture-edges.cpp : *
-- clang/test/Contracts/lambda-contract-only-capture-pack.cpp : *
-- clang/test/Contracts/lambda-declaration-entities-constexpr.cpp : *
-- clang/test/Contracts/lambda-declaration-entities-errors.cpp : *
-- clang/test/Contracts/lambda-this-modifies-object.cpp : *
 - clang/test/Contracts/pch-contracts-constexpr.cpp : *
 - clang/test/Contracts/postcondition-params-template-redecl.cpp : *
 - clang/test/Contracts/postcondition-typeid-polymorphic-param.cpp : *
@@ -221,24 +192,14 @@ waiting one commit for its runtime.
 - clang/test/Contracts/result-name-deduced.cpp : *
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
-- clang/test/Contracts/stmt-expr-local-lambda-deduced-post.cpp : *
 - clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *
-- clang/test/Contracts/result-name-lambda-enclosing-scope.cpp : *
 - clang/test/Contracts/result-name-underscore.cpp : *
 - clang/test/Contracts/contract-unexpanded-pack.cpp : *
-- clang/test/Contracts/lambda-contract-only-capture-constant-template.cpp : *
-- clang/test/Contracts/predicate-lambda-pack-capture.cpp : *
-- clang/test/Contracts/stmt-expr-local-generic-lambda.cpp : *
-- clang/test/Contracts/Runnable/predicate-lambda-pack-capture.cpp : *
-- clang/test/Contracts/Runnable/stmt-expr-local-generic-lambda.cpp : *
 - clang/test/Contracts/pre-without-parenthesis.cpp : *
 - clang/test/Contracts/postcondition-discarded-member-access.cpp : *
 - clang/test/Contracts/postcondition-discarded-member-template.cpp : *
-- clang/test/Contracts/contract-lambda-declaration-gc.cpp : *
 - clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
 - clang/test/Contracts/violation-handler-signature-wording.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind-coro.cpp : *
-- clang/test/Contracts/Runnable/lambda-pre-explicit-capture.cpp : *
-- clang/test/Contracts/Runnable/lambda-capture-this-predicate.cpp : *
 - clang/test/Contracts/Runnable/post-result-address-register-returned.cpp : *
