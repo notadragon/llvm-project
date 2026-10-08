@@ -928,6 +928,11 @@ struct EvaluatedStmt {
   // destruction.
   LLVM_PREFERRED_TYPE(bool)
   unsigned RegisteredForDestruction : 1;
+  // Whether the last evaluation skipped a contract assertion because it ran
+  // with contracts disabled (EvalStatus::SkippedContract), which is when
+  // re-evaluating with contracts enabled can give another result.
+  LLVM_PREFERRED_TYPE(bool)
+  unsigned SkippedContract : 1;
   LLVM_PREFERRED_TYPE(bool)
   unsigned HasSideEffects : 1;
   LLVM_PREFERRED_TYPE(bool)
@@ -940,8 +945,8 @@ struct EvaluatedStmt {
       : WasEvaluated(false), IsEvaluating(false),
         HasConstantInitialization(false), HasConstantDestruction(false),
         HasICEInit(false), CheckedForICEInit(false),
-        RegisteredForDestruction(false), HasSideEffects(false),
-        CheckedForSideEffects(false) {}
+        RegisteredForDestruction(false), SkippedContract(false),
+        HasSideEffects(false), CheckedForSideEffects(false) {}
 };
 
 /// Represents a variable declaration or definition.

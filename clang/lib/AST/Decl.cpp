@@ -2622,6 +2622,7 @@ VarDecl::evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
                                         IsConstantInitialization,
                                         EnableContracts);
   Eval->Evaluated = std::move(EStatus.Val);
+  Eval->SkippedContract = EStatus.SkippedContract;
 
   // In C++, or in C23 if we're initialising a 'constexpr' variable, this isn't
   // a constant initializer if we produced notes. In that case, we can't keep
@@ -2733,6 +2734,12 @@ bool VarDecl::recheckForConstantInitialization(
          "only meaningful in C++/C23");
   assert(Notes.empty() && "Reevaluating with old notes?");
   assert(!getInit()->isValueDependent());
+
+  // An evaluation that met no contract assertion it skipped is the same with
+  // contracts enabled.
+  if (EnableContracts && !Eval->SkippedContract)
+    return true;
+
   Eval->WasEvaluated = false;
 
   // Wipe out the previously computed value.

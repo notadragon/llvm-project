@@ -6216,8 +6216,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   using CES = ContractEvaluationSemantic;
   auto &Ctx = Info.Ctx;
 
-  if (!Info.EvaluateContracts)
+  if (!Info.EvaluateContracts) {
+    Info.SkippedContract = true;
     return true;
+  }
 
   CES Sem =
       S->ensureCESemantic(Ctx, Callee ? Callee->getDeclContext() : nullptr);
@@ -6355,6 +6357,9 @@ public:
   ~ContractProblemReport() { Info.ContractProblems.clear(); }
 
   bool finish(bool Success) {
+    // A contract assertion skipped in a speculation counts too: with
+    // contracts enabled, it could change what the speculation decides.
+    Info.EvalStatus.SkippedContract |= Info.SkippedContract;
     if (Info.ContractProblems.empty() || !Success)
       return Success;
     bool Terminating = false;
@@ -23382,6 +23387,9 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
     interp::EvalSettings Settings(EvalMode, EStatus, SProxy);
     Settings.InConstantContext = IsConstantInitialization;
     Settings.EvaluateContracts = EvaluateContracts;
+    // The interpreter does not say whether it skipped a contract assertion,
+    // so assume it did whenever contracts were disabled.
+    EStatus.SkippedContract = !EvaluateContracts;
     return Ctx.getInterpContext().evaluateAsInitializer(Settings, VD, E,
                                                         EStatus.Val);
   }

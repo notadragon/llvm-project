@@ -634,6 +634,12 @@ public:
     /// whether @ref #Diag is set or not.
     bool DiagEmitted = false;
 
+    /// Whether the evaluation reached a contract assertion that it did not
+    /// evaluate, because it was asked to evaluate with contracts disabled.
+    /// Without one, evaluating again with contracts enabled gives the same
+    /// result.
+    bool SkippedContract = false;
+
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant
     /// expression).
