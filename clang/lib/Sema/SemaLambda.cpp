@@ -859,6 +859,7 @@ void Sema::deduceClosureReturnType(CapturingScopeInfo &CSI) {
     // Continue iterating so that we keep emitting diagnostics.
   }
 }
+
 QualType Sema::buildLambdaInitCaptureInitialization(
     SourceLocation Loc, bool ByRef, SourceLocation EllipsisLoc,
     UnsignedOrNone NumExpansions, IdentifierInfo *Id, bool IsDirectInit,
@@ -869,7 +870,6 @@ QualType Sema::buildLambdaInitCaptureInitialization(
   TypeLocBuilder TLB;
   AutoTypeLoc TL = TLB.push<AutoTypeLoc>(DeductType);
   TL.setNameLoc(Loc);
-
   if (ByRef) {
     DeductType = BuildReferenceType(DeductType, true, Loc, Id);
     assert(!DeductType.isNull() && "can't build reference to auto");
@@ -1477,7 +1477,6 @@ void Sema::ActOnLambdaClosureParameters(
     Param->setOwningFunction(LSI->CallOperator);
     if (Param->getIdentifier())
       PushOnScopeChains(Param, LambdaScope, false);
-
   }
 
   // After the parameter list, we may parse a noexcept/requires/trailing return
@@ -1499,6 +1498,7 @@ void Sema::ActOnLambdaClosureParameters(
 void Sema::ActOnStartOfLambdaDefinition(LambdaIntroducer &Intro,
                                         Declarator &ParamInfo,
                                         const DeclSpec &DS) {
+
   LambdaScopeInfo *LSI = getCurrentLambdaScopeUnsafe(*this);
   LSI->CallOperator->setConstexprKind(DS.getConstexprSpecifier());
   LSI->BeforeCompoundStatement = false;
@@ -1996,11 +1996,9 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
     return ExprResult();
 
   // An init-capture is initialized directly from its stored initializer.
-  if (Cap.isInitCapture()) {
-    auto Init = cast<VarDecl>(Cap.getVariable())->getInit();
-    assert(Init);
-    return Init;
-  }
+  if (Cap.isInitCapture())
+    return cast<VarDecl>(Cap.getVariable())->getInit();
+
   // For anything else, build an initialization expression. For an implicit
   // capture, the capture notionally happens at the capture-default, so use
   // that location here.

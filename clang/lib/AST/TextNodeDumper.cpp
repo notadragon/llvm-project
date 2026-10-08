@@ -2506,22 +2506,20 @@ void TextNodeDumper::VisitFunctionDecl(const FunctionDecl *D) {
   if (D->isIneligibleOrNotSelected())
     OS << (isa<CXXDestructorDecl>(D) ? " not_selected" : " ineligible");
 
-  if (!D->getType().isNull()) {
-    if (const auto *FPT = D->getType()->getAs<FunctionProtoType>()) {
-      FunctionProtoType::ExtProtoInfo EPI = FPT->getExtProtoInfo();
-      switch (EPI.ExceptionSpec.Type) {
-      default:
-        break;
-      case EST_Unevaluated:
-        OS << " noexcept-unevaluated " << EPI.ExceptionSpec.SourceDecl;
-        break;
-      case EST_Uninstantiated:
-
-        OS << " noexcept-uninstantiated " << EPI.ExceptionSpec.SourceTemplate;
-        break;
-      }
+  if (const auto *FPT = D->getType()->getAs<FunctionProtoType>()) {
+    FunctionProtoType::ExtProtoInfo EPI = FPT->getExtProtoInfo();
+    switch (EPI.ExceptionSpec.Type) {
+    default:
+      break;
+    case EST_Unevaluated:
+      OS << " noexcept-unevaluated " << EPI.ExceptionSpec.SourceDecl;
+      break;
+    case EST_Uninstantiated:
+      OS << " noexcept-uninstantiated " << EPI.ExceptionSpec.SourceTemplate;
+      break;
     }
   }
+
   if (const auto *MD = dyn_cast<CXXMethodDecl>(D)) {
     if (MD->size_overridden_methods() != 0) {
       auto dumpOverride = [=](const CXXMethodDecl *D) {

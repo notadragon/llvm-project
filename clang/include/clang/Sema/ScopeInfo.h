@@ -785,7 +785,8 @@ public:
   }
 
   /// Determine whether the given variable has been captured.
-  bool isCaptured(ValueDecl *Var) const { return CaptureMap.count(Var) != 0; }
+  bool isCaptured(ValueDecl *Var) const { return CaptureMap.count(Var); }
+
   /// Determine whether the given variable-array type has been captured.
   bool isVLATypeCaptured(const VariableArrayType *VAT) const;
 
@@ -793,17 +794,12 @@ public:
   /// captured already.
   Capture &getCapture(ValueDecl *Var) {
     assert(isCaptured(Var) && "Variable has not been captured");
-    using Iter = llvm::DenseMap<ValueDecl *, unsigned>::iterator;
-
-    Iter Known = CaptureMap.find(Var);
-    assert(Known != CaptureMap.end() && "Variable has not been captured");
-    return Captures[Known->second - 1];
+    return Captures[CaptureMap[Var] - 1];
   }
 
   const Capture &getCapture(ValueDecl *Var) const {
-    using Iter = llvm::DenseMap<ValueDecl *, unsigned>::const_iterator;
-
-    Iter Known = CaptureMap.find(Var);
+    llvm::DenseMap<ValueDecl *, unsigned>::const_iterator Known =
+        CaptureMap.find(Var);
     assert(Known != CaptureMap.end() && "Variable has not been captured");
     return Captures[Known->second - 1];
   }

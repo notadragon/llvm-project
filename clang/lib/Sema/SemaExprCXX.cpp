@@ -1111,8 +1111,8 @@ bool Sema::CheckCXXThrowOperand(SourceLocation ThrowLoc,
 
 static QualType adjustCVQualifiersForCXXThisWithinLambda(
     ArrayRef<FunctionScopeInfo *> FunctionScopes, QualType ThisTy,
-    QualType UncontractedThisTy, DeclContext *CurSemaContext, Sema &SemaRef) {
-  ASTContext &ASTCtx = SemaRef.Context;
+    QualType UncontractedThisTy, DeclContext *CurSemaContext,
+    ASTContext &ASTCtx) {
 
   // A by-copy '*this' capture is initialized from the enclosing object but
   // yields a fresh one owned by the closure, so its constness is decided by
@@ -1268,7 +1268,7 @@ QualType Sema::getCurrentThisType() {
   // captures '*this' by copy.
   if (!ThisTy.isNull() && isLambdaCallOperator(CurContext))
     return adjustCVQualifiersForCXXThisWithinLambda(
-        FunctionScopes, ThisTy, UncontractedThisTy, CurContext, *this);
+        FunctionScopes, ThisTy, UncontractedThisTy, CurContext, Context);
   return ThisTy;
 }
 
@@ -1384,6 +1384,7 @@ bool Sema::CheckCXXThisCapture(SourceLocation Loc, const bool Explicit,
         // Regarding (Explicit && idx == MaxFunctionScopesIndex): only the first
         // iteration through can be an explicit capture, all enclosing closures,
         // if any, must perform implicit captures.
+
         // This closure can capture 'this'; continue looking upwards.
         NumCapturingClosures++;
         continue;
@@ -1420,7 +1421,6 @@ bool Sema::CheckCXXThisCapture(SourceLocation Loc, const bool Explicit,
          "Only a lambda can capture the enclosing object (referred to by "
          "*this) by copy");
   QualType ThisTy = getCurrentThisType();
-
   for (int idx = MaxFunctionScopesIndex; NumCapturingClosures;
        --idx, --NumCapturingClosures) {
     CapturingScopeInfo *CSI = cast<CapturingScopeInfo>(FunctionScopes[idx]);

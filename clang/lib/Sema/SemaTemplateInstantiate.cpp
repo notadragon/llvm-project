@@ -4859,6 +4859,7 @@ Sema::SubstTemplateName(SourceLocation TemplateKWLoc,
   return Instantiator.TransformTemplateName(QualifierLoc, TemplateKWLoc, Name,
                                             NameLoc);
 }
+
 static const Decl *getCanonicalParmVarDecl(const Decl *D) {
   // When storing ParmVarDecls in the local instantiation scope, we always
   // want to use the ParmVarDecl from the canonical function declaration,
@@ -4873,7 +4874,6 @@ static const Decl *getCanonicalParmVarDecl(const Decl *D) {
         return FD->getCanonicalDecl()->getParamDecl(i);
     }
   }
-
   return D;
 }
 

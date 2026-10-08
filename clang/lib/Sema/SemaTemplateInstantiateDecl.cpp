@@ -3529,6 +3529,7 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
       CXXScopeSpec SS;
       SS.Adopt(QualifierLoc);
       DC = SemaRef.computeDeclContext(SS);
+
       if (DC && SemaRef.RequireCompleteDeclContext(SS, DC))
         return nullptr;
     } else if (!QualifierLoc) {
@@ -3540,7 +3541,6 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
   }
 
   CXXRecordDecl *Record = cast<CXXRecordDecl>(DC);
-
   AssociatedConstraint TrailingRequiresClause = D->getTrailingRequiresClause();
 
   // As in VisitFunctionDecl, a specialization does not copy the pattern's
@@ -5720,7 +5720,6 @@ void Sema::addInstantiatedLocalVarsToScope(FunctionDecl *Function,
   LambdaScopeInfo *LSI = cast<LambdaScopeInfo>(getFunctionScopes().back());
 
   for (auto *decl : PatternDecl->decls()) {
-    assert(!isa<ResultNameDecl>(decl));
     if (!isa<VarDecl>(decl) || isa<ParmVarDecl>(decl))
       continue;
 

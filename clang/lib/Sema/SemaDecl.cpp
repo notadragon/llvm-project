@@ -9817,11 +9817,11 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
 
     if (D.isInvalidType())
       NewFD->setInvalidDecl();
+
     return NewFD;
   }
 
   ExplicitSpecifier ExplicitSpecifier = D.getDeclSpec().getExplicitSpecifier();
-
   AssociatedConstraint TrailingRequiresClause(D.getTrailingRequiresClause());
   ContractSpecifierDecl *Contracts = D.getContracts();
 
