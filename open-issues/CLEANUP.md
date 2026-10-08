@@ -15,59 +15,21 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
-| CLANG-174 | Constexpr vbase-lifetime check reuses the `dynamic_cast of ...` note for an implicit base conversion; add a note variant (also recorded as CLANG-181; was "sole blocker to upstreaming") | `clang/lib/AST/ExprConstant.cpp:3249`, `clang/test/SemaCXX/constexpr-vbase-lifetime.cpp:18,32` |
 | CLANG-176 | Config errors abort before the main file is lexed, so config-error tests cannot use `-verify` (possible follow-up) | `clang/test/Contracts/p3595-config-errors.cpp:1-6`, `clang/lib/Frontend/CompilerInvocation.cpp:4874-4879` |
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
-| CLANG-185 | P3100 paper-number/milestone tags in `CGContracts.cpp` comments ("byte-identical to no P3100"); deferred by reviewer as systemic, not by user | `CGContracts.cpp:796,824`, `CGContracts.cpp` |
 | CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
-| CLANG-188 | Clang commit messages on the working branch still cite gnu_gcc hashes that are not on the current GCC branch, so a public commit message points at dead history | -- |
 | CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `ContractFacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `ContractFacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
-| CLANG-207 | Contract-transform loop + all-discarded epilogue + BuildContractSpecifierDecl/setContracts written three times with three comments | `SemaContract.cpp` |
 | CLANG-208 | P4283 requires-clause substituted twice on the instantiation path (atom by atom for satisfaction, then whole for storage) (the duplicated non-template predicate in SemaContract is done) | `TreeTransform.h` (`TransformContractStmt`) |
-| CLANG-233 | Four sanitizer semantic-descriptor emitters each carry a private copy of the 3-value wire enum (ASan/TSan/MSan/UBSan*); TSan/MSan bodies identical | `CodeGenModule.cpp:3990` |
-| CLANG-237 | Local-handler and query trampoline builders are ~50-line near-copies (style drift Int32Ty vs SizeTy) | `CGContracts.cpp:598` |
-| CLANG-240 | Routed-UBSan SanitizerKind list written twice in Clang CodeGen (plus RUC_* mirror of compiler-rt), no shared array / static_assert | `CodeGenModule.cpp:4138`, `ubsan_diag.cpp` |
 | CLANG-241 | `.patched` violation globals rebuilt on every call, never cached (duplicate identical globals per dynamic-dispatch arm) | `CGContracts.cpp:778-781` |
-| CLANG-253 | Two loosened upstream CGDebugInfo invariants (cast_or_null on Back, guarded SetCurrentDebugLocation) carry no comment naming the caller that needs them | `CGDebugInfo.cpp:5250-5255` |
-| CLANG-291 | Class-head tentative skip has its own cruder contract grammar (only `pre (` / `pre [[..]] (`), no label/requires/captures, no cross-reference comment; inherited from efcs; the skip has no observable effect (CLANG-130, measured 2026-09-30: `struct S final pre(true) {...}` recovers exactly like the label, requires-clause and capture forms it does not handle), so delete it | `clang/lib/Parse/ParseDeclCXX.cpp:2011-2025` |
-| CLANG-314 | `ParseContractControlUsingDirective` is a ~30/38-line copy of `ParseUsingDirective` | `ParseDeclCXX.cpp:554-591` |
-| CLANG-338 | Drive-by upstream edits: TextNodeDumper re-indent, ExprClassification reorder (the whitespace-only hunks, the de-attributed FIXME(EricWF) and the extra assert parentheses are reverted) | `TextNodeDumper.cpp`, `ExprClassification.cpp` |
-| CLANG-357 | By-reference-capture constification open-coded in 5 (6 with `this`) places | `SemaExpr.cpp:20022`, `SemaDecl.cpp:16580` |
-| CLANG-361 | `TransformContractStmt` pack-capture path builds `PostconditionCaptureDecl`/`DeclStmt` inline, bypassing `getDerived().Rebuild*` | `TreeTransform.h:9333` |
-| CLANG-365 | Contract policy in upstream files (`CheckHandleContractViolation`, `InstantiateFunctionContractsOnUse`, `ActOnContractControlUsingDirective` duplicating `PushUsingDirective`, ctor-pre/dtor-post rule in `BuildImplicitMemberExpr`); string compare against `"std::contracts::contract_violation"` | `SemaDecl.cpp:10244`, `SemaTemplateInstantiateDecl.cpp:5966` |
-| CLANG-367 | Four guard styles for "TU has contracts" (`getLangOpts().Contracts`, `hasContracts ()`, and others); the ActOnContractsOnFinishFunctionDecl call sites now agree | `SemaDecl.cpp:12872` |
-| CLANG-372 | `isReferenceToNonConstCapture` has three constification oracles (`isConstified`/`isInContractContext`, `getContractConstification`, the scope walk); `ConstificationInfo` at global namespace (the `(void)ScopeIndex`, the stray blank line and the dead `isDisabled()` are done; the duplicated comment is upstream's) | `SemaExpr.cpp:14280-14320` |
-| CLANG-377 | Gratuitous non-contract edits to upstream code (getCapture rewrite, `isCaptured != 0`, `assert(Init)`, `Sema &` for `ASTContext &`, `SemaInit.cpp` braces, `assert(!isa<ResultNameDecl>)`, `Scope.cpp` dumpImpl reorder, whitespace hunks) | `ScopeInfo.h:790`, `SemaLambda.cpp:1969` |
-| CLANG-397 | Sixth partial umbrella copy (p3850 implies p3100/p4298) re-derived in `SanitizerArgs.cpp`, no pointer from `CompilerInvocation` | `SanitizerArgs.cpp:1498-1505`, `SanitizerArgs.cpp` |
-| CLANG-416 | Generated `libcxx/include/version` hand-edited with 7 contracts FTMs; generator untouched, synopsis rows missing; `__clang_contracts_p3290` tested twice; `__cpp_lib_assert_can_use_contracts` defined in two places | `libcxx/utils/generate_feature_test_macro_components.py`, `__cassert/assert_contract.h:31-32` |
-| CLANG-419 | `libcxx/include/contracts` not in libc++ style: no banner, bare `namespace std::contracts` (no versioning namespace), zero `_LIBCPP_HIDE_FROM_ABI`, libstdc++ `_M_` member names, public headers included (the std-version guard landed with CLANG-538), format drift | -- |
-| CLANG-421 | P3290 descriptor/data block built twice (libcontracts `c_api.c` and `libcxx/src/contracts.cpp`); comment names GCC's copy instead | `libcxx/src/contracts.cpp:107`, `c_api.c` |
-| CLANG-422 | `libcxx/src/contracts.cpp` writes its default diagnostic through `<iostream>`/`std::cerr` where libc++'s other runtime sources use stdio | `libcxx/src/contracts.cpp` |
-| CLANG-426 | Unconditional `__is_empty_` `const_cast` helper in `view_interface.h` with no comment | `libcxx/include/__ranges/view_interface.h:119-122`, `view_interface.h` |
-| CLANG-428 | libcontracts auto-enable rule duplicated in two CMake files; `llvm/CMakeLists.txt` `LLVM_DEFAULT_RUNTIMES` not updated while `runtimes/CMakeLists.txt`'s is | `runtimes/CMakeLists.txt:47`, `llvm/runtimes/CMakeLists.txt:12-13` |
-| CLANG-429 | Upstream `#error` watchdog in `<cassert>` removed instead of moving the `__has_include(<assert.h>)` check into libc++'s `<assert.h>` as it instructed | `assert.h` |
-| CLANG-432 | Small style: reserved-range comment attached to `CXA_FIELD_REPORT`; `__ctx` vs `ctx`; `__cxa_find_field_{value,ptr}` lack HIDE_FROM_ABI; `std.cppm.in` order; `operator"" group` spelled with a space; ubsan `contract_wire_` naming; Headers CMakeLists order | `__contracts/abi.h:84-85`, `modules/std.cppm.in:123-124` |
-| CLANG-443 | `REQUIRES: can-test-hardening-assertions-fast` replaced by a hand expansion that drops `libcpp-hardening-mode=fast` | `libcxx/test/support/test.support/test_check_assertion.pass.cpp:9-11` |
-| CLANG-444 | Four mechanisms for "this libc++ test does not work with contracts": XFAIL above the banner, UNSUPPORTED printed into a generated test plus bare `# END.`, `__has_keyword(contract_assert)` | `range.chunk.by.iter/decrement.pass.cpp:1`, `libcxx/test/libcxx/module_std.gen.py:21` |
-| CLANG-459 | (unverified) Comment density in `__contracts/abi.h` vs `contracts_abi.cpp` pure-virtual termini block | `__contracts/abi.h`, `contracts_abi.cpp` |
-| CLANG-463 | Per-contract invalidity instead of whole-sequence `IsInvalid` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4047-4053` |
-| CLANG-464 | Avoid mutating nodes after construction in `setContracts` (maybe `Redeclarable`) (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/AST/DeclCXX.cpp:4068-4086` |
-| CLANG-465 | Canonicalize result names at the postcondition level; drop `CanonicalResultName` (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/DeclCXX.h:4608-4612` |
-| CLANG-466 | Make contract sub-expressions ordinary children for dumping (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/ASTNodeTraverser.h:163` |
-| CLANG-467 | Replace `DeclRefExpr` `IsConstified`/`IsInContractContext` bits with an evaluation context (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/AST/Stmt.h:457,460` |
-| CLANG-468 | Drop `Capture::ContractLoc`, rebuild on diagnostic from scope/context (approved 2026-09-25, DECISIONS.md D12-D20) | `include/clang/Sema/ScopeInfo.h:598,641` |
-| CLANG-469 | `ContractTag` is a bool with four aliases; replace with distinct enums | `include/clang/Basic/ContractOptions.h:43-48`, `lib/Sema/SemaExpr.cpp:20205,20523` |
-| CLANG-471 | Re-evaluating a constant initializer with contracts enabled is expensive; track "contract evaluated/failed" in `EvalStatus` instead (perf) | `lib/Sema/SemaDecl.cpp:15399,15412`, `include/clang/AST/Expr.h:630` |
+| CLANG-372 | `isReferenceToNonConstCapture` decides `NCCK_Contract` from two oracles, `getContractConstification` and its own scope walk (`PassedThroughContract`); the `DeclRefExpr` bits are gone since M9 | `SemaExpr.cpp` (`isReferenceToNonConstCapture`) |
+| CLANG-419 | `<contracts>` declares a bare `namespace std::contracts`, outside libc++'s versioning namespace; moving it changes the exported symbols' mangling (notadragon_wg21 `DECISIONS.md` E39).  The rest of the header is in libc++ style since M9 | `libcxx/include/contracts` |
+| CLANG-421 | The P3290 data block and descriptor are built twice, by libcontracts' `c_fill_block` and by `libcxx/src/contracts.cpp` (each comment names the other since M9); sharing one needs a new libcontracts symbol (notadragon_wg21 `DECISIONS.md` E40) | `libcxx/src/contracts.cpp`, `libcontracts/c_api.c` |
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
-| CLANG-473 | Keep `contract_assert` parsing separate from `pre`/`post` (approved 2026-09-25, DECISIONS.md D12-D20) | `lib/Parse/ParseContracts.cpp:397-401` |
-| CLANG-483 | `OpenBugs/c-noexcept-semantic-link.c` checks only link and exit status; like GCC-496's mirror, it should check that the handler sees semantic 6 under `noexcept_observe` | `clang/test/Contracts/OpenBugs/c-noexcept-semantic-link.c` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
 | CLANG-589 | RethrowAnalysis is a permissive allow-list interpreter | -- |
-| CLANG-591 | P3099 message lookahead duplicates ParseStaticAssertDeclaration | -- |
-| CLANG-592 | contract_control directive filtering is spread over three lookup sites | -- |
 | CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |
 | CLANG-597 | For a generic lambda, the contract implicit-capture error uses the generic "reference to local variable declared in enclosing function" wording instead of the contract-capture wording (noted in the GCC fork's GCC-503) | `clang/lib/Sema/SemaExpr.cpp` |
 | CLANG-598 | After a lambda implicit-member-access error in a constructor precondition, Clang adds a follow-on "void not contextually convertible to bool" error | `clang/lib/Sema/SemaContract.cpp` |
