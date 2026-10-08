@@ -187,28 +187,18 @@ CXA_NOEXCEPT_ENFORCE(implicit, CXA_AK_IMPLICIT, ex, CXA_DM_EVALUATION_EXCEPTION)
 // The vtable slot for a pure virtual is a plain void() function pointer.  When
 // the class's implicit contract configuration (resolved where the vtable is
 // emitted) selects a checking semantic, the compiler points that slot at one of
-// these instead of the legacy __cxa_pure_virtual.  Each builds a generic
-// implicit contract-violation data block ("pure virtual function called", with
-// no per-site source location -- the terminus is shared across every pure
-// virtual configured to this semantic) and dispatches it through the
-// contract-violation handler.
+// these instead of the legacy __cxa_pure_virtual.  Each reports the generic
+// implicit violation "pure virtual function called", with no per-site source
+// location -- a terminus is shared by every pure virtual configured to its
+// semantic -- through a libcontracts helper, which builds the data block.
 //
-// A pure-virtual call has no valid continuation (no function to run, no value to
-// return), so every reacting variant ends by terminating; the one escape is a
-// throwing handler on a non-noexcept pure virtual, which unwinds out through the
-// caller.  The compiler selects the _noexcept variant when the pure virtual is
-// declared noexcept, so such a throwing handler terminates at the noexcept
-// boundary rather than escaping into a caller that assumed the call could not
-// throw.  These termini are grouped here alongside the other __cxa_pure_virtual
-// ABI symbols; the _noexcept ones need this file's terminate-on-throw barrier,
-// and the throwing ones delegate to the pure-C libcontracts helpers.
-//
-// Each terminus builds the generic implicit violation ("pure virtual function
-// called") and dispatches it through a libcontracts helper, which owns the sole
-// data-block/descriptor construction shared with the P3290 C API -- no data
-// block is hand-rolled here.  The two _noexcept variants go through
-// __c_contract_check_noexcept, whose dispatch is wrapped in this file's
-// __contract_dispatch_core_noexcept terminate-on-throw barrier.
+// A pure-virtual call has no valid continuation, so every reacting variant ends
+// by terminating; the one escape is a throwing handler on a non-noexcept pure
+// virtual, which unwinds out through the caller.  The compiler selects a
+// _noexcept variant for a noexcept pure virtual; its helper,
+// __c_contract_check_noexcept, dispatches inside this file's terminate-on-throw
+// barrier (__contract_dispatch_core_noexcept), so a throwing handler terminates
+// at the noexcept boundary.
 
 // __cxa_pure_virtual_quick: fast, silent termination -- no handler, no report.
 extern "C" [[noreturn]] _LIBCPP_EXPORTED_FROM_ABI void __cxa_pure_virtual_quick(void) noexcept { __builtin_trap(); }
