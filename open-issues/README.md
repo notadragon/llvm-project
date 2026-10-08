@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-652
+**Next ID:** CLANG-655
 
 ## Layout
 
@@ -82,6 +82,9 @@ fix looks hard or invasive.
 | CLANG-478 | Work that needs Clang reflection support: revisit on the first rebase that brings `-freflection` into Clang.  Deferred by the user 2026-09-25; the list is in the linked file | deferred | -- | [clang-478-needs-reflection.md](clang-478/clang-478-needs-reflection.md) |
 | CLANG-617 | Under `-fexperimental-new-constant-interpreter`, contract problems in constant evaluation are not reported as DECISIONS.md M7-M9 require (a not-constant predicate fails the evaluation, only the first problem is reported, an observe warning can repeat), and about 25 Contracts tests fail under the interpreter; the default tree evaluator is correct.  Since M6 the interpreter also lets a contract predicate's modifications stand, where the tree evaluator undoes them (DECISIONS.md E8, CLANG-625): `Sema/basic.contract.eval.cpp` and `contract-constexpr-side-effect-rollback.cpp` fail under it.  Deferred by the user 2026-09-30; the writeup holds the plan (run the Contracts suite under both evaluators from one lit switch, then fix) | deferred | -- | [clang-617-bytecode-constexpr-contract-problems.md](clang-617/clang-617-bytecode-constexpr-contract-problems.md) |
 | CLANG-628 | An out-of-class definition of a member of a class template takes its parameters' top-level cv-qualifiers from the in-class declaration, for parameters of dependent type (stock Clang too; not a contracts bug).  Deferred by the user 2026-10-07: a known upstream bug | deferred | [#29713](https://github.com/llvm/llvm-project/issues/29713) | [../bug-reports/clang-628/clang-628-param-cv-out-of-class-member.md](../bug-reports/clang-628/clang-628-param-cv-out-of-class-member.md) |
+| CLANG-652 | An empty diagnostic message (`""`, or a message object with empty text) matches no message when redeclarations are compared; P3099 makes them distinct and GCC diagnoses it | defect | -- | [clang-652-message-redecl-empty.md](clang-652/clang-652-message-redecl-empty.md) |
+| CLANG-653 | A P3595 dynamic selector name that is not identifiers (a template-id, an operator-function-id, a parameter list, a leading digit, a space; a qualified or empty C name) is accepted and emitted as an invalid or ambiguous symbol (GCC-671's counterpart) | defect | -- | [clang-653-dynamic-selector-name-chars.md](clang-653/clang-653-dynamic-selector-name-chars.md) |
+| CLANG-654 | A variadic C `handle_contract_violation` is accepted as the replacement handler (P4299); GCC diagnoses it | defect | -- | [clang-654-variadic-c-handler.md](clang-654/clang-654-variadic-c-handler.md) |
 
 ## Tasks
 
