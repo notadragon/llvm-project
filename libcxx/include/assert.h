@@ -13,8 +13,11 @@
 
 // Include the C library's <assert.h> first so its definition of `assert` is in
 // place before the P3290 integration (below) redefines it.
-#include_next <assert.h>
+#if __has_include_next(<assert.h>)
+#  include_next <assert.h>
+#endif
 
-// P3290 assert integration and its feature-test macro, shared with <cassert>.
-// This header has no include guard so `assert` is redefined per current NDEBUG.
+// The P3290 assert integration.  This header has no include guard, so that,
+// as in the C library's, `assert` is redefined for the current NDEBUG each
+// time it is included.
 #include <__cassert/assert_contract.h>
