@@ -3470,6 +3470,16 @@ public:
   ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
                                        SourceLocation Loc);
 
+  /// For BuildImplicitMemberExpr: an unqualified reference to a non-static
+  /// member \p R names, in a constructor's precondition or postcondition
+  /// capture or a destructor's postcondition, where no object is within its
+  /// lifetime ([over.call.func]/3.1).  Returns what BuildImplicitMemberExpr
+  /// returns -- the reference built as from a static member function, or an
+  /// error -- or nothing when the rule does not apply.
+  std::optional<ExprResult> BuildImplicitMemberExprInContract(
+      const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
+      const TemplateArgumentListInfo *TemplateArgs);
+
   /// Diagnose \p FD if it is a replacement of the contract-violation handler,
   /// ::handle_contract_violation, that the language does not allow
   /// ([basic.contract.handler]).

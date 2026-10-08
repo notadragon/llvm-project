@@ -223,7 +223,7 @@ has one; `[[clang::contract_message]]` is one, and is `2400-p3595`'s.
 - +/^  if \(CS->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^  if \(HasMessage\) \{$/
 
-## clang/lib/Sema/SemaContract.cpp#0.30
+## clang/lib/Sema/SemaContract.cpp#0.31
 
 `ActOnContractAssert` rejects a syntactic message together with
 `[[clang::contract_message]]`, a check that belongs with the attribute in
@@ -232,7 +232,7 @@ has one; `[[clang::contract_message]]` is one, and is `2400-p3595`'s.
 - +/^  if \(MessageExpr\) \{$/
 - +/^  StmtResult Res =$/
 
-## clang/lib/Sema/SemaContract.cpp#0.41
+## clang/lib/Sema/SemaContract.cpp#0.42
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is

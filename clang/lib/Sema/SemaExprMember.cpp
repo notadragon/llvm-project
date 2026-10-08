@@ -1916,51 +1916,9 @@ Sema::BuildImplicitMemberExpr(const CXXScopeSpec &SS,
                               bool IsKnownInstance, const Scope *S) {
   assert(!R.empty() && !R.isAmbiguous());
 
-  // [over.call.func]/3.1 and [expr.prim.id.general]: an unqualified reference
-  // to a non-static member -- which forms an implied 'this' access here -- is
-  // ill-formed in a constructor precondition or a destructor postcondition,
-  // because no object is within its lifetime at that point.  Only a
-  // potentially evaluated reference is: the paragraph's own example has
-  // `C() pre(sizeof(b) > 0);  // OK, b is not potentially evaluated`.
-  //
-  // P3098 adds the initializer of a postcondition capture of a
-  // constructor, which runs at entry too.  The captures are parsed ahead of
-  // the predicate's contract scope, so that case has its own flag.
-  const ContractScopeRecord *CSR = getCurrentContractEntry();
-  if ((CSR || InPostconditionCaptureInit) && !isUnevaluatedContext()) {
-    const DeclContext *FnDC = getFunctionLevelDeclContext();
-    bool CtorCapture = InPostconditionCaptureInit &&
-                       isa_and_nonnull<CXXConstructorDecl>(FnDC);
-    bool CtorPre = !InPostconditionCaptureInit && CSR &&
-                   CSR->Kind == ContractKind::Pre &&
-                   isa_and_nonnull<CXXConstructorDecl>(FnDC);
-    bool DtorPost = !InPostconditionCaptureInit && CSR &&
-                    CSR->Kind == ContractKind::Post &&
-                    isa_and_nonnull<CXXDestructorDecl>(FnDC);
-    if (CtorPre || DtorPost || CtorCapture) {
-      // A call is ill-formed only if overload resolution selects a
-      // non-static member function ([over.call.func]/3).  For an overload set
-      // that also has a static member, build the reference as in a static
-      // member function, where resolution diagnoses a non-static selection.
-      bool HasStatic = llvm::any_of(R, [](const NamedDecl *D) {
-        const auto *MD = dyn_cast<CXXMethodDecl>(D->getUnderlyingDecl());
-        if (const auto *FTD =
-                dyn_cast<FunctionTemplateDecl>(D->getUnderlyingDecl()))
-          MD = dyn_cast<CXXMethodDecl>(FTD->getTemplatedDecl());
-        return MD && MD->isStatic();
-      });
-      if (HasStatic) {
-        if (TemplateArgs || TemplateKWLoc.isValid())
-          return BuildTemplateIdExpr(SS, TemplateKWLoc, R,
-                                     /*RequiresADL=*/false, TemplateArgs);
-        return BuildDeclarationNameExpr(SS, R, /*NeedsADL=*/false,
-                                        /*AcceptInvalidDecl=*/false);
-      }
-      Diag(R.getNameLoc(), diag::err_contract_member_access_without_object)
-          << R.getLookupName() << (CtorCapture ? 2 : DtorPost ? 1 : 0);
-      return ExprError();
-    }
-  }
+  if (std::optional<ExprResult> Res =
+          BuildImplicitMemberExprInContract(SS, TemplateKWLoc, R, TemplateArgs))
+    return *Res;
 
   SourceLocation loc = R.getNameLoc();
 
