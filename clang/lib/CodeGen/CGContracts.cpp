@@ -982,7 +982,7 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
       CGM, "ub:expr.unary.dereference.nullptr", FD, Loc);
 
   // assume / ignore: `*p` is an lvalue with no defined substitute, so leave the
-  // raw dereference untouched (byte-identical to no P3100).
+  // raw dereference untouched, as it is without the check.
   if (Sem == CES::Assume || Sem == CES::Ignore)
     return false;
 
@@ -1010,7 +1010,7 @@ bool CodeGenFunction::EmitImplicitMisalignedGuard(llvm::Value *Ptr,
       CGM, "ub:basic.align.object.alignment", FD, Loc);
 
   // assume / ignore: a misaligned access is an lvalue with no defined
-  // substitute, so leave the raw access untouched (byte-identical to no P3100).
+  // substitute, so leave the raw access untouched, as it is without the check.
   if (Sem == CES::Assume || Sem == CES::Ignore)
     return false;
 
@@ -1167,8 +1167,7 @@ llvm::Value *CodeGenFunction::EmitImplicitSignedOverflowOp(
     llvm_unreachable("bad ImplicitOverflowOp");
   };
 
-  // assume: keep the no-overflow assumption (nsw) -- byte-identical to
-  // no-P3100.
+  // assume: keep the no-overflow assumption (nsw), as without the check.
   if (Sem == CES::Assume)
     return EmitNSW();
   // ignore: defined 2's-complement wrapping, no check (-fwrapv-equivalent).
@@ -1327,7 +1326,7 @@ llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(llvm::Value *Idx,
   using CES = ContractEvaluationSemantic;
 
   // Resolve the semantic once for this subscript; assume leaves the raw index
-  // (byte-identical -- no predicate emitted).
+  // and emits no predicate.
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
   CES Sem = resolveImplicitContractSemantic(
       CGM, "ub:expr.add.out.of.bounds.known", FD, Loc);
