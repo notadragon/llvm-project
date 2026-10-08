@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-655
+**Next ID:** CLANG-656
 
 ## Layout
 
@@ -115,3 +115,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-166 | Upstreaming: move `-fcontract-group-evaluation-semantic=` and `-fcontract-exceptions` to a later PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D5) | task | `branch-history/`, `include/clang/Options/Options.td` |
 | CLANG-171 | Upstreaming: move `[[clang::contract_group]]` and its sibling attributes out of the first PR in the branch-history mapping (decided 2026-09-25, `p3850impl/DECISIONS.md` D9) | task | `branch-history/`, `include/clang/Basic/Attr.td` |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
+| CLANG-655 | Warn when the translation unit declares a function (or variable) with a P3595 dynamic selector's qualified name whose type is not `evaluation_semantic ()`, at that declaration (decided 2026-10-07, notadragon_wg21 `DECISIONS.md` E37 (a), as a warning; GCC-672 on GCC); a selector defined in another TU stays unchecked.  Measured 2026-10-07 at `af8a007e2e75`, all silent: a defined `int ns::sel()` is called as the selector and its `int` result reinterpreted (`call i32 @_ZN2ns3selEv`); a declared `int`/`long ns::sel();` gets the weak `i16` default defined over it; a variable `ns::sel` has a different symbol and is never consulted.  Left for a design shared with GCC-672 (where the check runs, the warning's flag) | task | `clang/lib/CodeGen/CGContracts.cpp` (`lookupDeclaredDynamicSelector`) |
