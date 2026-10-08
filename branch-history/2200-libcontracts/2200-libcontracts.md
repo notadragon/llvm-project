@@ -81,7 +81,6 @@ later commit reopens it.
 - libcxx/src/contracts_abi.cpp : *
 - libcxx/test/CMakeLists.txt : *
 - llvm/CMakeLists.txt : *
-- llvm/runtimes/CMakeLists.txt : *
 - runtimes/CMakeLists.txt : *
 - clang/test/Contracts/contract-violation-user-ctor.cpp : *
 - clang/test/Contracts/default-handler-manual-mode.cpp : *
