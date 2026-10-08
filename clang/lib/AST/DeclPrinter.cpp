@@ -2071,10 +2071,6 @@ void DeclPrinter::VisitResultNameDecl(ResultNameDecl *RND) {
         Policy.CleanUglifiedParameters ? II->deuglifiedName() : II->getName();
   }
   printDeclType(RND->getType(), Name, false);
-  if (!RND->isCanonicalResultName()) {
-    Out << " = ";
-    RND->getCanonicalResultName()->printQualifiedName(Out);
-  }
 }
 
 // As written in a postcondition's capture list: a capture of a parameter as

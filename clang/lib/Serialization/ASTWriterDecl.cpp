@@ -1939,10 +1939,6 @@ void ASTDeclWriter::VisitResultNameDecl(ResultNameDecl *D) {
   // template instantiation of the postcondition after a module import).
   VisitValueDecl(D);
   Record.push_back(D->getFunctionScopeDepth());
-  Record.push_back(D->isCanonicalResultName());
-  if (!D->isCanonicalResultName()) {
-    Record.AddDeclRef(D->getCanonicalResultName());
-  }
   Code = serialization::DECL_RESULT_NAME;
 }
 

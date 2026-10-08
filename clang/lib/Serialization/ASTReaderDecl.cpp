@@ -906,10 +906,6 @@ void ASTDeclReader::VisitResultNameDecl(ResultNameDecl *RND) {
   // Must mirror the writer (VisitValueDecl) so the result type is restored.
   VisitValueDecl(RND);
   RND->setFunctionScopeDepth(Record.readInt());
-  bool IsCanonical = Record.readInt();
-  if (!IsCanonical) {
-    RND->setCanonicalResultName(readDeclAs<ResultNameDecl>());
-  }
 }
 
 void ASTDeclReader::VisitEnumConstantDecl(EnumConstantDecl *ECD) {

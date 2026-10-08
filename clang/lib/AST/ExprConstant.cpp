@@ -534,6 +534,11 @@ namespace {
     // The slot for the result of the contract evaluation.
     const LValue *ResultSlot = nullptr;
     const APValue *ResultValue = nullptr;
+    // When the call has no result slot, the declaration that keys the
+    // temporary its postconditions read the result from.  Every result name
+    // in them denotes that one object, so which declaration keys it is
+    // decided here, for the sequence, and not by the result names.
+    const ResultNameDecl *ResultName = nullptr;
 
     // FIXME: Adding this to every 'CallStackFrame' may have a nontrivial impact
     // on the overall stack usage of deeply-recursing constexpr evaluations.
@@ -4959,8 +4964,6 @@ static CompleteObject findCompleteObject(EvalInfo &Info, const Expr *E,
     // Allow reading the result of a function call inside a post contract.
     // FIXME: There's more validation that needs to be done here.
     if (auto *RND = dyn_cast<ResultNameDecl>(D); RND) {
-      assert(RND == RND->getCanonicalResultName());
-
       APValue *Val = Frame->getTemporary(RND, LVal.Base.getVersion());
 
       if (!Val) {
@@ -7758,10 +7761,12 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
     // temporary.
     V = ResultValue;
     Info.CurrentCall->ResultSlot = nullptr;
+    Info.CurrentCall->ResultName = RND;
     LastValue = &V;
   } else {
     Info.CurrentCall->ResultSlot = ResultSlot;
     Info.CurrentCall->ResultValue = &ResultValue;
+    Info.CurrentCall->ResultName = nullptr;
   }
 
   for (auto *S : Contracts->postconditions()) {
@@ -10465,9 +10470,10 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     Result = *Frame->ResultSlot;
     return true;
   } else {
+    assert(Frame->ResultName && "a result name with no result to denote");
     APValue::LValueBase Base(
-        RND->getCanonicalResultName(), Frame->Index,
-        Frame->getCurrentTemporaryVersion(RND->getCanonicalResultName()));
+        Frame->ResultName, Frame->Index,
+        Frame->getCurrentTemporaryVersion(Frame->ResultName));
     return Success(Base);
   }
 }

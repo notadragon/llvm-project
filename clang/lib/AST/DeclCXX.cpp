@@ -4130,12 +4130,8 @@ ContractSpecifierDecl::ContractSpecifierDecl(DeclContext *DC,
 }
 
 const ResultNameDecl *ContractSpecifierDecl::getCanonicalResultName() const {
-  for (auto *RN : result_names()) {
-    // The first result name should be the canonical one.
-    assert(RN->isCanonicalResultName() &&
-           "Unexpected non-canonical result name");
+  for (auto *RN : result_names())
     return RN;
-  }
   return nullptr;
 }
 
@@ -4148,15 +4144,8 @@ void ContractSpecifierDecl::setContracts(ArrayRef<ContractStmt *> Contracts) {
 
   std::copy(Contracts.begin(), Contracts.end(), getTrailingObjects());
   auto *DC = getDeclContext();
-  // Update the result names to point to the correct canonical result name.
-  ResultNameDecl *CanonicalResultName = nullptr;
-  for (auto *RND : result_names()) {
-    if (CanonicalResultName)
-      RND->setCanonicalResultName(CanonicalResultName);
-    else
-      CanonicalResultName = RND;
+  for (auto *RND : result_names())
     RND->setDeclContext(DC);
-  }
 }
 
 void ContractSpecifierDecl::setOwningFunction(DeclContext *FD) {

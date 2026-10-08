@@ -978,9 +978,6 @@ void JSONNodeDumper::VisitPostconditionCaptureDecl(
 void JSONNodeDumper::VisitResultNameDecl(const ResultNameDecl *D) {
   VisitNamedDecl(D);
   JOS.attribute("type", createQualType(D->getType()));
-  if (!D->isCanonicalResultName())
-    JOS.attribute("canonicalResultName",
-                  createBareDeclRef(D->getCanonicalResultName()));
 }
 
 void JSONNodeDumper::VisitContractSpecifierDecl(

@@ -10646,8 +10646,8 @@ TEST_P(ASTImporterContractsTest, AutoResultName) {
   EXPECT_TRUE(RND->getType()->isIntegerType());
 }
 
-// Ensure we correctly import result names with the reference to the canonical
-// result name for the contract specifier.
+// Ensure we correctly import a sequence's result names, the first of which
+// is the sequence's canonical result name, into the imported function.
 TEST_P(ASTImporterContractsTest, CanonicalResultName) {
   Decl *FromTU = getTuDecl(
       "int foo(const int x) __post(r : r) __post(r1 : r1) { return x; }",
@@ -10667,11 +10667,8 @@ TEST_P(ASTImporterContractsTest, CanonicalResultName) {
   SmallVector<const ResultNameDecl *> ResultNames(CSD->result_names().begin(),
                                                   CSD->result_names().end());
   ASSERT_EQ(ResultNames.size(), 2ul);
-  ASSERT_TRUE(ResultNames[0]->isCanonicalResultName());
-  ASSERT_EQ(ResultNames[0]->getCanonicalResultName(), ResultNames[0]);
+  ASSERT_EQ(CSD->getCanonicalResultName(), ResultNames[0]);
   ASSERT_EQ(ResultNames[0]->getDeclContext(), CSD->getDeclContext());
-  ASSERT_FALSE(ResultNames[1]->isCanonicalResultName());
-  ASSERT_EQ(ResultNames[1]->getCanonicalResultName(), ResultNames[0]);
   ASSERT_EQ(ResultNames[1]->getDeclContext(), CSD->getDeclContext());
 }
 

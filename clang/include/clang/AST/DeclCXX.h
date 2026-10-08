@@ -4638,16 +4638,6 @@ public:
 /// Where `r` refers to the value returned by the function
 class ResultNameDecl : public ValueDecl {
   friend class ASTDeclReader;
-  friend class ContractSpecifierDecl;
-
-  /// The canonical declaration of a result name is the result name declared in
-  /// the first post condition (with a result name) on a particular function.
-  ///
-  /// The canonical decl is used as the key for the value of the return value
-  /// during codegen and constant evaluation. This is necessary because the
-  /// changes to the return value in the post conditions must be visible to
-  /// subsequent post conditions.
-  ResultNameDecl *CanonicalResultName = nullptr;
 
   /// Whether this result name is using a dummy placeholder type to represent
   /// the deduced return type of a non-template function until the actual return
@@ -4662,22 +4652,12 @@ class ResultNameDecl : public ValueDecl {
   /// Needed for checking for structural equivalence.
   unsigned FunctionScopeDepth = InvalidFunctionScopeDepth;
 
-  // NOTE: the canonical result name is not set here.  It is established
-  // afterwards by ContractSpecifierDecl::setContracts, which is the only
-  // place that can see the whole postcondition sequence, and on
-  // deserialization by ASTDeclReader.
   ResultNameDecl(DeclContext *DC, SourceLocation IdLoc, IdentifierInfo *Id,
                  QualType T, bool HasInventedPlaceholderType = false,
                  unsigned FunctionScopeDepth = InvalidFunctionScopeDepth)
       : ValueDecl(Decl::ResultName, DC, IdLoc, Id, T),
         HasInventedPlaceholderType(HasInventedPlaceholderType),
         FunctionScopeDepth(FunctionScopeDepth) {}
-
-  void setCanonicalResultName(ResultNameDecl *CRND) {
-    assert(CRND != this &&
-           "setCanonicalResultName called on the canonical result");
-    this->CanonicalResultName = CRND;
-  }
 
   void anchor() override;
 
@@ -4691,24 +4671,6 @@ public:
 
   using ValueDecl::getDeclName;
   using ValueDecl::setType;
-
-  /// A result name is "canonical" across all result names on a particular
-  /// declaration, but not "canonical" across re-declarations. The canonical
-  /// result name always returns a result name attached to the same declaration.
-  ///
-  /// Returns true if this declaration is the canonical result name declaration
-  /// (This is true if it doesn't reference another result name).
-  bool isCanonicalResultName() const {
-    return getCanonicalResultName() == this;
-  }
-
-  ResultNameDecl *getCanonicalResultName() {
-    return CanonicalResultName ? CanonicalResultName : this;
-  }
-
-  const ResultNameDecl *getCanonicalResultName() const {
-    return CanonicalResultName ? CanonicalResultName : this;
-  }
 
   bool hasInventedPlaceholderType() const { return HasInventedPlaceholderType; }
 
@@ -4750,10 +4712,8 @@ public:
 /// \li It owns declarations. A postcondition's result name (ResultNameDecl)
 ///     and P3098's postcondition captures (PostconditionCaptureDecl) are
 ///     declared while parsing the specifier and outlive the individual
-///     statement: which result name is canonical is a property of the whole
-///     sequence, established in setContracts() once every postcondition is
-///     known, and it is the key used for the return value during constant
-///     evaluation and codegen.
+///     statement; the sequence's first result name is the one constant
+///     evaluation and codegen describe the return value with.
 /// \li It has declaration state of its own: invalidity (setInvalidDecl),
 ///     whether it is still uninstantiated, and a source range -- and it is
 ///     the unit that must compare equal across redeclarations
@@ -4764,9 +4724,7 @@ public:
 /// challenge it: a message (P3099), a label (P3400), a requires-clause
 /// (P4283) and captures (P3098) are all per-assertion and live on
 /// ContractStmt, while matching, instantiation and serialization stay
-/// sequence-level and live here. What this node is *not* is a DeclContext;
-/// if it became one, a result name's canonical declaration could be found by
-/// lookup rather than stored (ResultNameDecl::CanonicalResultName).
+/// sequence-level and live here. What this node is *not* is a DeclContext.
 class ContractSpecifierDecl final
     : public Decl,
       private llvm::TrailingObjects<ContractSpecifierDecl, ContractStmt *> {
@@ -4851,7 +4809,10 @@ public:
   /// contract sequence.
   bool hasCanonicalResultName() const;
 
-  /// Returns the canonical result name for this contract sequence.
+  /// Returns the first result name in this contract sequence, which stands
+  /// for all of them where one declaration has to describe the return value
+  /// (its type, and whether it is an invented placeholder): every result name
+  /// in a sequence denotes the same object.
   const ResultNameDecl *getCanonicalResultName() const;
 
   /// Update the declaration context of this contract sequence and of any result

@@ -3,8 +3,7 @@
 
 // The text and JSON AST dumps of a function contract specifier sequence: the
 // ContractSpecifierDecl, each ContractStmt, a postcondition's captures (one an
-// init-capture, one a capture of a parameter) and its result names (the second
-// one naming the canonical one).
+// init-capture, one a capture of a parameter) and its result names.
 //
 // No GCC mirror: Clang AST dump formats.
 
@@ -16,9 +15,9 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // TEXT-NEXT: DeclStmt
 // TEXT-NEXT: PostconditionCaptureDecl {{.*}} used old 'int' cinit{{$}}
 // TEXT:      PostconditionCaptureDecl {{.*}} x 'int' cinit parameter_capture{{$}}
-// TEXT:      ResultNameDecl [[R:0x[0-9a-f]+]] {{.*}} r 'int' [[R]]{{$}}
+// TEXT:      ResultNameDecl {{.*}} r 'int'{{$}}
 // TEXT:      ContractStmt {{.*}} post enforce{{$}}
-// TEXT-NEXT: ResultNameDecl {{.*}} q 'int' canonical [[R]]{{$}}
+// TEXT-NEXT: ResultNameDecl {{.*}} q 'int'{{$}}
 
 // JSON:      "kind": "ContractSpecifierDecl",
 // JSON:      "numPreconditions": 1,
@@ -46,8 +45,5 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // JSON:      "name": "q",
 // JSON-NEXT: "type": {
 // JSON-NEXT:   "qualType": "int"
-// JSON-NEXT: },
-// JSON-NEXT: "canonicalResultName": {
-// JSON-NEXT:   "id": "0x{{[0-9a-f]+}}",
-// JSON-NEXT:   "kind": "ResultNameDecl",
-// JSON-NEXT:   "name": "r",
+// JSON-NEXT: }
+// JSON-NEXT: }{{,?$}}
