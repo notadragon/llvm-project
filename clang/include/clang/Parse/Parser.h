@@ -9256,13 +9256,29 @@ private:
   void ParseContractSpecifierSequence(Declarator &DeclarationInfo,
                                       bool EnterScope);
 
-  /// Parse the rest of a contract assertion of kind \p CK whose keyword, at
-  /// \p KeywordLoc, has been consumed; \p ReturnTypeResolver gives the
+  /// Parse the rest of a pre or post specifier of kind \p CK whose keyword,
+  /// at \p KeywordLoc, has been consumed; \p ReturnTypeResolver gives the
   /// function's return type for a result name.
-  StmtResult
-  ParseContractAfterKeyword(ContractKind CK, SourceLocation KeywordLoc,
-                            llvm::function_ref<QualType()> ReturnTypeResolver,
-                            ContractScopeOffset ScopeOffset, bool &IsInvalid);
+  StmtResult ParseFunctionContractSpecifier(
+      ContractKind CK, SourceLocation KeywordLoc,
+      llvm::function_ref<QualType()> ReturnTypeResolver,
+      ContractScopeOffset ScopeOffset, bool &IsInvalid);
+
+  /// The parts of a contract assertion that a contract_assert and a pre or
+  /// post have in common, in the order they are written.
+  bool ParseContractLabelAndRequiresClause(ExprResult &LabelExpr,
+                                           ExprResult &RequiresClauseExpr);
+  bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
+                              SourceLocation &ExprLoc);
+  bool ParseContractResultName(
+      ContractKind CK, llvm::function_ref<QualType()> ReturnTypeResolver,
+      SourceLocation &ExprLoc, ResultNameDecl *&RND, bool &IsInvalid);
+  StmtResult ParseContractPredicateAndFinish(
+      ContractKind CK, SourceLocation KeywordLoc,
+      ContractScopeOffset ScopeOffset, BalancedDelimiterTracker &T,
+      SourceLocation ExprLoc, ResultNameDecl *RND, ParsedAttributes &CXX11Attrs,
+      ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
+      ExprResult RequiresClauseExpr, bool &IsInvalid);
 
   /// Parse a postcondition's capture list into \p Captures.  An ill-formed
   /// capture is diagnosed and skipped; false only when the list cannot be

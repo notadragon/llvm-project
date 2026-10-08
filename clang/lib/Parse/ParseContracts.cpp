@@ -329,6 +329,9 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
 ///     'contract_assert' attribute-specifier-seq[opt] '('
 ///     conditional-expression ')' ';'
 ///
+/// Only the parts it shares with a function-contract-specifier -- the label,
+/// the requires-clause, the predicate and the message -- go through the
+/// helpers that ParseFunctionContractSpecifier uses too.
 StmtResult Parser::ParseContractAssertStatement() {
   assert((Tok.is(tok::kw_contract_assert) || Tok.is(tok::kw__ContractAssert)) &&
          "Not a contract assert statement");
@@ -340,11 +343,45 @@ StmtResult Parser::ParseContractAssertStatement() {
     SkipUntil(tok::semi);
     return StmtError();
   }
-  bool IsInvalidTmp = false;
+  const ContractKind CK = ContractKind::Assert;
+  const char *CKStr = getContractKeywordStr(CK);
   SourceLocation KeywordLoc = ConsumeToken();
-  return ParseContractAfterKeyword(ContractKind::Assert, KeywordLoc, {},
-                                   ContractScopeOffset::FunctionContext,
-                                   IsInvalidTmp);
+
+  ExprResult LabelExpr, RequiresClauseExpr;
+  if (!ParseContractLabelAndRequiresClause(LabelExpr, RequiresClauseExpr))
+    return StmtError();
+
+  ParsedAttributes CXX11Attrs(AttrFactory);
+  MaybeParseCXX11Attributes(CXX11Attrs);
+
+  // Captures belong to a postcondition alone.
+  if (Tok.is(tok::l_square)) {
+    Diag(Tok.getLocation(), diag::err_postcondition_captures_on_non_post)
+        << CKStr;
+    SkipUntil(tok::l_paren, StopBeforeMatch);
+  }
+
+  BalancedDelimiterTracker T(*this, tok::l_paren);
+  SourceLocation ExprLoc;
+  if (!ParseContractOpenParen(CKStr, T, ExprLoc))
+    return StmtError();
+
+  ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
+  EnterExpressionEvaluationContext EC(
+      Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
+
+  // A result name is ill-formed here; it is parsed only so that Sema can say
+  // so, and is not attached to the assertion.
+  bool IsInvalid = false;
+  ResultNameDecl *RND = nullptr;
+  if (!ParseContractResultName(CK, /*ReturnTypeResolver=*/{}, ExprLoc, RND,
+                               IsInvalid))
+    return StmtError();
+
+  return ParseContractPredicateAndFinish(
+      CK, KeywordLoc, ContractScopeOffset::FunctionContext, T, ExprLoc,
+      /*RND=*/nullptr, CXX11Attrs, LabelExpr, /*CapturesDeclStmt=*/nullptr,
+      RequiresClauseExpr, IsInvalid);
 }
 
 /// ParseContractSpecifierSequence - Parse a series of pre/post contracts on
@@ -472,7 +509,7 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
     bool IsInvalidTmp = false;
     ContractKind CK = *getContractKeyword(Tok);
     SourceLocation KeywordLoc = ConsumeToken();
-    StmtResult Contract = ParseContractAfterKeyword(
+    StmtResult Contract = ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
         EnterScope ? ContractScopeOffset::ParentContext
                    : ContractScopeOffset::FunctionContext,
@@ -516,20 +553,11 @@ void Parser::DiagnoseUnattachedLateParsedContracts(Declarator &D,
   D.getLateParsedContracts().clear();
 }
 
-StmtResult Parser::ParseContractAfterKeyword(
-    ContractKind CK, SourceLocation KeywordLoc,
-    llvm::function_ref<QualType()> ReturnTypeResolver,
-    ContractScopeOffset ScopeOffset, bool &IsInvalid) {
-  assert((CK == ContractKind::Assert || ReturnTypeResolver) &&
-         "Missing return type resolver for function contract sequence");
-  assert((ScopeOffset == ContractScopeOffset::FunctionContext ||
-          CK != ContractKind::Assert) &&
-         "Incorrect scope offset for contract assert");
-  auto SetInvalidOnExit = llvm::scope_exit([&]() { IsInvalid = true; });
-
-  const char *CKStr = getContractKeywordStr(CK);
-
-  ExprResult LabelExpr;
+/// Parse a contract assertion's optional P3400 label and P4283
+/// requires-clause.  Returns false after a diagnostic the caller cannot
+/// recover from.
+bool Parser::ParseContractLabelAndRequiresClause(
+    ExprResult &LabelExpr, ExprResult &RequiresClauseExpr) {
   // Recognise the label syntax even when P3400 is off, so we can diagnose the
   // missing flag and still recover to the predicate.  Bailing out on the '<'
   // instead would derail the whole declaration and bury the real problem under
@@ -545,7 +573,7 @@ StmtResult Parser::ParseContractAfterKeyword(
     llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
     ExprResult Parsed = ParseConstantExpression();
     if (ExpectAndConsume(tok::greater))
-      return StmtError();
+      return false;
     if (getLangOpts().ContractsP3400)
       LabelExpr = Parsed;
   }
@@ -556,7 +584,6 @@ StmtResult Parser::ParseContractAfterKeyword(
   // with no mandatory parentheses: the constraint's atoms are primary-
   // expressions, so parsing stops before the contract predicate's '('.  This
   // matches the paper's `pre requires std::integral<T> (x > 0)` form and GCC.
-  ExprResult RequiresClauseExpr;
   if (Tok.is(tok::kw_requires)) {
     SourceLocation RequiresLoc = ConsumeToken(); // consume 'requires'
     if (!getLangOpts().ContractsP4283) {
@@ -570,66 +597,36 @@ StmtResult Parser::ParseContractAfterKeyword(
           /*IsTrailingRequiresClause=*/false,
           /*IsContractRequiresClause=*/true);
       if (RequiresClauseExpr.isInvalid())
-        return StmtError();
+        return false;
     }
   }
+  return true;
+}
 
-  ParsedAttributes CXX11Attrs(AttrFactory);
-  MaybeParseCXX11Attributes(CXX11Attrs);
-
-  SmallVector<Decl *, 4> CaptureDecls;
-  DeclStmt *CapturesDeclStmt = nullptr;
-  if (Tok.is(tok::l_square)) {
-    if (CK != ContractKind::Post) {
-      Diag(Tok.getLocation(), diag::err_postcondition_captures_on_non_post)
-          << CKStr;
-      SkipUntil(tok::l_paren, StopBeforeMatch);
-    } else if (!getLangOpts().ContractsP3098) {
-      Diag(Tok.getLocation(), diag::err_postcondition_captures_require_flag);
-      SkipUntil(tok::l_paren, StopBeforeMatch);
-    } else {
-      // A capture's initializer is part of the contract assertion: an entity
-      // declared outside it, `this' included, is constified there as in the
-      // predicate (P3098; CLANG-641).
-      Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
-                                                KeywordLoc);
-      if (!ParsePostconditionCaptures(CaptureDecls))
-        return StmtError();
-    }
-  }
-
+/// Consume the '(' that opens a contract assertion's predicate, whose
+/// location is returned in \p ExprLoc.  False after a diagnostic.
+bool Parser::ParseContractOpenParen(const char *CKStr,
+                                    BalancedDelimiterTracker &T,
+                                    SourceLocation &ExprLoc) {
   if (Tok.isNot(tok::l_paren)) {
     Diag(Tok, diag::err_expected_lparen_after) << CKStr;
     SkipUntil({tok::equal, tok::l_brace, tok::arrow, tok::kw_try, tok::comma,
                tok::l_paren},
               StopAtSemi | StopBeforeMatch);
-
-    return StmtError();
+    return false;
   }
+  ExprLoc = Tok.getLocation();
+  return !T.expectAndConsume(diag::err_expected_lparen_after, CKStr,
+                             tok::r_paren);
+}
 
-  BalancedDelimiterTracker T(*this, tok::l_paren);
-  SourceLocation ExprLoc = Tok.getLocation();
-
-  if (T.expectAndConsume(diag::err_expected_lparen_after, CKStr,
-                         tok::r_paren)) {
-    return StmtError();
-  }
-
-  ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
-  EnterExpressionEvaluationContext EC(
-      Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
-
-  if (!CaptureDecls.empty()) {
-    Actions.ActOnFinishPostconditionCaptures(getCurScope(), CaptureDecls);
-    SmallVector<Decl *, 4> CaptureVec(CaptureDecls);
-    CapturesDeclStmt = new (Actions.Context)
-        DeclStmt(DeclGroupRef::Create(Actions.Context, CaptureVec.data(),
-                                      CaptureVec.size()),
-                 CaptureDecls.front()->getLocation(),
-                 CaptureDecls.back()->getLocation());
-  }
-
-  ResultNameDecl *RND = nullptr;
+/// Parse a result-name-introducer, if one starts the predicate, into \p RND
+/// (null unless \p CK is a postcondition), moving \p ExprLoc to its ':'.
+/// False when no declaration could be made for it.
+bool Parser::ParseContractResultName(
+    ContractKind CK, llvm::function_ref<QualType()> ReturnTypeResolver,
+    SourceLocation &ExprLoc, ResultNameDecl *&RND, bool &IsInvalid) {
+  RND = nullptr;
   // Parse a result-name declarator for EVERY contract kind, not just `post`.
   // On `pre` and `contract_assert` it is ill-formed, but parsing it lets Sema
   // say so ("result name not allowed outside of post condition specifier");
@@ -649,48 +646,59 @@ StmtResult Parser::ParseContractAfterKeyword(
     IsResultName = Tok.is(tok::colon);
     TPA.Revert();
   }
-  if (IsResultName) {
-    IdentifierInfo *Id = Tok.getIdentifierInfo();
-    SourceLocation IdLoc = ConsumeToken();
-    ParsedAttributes ResultNameAttrs(AttrFactory);
-    MaybeParseCXX11Attributes(ResultNameAttrs);
+  if (!IsResultName)
+    return true;
 
-    ExprLoc = ConsumeToken();
-    QualType ReturnType;
-    if (ReturnTypeResolver)
-      ReturnType = ReturnTypeResolver();
+  IdentifierInfo *Id = Tok.getIdentifierInfo();
+  SourceLocation IdLoc = ConsumeToken();
+  ParsedAttributes ResultNameAttrs(AttrFactory);
+  MaybeParseCXX11Attributes(ResultNameAttrs);
 
-    RND = Actions.ActOnResultNameDeclarator(
-        CK, getCurScope(), ReturnType, IdLoc, Id,
-        getCurScope()->getFunctionPrototypeDepth());
+  ExprLoc = ConsumeToken();
+  QualType ReturnType;
+  if (ReturnTypeResolver)
+    ReturnType = ReturnTypeResolver();
 
-    if (!RND)
-      return StmtError();
+  ResultNameDecl *Decl = Actions.ActOnResultNameDeclarator(
+      CK, getCurScope(), ReturnType, IdLoc, Id,
+      getCurScope()->getFunctionPrototypeDepth());
+  if (!Decl)
+    return false;
 
-    if (RND->isInvalidDecl())
-      IsInvalid = true;
+  if (Decl->isInvalidDecl())
+    IsInvalid = true;
 
-    // [[maybe_unused]] is what a result name is given in practice, and a
-    // result name is never diagnosed as unused, so it has nothing to do.
-    // Anything else goes through the usual attribute processing, which
-    // diagnoses what does not apply to it.
-    SmallVector<ParsedAttr *, 2> MaybeUnused;
-    for (ParsedAttr &A : ResultNameAttrs)
-      if (A.getKind() == ParsedAttr::AT_Unused)
-        MaybeUnused.push_back(&A);
-    for (ParsedAttr *A : MaybeUnused)
-      ResultNameAttrs.remove(A);
-    if (!ResultNameAttrs.empty())
-      Actions.ProcessDeclAttributeList(getCurScope(), RND, ResultNameAttrs);
+  // [[maybe_unused]] is what a result name is given in practice, and a
+  // result name is never diagnosed as unused, so it has nothing to do.
+  // Anything else goes through the usual attribute processing, which
+  // diagnoses what does not apply to it.
+  SmallVector<ParsedAttr *, 2> MaybeUnused;
+  for (ParsedAttr &A : ResultNameAttrs)
+    if (A.getKind() == ParsedAttr::AT_Unused)
+      MaybeUnused.push_back(&A);
+  for (ParsedAttr *A : MaybeUnused)
+    ResultNameAttrs.remove(A);
+  if (!ResultNameAttrs.empty())
+    Actions.ProcessDeclAttributeList(getCurScope(), Decl, ResultNameAttrs);
 
-    // Only a postcondition can hold a result name.  Sema has already
-    // diagnosed the misplacement above, and the declaration stays in scope so
-    // the predicate still resolves the name instead of producing a spurious
-    // "use of undeclared identifier"; just do not hand it to the statement.
-    if (CK != ContractKind::Post)
-      RND = nullptr;
-  }
+  // Only a postcondition can hold a result name.  Sema has already
+  // diagnosed the misplacement above, and the declaration stays in scope so
+  // the predicate still resolves the name instead of producing a spurious
+  // "use of undeclared identifier"; just do not hand it to the statement.
+  if (CK == ContractKind::Post)
+    RND = Decl;
+  return true;
+}
 
+/// Parse a contract assertion's predicate, its P3099 message and the closing
+/// ')' that \p T tracks, and build the assertion from them and the parts
+/// already parsed.  Sets \p IsInvalid if the assertion is invalid.
+StmtResult Parser::ParseContractPredicateAndFinish(
+    ContractKind CK, SourceLocation KeywordLoc, ContractScopeOffset ScopeOffset,
+    BalancedDelimiterTracker &T, SourceLocation ExprLoc, ResultNameDecl *RND,
+    ParsedAttributes &CXX11Attrs, ExprResult LabelExpr,
+    DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr,
+    bool &IsInvalid) {
   ExprResult Cond = [&]() {
     Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
                                               KeywordLoc);
@@ -739,10 +747,9 @@ StmtResult Parser::ParseContractAfterKeyword(
   T.consumeClose();
 
   if (Cond.isInvalid()) {
+    IsInvalid = true;
     Cond =
         Actions.CreateRecoveryExpr(ExprLoc, EndLoc, {}, Actions.Context.BoolTy);
-  } else {
-    SetInvalidOnExit.release();
   }
 
   StmtResult Res = Actions.ActOnContractAssert(
@@ -753,6 +760,77 @@ StmtResult Parser::ParseContractAfterKeyword(
   else if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get()))
     CS->setRParenLoc(T.getCloseLocation());
   return Res;
+}
+
+/// ParseFunctionContractSpecifier - Parse one precondition-specifier or
+/// postcondition-specifier whose keyword, at \p KeywordLoc, has been
+/// consumed.
+StmtResult Parser::ParseFunctionContractSpecifier(
+    ContractKind CK, SourceLocation KeywordLoc,
+    llvm::function_ref<QualType()> ReturnTypeResolver,
+    ContractScopeOffset ScopeOffset, bool &IsInvalid) {
+  assert(CK != ContractKind::Assert && ReturnTypeResolver &&
+         "a function contract specifier is a pre or a post with a return "
+         "type resolver");
+  auto SetInvalidOnExit = llvm::scope_exit([&]() { IsInvalid = true; });
+
+  const char *CKStr = getContractKeywordStr(CK);
+
+  ExprResult LabelExpr, RequiresClauseExpr;
+  if (!ParseContractLabelAndRequiresClause(LabelExpr, RequiresClauseExpr))
+    return StmtError();
+
+  ParsedAttributes CXX11Attrs(AttrFactory);
+  MaybeParseCXX11Attributes(CXX11Attrs);
+
+  SmallVector<Decl *, 4> CaptureDecls;
+  if (Tok.is(tok::l_square)) {
+    if (CK != ContractKind::Post) {
+      Diag(Tok.getLocation(), diag::err_postcondition_captures_on_non_post)
+          << CKStr;
+      SkipUntil(tok::l_paren, StopBeforeMatch);
+    } else if (!getLangOpts().ContractsP3098) {
+      Diag(Tok.getLocation(), diag::err_postcondition_captures_require_flag);
+      SkipUntil(tok::l_paren, StopBeforeMatch);
+    } else {
+      // A capture's initializer is part of the contract assertion: an entity
+      // declared outside it, `this' included, is constified there as in the
+      // predicate (P3098; CLANG-641).
+      Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
+                                                KeywordLoc);
+      if (!ParsePostconditionCaptures(CaptureDecls))
+        return StmtError();
+    }
+  }
+
+  BalancedDelimiterTracker T(*this, tok::l_paren);
+  SourceLocation ExprLoc;
+  if (!ParseContractOpenParen(CKStr, T, ExprLoc))
+    return StmtError();
+
+  ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
+  EnterExpressionEvaluationContext EC(
+      Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
+
+  DeclStmt *CapturesDeclStmt = nullptr;
+  if (!CaptureDecls.empty()) {
+    Actions.ActOnFinishPostconditionCaptures(getCurScope(), CaptureDecls);
+    SmallVector<Decl *, 4> CaptureVec(CaptureDecls);
+    CapturesDeclStmt = new (Actions.Context)
+        DeclStmt(DeclGroupRef::Create(Actions.Context, CaptureVec.data(),
+                                      CaptureVec.size()),
+                 CaptureDecls.front()->getLocation(),
+                 CaptureDecls.back()->getLocation());
+  }
+
+  ResultNameDecl *RND = nullptr;
+  if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
+    return StmtError();
+
+  SetInvalidOnExit.release();
+  return ParseContractPredicateAndFinish(
+      CK, KeywordLoc, ScopeOffset, T, ExprLoc, RND, CXX11Attrs, LabelExpr,
+      CapturesDeclStmt, RequiresClauseExpr, IsInvalid);
 }
 
 bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
@@ -951,7 +1029,7 @@ void Parser::ParseLexedFunctionContracts(
     bool IsInvalidTmp = false;
     ContractKind CK = *getContractKeyword(Tok);
     SourceLocation KeywordLoc = ConsumeToken();
-    StmtResult Contract = ParseContractAfterKeyword(
+    StmtResult Contract = ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
         ContractScopeOffset::FunctionContext, IsInvalidTmp);
     // dyn_cast, not ActionResult::getAs -- see the same guard in
