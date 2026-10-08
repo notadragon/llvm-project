@@ -22,10 +22,15 @@
 
 // `__clang_contracts_p3290` is predefined by the compiler when
 // -fcontracts-p3290 (or -fcontracts-p3850) is active; it tells the library to
-// provide the P3290 assert integration (its feature-test macro is in
-// <version>).  The floor is C++20, as for that macro: what sets it is
-// <source_location>, not the standard the paper targets.
+// provide the P3290 assert integration and its feature-test macro.  The floor
+// is C++20, as for that macro: what sets it is <source_location>, not the
+// standard the paper targets.
 #if defined(__cplusplus) && __cplusplus >= 202002L && defined(__clang_contracts_p3290)
+
+// The feature-test macro, __cpp_lib_assert_can_use_contracts, from its
+// definition in <version>: P3290 provides it through <assert.h> as well as
+// <cassert>.
+#  include <version>
 
 #  if !defined(NDEBUG) && defined(__STDC_WANT_ASSERT_USES_CONTRACTS__)
 #    include <source_location>
