@@ -19,6 +19,7 @@
 #include "llvm/ADT/Hashing.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
+#include "llvm/ADT/StringSet.h"
 #include "llvm/ADT/StringSwitch.h"
 #include "llvm/ADT/Twine.h"
 #include "llvm/Support/JSON.h"
@@ -653,6 +654,20 @@ void ContractOptions::initConfig(DiagnosticsEngine &Diags,
   // Warn once, here, if the effective configuration actually requests it.
   if (configRequestsCallerSideChecks())
     Diags.Report(diag::warn_contract_config_caller_unimplemented);
+}
+
+llvm::SmallVector<llvm::StringRef>
+ContractOptions::getCXXDynamicSelectorNames() const {
+  llvm::SmallVector<llvm::StringRef> Names;
+  if (!Config)
+    return Names;
+  llvm::StringSet<> Seen;
+  for (const auto &Entry : Config->Entries)
+    if (!Entry.DynName.empty() &&
+        Entry.DynLinkage == ContractDynamicLinkage::CXX &&
+        Seen.insert(Entry.DynName).second)
+      Names.push_back(Entry.DynName);
+  return Names;
 }
 
 bool ContractOptions::configRequestsCallerSideChecks() const {

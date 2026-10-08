@@ -1488,6 +1488,19 @@ public:
 
   ContractDynamicLinkage getDynLinkage() const { return DynLinkage; }
 
+  /// How a declaration the translation unit makes relates to a "C++"-linkage
+  /// dynamic selector of the same qualified name: it has another symbol
+  /// (None), it is the selector (Selector), or it has the selector's symbol
+  /// but not its type, `std::contracts::evaluation_semantic ()` (Mistyped).
+  enum class DynamicSelectorMatch { None, Selector, Mistyped };
+
+  /// Look up the "C++"-linkage selector name NAME as a qualified name from
+  /// the global namespace and classify each declaration it finds, calling
+  /// FN on each one that is not DynamicSelectorMatch::None.
+  static void lookupDynamicSelector(
+      ASTContext &Ctx, StringRef Name,
+      llvm::function_ref<void(const NamedDecl *, DynamicSelectorMatch)> Fn);
+
   /// Whether the compiler should emit a weak definition of the selector that
   /// returns the compile-time default semantic (design "provideweak").
   bool getDynProvideWeak() const { return DynProvideWeak; }

@@ -1397,6 +1397,9 @@ void Sema::ActOnEndOfTranslationUnit() {
       !Diags.isIgnored(diag::warn_delegating_ctor_cycle, SourceLocation()))
     CheckDelegatingCtorCycles();
 
+  if (LangOpts.Contracts && LangOpts.CPlusPlus)
+    DiagnoseMistypedDynamicContractSelectors();
+
   if (!Diags.hasErrorOccurred()) {
     if (ExternalSource)
       ExternalSource->ReadUndefinedButUsed(UndefinedButUsed);

@@ -13380,6 +13380,12 @@ def err_contract_group_attribute_invalid_group : Error<
     "|'%1' cannot contain empty subgroup '%2'"
     "|cannot be empty"
     "}0">;
+def warn_contract_dynamic_selector_wrong_type : Warning<
+  "%select{function|variable}0 %1 has the name of the dynamic contract "
+  "selector '%2' in the contract configuration, but %select{its type %3 is "
+  "not|it is not a function of type}0 "
+  "'std::contracts::evaluation_semantic ()'">,
+  InGroup<ContractConfiguration>;
 
 def err_constexpr_contract_failure : Error<
   "contract failed during execution of constexpr function%select{|: %1}0">;

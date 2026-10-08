@@ -414,6 +414,10 @@ public:
   /// this predicate use it to warn that such configuration is a no-op.
   bool configRequestsCallerSideChecks() const;
 
+  /// The "C++"-linkage P3595 dynamic selector names the effective
+  /// configuration contains, each once, in configuration order.
+  llvm::SmallVector<llvm::StringRef> getCXXDynamicSelectorNames() const;
+
 private:
   /// Parse JSON text and append config entries. SourceDesc is for diagnostics,
   /// which are reported through Diags.

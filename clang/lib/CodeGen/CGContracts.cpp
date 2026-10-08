@@ -1609,49 +1609,18 @@ static std::string MangleDynamicSelectorName(StringRef Name) {
   return Out;
 }
 
-// Whether T is std::contracts::evaluation_semantic (the namespaces may be
-// reached through inline namespaces, as in libc++).
-static bool isEvaluationSemanticType(QualType T) {
-  const EnumDecl *ED = T->getAsEnumDecl();
-  if (!ED || !ED->getIdentifier() || ED->getName() != "evaluation_semantic")
-    return false;
-  const DeclContext *DC = ED->getDeclContext()->getRedeclContext();
-  while (DC->isInlineNamespace())
-    DC = DC->getParent()->getRedeclContext();
-  const auto *NS = dyn_cast<NamespaceDecl>(DC);
-  return NS && NS->getIdentifier() && NS->getName() == "contracts" &&
-         NS->getParent()->getRedeclContext()->isStdNamespace();
-}
-
-// Look up the "C++"-linkage selector NAME as a qualified name from the
-// global namespace (the lookup tables make members of an inline namespace
-// visible in its enclosing namespace, as qualified lookup does) and return
-// the declared function with the selector's signature that it names.
+// Look up the "C++"-linkage selector NAME and return the declared function
+// with the selector's signature that it names, if any.
 static const FunctionDecl *lookupDeclaredDynamicSelector(ASTContext &Ctx,
                                                          StringRef Name) {
-  SmallVector<StringRef, 4> Components;
-  Name.split(Components, "::");
-  const DeclContext *DC = Ctx.getTranslationUnitDecl();
-  for (StringRef C : ArrayRef(Components).drop_back()) {
-    if (C.empty())
-      return nullptr;
-    const NamespaceDecl *Found = nullptr;
-    for (const NamedDecl *D : DC->lookup(&Ctx.Idents.get(C)))
-      if ((Found = dyn_cast<NamespaceDecl>(D)))
-        break;
-    if (!Found)
-      return nullptr;
-    DC = Found;
-  }
-  if (Components.back().empty())
-    return nullptr;
-  for (const NamedDecl *D : DC->lookup(&Ctx.Idents.get(Components.back())))
-    if (const auto *FD = dyn_cast<FunctionDecl>(D))
-      if (FD->getNumParams() == 0 && !FD->isVariadic() &&
-          !FD->isTemplated() && FD->getDeclContext()->isFileContext() &&
-          isEvaluationSemanticType(FD->getReturnType()))
-        return FD;
-  return nullptr;
+  const FunctionDecl *Selector = nullptr;
+  ContractStmt::lookupDynamicSelector(
+      Ctx, Name,
+      [&](const NamedDecl *D, ContractStmt::DynamicSelectorMatch M) {
+        if (!Selector && M == ContractStmt::DynamicSelectorMatch::Selector)
+          Selector = cast<FunctionDecl>(D);
+      });
+  return Selector;
 }
 
 // Get (or create) the dynamic selector function and, when requested, emit a

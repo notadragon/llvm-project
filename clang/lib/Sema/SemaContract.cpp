@@ -3197,6 +3197,20 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 ///
 /// This is important because the definition's parameters are the ones
 /// evaluated by ExprConstant/CodeGen.
+void Sema::DiagnoseMistypedDynamicContractSelectors() {
+  for (StringRef Name :
+       getLangOpts().ContractOpts.getCXXDynamicSelectorNames())
+    ContractStmt::lookupDynamicSelector(
+        Context, Name,
+        [&](const NamedDecl *D, ContractStmt::DynamicSelectorMatch M) {
+          if (M != ContractStmt::DynamicSelectorMatch::Mistyped)
+            return;
+          QualType T = cast<ValueDecl>(D)->getType();
+          Diag(D->getLocation(), diag::warn_contract_dynamic_selector_wrong_type)
+              << isa<VarDecl>(D) << D << Name << T;
+        });
+}
+
 void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
   assert(Def && "the function has a definition");
   // If we had a deduced return type on a non-template function, we can now
