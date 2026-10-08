@@ -1,6 +1,6 @@
 ---
 id: 1170-p2900-base-lambdas
-subject: '[clang][contracts] contracts and lambdas'
+subject: '[clang][contracts][P2900] contracts and lambdas'
 depends: []
 regenerates: []
 fixes: []

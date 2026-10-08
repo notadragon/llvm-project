@@ -1,6 +1,6 @@
 ---
 id: 1080-p2900-base-sema-templates
-subject: '[clang][contracts][P2900] instantiate contracts in templates and lambdas'
+subject: '[clang][contracts][P2900] instantiate contracts in templates'
 depends: []
 regenerates: []
 fixes: []
