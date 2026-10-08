@@ -3660,7 +3660,11 @@ public:
 } // namespace
 
 void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
-  // Check the contracts on the function declaration.
+  // Like the other contract hooks called from outside this file, decide here,
+  // and cheaply, that there is nothing to do: without contracts there is no
+  // contract assertion for a capture to be used in.
+  if (!getLangOpts().Contracts)
+    return;
   LambdaCaptureChecker::Check(*this, LE);
 }
 
