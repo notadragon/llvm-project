@@ -2062,7 +2062,7 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
   QualType CapT = Cap.getCaptureType();
   if (CapT->isReferenceType() && isa<DeclRefExpr>(InitExpr) &&
       Cap.isCapturedAcrossContract() && !Cap.isCopyCapture())
-    CapT = Context.getLValueReferenceType(CapT->getPointeeType().withConst());
+    CapT = getCapturedAcrossContractReferenceType(CapT);
 
   InitializedEntity Entity =
       InitializedEntity::InitializeLambdaCapture(Name, CapT, Loc);
@@ -2155,19 +2155,20 @@ bool Sema::DiagnoseUnusedLambdaCapture(SourceRange CaptureRange,
   return true;
 }
 
+QualType Sema::getCapturedAcrossContractReferenceType(QualType T) {
+  return Context.getLValueReferenceType(T.getNonReferenceType().withConst());
+}
+
 /// Create a field within the lambda class or captured statement record for the
 /// given capture.
 FieldDecl *Sema::BuildCaptureField(RecordDecl *RD, const sema::Capture &Capture,
                                    bool IsOpenMP) {
   SourceLocation Loc = Capture.getLocation();
   QualType FieldType = Capture.getCaptureType();
-  if (Capture.isCapturedAcrossContract() && Capture.isVariableCapture()) {
-    if (FieldType->isReferenceType()) {
-      assert(!FieldType->isRValueReferenceType());
-      QualType TmpT = FieldType.getNonReferenceType();
-      TmpT.addConst();
-      FieldType = Context.getLValueReferenceType(TmpT);
-    }
+  if (Capture.isCapturedAcrossContract() && Capture.isVariableCapture() &&
+      FieldType->isReferenceType()) {
+    assert(!FieldType->isRValueReferenceType());
+    FieldType = getCapturedAcrossContractReferenceType(FieldType);
   }
 
   TypeSourceInfo *TSI = nullptr;

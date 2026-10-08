@@ -7601,6 +7601,10 @@ public:
   /// contract assertion made, which is therefore const.
   enum class CaptureContractContext { Ordinary, AcrossContract };
 
+  /// The type of a capture by reference made across a contract assertion: an
+  /// lvalue reference to the const-qualified type \p T refers to.
+  QualType getCapturedAcrossContractReferenceType(QualType T);
+
   /// Try to capture the given variable.
   ///
   /// \param Var The variable to capture.

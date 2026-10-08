@@ -16703,12 +16703,8 @@ LambdaScopeInfo *Sema::RebuildLambdaScopeInfo(CXXMethodDecl *CallOperator) {
         CurrentInstantiationScope->InstantiatedLocal(VD, VD);
       const bool ByRef = C.getCaptureKind() == LCK_ByRef;
       QualType IT = I->getType();
-      if (C.isCapturedAcrossContract()) {
-        if (ByRef) {
-          IT = IT.getNonReferenceType().withConst();
-          IT = Context.getLValueReferenceType(IT);
-        }
-      }
+      if (C.isCapturedAcrossContract() && ByRef)
+        IT = getCapturedAcrossContractReferenceType(IT);
       LSI->addCapture(VD, /*IsBlock*/ false, ByRef,
                       /*RefersToEnclosingVariableOrCapture*/ true,
                       C.getLocation(),
