@@ -217,6 +217,36 @@ parseLocationString(llvm::StringRef LocStr, std::string &OutFile,
   return true;
 }
 
+/// Return true if \p S is an identifier: a letter, '_' or '$' (or a byte of
+/// a UTF-8 sequence) followed by those or digits.  A dynamic selector's name
+/// is emitted as (or mangled into) a symbol, so anything else -- a
+/// template-id, an operator-function-id, a parameter list, a space -- would
+/// reach the object file as an invalid symbol.
+static bool isSelectorIdentifier(llvm::StringRef S) {
+  if (S.empty())
+    return false;
+  for (size_t I = 0, E = S.size(); I != E; ++I) {
+    unsigned char C = S[I];
+    if (C >= 0x80 || C == '_' || C == '$' || llvm::isAlpha(C))
+      continue;
+    if (I > 0 && llvm::isDigit(C))
+      continue;
+    return false;
+  }
+  return true;
+}
+
+/// Return true if \p Name (any leading "::" already removed) is a valid
+/// dynamic selector name: identifiers separated by "::" for C++ linkage, a
+/// single identifier for C.
+static bool isValidSelectorName(llvm::StringRef Name, bool CXX) {
+  if (!CXX)
+    return isSelectorIdentifier(Name);
+  llvm::SmallVector<llvm::StringRef, 4> Parts;
+  Name.split(Parts, "::");
+  return llvm::all_of(Parts, isSelectorIdentifier);
+}
+
 static const llvm::StringRef KnownMatchKeys[] = {
     "kind", "group", "caller", "constexpr", "namespace", "location"};
 static const llvm::StringRef KnownOutputKeys[] = {"semantic", "dynamic"};
@@ -363,13 +393,16 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
       }
 
       // A "C++" name is a qualified name: a leading `::' names the global
-      // namespace and is dropped, and any other empty component is an error.
-      if (E.DynLinkage == ContractDynamicLinkage::CXX) {
+      // namespace and is dropped, and every component must then be an
+      // identifier.  A "C" name is a single identifier.
+      {
+        bool CXX = E.DynLinkage == ContractDynamicLinkage::CXX;
         llvm::StringRef Name = E.DynName;
-        Name.consume_front("::");
-        if (Name.empty() || Name.starts_with("::") ||
-            Name.contains("::::") || Name.ends_with("::")) {
-          Diags.Report(diag::err_contract_config_dynamic_bad_name)
+        if (CXX)
+          Name.consume_front("::");
+        if (!isValidSelectorName(Name, CXX)) {
+          Diags.Report(CXX ? diag::err_contract_config_dynamic_bad_name
+                           : diag::err_contract_config_dynamic_bad_c_name)
               << E.DynName << static_cast<unsigned>(I) << SourceDesc;
           continue;
         }

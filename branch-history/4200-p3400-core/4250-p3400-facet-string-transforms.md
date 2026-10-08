@@ -41,3 +41,4 @@ If a reviewer drops this commit they lose only the proof.
 - clang/test/Contracts/Runnable/p3400-message-runtime.cpp : *
 - clang/test/Contracts/p3400-facet-comment.cpp : *
 - clang/test/Contracts/p3400-facet-message.cpp : *
+- clang/test/Contracts/Runnable/p3400-consteval-facets.cpp : *

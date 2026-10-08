@@ -2130,8 +2130,13 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         return DK_RequiresClause;
       // Diagnostic-message sameness (P3099) is based on the extracted message
       // *text*, not the expression structure (a constexpr message producing
-      // different text on different lines is a mismatch).
-      if (OC->getUserMessage(Context) != NC->getUserMessage(Context))
+      // different text on different lines is a mismatch).  An empty message
+      // is still a message: "" and no message are a mismatch.
+      auto HasUserMessage = [](const ContractStmt *C) {
+        return C->hasMessage() || C->getAttr<ContractMessageAttr>();
+      };
+      if (HasUserMessage(OC) != HasUserMessage(NC) ||
+          OC->getUserMessage(Context) != NC->getUserMessage(Context))
         return DK_Message;
       // Assertion-control label sameness (P3400).
       if (OC->hasLabel() != NC->hasLabel())

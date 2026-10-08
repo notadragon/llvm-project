@@ -72,3 +72,5 @@ The IR verifier catches it; the contracts suite would not.
 - clang/test/Contracts/p3100-flow-off-throw-trycatch.cpp : *
 - clang/test/Contracts/p3100-flow-off-zero-return-observe.cpp : *
 - clang/test/Contracts/p3100-flow-off-zero-return.cpp : *
+- clang/test/Contracts/p3100-flow-off-location.cpp : *
+- clang/test/Contracts/p3100-flow-off-location.json : *

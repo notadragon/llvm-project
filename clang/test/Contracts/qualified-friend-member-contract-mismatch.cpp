@@ -45,3 +45,13 @@ struct A {
   friend void h(int n) pre(n < 0);  // expected-error {{function redeclaration differs in contract specifier sequence}}
   friend void k(int m) pre(m > 0);  // OK
 };
+
+// A qualified friend redeclaration's contract assertions are parsed and
+// checked like any other: an undeclared name is diagnosed.
+struct O3 {
+  struct In {
+    void fn(int n) pre(n > 0 && bob > 1);
+  };
+  friend void In::fn(int n) pre(n > 0 && nope > 1);  // expected-error {{use of undeclared identifier 'nope'}}
+  static int bob;
+};

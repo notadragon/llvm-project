@@ -48,3 +48,5 @@ reason the test list enumerates shapes rather than operations.
 - clang/test/Contracts/p3100-array-bounds-throw-nonnoexcept.json : *
 - clang/test/Contracts/p3100-array-bounds.cpp : *
 - clang/test/Contracts/p3100-array-bounds.json : *
+- clang/test/Contracts/Runnable/p3100-throw-bounds-divoverflow.cpp : *
+- clang/test/Contracts/Runnable/p3100-throw-bounds-divoverflow.json : *

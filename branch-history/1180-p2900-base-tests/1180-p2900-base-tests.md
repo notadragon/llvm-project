@@ -238,3 +238,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
 - clang/test/Contracts/violation-handler-signature-wording.cpp : *
+- clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind-coro.cpp : *
+- clang/test/Contracts/Runnable/lambda-pre-explicit-capture.cpp : *
+- clang/test/Contracts/Runnable/lambda-capture-this-predicate.cpp : *
+- clang/test/Contracts/Runnable/post-result-address-register-returned.cpp : *

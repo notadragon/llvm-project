@@ -7606,7 +7606,8 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
     // Validate signature: void(const contract_violation_t*)
     const auto *FD = dyn_cast<FunctionDecl>(D);
     bool Valid = false;
-    if (FD && FD->getReturnType()->isVoidType() && FD->getNumParams() == 1) {
+    if (FD && FD->getReturnType()->isVoidType() && FD->getNumParams() == 1 &&
+        !FD->isVariadic()) {
       QualType PT = FD->getParamDecl(0)->getType();
       if (PT->isPointerType()) {
         QualType Pointee = PT->getPointeeType();

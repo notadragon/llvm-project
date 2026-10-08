@@ -46,3 +46,38 @@ void explicit_capture(int n) {
   auto l = [&a] { contract_assert(a[0] == 0); };
   l();
 }
+
+// A use outside the contract assertion that comes after the one inside it
+// (GCC-670: GCC's name lookup found the VLA's capture proxy and diagnosed
+// these): used outside, so not diagnosed.
+void after(int n) {
+  int a[n];
+  auto l = [&] {
+    contract_assert(a[0] == 0);
+    (void)a[0];
+  };
+  l();
+}
+
+// The same, followed by two nested lambdas naming the VLA.
+void nested_after(int n) {
+  int a[n];
+  auto l = [&] {
+    contract_assert(a[0] == 0);
+    [&] { (void)a[0]; }();
+    [&] { (void)a[0]; }();
+  };
+  l();
+}
+
+// Named directly and in a lambda within the same predicate: used only in the
+// contract assertion.
+void nested_inside_after(int n) {
+  int a[n];
+  auto l = [&] { // expected-error {{local entity 'a' is used only in contract assertions and must be captured explicitly}}
+    contract_assert(a[0] == 0 && [&] { return a[0] == 0; }()); // expected-note {{capture of local entity 'a' is required here}} \
+                                                               // expected-note {{within contract context introduced here}}
+  };
+  // expected-note@-4 {{add 'a' to the capture list}}
+  l();
+}

@@ -45,3 +45,5 @@ check the handler's own markers.
 - clang/test/Contracts/p3100-fpint-types.cpp : *
 - clang/test/Contracts/p3100-fpint.cpp : *
 - clang/test/Contracts/p3100-fpint.json : *
+- clang/test/Contracts/p3100-float-cast-location.cpp : *
+- clang/test/Contracts/p3100-float-cast-location.json : *

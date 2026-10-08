@@ -78,3 +78,5 @@ default is off.
 - clang/test/Contracts/p3100-assume-attr-throw.json : *
 - clang/test/Contracts/p3100-assume-attr.cpp : *
 - clang/test/Contracts/p3100-assume-attr.json : *
+- clang/test/Contracts/p3100-assume-codegen-all.cpp : *
+- clang/test/Contracts/p3100-assume-codegen-all.json : *
