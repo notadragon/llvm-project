@@ -37,5 +37,5 @@ generator = module_test_generator(
 
 
 print("//--- module_std.sh.cpp")
-print("// UNSUPPORTED: contracts")
+print("// UNSUPPORTED: contracts-enabled")
 generator.write_test("std")
