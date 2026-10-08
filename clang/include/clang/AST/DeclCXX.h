@@ -4755,6 +4755,9 @@ class ContractSpecifierDecl final
   ContractSpecifierDecl(DeclContext *DC, SourceLocation Loc,
                         ArrayRef<ContractStmt *> Contracts);
 
+  /// Store the contracts, once: from the constructor, or from the AST reader.
+  /// The declarations they own are not touched; they are given their
+  /// function when the sequence is (setOwningFunction).
   void setContracts(ArrayRef<ContractStmt *> Contracts);
 
   virtual void anchor();
@@ -4816,8 +4819,10 @@ public:
   /// in a sequence denotes the same object.
   const ResultNameDecl *getCanonicalResultName() const;
 
-  /// Update the declaration context of this contract sequence and of any result
-  /// name declarations contained within it.
+  /// Give this contract sequence, and the result names and postcondition
+  /// captures it owns, their function \p FD: as for a ParmVarDecl, the
+  /// function does not exist yet when they are made.  Called by
+  /// FunctionDecl::setContracts, the one place a sequence is attached.
   void setOwningFunction(DeclContext *FD);
 
   SourceRange getSourceRange() const override LLVM_READONLY;

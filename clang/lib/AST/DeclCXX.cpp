@@ -4139,9 +4139,6 @@ void ContractSpecifierDecl::setContracts(ArrayRef<ContractStmt *> Contracts) {
          "contracts than it is being given");
 
   std::copy(Contracts.begin(), Contracts.end(), getTrailingObjects());
-  auto *DC = getDeclContext();
-  for (auto *RND : result_names())
-    RND->setDeclContext(DC);
 }
 
 void ContractSpecifierDecl::setOwningFunction(DeclContext *FD) {
