@@ -450,13 +450,6 @@ protected:
     unsigned NonOdrUseReason : 2;
     LLVM_PREFERRED_TYPE(bool)
     unsigned IsImmediateEscalating : 1;
-    // True if the expression had constification applied due to a contract
-    // scope (and it wouldn't have otherwise been const).
-    LLVM_PREFERRED_TYPE(bool)
-    unsigned IsConstified : 1;
-
-    LLVM_PREFERRED_TYPE(bool)
-    unsigned IsInContractContext : 1;
 
     /// The location of the declaration name itself.
     SourceLocation Loc;

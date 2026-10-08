@@ -5,11 +5,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -include-pch %t/h.pch -fsyntax-only -verify %t/use.cpp
 // RUN: %clang_cc1 -std=c++26 -fcontracts -include-pch %t/h.pch -fsyntax-only -ast-dump -ast-dump-filter f %t/dump.cpp | FileCheck %s
 
-// The contract state Sema stores on existing nodes -- DeclRefExpr
-// IsConstified and IsInContractContext, FieldDecl IsConstifiedCapture,
-// LambdaCapture CapturedAcrossContract and ContractLoc -- survives a PCH: a
-// template instantiated from a PCH keeps the contract-specific diagnostic,
-// and a by-reference capture in a predicate keeps its in-contract mark.
+// The contract state Sema stores on existing nodes -- FieldDecl
+// IsConstifiedCapture, LambdaCapture CapturedAcrossContract and ContractLoc
+// -- survives a PCH: a template instantiated from a PCH keeps the
+// contract-specific diagnostic, and a by-reference capture in a predicate
+// keeps its const type.
 //
 // No GCC mirror: the bits are Clang AST state with no GCC counterpart.
 
@@ -25,4 +25,4 @@ int use() { return h(1); } // expected-note {{in instantiation of function templ
 int g() { return f(1); }
 
 // CHECK: FunctionDecl {{.*}} f 'int (int)'
-// CHECK: DeclRefExpr {{.*}} 'const int' lvalue ParmVar {{.*}} 'x' 'int' in-contract
+// CHECK: DeclRefExpr {{.*}} 'const int' lvalue ParmVar {{.*}} 'x' 'int'

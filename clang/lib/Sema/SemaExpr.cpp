@@ -3694,20 +3694,12 @@ ExprResult Sema::BuildDeclarationNameExpr(
     break;
   }
 
-  const ContractConstification Constification = getContractConstification(VD);
-  bool ApplyConstification = Constification == CC_ApplyConst;
-
-  if (ApplyConstification)
+  if (getContractConstification(VD) == CC_ApplyConst)
     type = type.withConst();
 
   auto *E =
       BuildDeclRefExpr(VD, type, valueKind, NameInfo, &SS, FoundD,
                        /*FIXME: TemplateKWLoc*/ SourceLocation(), TemplateArgs);
-
-  if (ApplyConstification) {
-    E->setIsConstified(true);
-    E->setIsInContractContext(true);
-  }
 
   // Clang AST consumers assume a DeclRefExpr refers to a valid decl. We
   // wrap a DeclRefExpr referring to an invalid decl with a dependent-type
@@ -14661,8 +14653,6 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
 
   assert(Var->hasLocalStorage() && "capture added 'const' to non-local?");
 
-  if (DRE->isConstified() || DRE->isInContractContext())
-    return NCCK_Contract;
   // Decide whether the first capture was for a block or a lambda.
   DeclContext *DC = S.CurContext, *Prev = nullptr;
   unsigned ScopeIndex = S.FunctionScopes.size();
@@ -14823,7 +14813,7 @@ static void DiagnoseConstAssignment(Sema &S, const Expr *E,
         }
         S.Diag(VD->getLocation(), diag::note_typecheck_assign_const)
             << ConstVariable << VD << VD->getType() << VD->getSourceRange();
-      } else if (DRE->isConstified()) {
+      } else if (S.getContractConstification(VD) == CC_ApplyConst) {
         S.Diag(Loc, diag::err_typecheck_assign_constified)
             << ExprRange << /*IsMemberExpr=*/false << VD;
         DiagnosticEmitted = true;
@@ -21285,10 +21275,6 @@ static ExprResult rebuildPotentialResultsAsNonOdrUsed(Sema &S, Expr *E,
         DRE->getDecl(), DRE->refersToEnclosingVariableOrCapture(),
         DRE->getNameInfo(), DRE->getType(), DRE->getValueKind(),
         DRE->getFoundDecl(), CopiedTemplateArgs(DRE), NOUR);
-    if (DRE->isInContractContext())
-      NewDRE->setIsInContractContext(true);
-    if (DRE->isConstified())
-      NewDRE->setIsConstified(true);
     return NewDRE;
   }
 

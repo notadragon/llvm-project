@@ -2046,11 +2046,6 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
     Name = Var->getIdentifier();
     Init = BuildDeclarationNameExpr(
         CXXScopeSpec(), DeclarationNameInfo(Var->getDeclName(), Loc), Var);
-    if (auto *DRE = dyn_cast_or_null<DeclRefExpr>(Init.get())) {
-      if (Cap.isCapturedAcrossContract() && !Cap.isCopyCapture()) {
-        DRE->setIsInContractContext(true);
-      }
-    }
   }
 
   // In OpenMP, the capture kind doesn't actually describe how to capture:
@@ -2064,9 +2059,11 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
 
   Expr *InitExpr = Init.get();
 
-  auto *DRE = dyn_cast<DeclRefExpr>(InitExpr);
+  // A capture by reference that a use inside a contract assertion made binds
+  // a reference to const.
   QualType CapT = Cap.getCaptureType();
-  if (CapT->isReferenceType() && DRE && DRE->isInContractContext())
+  if (CapT->isReferenceType() && isa<DeclRefExpr>(InitExpr) &&
+      Cap.isCapturedAcrossContract() && !Cap.isCopyCapture())
     CapT = Context.getLValueReferenceType(CapT->getPointeeType().withConst());
 
   InitializedEntity Entity =

@@ -1691,9 +1691,6 @@ void TextNodeDumper::VisitDeclRefExpr(const DeclRefExpr *Node) {
 
   if (Node->isImmediateEscalating())
     OS << " immediate-escalating";
-
-  if (Node->isInContractContext())
-    OS << " in-contract";
 }
 
 void clang::TextNodeDumper::VisitDependentScopeDeclRefExpr(

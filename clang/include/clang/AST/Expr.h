@@ -1318,11 +1318,6 @@ constexpr ContractConstification CC_ApplyConst =
 ///   DeclRefExprBits.RefersToEnclosingVariableOrCapture
 ///       Specifies when this declaration reference expression (validly)
 ///       refers to an enclosed local or a captured variable.
-///   DeclRefExprBits.IsConstified
-///       Specifies when this reference was made const because it names, from
-///       a contract predicate, an entity declared outside the contract.
-///   DeclRefExprBits.IsInContractContext
-///       Specifies when this reference appears in a contract predicate.
 class DeclRefExpr final
     : public Expr,
       private llvm::TrailingObjects<DeclRefExpr, NestedNameSpecifierLoc,
@@ -1551,16 +1546,6 @@ public:
       bool Set, const ASTContext &Context) {
     DeclRefExprBits.CapturedByCopyInLambdaWithExplicitObjectParameter = Set;
     setDependence(computeDependence(this, Context));
-  }
-
-  void setIsConstified(bool Value) { DeclRefExprBits.IsConstified = Value; }
-  bool isConstified() const { return DeclRefExprBits.IsConstified; }
-
-  void setIsInContractContext(bool Value) {
-    DeclRefExprBits.IsInContractContext = Value;
-  }
-  bool isInContractContext() const {
-    return DeclRefExprBits.IsInContractContext;
   }
 
   static bool classof(const Stmt *T) {

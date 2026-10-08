@@ -803,9 +803,6 @@ void ASTStmtWriter::VisitDeclRefExpr(DeclRefExpr *E) {
   CurrentPackingBits.addBit(E->getDecl() != E->getFoundDecl());
   CurrentPackingBits.addBit(E->hasQualifier());
   CurrentPackingBits.addBit(E->hasTemplateKWAndArgsInfo());
-  // Contract state (a reference constified by, or made inside, a contract).
-  CurrentPackingBits.addBit(E->isConstified());
-  CurrentPackingBits.addBit(E->isInContractContext());
 
   if (E->hasTemplateKWAndArgsInfo()) {
     unsigned NumTemplateArgs = E->getNumTemplateArgs();
@@ -814,9 +811,7 @@ void ASTStmtWriter::VisitDeclRefExpr(DeclRefExpr *E) {
 
   DeclarationName::NameKind nk = (E->getDecl()->getDeclName().getNameKind());
 
-  // The abbreviation stores only the low five packing bits.
   if ((!E->hasTemplateKWAndArgsInfo()) && (!E->hasQualifier()) &&
-      !E->isConstified() && !E->isInContractContext() &&
       (E->getDecl() == E->getFoundDecl()) &&
       nk == DeclarationName::Identifier && E->getObjectKind() == OK_Ordinary) {
     AbbrevToUse = Writer.getDeclRefExprAbbrev();
