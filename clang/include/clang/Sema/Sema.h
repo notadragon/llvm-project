@@ -3470,6 +3470,11 @@ public:
   ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
                                        SourceLocation Loc);
 
+  /// Diagnose \p FD if it is a replacement of the contract-violation handler,
+  /// ::handle_contract_violation, that the language does not allow
+  /// ([basic.contract.handler]).
+  void CheckContractViolationHandler(FunctionDecl *FD);
+
   /// Build the invalid placeholder that stands in a contract specifier
   /// sequence for a contract of kind \p CK, at \p KeywordLoc, that could not
   /// be built at all, so that the sequence is invalid because it holds an

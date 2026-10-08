@@ -26,6 +26,7 @@
 #include "clang/AST/StmtCXX.h"
 #include "clang/AST/TypeLoc.h"
 #include "clang/Basic/ContractOptions.h"
+#include "clang/Basic/Module.h"
 #include "clang/Lex/Preprocessor.h"
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
 #include "clang/Sema/Initialization.h"
@@ -187,6 +188,54 @@ static QualType getStdContractsTagType(Sema &S, StringRef Name,
 static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
   QualType T = getStdContractsTagType(S, "contract_violation", Loc);
   return !T.isNull() && T->getAsCXXRecordDecl() ? T : QualType();
+}
+
+void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
+  if (!getLangOpts().Contracts)
+    return;
+  if (!FD->getDeclName().isIdentifier() ||
+      FD->getName() != "handle_contract_violation")
+    return;
+  if (!FD->getDeclContext()->getRedeclContext()->isTranslationUnit())
+    return;
+
+  SourceLocation Loc = FD->getLocation();
+
+  if (FD->isInlineSpecified())
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 0;
+
+  if (FD->isExternC())
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 1;
+
+  if (FD->getOwningModule() && FD->getOwningModule()->isNamedModule())
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 2;
+
+  QualType RetTy = FD->getReturnType();
+  if (!RetTy->isVoidType())
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 3;
+
+  if (FD->getNumParams() != 1) {
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 4;
+    return;
+  }
+
+  QualType ParmTy = FD->getParamDecl(0)->getType();
+  if (!ParmTy->isLValueReferenceType()) {
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 5;
+    return;
+  }
+
+  // Exactly const: a const volatile reference is not the required type.
+  QualType RefTy = ParmTy->getPointeeType();
+  if (RefTy.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const)) {
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 6;
+    return;
+  }
+
+  QualType ViolationTy = getContractViolationType(*this, Loc);
+  if (ViolationTy.isNull() ||
+      !Context.hasSameUnqualifiedType(RefTy, ViolationTy))
+    Diag(Loc, diag::err_contract_violation_handler_invalid) << 7;
 }
 
 /// The function through which the runtime calls a label's local violation

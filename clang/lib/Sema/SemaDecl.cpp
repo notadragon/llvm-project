@@ -10342,54 +10342,6 @@ void Sema::addImplicitCallingConvAbiTag(FunctionDecl *FD) {
     FD->addAttr(Existing[I]);
 }
 
-static void CheckHandleContractViolation(Sema &S, FunctionDecl *FD) {
-  if (!S.getLangOpts().Contracts)
-    return;
-  if (!FD->getDeclName().isIdentifier() ||
-      FD->getName() != "handle_contract_violation")
-    return;
-  if (!FD->getDeclContext()->getRedeclContext()->isTranslationUnit())
-    return;
-
-  SourceLocation Loc = FD->getLocation();
-
-  if (FD->isInlineSpecified())
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 0;
-
-  if (FD->isExternC())
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 1;
-
-  if (FD->getOwningModule() && FD->getOwningModule()->isNamedModule())
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 2;
-
-  QualType RetTy = FD->getReturnType();
-  if (!RetTy->isVoidType())
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 3;
-
-  if (FD->getNumParams() != 1) {
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 4;
-    return;
-  }
-
-  QualType ParmTy = FD->getParamDecl(0)->getType();
-  if (!ParmTy->isLValueReferenceType()) {
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 5;
-    return;
-  }
-
-  // Exactly const: a const volatile reference is not the required type.
-  QualType RefTy = ParmTy->getPointeeType();
-  if (RefTy.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const)) {
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 6;
-    return;
-  }
-
-  const RecordType *RT = RefTy->getAs<RecordType>();
-  if (!RT || RT->getDecl()->getQualifiedNameAsString() !=
-                 "std::contracts::contract_violation")
-    S.Diag(Loc, diag::err_contract_violation_handler_invalid) << 7;
-}
-
 NamedDecl*
 Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
                               TypeSourceInfo *TInfo, LookupResult &Previous,
@@ -11226,7 +11178,7 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
       CheckMain(NewFD, D.getDeclSpec());
 
     if (!NewFD->isInvalidDecl())
-      CheckHandleContractViolation(*this, NewFD);
+      CheckContractViolationHandler(NewFD);
 
     if (!NewFD->isInvalidDecl() && NewFD->isMSVCRTEntryPoint())
       CheckMSVCRTEntryPoint(NewFD);

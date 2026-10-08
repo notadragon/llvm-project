@@ -13306,6 +13306,8 @@ void Sema::PushUsingDirective(Scope *S, UsingDirectiveDecl *UDir) {
   DeclContext *Ctx = S->getEntity();
   if (Ctx && !Ctx->isFunctionOrMethod())
     Ctx->addDecl(UDir);
+  else if (UDir->isContractControl())
+    S->PushContractControlUsingDirective(UDir);
   else
     // Otherwise, it is at block scope. The using-directives will affect lookup
     // only to the end of the scope.
@@ -13344,13 +13346,7 @@ Decl *Sema::ActOnContractControlUsingDirective(
       Context, CurContext, UsingLoc, NamespcLoc,
       SS.getWithLocInContext(Context), IdentLoc, Named, CommonAncestor);
   UDir->setContractControl(true);
-
-  DeclContext *Ctx = S->getEntity();
-  if (Ctx && !Ctx->isFunctionOrMethod())
-    Ctx->addDecl(UDir);
-  else
-    S->PushContractControlUsingDirective(UDir);
-
+  PushUsingDirective(S, UDir);
   return UDir;
 }
 
