@@ -4088,11 +4088,11 @@ void CodeGenModule::emitLLVMUsed() {
   emitUsed(*this, "llvm.compiler.used", LLVMCompilerUsed);
 }
 
-// P3100 ASan contract routing.
+// P3100 sanitizer contract routing.
 //
-// Under -fcontracts-p3100 the resolved contract-evaluation semantic for the
-// user-space address check (SanitizerKind::Address) controls how a detected
-// AddressSanitizer error is handled at run time:
+// Under -fcontracts-p3100 the resolved contract-evaluation semantic of a
+// routed sanitizer check controls how the runtime handles an error the check
+// detects:
 //
 //   noexcept_observe -> the runtime reports via the contract-violation handler
 //                       and the program continues;
@@ -4100,17 +4100,17 @@ void CodeGenModule::emitLLVMUsed() {
 //                       terminates;
 //   quick_enforce    -> the runtime terminates without calling the handler.
 //
-// assume is realized separately, per function, by clearing the SanitizeAddress
+// assume is realized separately, per function, by clearing the sanitizer's
 // function attribute in StartFunction (see CodeGenFunction.cpp); plain throwing
 // enforce/observe and ignore are hard-errored during option processing,
 // so they never reach here.
 //
-// The AddressSanitizer instrumentation itself is semantic-INDEPENDENT: every
-// realization emits identical __asan_report_* calls, and the run-time behavior
-// is decided by the compiler-rt report path reading the descriptor emitted
-// here.  So we convey the resolved semantic to compiler-rt with a per-TU weak
-// byte __asan_contract_semantic whose wire encoding is decoupled from the
-// internal ContractEvaluationSemantic values (byte-identical to GCC):
+// The instrumentation itself is semantic-INDEPENDENT: every realization emits
+// identical report calls, and the run-time behavior is decided by the
+// compiler-rt report path reading the descriptor emitted here.  So the
+// resolved semantic is conveyed to compiler-rt with a per-TU weak byte (an
+// array of them for UBSan) whose wire encoding is decoupled from the internal
+// ContractEvaluationSemantic values (byte-identical to GCC):
 //
 //   0 = stock  (symbol absent / routing off -> runtime keeps stock behavior)
 //   1 = observe        (noexcept_observe: call handler, then continue)
@@ -4133,68 +4133,76 @@ void CodeGenModule::emitLLVMUsed() {
 // report path -- and, because the runtime guardrail keys off the
 // same descriptor, the guardrail disengages too.  The opt-out is orthogonal to
 // the instrument/allowed-set decisions: assume is still realized per function
-// via clearing the SanitizeAddress attribute (StartFunction), and the
+// via clearing the sanitizer's attribute (StartFunction), and the
 // -fsanitize-semantic= allowed-set validation still applies during
 // option processing.  It affects only the runtime report routing and the
 // guardrail.
+
+// The wire byte of a routed check's semantic, or none for the stock behavior:
+// assume is realized per function (by clearing the sanitizer's attribute), and
+// ignore and the throwing enforce/observe are hard errors.
+static std::optional<uint8_t>
+getContractRouteWire(ContractEvaluationSemantic Semantic) {
+  enum : uint8_t {
+    ContractRouteObserve = 1,
+    ContractRouteEnforce = 2,
+    ContractRouteQuick = 3,
+  };
+  switch (Semantic) {
+  case ContractEvaluationSemantic::NoexceptObserve:
+    // Call the handler, then continue.
+    return ContractRouteObserve;
+  case ContractEvaluationSemantic::NoexceptEnforce:
+    // Call the handler, then terminate.
+    return ContractRouteEnforce;
+  case ContractEvaluationSemantic::QuickEnforce:
+    // Terminate WITHOUT calling the handler.
+    return ContractRouteQuick;
+  default:
+    return std::nullopt;
+  }
+}
+
+// Emit the preserved weak byte NAME holding WIRE.
+static void emitContractRouteByte(CodeGenModule &CGM, StringRef Name,
+                                  uint8_t Wire) {
+  auto *GV =
+      new llvm::GlobalVariable(CGM.getModule(), CGM.Int8Ty, /*isConstant=*/true,
+                               llvm::GlobalValue::WeakAnyLinkage,
+                               llvm::ConstantInt::get(CGM.Int8Ty, Wire), Name);
+  // The descriptor has no in-TU references -- only the sanitizer runtime
+  // reads it -- so force it used.  Otherwise whole-program analysis would
+  // eliminate it as unreferenced and routing would silently fall back to
+  // stock behavior, in particular under (Thin)LTO.
+  CGM.addUsedGlobal(GV);
+}
+
+// Emit the wire byte NAME for the routed check KIND, or nothing when the check
+// is not enabled or keeps its stock behavior.
+static void emitContractRouteByteFor(CodeGenModule &CGM, SanitizerMask Kind,
+                                     StringRef Name) {
+  if (!CGM.getLangOpts().Sanitize.has(Kind))
+    return;
+  if (std::optional<uint8_t> Wire =
+          getContractRouteWire(CGM.getCodeGenOpts().getSanitizerSemantic(Kind)))
+    emitContractRouteByte(CGM, Name, *Wire);
+}
+
 void CodeGenModule::emitAsanContractSemanticDescriptor() {
   if (!LangOpts.ContractsP3100)
     return;
   if (CodeGenOpts.SanitizeNoncontractCallbacks)
     return;
 
-  enum : uint8_t {
-    ASanContractSemanticObserve = 1,
-    ASanContractSemanticEnforce = 2,
-    ASanContractSemanticQuick = 3,
-  };
-
-  // Emit one preserved weak wire byte NAME conveying the resolved routing
-  // semantic of the ASan check KIND, or emit nothing when the check is not
-  // enabled or resolves to a non-routed semantic (assume / off / doomed).  The
-  // ASan address check and the two pointer-pair checks each get their own byte
-  // so the address routing scope is independent of the pointer-pair checks (see
-  // compiler-rt/lib/asan/asan_report.cpp).
-  auto emitOne = [&](SanitizerMask Kind, StringRef Name) {
-    if (!LangOpts.Sanitize.has(Kind))
-      return;
-    uint8_t Wire;
-    switch (CodeGenOpts.getSanitizerSemantic(Kind)) {
-    case ContractEvaluationSemantic::NoexceptObserve:
-      // Call the handler, then continue.
-      Wire = ASanContractSemanticObserve;
-      break;
-    case ContractEvaluationSemantic::NoexceptEnforce:
-      // Call the handler, then terminate.
-      Wire = ASanContractSemanticEnforce;
-      break;
-    case ContractEvaluationSemantic::QuickEnforce:
-      // quick_enforce: terminate WITHOUT calling the handler.
-      Wire = ASanContractSemanticQuick;
-      break;
-    default:
-      // assume is realized via the per-function SanitizeAddress attribute;
-      // ignore and plain throwing enforce/observe are hard-errored.  Emit
-      // nothing so the runtime keeps stock behavior.
-      return;
-    }
-
-    auto *GV =
-        new llvm::GlobalVariable(getModule(), Int8Ty, /*isConstant=*/true,
-                                 llvm::GlobalValue::WeakAnyLinkage,
-                                 llvm::ConstantInt::get(Int8Ty, Wire), Name);
-    // The descriptor has no in-TU references -- only the sanitizer runtime
-    // reads it -- so force it used.  Otherwise whole-program analysis would
-    // eliminate it as unreferenced and routing would silently fall back to
-    // stock behavior, in particular under (Thin)LTO.
-    addUsedGlobal(GV);
-  };
-
-  emitOne(SanitizerKind::Address, "__asan_contract_semantic");
-  emitOne(SanitizerKind::PointerCompare,
-          "__asan_contract_semantic_pointer_compare");
-  emitOne(SanitizerKind::PointerSubtract,
-          "__asan_contract_semantic_pointer_subtract");
+  // The ASan address check and the two pointer-pair checks each get their own
+  // byte so the address routing scope is independent of the pointer-pair checks
+  // (see compiler-rt/lib/asan/asan_report.cpp).
+  emitContractRouteByteFor(*this, SanitizerKind::Address,
+                           "__asan_contract_semantic");
+  emitContractRouteByteFor(*this, SanitizerKind::PointerCompare,
+                           "__asan_contract_semantic_pointer_compare");
+  emitContractRouteByteFor(*this, SanitizerKind::PointerSubtract,
+                           "__asan_contract_semantic_pointer_subtract");
 }
 
 // ThreadSanitizer routing descriptor: a single whole-program check (data race)
@@ -4206,36 +4214,8 @@ void CodeGenModule::emitTsanContractSemanticDescriptor() {
     return;
   if (CodeGenOpts.SanitizeNoncontractCallbacks)
     return;
-  if (!LangOpts.Sanitize.has(SanitizerKind::Thread))
-    return;
-
-  enum : uint8_t {
-    TSanContractSemanticObserve = 1,
-    TSanContractSemanticEnforce = 2,
-    TSanContractSemanticQuick = 3,
-  };
-  uint8_t Wire;
-  switch (CodeGenOpts.getSanitizerSemantic(SanitizerKind::Thread)) {
-  case ContractEvaluationSemantic::NoexceptObserve:
-    Wire = TSanContractSemanticObserve;
-    break;
-  case ContractEvaluationSemantic::NoexceptEnforce:
-    Wire = TSanContractSemanticEnforce;
-    break;
-  case ContractEvaluationSemantic::QuickEnforce:
-    Wire = TSanContractSemanticQuick;
-    break;
-  default:
-    // assume is realized via the per-function SanitizeThread attribute; ignore
-    // and plain throwing enforce/observe are hard-errored.  Emit nothing.
-    return;
-  }
-
-  auto *GV = new llvm::GlobalVariable(getModule(), Int8Ty, /*isConstant=*/true,
-                                      llvm::GlobalValue::WeakAnyLinkage,
-                                      llvm::ConstantInt::get(Int8Ty, Wire),
-                                      "__tsan_contract_semantic");
-  addUsedGlobal(GV);
+  emitContractRouteByteFor(*this, SanitizerKind::Thread,
+                           "__tsan_contract_semantic");
 }
 
 // MemorySanitizer routing descriptor (Clang-only): a single whole-program check
@@ -4247,34 +4227,8 @@ void CodeGenModule::emitMsanContractSemanticDescriptor() {
     return;
   if (CodeGenOpts.SanitizeNoncontractCallbacks)
     return;
-  if (!LangOpts.Sanitize.has(SanitizerKind::Memory))
-    return;
-
-  enum : uint8_t {
-    MSanContractSemanticObserve = 1,
-    MSanContractSemanticEnforce = 2,
-    MSanContractSemanticQuick = 3,
-  };
-  uint8_t Wire;
-  switch (CodeGenOpts.getSanitizerSemantic(SanitizerKind::Memory)) {
-  case ContractEvaluationSemantic::NoexceptObserve:
-    Wire = MSanContractSemanticObserve;
-    break;
-  case ContractEvaluationSemantic::NoexceptEnforce:
-    Wire = MSanContractSemanticEnforce;
-    break;
-  case ContractEvaluationSemantic::QuickEnforce:
-    Wire = MSanContractSemanticQuick;
-    break;
-  default:
-    return;
-  }
-
-  auto *GV = new llvm::GlobalVariable(getModule(), Int8Ty, /*isConstant=*/true,
-                                      llvm::GlobalValue::WeakAnyLinkage,
-                                      llvm::ConstantInt::get(Int8Ty, Wire),
-                                      "__msan_contract_semantic");
-  addUsedGlobal(GV);
+  emitContractRouteByteFor(*this, SanitizerKind::Memory,
+                           "__msan_contract_semantic");
 }
 
 // P3100 (UBSan runtime routing): the per-check analog of the ASan
@@ -4356,34 +4310,16 @@ void CodeGenModule::emitUbsanContractSemanticDescriptor() {
       {RUC_OBJC_CAST, SanitizerKind::ObjCCast},
   };
 
-  enum : uint8_t {
-    UBSanContractSemanticObserve = 1,
-    UBSanContractSemanticEnforce = 2,
-    UBSanContractSemanticQuick = 3,
-  };
-
   uint8_t Wire[RUC_COUNT] = {};
   bool AnyRouted = false;
   for (const auto &RC : RoutedChecks) {
     if (!LangOpts.Sanitize.has(RC.second))
       continue;
-    uint8_t W;
-    switch (CodeGenOpts.getSanitizerSemantic(RC.second)) {
-    case ContractEvaluationSemantic::NoexceptObserve:
-      W = UBSanContractSemanticObserve;
-      break;
-    case ContractEvaluationSemantic::NoexceptEnforce:
-      W = UBSanContractSemanticEnforce;
-      break;
-    case ContractEvaluationSemantic::QuickEnforce:
-      W = UBSanContractSemanticQuick;
-      break;
-    default:
-      // assume (per-function SanOpts clear), ignore / plain throwing
-      // enforce/observe (hard-errored): leave stock.
+    std::optional<uint8_t> W =
+        getContractRouteWire(CodeGenOpts.getSanitizerSemantic(RC.second));
+    if (!W)
       continue;
-    }
-    Wire[RC.first] = W;
+    Wire[RC.first] = *W;
     AnyRouted = true;
   }
 
