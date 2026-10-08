@@ -17,7 +17,10 @@ most-derived object's layout, which is a use of the object, so doing it to
 one that is deleted or not yet constructed is undefined and cannot be a
 constant expression.  `HandleLValueBase` had no liveness check on that path
 where the other operations consulting a most-derived type -- member calls,
-`dynamic_cast`, `typeid` -- all have one.  GCC already rejects it.
+`dynamic_cast`, `typeid` -- all have one.  GCC already rejects it.  The
+conversion gets an access kind of its own, `AK_VirtualBaseConversion`, so
+the note names it ("conversion to a virtual base of object outside its
+lifetime") rather than borrowing `dynamic_cast`'s.
 
 `ParamReferenceReplacerRAII` did not restore parameters after a coroutine
 body.  Its destructor used `DenseMap::insert`, which is a no-op when the key
@@ -41,10 +44,12 @@ None.  All three are self-contained fixes to existing upstream code, and none
 references anything this branch adds.
 
 ## Contents
-- clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase
+- clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase, @isModification, @isValidIndeterminateAccess
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
 - clang/test/SemaCXX/constexpr-vbase-lifetime.cpp : *
 - clang/lib/Parse/ParseDeclCXX.cpp : #15
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
+- clang/include/clang/Basic/DiagnosticASTKinds.td : #0, #1, #2
+- clang/lib/AST/ByteCode/State.h : #0

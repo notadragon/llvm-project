@@ -1349,6 +1349,7 @@ static bool isModification(AccessKinds AK) {
   case AK_TypeId:
   case AK_IsWithinLifetime:
   case AK_Dereference:
+  case AK_VirtualBaseConversion:
     return false;
   case AK_Assign:
   case AK_Increment:
@@ -1391,6 +1392,7 @@ static bool isValidIndeterminateAccess(AccessKinds AK) {
   case AK_MemberCall:
   case AK_DynamicCast:
   case AK_TypeId:
+  case AK_VirtualBaseConversion:
     // These aren't really meaningful on scalars.
     return true;
   }
@@ -3347,7 +3349,8 @@ static bool HandleLValueBase(EvalInfo &Info, const Expr *E, LValue &Obj,
   // is handled above and is unaffected.) Diagnose using the same object
   // liveness check applied to other operations that consult an object's
   // most-derived type, such as member calls.
-  if (!checkDynamicType(Info, E, Obj, AK_DynamicCast, /*Polymorphic=*/false))
+  if (!checkDynamicType(Info, E, Obj, AK_VirtualBaseConversion,
+                        /*Polymorphic=*/false))
     return false;
 
   // Extract most-derived object and corresponding type.

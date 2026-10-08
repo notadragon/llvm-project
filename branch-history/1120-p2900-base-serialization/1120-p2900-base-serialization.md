@@ -65,7 +65,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 
 ## Contents
 - clang/include/clang/Serialization/ASTBitCodes.h : *
-- clang/include/clang/Basic/DiagnosticASTKinds.td : *
+- clang/include/clang/Basic/DiagnosticASTKinds.td : #3, #4
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
 - clang/lib/AST/ODRHash.cpp : *
 - clang/lib/Serialization/ASTCommon.cpp : *

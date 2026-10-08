@@ -19,7 +19,7 @@ constexpr int f() {
   D *d = new D();
   D &r = *d;
   delete d;
-  B &b = r; // expected-note {{dynamic_cast of heap allocated object that has been deleted}}
+  B &b = r; // expected-note {{conversion to a virtual base of heap allocated object that has been deleted}}
   (void)&b;
   return 0;
 }
@@ -33,7 +33,7 @@ struct D : virtual B {};
 constexpr int f() {
   D *p = new D();
   delete p;
-  B *b = p; // expected-note {{dynamic_cast of heap allocated object that has been deleted}}
+  B *b = p; // expected-note {{conversion to a virtual base of heap allocated object that has been deleted}}
   (void)b;
   return 0;
 }
@@ -51,7 +51,7 @@ struct Y {
   X x;
   // Forming &x.j requires the X -> W virtual base conversion, but x (and thus
   // its virtual base W) has not begun construction when p is initialized.
-  constexpr Y() : p(&x.j) {} // expected-note {{dynamic_cast of object outside its lifetime is not allowed in a constant expression}}
+  constexpr Y() : p(&x.j) {} // expected-note {{conversion to a virtual base of object outside its lifetime is not allowed in a constant expression}}
 };
 constexpr int f() {
   Y y; // expected-note {{in call to 'Y()'}} expected-note {{declared here}}
