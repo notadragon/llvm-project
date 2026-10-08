@@ -10473,10 +10473,12 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     Result = *Frame->ResultSlot;
     return true;
   } else {
-    assert(Frame->ResultName && "a result name with no result to denote");
-    APValue::LValueBase Base(
-        Frame->ResultName, Frame->Index,
-        Frame->getCurrentTemporaryVersion(Frame->ResultName));
+    // Outside the evaluation of the postconditions (Sema folding the
+    // predicate, say) there is no result; the result name then denotes no
+    // temporary, and reading it fails.
+    const ResultNameDecl *Key = Frame->ResultName ? Frame->ResultName : RND;
+    APValue::LValueBase Base(Key, Frame->Index,
+                             Frame->getCurrentTemporaryVersion(Key));
     return Success(Base);
   }
 }
