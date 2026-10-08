@@ -9,10 +9,11 @@
 #include "../include/contracts"
 #include <__config>
 #include <__contracts/abi.h>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <iostream>
+#include <utility>
 
 using namespace std::contracts;
 using namespace __cxxabiv1;
@@ -28,8 +29,8 @@ void __default_violation_handler(const contract_violation& violation) {
   // handle_contract_violation.  When report() is null (the common case -- no
   // report field on the violation chain), behavior is unchanged.
   if (const char* __r = violation.report(); __r && __r[0] != '\0')
-    std::cerr << __r << '\n';
-  std::cerr << violation.location().file_name() << ":" << violation.location().line() << ": ";
+    std::fprintf(stderr, "%s\n", __r);
+  std::fprintf(stderr, "%s:%u: ", violation.location().file_name(), static_cast<unsigned>(violation.location().line()));
   auto assert_str = [&]() -> std::pair<const char*, const char*> {
     switch (violation.kind()) {
     case assertion_kind::pre:
@@ -49,13 +50,13 @@ void __default_violation_handler(const contract_violation& violation) {
       return {"", ""};
     }
   }();
-  std::cerr << assert_str.first << violation.comment() << assert_str.second;
+  std::fprintf(stderr, "%s%s%s", assert_str.first, violation.comment(), assert_str.second);
   switch (violation.detection_mode()) {
   case _DetectionMode::predicate_false:
-    std::cerr << " failed";
+    std::fputs(" failed", stderr);
     break;
   case _DetectionMode::evaluation_exception:
-    std::cerr << " exited via exception";
+    std::fputs(" exited via exception", stderr);
     break;
   default:
     // unspecified: nothing was evaluated (a manual violation).
@@ -63,9 +64,10 @@ void __default_violation_handler(const contract_violation& violation) {
   }
   const char* msg = violation.message();
   if (msg && msg[0] != '\0' && std::strcmp(msg, violation.comment()) != 0) {
-    std::cerr << ": " << msg;
+    std::fprintf(stderr, ": %s", msg);
   }
-  std::cerr << std::endl;
+  std::fputc('\n', stderr);
+  std::fflush(stderr);
 }
 
 void __run_violation_handler(const std::contracts::contract_violation& violation) {
@@ -118,7 +120,8 @@ __contract_invoke_default_handler(const std::contracts::contract_violation& __vi
 }
 
 // P3290 API support: build data blocks on the stack and call
-// __cxa_contract_violation, same pattern as GCC's contract26.cc.
+// __cxa_contract_violation.  libcontracts' c_api.c builds the same block for
+// the C API (c_fill_block); the two must agree.
 
 namespace {
 
