@@ -914,29 +914,12 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
   // instrumentation must not be emitted for this function (byte-identical to a
   // build without that -fsanitize= check).
   if (getLangOpts().ContractsP3100) {
-    static const SanitizerMask RoutedUbsanBits[] = {
-        SanitizerKind::Vptr, SanitizerKind::Function, SanitizerKind::Alignment,
-        SanitizerKind::ObjectSize, SanitizerKind::NonnullAttribute,
-        SanitizerKind::ReturnsNonnullAttribute, SanitizerKind::PointerOverflow,
-        SanitizerKind::Null, SanitizerKind::ShiftBase,
-        SanitizerKind::ShiftExponent, SanitizerKind::IntegerDivideByZero,
-        SanitizerKind::SignedIntegerOverflow, SanitizerKind::Bool,
-        SanitizerKind::Enum, SanitizerKind::FloatCastOverflow,
-        SanitizerKind::ArrayBounds, SanitizerKind::Return,
-        SanitizerKind::Unreachable, SanitizerKind::VLABound,
-        SanitizerKind::Builtin, SanitizerKind::FloatDivideByZero,
-        SanitizerKind::UnsignedIntegerOverflow,
-        // implicit-conversion is a multi-bit group; list its members
-        // individually (SanitizerSet::has requires a single-bit mask).
-        SanitizerKind::ImplicitUnsignedIntegerTruncation,
-        SanitizerKind::ImplicitSignedIntegerTruncation,
-        SanitizerKind::ImplicitIntegerSignChange,
-        SanitizerKind::ImplicitBitfieldConversion, SanitizerKind::LocalBounds,
-        SanitizerKind::ObjCCast};
-    for (SanitizerMask Bit : RoutedUbsanBits)
-      if (SanOpts.has(Bit) && CGM.getCodeGenOpts().getSanitizerSemantic(Bit) ==
-                                  ContractEvaluationSemantic::Assume)
-        SanOpts.set(Bit, false);
+    for (const CodeGenModule::RoutedUbsanCheck &RC :
+         CodeGenModule::getRoutedUbsanChecks())
+      if (SanOpts.has(RC.Kind) &&
+          CGM.getCodeGenOpts().getSanitizerSemantic(RC.Kind) ==
+              ContractEvaluationSemantic::Assume)
+        SanOpts.set(RC.Kind, false);
   }
 
   // Same for ThreadSanitizer: thread:assume must not instrument this function.

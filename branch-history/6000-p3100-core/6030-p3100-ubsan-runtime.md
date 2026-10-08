@@ -42,9 +42,10 @@ it is easy to miss.
 
 ## Contents
 
-- clang/lib/CodeGen/CodeGenModule.cpp : @emitUbsanContractSemanticDescriptor
+- clang/lib/CodeGen/CodeGenModule.cpp : @emitUbsanContractSemanticDescriptor, /^CodeGenModule::getRoutedUbsanChecks\(\) \{$/
 - compiler-rt/lib/ubsan/ubsan_diag.cpp : *
 - compiler-rt/lib/ubsan/ubsan_diag.h : *
 - compiler-rt/lib/ubsan/ubsan_handlers.cpp : *
 - clang/test/Contracts/Runnable/p3100-ubsan-guardrail-death-callback.cpp : *
 - clang/test/Contracts/Runnable/p3100-ubsan-routed-dedup.cpp : *
+- clang/lib/CodeGen/CodeGenModule.h : #3

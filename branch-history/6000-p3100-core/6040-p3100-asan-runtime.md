@@ -35,7 +35,7 @@ indistinguishable from routing being off.
 ## Contents
 
 - clang/lib/CodeGen/CodeGenModule.cpp : #0, @emitAsanContractSemanticDescriptor
-- clang/lib/CodeGen/CodeGenModule.h : #3
+- clang/lib/CodeGen/CodeGenModule.h : #4
 - clang/test/Contracts/Runnable/p3100-asan-guardrail-optout.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-guardrail-report-callback-quick.cpp : *
 - clang/test/Contracts/Runnable/p3100-asan-guardrail-report-callback.cpp : *

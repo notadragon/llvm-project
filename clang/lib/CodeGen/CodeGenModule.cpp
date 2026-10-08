@@ -4231,21 +4231,11 @@ void CodeGenModule::emitMsanContractSemanticDescriptor() {
                            "__msan_contract_semantic");
 }
 
-// P3100 (UBSan runtime routing): the per-check analog of the ASan
-// descriptor above.  Whereas ASan has a single whole-program check (one byte),
-// UBSan has many independently-configurable runtime checks, so the conveyance
-// is a weak ARRAY, __ubsan_contract_semantic[RUC_COUNT], one wire byte per
-// routed check.  compiler-rt's ScopedReport destructor folds its ErrorType to a
-// routed id and reads the corresponding byte
-// (compiler-rt/lib/ubsan/ubsan_diag.cpp). The routed-check id ordering here
-// MUST stay in sync with the RUC_* enum in ubsan_diag.cpp.  Same wire encoding
-// and emit-nothing-for-stock rule as ASan.
-void CodeGenModule::emitUbsanContractSemanticDescriptor() {
-  if (!LangOpts.ContractsP3100)
-    return;
-  if (CodeGenOpts.SanitizeNoncontractCallbacks)
-    return;
-
+// The routed UBSan runtime checks, each with its slot in the weak
+// __ubsan_contract_semantic array.  The slots MUST stay in sync with the RUC_*
+// enum in compiler-rt's ubsan_diag.cpp.
+ArrayRef<CodeGenModule::RoutedUbsanCheck>
+CodeGenModule::getRoutedUbsanChecks() {
   // Keep in sync with ubsan_diag.cpp (RUC_* / RUC_COUNT).
   enum {
     RUC_VPTR = 0,
@@ -4275,7 +4265,7 @@ void CodeGenModule::emitUbsanContractSemanticDescriptor() {
     RUC_OBJC_CAST,
     RUC_COUNT
   };
-  const std::pair<int, SanitizerMask> RoutedChecks[] = {
+  static const RoutedUbsanCheck RoutedChecks[] = {
       {RUC_VPTR, SanitizerKind::Vptr},
       {RUC_FUNCTION, SanitizerKind::Function},
       {RUC_ALIGNMENT, SanitizerKind::Alignment},
@@ -4310,26 +4300,45 @@ void CodeGenModule::emitUbsanContractSemanticDescriptor() {
       {RUC_OBJC_CAST, SanitizerKind::ObjCCast},
   };
 
-  uint8_t Wire[RUC_COUNT] = {};
+  static_assert(RUC_COUNT == NumRoutedUbsanSlots,
+                "the routed UBSan slots and the descriptor disagree");
+  return RoutedChecks;
+}
+
+// P3100 (UBSan runtime routing): the per-check analog of the ASan
+// descriptor above.  Whereas ASan has a single whole-program check (one byte),
+// UBSan has many independently-configurable runtime checks, so the conveyance
+// is a weak ARRAY, __ubsan_contract_semantic[NumRoutedUbsanSlots], one wire
+// byte per routed check, at the slot getRoutedUbsanChecks gives it.
+// compiler-rt's ScopedReport destructor folds its ErrorType to a routed id and
+// reads the corresponding byte (compiler-rt/lib/ubsan/ubsan_diag.cpp).  Same
+// wire encoding and emit-nothing-for-stock rule as ASan.
+void CodeGenModule::emitUbsanContractSemanticDescriptor() {
+  if (!LangOpts.ContractsP3100)
+    return;
+  if (CodeGenOpts.SanitizeNoncontractCallbacks)
+    return;
+
+  uint8_t Wire[NumRoutedUbsanSlots] = {};
   bool AnyRouted = false;
-  for (const auto &RC : RoutedChecks) {
-    if (!LangOpts.Sanitize.has(RC.second))
+  for (const RoutedUbsanCheck &RC : getRoutedUbsanChecks()) {
+    if (!LangOpts.Sanitize.has(RC.Kind))
       continue;
     std::optional<uint8_t> W =
-        getContractRouteWire(CodeGenOpts.getSanitizerSemantic(RC.second));
+        getContractRouteWire(CodeGenOpts.getSanitizerSemantic(RC.Kind));
     if (!W)
       continue;
-    Wire[RC.first] = *W;
+    Wire[RC.Slot] = *W;
     AnyRouted = true;
   }
 
   if (!AnyRouted)
     return;
 
-  llvm::SmallVector<llvm::Constant *, RUC_COUNT> Elts;
+  llvm::SmallVector<llvm::Constant *, NumRoutedUbsanSlots> Elts;
   for (uint8_t W : Wire)
     Elts.push_back(llvm::ConstantInt::get(Int8Ty, W));
-  auto *ArrTy = llvm::ArrayType::get(Int8Ty, RUC_COUNT);
+  auto *ArrTy = llvm::ArrayType::get(Int8Ty, NumRoutedUbsanSlots);
   auto *Init = llvm::ConstantArray::get(ArrTy, Elts);
   auto *GV = new llvm::GlobalVariable(getModule(), ArrTy, /*isConstant=*/true,
                                       llvm::GlobalValue::WeakAnyLinkage, Init,
