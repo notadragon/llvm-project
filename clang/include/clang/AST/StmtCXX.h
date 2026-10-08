@@ -1229,39 +1229,67 @@ private:
                                  numTrailingObjects(OverloadToken<Stmt *>{}));
   }
 
+  // The sub-statements are stored in source order, so that they are the
+  // assertion's children in that order: each optional one has a slot only
+  // when its bit says it is present.
+  enum class SubStmtKind {
+    Label,
+    RequiresClause,
+    Captures,
+    ResultName,
+    Cond,
+    Message
+  };
+
+  unsigned getSubStmtIndex(SubStmtKind K) const {
+    unsigned I = 0;
+    if (K == SubStmtKind::Label)
+      return I;
+    I += ContractStmtBits.HasLabel;
+    if (K == SubStmtKind::RequiresClause)
+      return I;
+    I += ContractStmtBits.HasRequiresClause;
+    if (K == SubStmtKind::Captures)
+      return I;
+    I += ContractStmtBits.HasCaptures;
+    if (K == SubStmtKind::ResultName)
+      return I;
+    I += ContractStmtBits.HasResultName;
+    if (K == SubStmtKind::Cond)
+      return I;
+    return I + 1;
+  }
+
+  Stmt *&getSubStmt(SubStmtKind K) { return getSubStmts()[getSubStmtIndex(K)]; }
+
   void setResultName(DeclStmt *D) {
     assert(hasResultName() && "no result name decl");
-    getSubStmts().front() = D;
+    getSubStmt(SubStmtKind::ResultName) = D;
   }
 
   void setCondition(Expr *E) {
     assert(E && "no condition");
-    getSubStmts()[ContractStmtBits.HasResultName] = E;
+    getSubStmt(SubStmtKind::Cond) = E;
   }
 
   void setMessage(Expr *E) {
     assert(ContractStmtBits.HasMessage && "no message slot");
-    getSubStmts()[ContractStmtBits.HasResultName + 1] = E;
+    getSubStmt(SubStmtKind::Message) = E;
   }
 
   void setLabel(Expr *E) {
     assert(ContractStmtBits.HasLabel && "no label slot");
-    getSubStmts()[ContractStmtBits.HasResultName + 1 +
-                  ContractStmtBits.HasMessage] = E;
+    getSubStmt(SubStmtKind::Label) = E;
   }
 
   void setCaptures(DeclStmt *D) {
     assert(ContractStmtBits.HasCaptures && "no captures slot");
-    getSubStmts()[ContractStmtBits.HasResultName + 1 +
-                  ContractStmtBits.HasMessage + ContractStmtBits.HasLabel] =
-        D;
+    getSubStmt(SubStmtKind::Captures) = D;
   }
 
   void setRequiresClause(Expr *E) {
     assert(ContractStmtBits.HasRequiresClause && "no requires clause slot");
-    getSubStmts()[ContractStmtBits.HasResultName + 1 +
-                  ContractStmtBits.HasMessage + ContractStmtBits.HasLabel +
-                  ContractStmtBits.HasCaptures] = E;
+    getSubStmt(SubStmtKind::RequiresClause) = E;
   }
 
   void copyAttrs(ArrayRef<const Attr *> Attrs) {
@@ -1340,15 +1368,15 @@ public:
   bool hasResultName() const { return ContractStmtBits.HasResultName; }
 
   DeclStmt *getResultNameDeclStmt() const {
-    return hasResultName() ? static_cast<DeclStmt *>(getSubStmts().front())
-                           : nullptr;
+    return hasResultName()
+               ? static_cast<DeclStmt *>(
+                     getSubStmts()[getSubStmtIndex(SubStmtKind::ResultName)])
+               : nullptr;
   }
 
   ResultNameDecl *getResultName() const;
 
-  Expr *getCond() {
-    return static_cast<Expr *>(getSubStmts()[ContractStmtBits.HasResultName]);
-  }
+  Expr *getCond() { return static_cast<Expr *>(getSubStmt(SubStmtKind::Cond)); }
   const Expr *getCond() const {
     return const_cast<ContractStmt *>(this)->getCond();
   }
@@ -1358,8 +1386,7 @@ public:
   Expr *getMessageExpr() {
     if (!hasMessage())
       return nullptr;
-    return static_cast<Expr *>(
-        getSubStmts()[ContractStmtBits.HasResultName + 1]);
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::Message));
   }
   const Expr *getMessageExpr() const {
     return const_cast<ContractStmt *>(this)->getMessageExpr();
@@ -1370,9 +1397,7 @@ public:
   Expr *getLabelExpr() {
     if (!hasLabel())
       return nullptr;
-    return static_cast<Expr *>(
-        getSubStmts()[ContractStmtBits.HasResultName + 1 +
-                      ContractStmtBits.HasMessage]);
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::Label));
   }
   const Expr *getLabelExpr() const {
     return const_cast<ContractStmt *>(this)->getLabelExpr();
@@ -1383,10 +1408,7 @@ public:
   DeclStmt *getCapturesDeclStmt() {
     if (!hasCaptures())
       return nullptr;
-    return static_cast<DeclStmt *>(
-        getSubStmts()[ContractStmtBits.HasResultName + 1 +
-                      ContractStmtBits.HasMessage +
-                      ContractStmtBits.HasLabel]);
+    return static_cast<DeclStmt *>(getSubStmt(SubStmtKind::Captures));
   }
   const DeclStmt *getCapturesDeclStmt() const {
     return const_cast<ContractStmt *>(this)->getCapturesDeclStmt();
@@ -1399,10 +1421,7 @@ public:
   Expr *getRequiresClause() {
     if (!hasRequiresClause())
       return nullptr;
-    return static_cast<Expr *>(getSubStmts()[ContractStmtBits.HasResultName +
-                                             1 + ContractStmtBits.HasMessage +
-                                             ContractStmtBits.HasLabel +
-                                             ContractStmtBits.HasCaptures]);
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::RequiresClause));
   }
   const Expr *getRequiresClause() const {
     return const_cast<ContractStmt *>(this)->getRequiresClause();
@@ -1621,6 +1640,9 @@ public:
   SourceLocation getRParenLoc() const { return RParenLoc; }
   void setRParenLoc(SourceLocation L) { RParenLoc = L; }
 
+  /// The parts of the assertion, in source order: the label, the
+  /// requires-clause, the captures, the result name, the predicate and the
+  /// message, each that is present.
   child_range children() { return getSubStmts(); }
   const_child_range children() const { return getSubStmts(); }
 

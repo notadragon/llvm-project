@@ -160,7 +160,7 @@ public:
       // Some statements have custom mechanisms for dumping their children.
       if (isa<DeclStmt, GenericSelectionExpr, RequiresExpr,
               OpenACCWaitConstruct, SYCLKernelCallStmt,
-              UnresolvedSYCLKernelCallStmt, ContractStmt>(S))
+              UnresolvedSYCLKernelCallStmt>(S))
         return;
 
       if (Traversal == TK_IgnoreUnlessSpelledInSource &&
@@ -772,20 +772,6 @@ public:
   void VisitContractSpecifierDecl(const ContractSpecifierDecl *CSD) {
     for (auto *CS : CSD->contracts())
       Visit(CS);
-  }
-
-  void VisitContractStmt(const ContractStmt *S) {
-    if (const Expr *Label = S->getLabelExpr())
-      Visit(Label);
-    if (const Expr *Req = S->getRequiresClause())
-      Visit(Req);
-    if (const DeclStmt *Captures = S->getCapturesDeclStmt())
-      Visit(Captures);
-    if (S->hasResultName())
-      Visit(S->getResultName());
-    Visit(S->getCond());
-    if (const Expr *Msg = S->getMessageExpr())
-      Visit(Msg);
   }
 
   void VisitImplicitConceptSpecializationDecl(

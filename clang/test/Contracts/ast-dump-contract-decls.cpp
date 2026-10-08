@@ -17,6 +17,7 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // TEXT:      PostconditionCaptureDecl {{.*}} x 'int' cinit parameter_capture{{$}}
 // TEXT:      ResultNameDecl {{.*}} r 'int'{{$}}
 // TEXT:      ContractStmt {{.*}} post enforce{{$}}
+// TEXT-NEXT: DeclStmt
 // TEXT-NEXT: ResultNameDecl {{.*}} q 'int'{{$}}
 
 // JSON:      "kind": "ContractSpecifierDecl",
@@ -40,7 +41,7 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // JSON-NEXT: "type": {
 // JSON-NEXT:   "qualType": "int"
 // JSON-NEXT: }
-// JSON-NEXT: },
+// JSON-NEXT: }{{,?$}}
 // JSON:      "kind": "ResultNameDecl",
 // JSON:      "name": "q",
 // JSON-NEXT: "type": {
