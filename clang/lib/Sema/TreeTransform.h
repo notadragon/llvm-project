@@ -16936,8 +16936,9 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
           // Capture the transformed variable.
           getSema().tryCaptureVariable(
               CapturedVar, C->getLocation(), Kind, SourceLocation(),
-              C->isCapturedAcrossContract() ? ContractTag::Yes
-                                            : ContractTag::No);
+              C->isCapturedAcrossContract()
+                  ? Sema::CaptureContractContext::AcrossContract
+                  : Sema::CaptureContractContext::Ordinary);
         }
 
         // FIXME: Retain a pack expansion if RetainExpansion is true.
@@ -16964,7 +16965,9 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
     // Capture the transformed variable.
     getSema().tryCaptureVariable(
         CapturedVar, C->getLocation(), Kind, EllipsisLoc,
-        C->isCapturedAcrossContract() ? ContractTag::Yes : ContractTag::No);
+        C->isCapturedAcrossContract()
+            ? Sema::CaptureContractContext::AcrossContract
+            : Sema::CaptureContractContext::Ordinary);
   }
   getSema().finishLambdaExplicitCaptures(LSI);
 
@@ -17181,7 +17184,9 @@ TreeTransform<Derived>::SkipLambdaBody(LambdaExpr *E, Stmt *S) {
     getSema().tryCaptureVariable(
         CapturedVar, C->getLocation(), TryCaptureKind::Implicit,
         SourceLocation(),
-        C->isCapturedAcrossContract() ? ContractTag::Yes : ContractTag::No);
+        C->isCapturedAcrossContract()
+            ? Sema::CaptureContractContext::AcrossContract
+            : Sema::CaptureContractContext::Ordinary);
   }
 
   return S;

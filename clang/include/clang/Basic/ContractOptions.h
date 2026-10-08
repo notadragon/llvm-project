@@ -41,8 +41,6 @@ class DeclContext;
 class DiagnosticsEngine;
 class SourceManager;
 
-enum class ContractTag { No = 0, Yes = 1 };
-
 enum class ContractGroupDiagnostic {
   // The remaining values map to %select values in diagnostics in both
   // DiagnosticSemaKinds.td and DiagnosticDriverKinds.td.
