@@ -120,7 +120,6 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/contract-declarator-positions.cpp : *
 - clang/test/Contracts/contract-in-declarator-group.cpp : *
 - clang/test/Contracts/contract-on-function-typedef.cpp : *
-- clang/test/Contracts/contract-group-attr.cpp : *
 - clang/test/Contracts/contract-on-non-function.cpp : *
 - clang/test/Contracts/parse-contract-basics.cpp : *
 - clang/test/Contracts/parse-contract-grammar.cpp : *

@@ -196,3 +196,47 @@ replaces it -- left on piece 0 the base commit would carry both returns,
 with upstream's unreachable below the new one.
 
 - +/^  return ContractsOK;$/ -/^  return ESR == ESR_Returned;$/
+
+## clang/lib/AST/StmtCXX.cpp#1.5
+
+`getUserMessage` falls back to `[[clang::contract_message]]` when the
+assertion has no message of its own.  The attribute is `2400-p3595`'s, so
+the fallback is too; the base facility's message is the syntactic one.
+
+- +/^  if \(auto \*A = getAttr<ContractMessageAttr>\(\)\)$/
+- +/^  return \{\};$/
+
+## clang/lib/AST/StmtCXX.cpp#1.14
+
+`resolveCachedSemantic` puts a `[[clang::contract_group]]` group in the
+configuration query.  The attribute is `2400-p3595`'s; without it the
+query has no groups.
+
+- +/^  if \(auto \*A = getAttr<ContractGroupAttr>\(\)\)$/
+- +/^  Q\.Groups = GroupsVec;$/
+
+## clang/lib/AST/ASTContext.cpp#1.2
+
+The violation object of a contract carries a message when the assertion
+has one; `[[clang::contract_message]]` is one, and is `2400-p3595`'s.
+
+- +/^  if \(CS->getAttr<ContractMessageAttr>\(\)\)$/
+- +/^  if \(HasMessage\) \{$/
+
+## clang/lib/Sema/SemaContract.cpp#0.29
+
+`ActOnContractAssert` rejects a syntactic message together with
+`[[clang::contract_message]]`, a check that belongs with the attribute in
+`2400-p3595`.
+
+- +/^  if \(MessageExpr\) \{$/
+- +/^  StmtResult Res =$/
+
+## clang/lib/Sema/SemaContract.cpp#0.40
+
+Two declarations' contracts differ in their message when one has
+`[[clang::contract_message]]` and the other does not; that test is
+`2400-p3595`'s, with the attribute.
+
+- +/^        if \(C->getAttr<ContractMessageAttr>\(\)\)$/
+- +/^        return C->hasMessage\(\);$/
