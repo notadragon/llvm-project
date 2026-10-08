@@ -29,6 +29,11 @@ whether contracts are enabled at all -- from the language standard, from
 then forwards the resolved set to `-cc1`.  The papers are not separable
 there because reconciling them against each other IS what the block does.
 
+`-fcontract-exceptions` is defined here as well as forwarded.  It turns off
+reporting a predicate's exception as a violation -- a measuring switch, not
+a language feature -- so it is offered last rather than with the base
+facility, which reads only its `LangOpt`, on by default.
+
 This is the same shape as GCC's `6900`, arrived at for a different reason:
 GCC's residue survived because `.opt`'s format resisted cutting, Clang's
 because the logic is genuinely cross-cutting.
@@ -44,3 +49,4 @@ its `depends`, matching what GCC's `6900` records.
 - clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @ConstructJob
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *
+- clang/include/clang/Options/Options.td : @exceptions

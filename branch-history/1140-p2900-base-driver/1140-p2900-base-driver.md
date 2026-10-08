@@ -8,7 +8,7 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
 
 ## Rationale
-`-fcontracts` and the two behaviour switches beside it, plus the one
+`-fcontracts` and the behaviour switch beside it, plus the one
 function that decides whether a compilation wants contracts at all.
 
 `tools::wantsCxxContracts` is the part worth reading.  It answers the
@@ -29,12 +29,13 @@ the obvious improvement and is deliberately not attempted here.
 `-fcontracts-p4299` is excluded from the implying set on purpose: it is the
 C front end's flag, and implying the C++ feature from it would be wrong.
 
-The other two options are behaviour switches for the base facility rather
-than features -- `-fcontract-exceptions` and `-fcontract-constification`,
-both defaulting on.  They exist to turn off a rule while measuring its
-cost, and each has a `-fno-` spelling that reaches `-cc1`.
-(`-fcontract-lambda-capture-restrictions`, the third, is
-`1170-p2900-base-lambdas`'s.)
+The other option is a behaviour switch for the base facility rather than
+a feature -- `-fcontract-constification`, defaulting on.  It exists to turn
+off a rule while measuring its cost, and its `-fno-` spelling reaches
+`-cc1`.  (`-fcontract-lambda-capture-restrictions` is
+`1170-p2900-base-lambdas`'s, and `-fcontract-exceptions` comes last, in
+`6900-cross-paper-options`; until then the base facility reports a
+predicate's exception as a violation, as the language requires.)
 
 `Driver/ToolChains/Clang.cpp` is untouched by this commit.  The gate lives
 in `CommonArgs.cpp`, which does its own standard matching, so nothing in
@@ -43,8 +44,8 @@ this branch does add there forwards the per-paper flags and belongs to
 `6900-cross-paper-options`.
 
 ## Compile gap
-Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the two
-behaviour LangOpts; it precedes this commit.
+Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the
+behaviour LangOpt; it precedes this commit.
 
 **`wantsCxxContracts` names ten options that do not exist yet** -- the nine
 per-paper flags, each introduced by its own paper's commit from
@@ -67,7 +68,7 @@ without contracts rather than failing.
 
 ## Contents
 - clang/include/clang/Driver/CommonArgs.h : *
-- clang/include/clang/Options/Options.td : @contracts, @exceptions, @constification
+- clang/include/clang/Options/Options.td : @contracts, @constification
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : *
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *
