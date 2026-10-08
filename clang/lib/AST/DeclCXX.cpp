@@ -4087,19 +4087,17 @@ SourceRange ContractSpecifierDecl::getSourceRange() const {
   return SourceRange(getLocation(), contracts().back()->getEndLoc());
 }
 
-ContractSpecifierDecl *ContractSpecifierDecl::Create(
-    ASTContext &C, DeclContext *DC, SourceLocation Loc,
-    ArrayRef<ContractStmt *> Contracts, bool IsInvalid) {
-  // A sequence with no contracts is reachable only from an invalid parse --
-  // the parser saw the specifier sequence and could not build any contract
-  // from it.  Nothing well-formed produces one, a pack expansion included:
-  // the expansion happens before the sequence is created.  Every site that
-  // builds a sequence asserts this same pair.
-  assert((Contracts.size() > 0 || IsInvalid) &&
+ContractSpecifierDecl *
+ContractSpecifierDecl::Create(ASTContext &C, DeclContext *DC,
+                              SourceLocation Loc,
+                              ArrayRef<ContractStmt *> Contracts) {
+  // A contract that could not be built is in the sequence as an invalid
+  // placeholder, so even an invalid parse produces at least one, and so does
+  // a pack expansion: the expansion happens before the sequence is created.
+  assert(Contracts.size() > 0 &&
          "ContractSpecifierDecl must have at least one contract");
   size_t Extra = additionalSizeToAlloc<ContractStmt *>(Contracts.size());
-  return new (C, DC, Extra)
-      ContractSpecifierDecl(DC, Loc, Contracts, IsInvalid);
+  return new (C, DC, Extra) ContractSpecifierDecl(DC, Loc, Contracts);
 }
 ContractSpecifierDecl *ContractSpecifierDecl::CreateDeserialized(
     clang::ASTContext &C, clang::GlobalDeclID ID, unsigned NumContracts) {
@@ -4119,13 +4117,11 @@ ContractSpecifierDecl::ExtractResultName(const ContractStmt *CS) {
 
 ContractSpecifierDecl::ContractSpecifierDecl(DeclContext *DC,
                                              SourceLocation Loc,
-                                             ArrayRef<ContractStmt *> Contracts,
-                                             bool IsInvalid)
+                                             ArrayRef<ContractStmt *> Contracts)
     : Decl(Decl::ContractSpecifier, DC, Loc), NumContracts(Contracts.size()) {
-  if (IsInvalid)
-    this->setInvalidDecl(true);
-  assert((Contracts.size() > 0 || IsInvalid) &&
-         "ContractSpecifierDecl must have at least one contract");
+  if (llvm::any_of(Contracts,
+                   [](const ContractStmt *CS) { return CS->isInvalid(); }))
+    setInvalidDecl(true);
   setContracts(Contracts);
 }
 
@@ -4136,7 +4132,7 @@ const ResultNameDecl *ContractSpecifierDecl::getCanonicalResultName() const {
 }
 
 void ContractSpecifierDecl::setContracts(ArrayRef<ContractStmt *> Contracts) {
-  assert((Contracts.size() > 0 || isInvalidDecl()) &&
+  assert(Contracts.size() > 0 &&
          "ContractSpecifierDecl must have at least one contract");
   assert(Contracts.size() == NumContracts &&
          "ContractSpecifierDecl was allocated for a different number of "

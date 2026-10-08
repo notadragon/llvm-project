@@ -3468,7 +3468,14 @@ public:
 
   ContractSpecifierDecl *
   ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
-                                       SourceLocation Loc, bool IsInvalid);
+                                       SourceLocation Loc);
+
+  /// Build the invalid placeholder that stands in a contract specifier
+  /// sequence for a contract of kind \p CK, at \p KeywordLoc, that could not
+  /// be built at all, so that the sequence is invalid because it holds an
+  /// invalid contract.
+  ContractStmt *BuildInvalidContractStmt(ContractKind CK,
+                                         SourceLocation KeywordLoc);
 
   void ActOnContractsOnFinishFunctionDecl(FunctionDecl *FD, bool IsDefinition);
 

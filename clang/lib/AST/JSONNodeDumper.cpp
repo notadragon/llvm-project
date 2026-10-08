@@ -1759,6 +1759,7 @@ void JSONNodeDumper::VisitContractStmt(const ContractStmt *S) {
   JOS.attribute("semantic", contractSemanticName(S->getSemantic(Ctx)));
   attributeOnlyIfTrue("hasResultName", S->hasResultName());
   attributeOnlyIfTrue("hasLabel", S->hasLabel());
+  attributeOnlyIfTrue("isInvalid", S->isInvalid());
 }
 
 void JSONNodeDumper::VisitSwitchStmt(const SwitchStmt *SS) {

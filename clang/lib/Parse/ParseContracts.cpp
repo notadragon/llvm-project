@@ -25,7 +25,6 @@
 #include "clang/Sema/DeclSpec.h"
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
 #include "clang/Sema/Scope.h"
-#include "llvm/ADT/ScopeExit.h"
 #include "llvm/ADT/SmallString.h"
 #include "llvm/Support/TimeProfiler.h"
 #include <optional>
@@ -501,35 +500,19 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
     InitCXXThisScopeForDeclaratorIfRelevant(DeclarationInfo, *QualifierDS,
                                             ThisScope);
   }
-  bool IsInvalid = false;
   SourceLocation StartLoc = Tok.getLocation();
 
   SmallVector<ContractStmt *, 4> Contracts;
   while (isFunctionContractKeyword(Tok)) {
-    bool IsInvalidTmp = false;
     ContractKind CK = *getContractKeyword(Tok);
     SourceLocation KeywordLoc = ConsumeToken();
-    StmtResult Contract = ParseFunctionContractSpecifier(
+    Contracts.push_back(ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
         EnterScope ? ContractScopeOffset::ParentContext
-                   : ContractScopeOffset::FunctionContext,
-        IsInvalidTmp);
-    IsInvalid |= IsInvalidTmp;
-    // dyn_cast, not ActionResult::getAs -- that is a static_cast, so anything
-    // other than a ContractStmt would be stored as a bogus ContractStmt rather
-    // than caught.  Nothing should produce one; treat it as invalid if it does
-    // rather than filing garbage into the specifier.
-    if (Contract.isUsable()) {
-      auto *CS = dyn_cast_if_present<ContractStmt>(Contract.get());
-      assert(CS && "contract specifier did not produce a ContractStmt");
-      if (CS)
-        Contracts.push_back(CS);
-      else
-        IsInvalid = true;
-    }
+                   : ContractScopeOffset::FunctionContext));
   }
-  ContractSpecifierDecl *Seq = Actions.ActOnFinishContractSpecifierSequence(
-      Contracts, StartLoc, IsInvalid);
+  ContractSpecifierDecl *Seq =
+      Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
 
   assert(!DeclarationInfo.getContracts() && "Already have contracts?");
 
@@ -692,13 +675,13 @@ bool Parser::ParseContractResultName(
 
 /// Parse a contract assertion's predicate, its P3099 message and the closing
 /// ')' that \p T tracks, and build the assertion from them and the parts
-/// already parsed.  Sets \p IsInvalid if the assertion is invalid.
+/// already parsed.  The assertion is invalid if \p IsInvalid (a part already
+/// parsed was) or its predicate is.
 StmtResult Parser::ParseContractPredicateAndFinish(
     ContractKind CK, SourceLocation KeywordLoc, ContractScopeOffset ScopeOffset,
     BalancedDelimiterTracker &T, SourceLocation ExprLoc, ResultNameDecl *RND,
     ParsedAttributes &CXX11Attrs, ExprResult LabelExpr,
-    DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr,
-    bool &IsInvalid) {
+    DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr, bool IsInvalid) {
   ExprResult Cond = [&]() {
     Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
                                               KeywordLoc);
@@ -755,30 +738,34 @@ StmtResult Parser::ParseContractPredicateAndFinish(
   StmtResult Res = Actions.ActOnContractAssert(
       CK, KeywordLoc, Cond.get(), RND, CXX11Attrs, MessageExpr.get(),
       LabelExpr.get(), CapturesDeclStmt, RequiresClauseExpr.get());
-  if (Res.isInvalid())
-    IsInvalid = true;
-  else if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get()))
+  if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {
     CS->setRParenLoc(T.getCloseLocation());
+    if (IsInvalid)
+      CS->setInvalid();
+  }
   return Res;
 }
 
 /// ParseFunctionContractSpecifier - Parse one precondition-specifier or
 /// postcondition-specifier whose keyword, at \p KeywordLoc, has been
-/// consumed.
-StmtResult Parser::ParseFunctionContractSpecifier(
+/// consumed.  One that cannot be built at all becomes an invalid placeholder,
+/// so the result is never null.
+ContractStmt *Parser::ParseFunctionContractSpecifier(
     ContractKind CK, SourceLocation KeywordLoc,
     llvm::function_ref<QualType()> ReturnTypeResolver,
-    ContractScopeOffset ScopeOffset, bool &IsInvalid) {
+    ContractScopeOffset ScopeOffset) {
   assert(CK != ContractKind::Assert && ReturnTypeResolver &&
          "a function contract specifier is a pre or a post with a return "
          "type resolver");
-  auto SetInvalidOnExit = llvm::scope_exit([&]() { IsInvalid = true; });
+  auto Invalid = [&] {
+    return Actions.BuildInvalidContractStmt(CK, KeywordLoc);
+  };
 
   const char *CKStr = getContractKeywordStr(CK);
 
   ExprResult LabelExpr, RequiresClauseExpr;
   if (!ParseContractLabelAndRequiresClause(LabelExpr, RequiresClauseExpr))
-    return StmtError();
+    return Invalid();
 
   ParsedAttributes CXX11Attrs(AttrFactory);
   MaybeParseCXX11Attributes(CXX11Attrs);
@@ -799,14 +786,14 @@ StmtResult Parser::ParseFunctionContractSpecifier(
       Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
                                                 KeywordLoc);
       if (!ParsePostconditionCaptures(CaptureDecls))
-        return StmtError();
+        return Invalid();
     }
   }
 
   BalancedDelimiterTracker T(*this, tok::l_paren);
   SourceLocation ExprLoc;
   if (!ParseContractOpenParen(CKStr, T, ExprLoc))
-    return StmtError();
+    return Invalid();
 
   ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
   EnterExpressionEvaluationContext EC(
@@ -823,14 +810,22 @@ StmtResult Parser::ParseFunctionContractSpecifier(
                  CaptureDecls.back()->getLocation());
   }
 
+  bool IsInvalid = false;
   ResultNameDecl *RND = nullptr;
   if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
-    return StmtError();
+    return Invalid();
 
-  SetInvalidOnExit.release();
-  return ParseContractPredicateAndFinish(
+  StmtResult Res = ParseContractPredicateAndFinish(
       CK, KeywordLoc, ScopeOffset, T, ExprLoc, RND, CXX11Attrs, LabelExpr,
       CapturesDeclStmt, RequiresClauseExpr, IsInvalid);
+  // dyn_cast, not ActionResult::getAs -- that is a static_cast, so anything
+  // other than a ContractStmt would be stored as a bogus ContractStmt rather
+  // than caught.  Nothing should produce one; treat it as invalid if it does
+  // rather than filing garbage into the specifier.
+  auto *CS = dyn_cast_if_present<ContractStmt>(Res.get());
+  assert((CS || !Res.isUsable()) &&
+         "contract specifier did not produce a ContractStmt");
+  return CS ? CS : Invalid();
 }
 
 bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
@@ -1022,30 +1017,17 @@ void Parser::ParseLexedFunctionContracts(
   SourceLocation StartLoc = Tok.getLocation();
 
   auto ReturnTypeResolver = [&]() { return FunctionToPush->getReturnType(); };
-  bool IsInvalid = false;
   while (isFunctionContractKeyword(Tok)) {
     assert(Actions.CurContext == FunctionToPush &&
            "contracts are parsed in the function's context");
-    bool IsInvalidTmp = false;
     ContractKind CK = *getContractKeyword(Tok);
     SourceLocation KeywordLoc = ConsumeToken();
-    StmtResult Contract = ParseFunctionContractSpecifier(
-        CK, KeywordLoc, ReturnTypeResolver,
-        ContractScopeOffset::FunctionContext, IsInvalidTmp);
-    // dyn_cast, not ActionResult::getAs -- see the same guard in
-    // ParseContractSpecifierSequence for why a static_cast is unsafe here.
-    if (Contract.isUsable()) {
-      auto *CS = dyn_cast_if_present<ContractStmt>(Contract.get());
-      assert(CS && "contract specifier did not produce a ContractStmt");
-      if (CS)
-        Contracts.push_back(CS);
-      else
-        IsInvalidTmp = true;
-    }
-    IsInvalid |= IsInvalidTmp;
+    Contracts.push_back(
+        ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
+                                       ContractScopeOffset::FunctionContext));
   }
-  ContractSpecifierDecl *Seq = Actions.ActOnFinishContractSpecifierSequence(
-      Contracts, StartLoc, IsInvalid);
+  ContractSpecifierDecl *Seq =
+      Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
   FunctionToPush->setContracts(Seq);
 
   // There could be leftover tokens (e.g. because of an error).

@@ -1656,9 +1656,8 @@ public:
   /// Subclasses may override this routine to provide different behavior.
   ContractSpecifierDecl *
   RebuildContractSpecifierDecl(ArrayRef<ContractStmt *> Stmts,
-                               SourceLocation Loc, bool IsInvalid) {
-    return getSema().ActOnFinishContractSpecifierSequence(Stmts, Loc,
-                                                          IsInvalid);
+                               SourceLocation Loc) {
+    return getSema().ActOnFinishContractSpecifierSequence(Stmts, Loc);
   }
 
   /// Build a new Objective-C \@try statement.
@@ -17027,28 +17026,32 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
   // before the body below, which is where the checks are emitted from.
   if (ContractSpecifierDecl *OldCSD = E->getCallOperator()->getContracts()) {
     SmallVector<ContractStmt *, 4> NewContracts;
-    bool ContractsInvalid = OldCSD->isInvalidDecl();
     for (ContractStmt *CS : OldCSD->contracts()) {
       StmtResult NewCS = getDerived().TransformContractStmt(CS);
       if (NewCS.isInvalid()) {
-        ContractsInvalid = true;
+        NewContracts.push_back(getSema().BuildInvalidContractStmt(
+            CS->getContractKind(), CS->getKeywordLoc()));
         continue;
       }
       // A contract whose P4283 requires-clause is not satisfied transforms
-      // away; there is simply nothing to carry over for it.
-      if (auto *CStmt = dyn_cast_or_null<ContractStmt>(NewCS.get()))
+      // away; there is simply nothing to carry over for it.  An invalid one
+      // stays invalid.
+      if (auto *CStmt = dyn_cast_or_null<ContractStmt>(NewCS.get())) {
+        if (CS->isInvalid())
+          CStmt->setInvalid();
         NewContracts.push_back(CStmt);
+      }
     }
 
     // When every contract was discarded so, the call operator has none: an
     // empty specifier sequence is not one, as on the other paths that
     // instantiate contracts.
-    if (!NewContracts.empty() || ContractsInvalid) {
+    if (!NewContracts.empty()) {
       if (ContractSpecifierDecl *NewCSD =
-              getDerived().RebuildContractSpecifierDecl(
-                  NewContracts, OldCSD->getLocation(), ContractsInvalid))
+              getDerived().RebuildContractSpecifierDecl(NewContracts,
+                                                        OldCSD->getLocation()))
         NewCallOperator->setContracts(NewCSD);
-      else if (!NewContracts.empty())
+      else
         Invalid = true;
     }
   }

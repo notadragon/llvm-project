@@ -552,6 +552,8 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
     S->setLocalHandlerFn(readDeclAs<FunctionDecl>());
   if (S->hasQuery())
     S->setQueryFn(readDeclAs<FunctionDecl>());
+  if (Record.readInt())
+    S->setInvalid();
 
   // P3595 dynamic selection: restore the descriptor + precomputed transform
   // table written by ASTStmtWriter::VisitContractStmt.

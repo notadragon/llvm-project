@@ -5019,7 +5019,7 @@ ASTNodeImporter::VisitContractSpecifierDecl(ContractSpecifierDecl *D) {
 
   ContractSpecifierDecl *ToCSD;
   if (GetImportedOrCreateDecl(ToCSD, D, Importer.getToContext(), *DCOrErr,
-                              *LocOrErr, ToContracts, D->isInvalidDecl()))
+                              *LocOrErr, ToContracts))
     return ToCSD;
   return ToCSD;
 }
@@ -7623,6 +7623,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   ToCS->setLocalHandlerFn(ToLocalHandlerFn);
   ToCS->setHasQuery(S->hasQuery());
   ToCS->setQueryFn(ToQueryFn);
+  if (S->isInvalid())
+    ToCS->setInvalid();
   if (S->hasTransformedComment())
     ToCS->setTransformedComment(ToCtx.backupStr(S->getTransformedComment()));
   if (S->hasTransformedMessage())

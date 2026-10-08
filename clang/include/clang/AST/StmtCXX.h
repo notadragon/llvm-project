@@ -1198,6 +1198,12 @@ private:
   ContractDynamicLinkage DynLinkage = ContractDynamicLinkage::CXX;
   bool DynProvideWeak = false;
   bool DynIsDynamic = false; // true once a dynamic descriptor was resolved
+
+  // Whether this assertion is invalid: its predicate or its result name
+  // could not be built, or nothing of it could (an invalid placeholder,
+  // Sema::BuildInvalidContractStmt).  The specifier sequence holding it is
+  // invalid exactly when one of its assertions is.
+  bool Invalid = false;
   // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
   // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
   // the sentinel 0 when R is not a value the selector may return (Assume, and
@@ -1481,6 +1487,10 @@ public:
   /// decide whether to emit the dispatch switch instead of a single-semantic
   /// check body.
   bool isDynamic() const { return DynIsDynamic; }
+
+  /// Whether this assertion is invalid (see Invalid).
+  bool isInvalid() const { return Invalid; }
+  void setInvalid() { Invalid = true; }
 
   /// The selector function's name, as getDynLinkage() says to read it: a
   /// qualified C++ name or a verbatim C symbol.  Empty unless isDynamic().

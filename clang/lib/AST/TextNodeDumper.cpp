@@ -3462,6 +3462,8 @@ void TextNodeDumper::VisitContractStmt(const ContractStmt *S) {
   OS << ' ' << S->getContractKindString();
   if (Context)
     OS << ' ' << contractSemanticName(S->getSemantic(*Context));
+  if (S->isInvalid())
+    OS << " invalid";
 }
 
 void TextNodeDumper::VisitAtomicExpr(const AtomicExpr *AE) {

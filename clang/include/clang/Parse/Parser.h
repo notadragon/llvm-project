@@ -9258,11 +9258,12 @@ private:
 
   /// Parse the rest of a pre or post specifier of kind \p CK whose keyword,
   /// at \p KeywordLoc, has been consumed; \p ReturnTypeResolver gives the
-  /// function's return type for a result name.
-  StmtResult ParseFunctionContractSpecifier(
+  /// function's return type for a result name.  Never null: a specifier that
+  /// cannot be built is an invalid placeholder.
+  ContractStmt *ParseFunctionContractSpecifier(
       ContractKind CK, SourceLocation KeywordLoc,
       llvm::function_ref<QualType()> ReturnTypeResolver,
-      ContractScopeOffset ScopeOffset, bool &IsInvalid);
+      ContractScopeOffset ScopeOffset);
 
   /// The parts of a contract assertion that a contract_assert and a pre or
   /// post have in common, in the order they are written.
@@ -9278,7 +9279,7 @@ private:
       ContractScopeOffset ScopeOffset, BalancedDelimiterTracker &T,
       SourceLocation ExprLoc, ResultNameDecl *RND, ParsedAttributes &CXX11Attrs,
       ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
-      ExprResult RequiresClauseExpr, bool &IsInvalid);
+      ExprResult RequiresClauseExpr, bool IsInvalid);
 
   /// Parse a postcondition's capture list into \p Captures.  An ill-formed
   /// capture is diagnosed and skipped; false only when the list cannot be

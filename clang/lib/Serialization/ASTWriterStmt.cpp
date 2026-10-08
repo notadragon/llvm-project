@@ -540,6 +540,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddDeclRef(S->getLocalHandlerFn());
   if (S->hasQuery())
     Record.AddDeclRef(S->getQueryFn());
+  Record.push_back(S->isInvalid());
 
   // P3595 dynamic selection: the resolved descriptor + precomputed transform
   // table are computed in Sema (applyLabelFacets) and cannot be recomputed

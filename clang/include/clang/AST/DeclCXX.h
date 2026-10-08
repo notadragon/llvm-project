@@ -4693,7 +4693,7 @@ public:
 ///
 ///   int foo(const int x) pre(x) post(r : x < r);
 ///
-/// This declaration also stores whether any of the contracts are invalid.
+/// The sequence is invalid exactly when one of its contracts is.
 ///
 /// \par Why this is a Decl and not just a list of ContractStmts.
 ///
@@ -4714,8 +4714,10 @@ public:
 ///     declared while parsing the specifier and outlive the individual
 ///     statement; the sequence's first result name is the one constant
 ///     evaluation and codegen describe the return value with.
-/// \li It has declaration state of its own: invalidity (setInvalidDecl),
-///     whether it is still uninstantiated, and a source range -- and it is
+/// \li It has declaration state of its own: invalidity (each contract
+///     decides its own, and the sequence is invalid if one of them is, or if
+///     it was matched against an invalid one), whether it is still
+///     uninstantiated, and a source range -- and it is
 ///     the unit that must compare equal across redeclarations
 ///     ([dcl.contract.func]), which needs one node to name in the diagnostic
 ///     rather than a list to walk.
@@ -4751,7 +4753,7 @@ class ContractSpecifierDecl final
   }
 
   ContractSpecifierDecl(DeclContext *DC, SourceLocation Loc,
-                        ArrayRef<ContractStmt *> Contracts, bool IsInvalid);
+                        ArrayRef<ContractStmt *> Contracts);
 
   void setContracts(ArrayRef<ContractStmt *> Contracts);
 
@@ -4760,8 +4762,7 @@ class ContractSpecifierDecl final
 public:
   static ContractSpecifierDecl *Create(ASTContext &C, DeclContext *DC,
                                        SourceLocation Loc,
-                                       ArrayRef<ContractStmt *> Contracts,
-                                       bool IsInvalid);
+                                       ArrayRef<ContractStmt *> Contracts);
   static ContractSpecifierDecl *
   CreateDeserialized(ASTContext &C, GlobalDeclID ID, unsigned NumContracts);
 

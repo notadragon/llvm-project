@@ -2764,8 +2764,6 @@ void Sema::InstantiateContractSpecifier(
       !holdsPatternContractSpecifier(Instantiation, Pattern))
     return;
 
-  bool IsInvalid = false;
-
   auto *Method = const_cast<CXXMethodDecl *>(
       dyn_cast_if_present<CXXMethodDecl>(Instantiation));
 
@@ -2781,7 +2779,8 @@ void Sema::InstantiateContractSpecifier(
   for (auto *CS : PatternCSD->contracts()) {
     StmtResult NewStmt = SubstStmt(CS, TemplateArgs);
     if (NewStmt.isInvalid()) {
-      IsInvalid = true;
+      NewContracts.push_back(
+          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
       continue;
     }
     // dyn_cast, not ActionResult::getAs, which is a static_cast:
@@ -2802,14 +2801,13 @@ void Sema::InstantiateContractSpecifier(
   // false, so the wrapper is skipped and no check is emitted; the on-use
   // re-entry guard (InstantiateVirtualFunctionContractsOnUse) also treats a
   // null specifier as "already resolved".
-  if (NewContracts.empty() && !IsInvalid) {
+  if (NewContracts.empty()) {
     Instantiation->setContracts(nullptr);
     return;
   }
 
   ContractSpecifierDecl *NewCSD = ContractSpecifierDecl::Create(
-      Context, Instantiation, PatternCSD->getLocation(), NewContracts,
-      IsInvalid);
+      Context, Instantiation, PatternCSD->getLocation(), NewContracts);
   assert(NewCSD && "building a contract specifier cannot fail");
 
   Instantiation->setContracts(NewCSD);
@@ -2820,16 +2818,24 @@ void Sema::InstantiateContractSpecifier(
 
 /// ActOnFinishContractSpecifierSequence - This is called after a
 /// contract-specifier-seq has been parsed.
-///
-/// Its primary job is to set the canonical result name decl for each result
-/// name.
 ContractSpecifierDecl *
 Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
-                                           SourceLocation Loc, bool IsInvalid) {
-  assert((!Contracts.empty() || IsInvalid) && "Expected at least one contract");
+                                           SourceLocation Loc) {
+  assert(!Contracts.empty() && "Expected at least one contract");
 
-  return ContractSpecifierDecl::Create(Context, CurContext, Loc, Contracts,
-                                       IsInvalid);
+  return ContractSpecifierDecl::Create(Context, CurContext, Loc, Contracts);
+}
+
+ContractStmt *Sema::BuildInvalidContractStmt(ContractKind CK,
+                                             SourceLocation KeywordLoc) {
+  Expr *Cond =
+      CreateRecoveryExpr(KeywordLoc, KeywordLoc, {}, Context.BoolTy).get();
+  ContractStmt *CS = ContractStmt::Create(
+      Context, CK, KeywordLoc, Cond, /*ResultName=*/nullptr,
+      /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,
+      /*Attrs=*/{}, /*RequiresClause=*/nullptr);
+  CS->setInvalid();
+  return CS;
 }
 
 void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
@@ -3069,11 +3075,11 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
     }
   }
   SmallVector<ContractStmt *> NewContracts;
-  bool IsInvalid = false;
   for (auto *CS : First->contracts()) {
     StmtResult NewStmt = Rebuilder.TransformContractStmt(CS);
     if (NewStmt.isInvalid())
-      IsInvalid = true;
+      NewContracts.push_back(
+          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
     // dyn_cast, not ActionResult::getAs, which is a static_cast: a contract
     // discarded by an unsatisfied P4283 requires-clause comes back as a
     // NullStmt and must be dropped, not stored as a bogus ContractStmt.
@@ -3085,14 +3091,13 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
   // left: the definition simply has no contracts.  ContractSpecifierDecl::
   // Create requires at least one contract unless the specifier is invalid, and
   // this is not an error, so leave the definition without a specifier.
-  if (NewContracts.empty() && !IsInvalid) {
+  if (NewContracts.empty()) {
     Def->setContracts(nullptr);
     return nullptr;
   }
 
   auto *CSD = ContractSpecifierDecl::Create(
-      Context, Def, First->getContracts()->getLocation(), NewContracts,
-      IsInvalid);
+      Context, Def, First->getContracts()->getLocation(), NewContracts);
   Def->setContracts(CSD);
 
   if (CSD->isInvalidDecl())
@@ -3153,11 +3158,11 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
     Rebuilder.transformedLocalDecl(K, {V});
 
   SmallVector<ContractStmt *> NewContracts;
-  bool IsInvalid = false;
   for (auto *CS : FD->contracts()) {
     StmtResult NewStmt = Rebuilder.TransformContractStmt(CS);
     if (NewStmt.isInvalid())
-      IsInvalid = true;
+      NewContracts.push_back(
+          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
     // dyn_cast, not ActionResult::getAs -- see RebuildContractSpecifierForDecl.
     else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
       NewContracts.push_back(NewCS);
@@ -3166,13 +3171,13 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   // As in RebuildContractSpecifierForDecl: everything discarded by an
   // unsatisfied requires-clause is not an error, and an empty specifier cannot
   // be built, so the function is left with none.
-  if (NewContracts.empty() && !IsInvalid) {
+  if (NewContracts.empty()) {
     FD->setContracts(nullptr);
     return DeclResult(/*IsInvalid*/ false);
   }
 
   auto *NewCSD = ContractSpecifierDecl::Create(
-      Context, FD, FD->getContracts()->getLocation(), NewContracts, IsInvalid);
+      Context, FD, FD->getContracts()->getLocation(), NewContracts);
 
   FD->setContracts(NewCSD);
   if (NewCSD->isInvalidDecl())
