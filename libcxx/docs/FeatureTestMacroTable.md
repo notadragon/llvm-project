@@ -95,6 +95,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_void_t`                                     | `201411L`       |
 | **C++20**                                              |                 |
 | `__cpp_lib_array_constexpr`                            | `201811L`       |
+| `__cpp_lib_assert_can_use_contracts`                   | `202610L`       |
 | `__cpp_lib_assume_aligned`                             | `201811L`       |
 | `__cpp_lib_atomic_flag_test`                           | `201907L`       |
 | `__cpp_lib_atomic_float`                               | `201711L`       |
@@ -124,6 +125,12 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_tuple`                            | `201811L`       |
 | `__cpp_lib_constexpr_utility`                          | `201811L`       |
 | `__cpp_lib_constexpr_vector`                           | `201907L`       |
+| `__cpp_lib_contracts`                                  | `202502L`       |
+| `__cpp_lib_contracts_api`                              | `202610L`       |
+| `__cpp_lib_contracts_implicit`                         | `202610L`       |
+| `__cpp_lib_contracts_labels`                           | `202610L`       |
+| `__cpp_lib_contracts_message`                          | `202610L`       |
+| `__cpp_lib_contracts_report`                           | `202610L`       |
 | `__cpp_lib_coroutine`                                  | `201902L`       |
 | `__cpp_lib_destroy_at`                                 | *unimplemented* |
 | `__cpp_lib_destroying_delete`                          | `201806L`       |
@@ -149,6 +156,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_polymorphic_allocator`                      | `201902L`       |
 | `__cpp_lib_ranges`                                     | `202110L`       |
 | `__cpp_lib_remove_cvref`                               | `201711L`       |
+| `__cpp_lib_replaceable_contract_violation_handler`     | `202603L`       |
 | `__cpp_lib_semaphore`                                  | `201907L`       |
 | `__cpp_lib_shared_ptr_arrays`                          | `201707L`       |
 | `__cpp_lib_shift`                                      | `201806L`       |
@@ -254,7 +262,6 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_unordered_map`                    | *unimplemented* |
 | `__cpp_lib_constexpr_unordered_set`                    | *unimplemented* |
 | `__cpp_lib_constrained_equality`                       | `202411L`       |
-| `__cpp_lib_contracts`                                  | *unimplemented* |
 | `__cpp_lib_copyable_function`                          | *unimplemented* |
 | `__cpp_lib_counting_scope`                             | *unimplemented* |
 | `__cpp_lib_debugging`                                  | `202403L`       |

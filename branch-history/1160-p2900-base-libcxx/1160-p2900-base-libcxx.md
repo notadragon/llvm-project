@@ -38,8 +38,15 @@ counterpart on this side for exactly that reason.
 integration point: `assert` has to be redefinable according to the current
 `NDEBUG` on every inclusion, which is what the C standard requires of
 `<assert.h>` and what an include guard would break.  It `#include_next`s
-the C library's version first so the integration redefines a definition
-that is already in place.
+the C library's version first, when there is one, so the integration
+redefines a definition that is already in place; `<cassert>` includes it.
+
+**The feature-test macros are generated.**  Each is defined from C++20
+(what `<contracts>` needs is `<source_location>`) under the language macro
+that says the facility is there, since `-fcontracts` and the per-paper flags
+reach dialects below C++26.  They are all here, with the generator's other
+outputs, the papers' included: guarded on a language macro nothing
+predefines yet, a paper's macro is inert until its commit.
 
 **The test-suite parameter is two separate concepts and keeping them
 separate was the bug fix.**  `use-contracts` means "compile the whole suite
@@ -81,6 +88,11 @@ program silently does not.
 - libcxx/include/module.modulemap.in : *
 - libcxx/include/source_location : *
 - libcxx/include/version : *
+- libcxx/utils/generate_feature_test_macro_components.py : *
+- libcxx/docs/FeatureTestMacroTable.md : *
+- libcxx/test/std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp : *
+- libcxx/test/std/language.support/support.limits/support.limits.general/contracts.version.compile.pass.cpp : *
+- libcxx/test/std/language.support/support.limits/support.limits.general/cassert.version.compile.pass.cpp : *
 - libcxx/modules/CMakeLists.txt : *
 - libcxx/modules/std.cppm.in : *
 - libcxx/modules/std/contracts.inc : *
