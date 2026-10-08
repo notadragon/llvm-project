@@ -695,20 +695,7 @@ StmtResult Parser::ParseContractPredicateAndFinish(
   if (getLangOpts().ContractsP3099 && Tok.is(tok::comma)) {
     ConsumeToken();
 
-    bool ParseAsExpression = false;
-    if (getLangOpts().CPlusPlus11) {
-      for (unsigned I = 0;; ++I) {
-        const Token &T = GetLookAheadToken(I);
-        if (T.is(tok::r_paren))
-          break;
-        if (!tokenIsLikeStringLiteral(T, getLangOpts()) || T.hasUDSuffix()) {
-          ParseAsExpression = true;
-          break;
-        }
-      }
-    }
-
-    if (ParseAsExpression) {
+    if (isUserGeneratedMessage()) {
       // A non-literal (user-generated) diagnostic message is a constant
       // expression and must be parsed in a ConstantEvaluated context, just as
       // static_assert does (ParseStaticAssertDeclaration).  The enclosing
