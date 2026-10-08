@@ -4937,7 +4937,8 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   }
 
   // -fcontracts-p3850 implies the individual paper flags, except one
-  // explicitly disabled (a later -fno- form).
+  // explicitly disabled (a later -fno- form).  The driver applies the same
+  // rule where it needs a paper flag itself (tools::hasContractsPaperFlag).
   if (Opts.ContractsP3850) {
     Opts.ContractsP3097 =
         Args.hasFlag(OPT_fcontracts_p3097, OPT_fno_contracts_p3097, true);

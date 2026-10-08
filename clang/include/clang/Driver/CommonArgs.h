@@ -190,6 +190,13 @@ bool linksCxxOrUnknownInput(const Action &A);
 /// decision (which cannot observe the cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
+/// Whether the per-paper contracts flag \p Pos, whose negation is \p Neg, is
+/// in effect: given explicitly, or implied by -fcontracts-p3850 as
+/// CompilerInvocation::ParseLangArgs implies it for the LangOptions.
+bool hasContractsPaperFlag(const llvm::opt::ArgList &Args,
+                           llvm::opt::OptSpecifier Pos,
+                           llvm::opt::OptSpecifier Neg);
+
 /// Returns true if the link of action \p JA needs the contracts runtime
 /// (libcontracts), which the objects reference directly: C++ contracts in a
 /// link that may hold C++, P4299 C contracts, or P3100 routing a sanitizer's

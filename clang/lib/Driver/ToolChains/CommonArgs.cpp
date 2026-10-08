@@ -1072,6 +1072,13 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
   return false;
 }
 
+bool tools::hasContractsPaperFlag(const ArgList &Args, OptSpecifier Pos,
+                                  OptSpecifier Neg) {
+  return Args.hasFlag(Pos, Neg,
+                      Args.hasFlag(options::OPT_fcontracts_p3850,
+                                   options::OPT_fno_contracts_p3850, false));
+}
+
 bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
                                   const ArgList &Args) {
   // A link whose inputs are all C sources has no C++ contracts in it, and
@@ -1088,14 +1095,9 @@ bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
   // options (wantsCxxContracts).
   if (!wantsCxxContracts(Args))
     return false;
-  bool P3100;
-  if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p3100,
-                               options::OPT_fno_contracts_p3100))
-    P3100 = A->getOption().matches(options::OPT_fcontracts_p3100);
-  else
-    P3100 = Args.hasFlag(options::OPT_fcontracts_p3850,
-                         options::OPT_fno_contracts_p3850, false);
-  return P3100 && TC.getSanitizerArgs(Args).hasAnySanitizer();
+  return hasContractsPaperFlag(Args, options::OPT_fcontracts_p3100,
+                               options::OPT_fno_contracts_p3100) &&
+         TC.getSanitizerArgs(Args).hasAnySanitizer();
 }
 
 bool tools::isTLSDESCEnabled(const ToolChain &TC,
