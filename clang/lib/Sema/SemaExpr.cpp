@@ -20463,6 +20463,10 @@ static bool captureInCapturedRegion(
   return !Invalid;
 }
 
+namespace {
+/// Whether a variable captured on the way out to where it is declared has to
+/// be captured as const: a use inside a contract assertion makes a capture by
+/// reference const until a capture by copy intervenes.
 struct ConstificationInfo {
   bool NeedsConstification = false;
 
@@ -20475,6 +20479,7 @@ struct ConstificationInfo {
 
   void enableDueToContract() { NeedsConstification = true; }
 };
+} // namespace
 
 /// Capture the given variable in the lambda.
 static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
