@@ -9452,30 +9452,13 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
             if (!Cap->isParameterCapture() && NewInit.isUsable() &&
                 NewType->isDependentType())
               NewType = NewInit.get()->getType().getUnqualifiedType();
-            TypeSourceInfo *NewTInfo =
-                getSema().Context.getTrivialTypeSourceInfo(NewType,
-                                                           Cap->getLocation());
 
-            auto *ExpandedCap = PostconditionCaptureDecl::CreateClone(
-                getSema().Context, getSema().CurContext, Cap, NewType,
-                NewTInfo);
-            ExpandedCap->setIsPackExpansion(false);
-
-            // Copy-initialize from the substituted initializer, as
-            // TemplateDeclInstantiator::VisitPostconditionCaptureDecl does
-            // for a single capture.
-            if (NewInit.isUsable()) {
-              if (!NewType->isDependentType())
-                NewInit = getSema().PerformCopyInitialization(
-                    InitializedEntity::InitializeVariable(ExpandedCap),
-                    Cap->getLocation(), NewInit.get());
-              if (NewInit.isInvalid()) {
-                Invalid = true;
-                continue;
-              }
-              ExpandedCap->setInit(NewInit.get());
-              if (auto *RD = NewType->getAsCXXRecordDecl())
-                getSema().FinalizeVarWithDestructor(ExpandedCap, RD);
+            PostconditionCaptureDecl *ExpandedCap =
+                getSema().BuildExpandedPostconditionCapture(Cap, NewType,
+                                                            NewInit);
+            if (!ExpandedCap) {
+              Invalid = true;
+              continue;
             }
 
             getSema().CurrentInstantiationScope->InstantiatedLocalPackArg(
@@ -9489,11 +9472,12 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
         return StmtError();
 
       if (!ExpandedCaptures.empty()) {
-        Captures = new (getSema().Context) DeclStmt(
-            DeclGroupRef::Create(getSema().Context, ExpandedCaptures.data(),
-                                 ExpandedCaptures.size()),
-            S->getCapturesDeclStmt()->getBeginLoc(),
+        StmtResult CapturesRes = getDerived().RebuildDeclStmt(
+            ExpandedCaptures, S->getCapturesDeclStmt()->getBeginLoc(),
             S->getCapturesDeclStmt()->getEndLoc());
+        if (CapturesRes.isInvalid())
+          return StmtError();
+        Captures = cast<DeclStmt>(CapturesRes.get());
       }
     }
   }

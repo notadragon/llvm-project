@@ -2828,6 +2828,32 @@ Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
   return ContractSpecifierDecl::Create(Context, CurContext, Loc, Contracts);
 }
 
+PostconditionCaptureDecl *
+Sema::BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
+                                        QualType Type, ExprResult Init) {
+  TypeSourceInfo *TInfo =
+      Context.getTrivialTypeSourceInfo(Type, Pattern->getLocation());
+  auto *Cap = PostconditionCaptureDecl::CreateClone(Context, CurContext,
+                                                    Pattern, Type, TInfo);
+  Cap->setIsPackExpansion(false);
+
+  // Copy-initialize from the substituted initializer, as
+  // TemplateDeclInstantiator::VisitPostconditionCaptureDecl does for a single
+  // capture.
+  if (Init.isUsable()) {
+    if (!Type->isDependentType())
+      Init =
+          PerformCopyInitialization(InitializedEntity::InitializeVariable(Cap),
+                                    Pattern->getLocation(), Init.get());
+    if (Init.isInvalid())
+      return nullptr;
+    Cap->setInit(Init.get());
+    if (auto *RD = Type->getAsCXXRecordDecl())
+      FinalizeVarWithDestructor(Cap, RD);
+  }
+  return Cap;
+}
+
 ContractStmt *Sema::BuildInvalidContractStmt(ContractKind CK,
                                              SourceLocation KeywordLoc) {
   Expr *Cond =

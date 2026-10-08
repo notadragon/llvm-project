@@ -3477,6 +3477,14 @@ public:
   ContractStmt *BuildInvalidContractStmt(ContractKind CK,
                                          SourceLocation KeywordLoc);
 
+  /// Build one element of the expansion of the postcondition capture pack
+  /// \p Pattern: a capture of type \p Type, copy-initialized from \p Init
+  /// when it has one, as a single capture is instantiated.  Null after a
+  /// diagnostic.
+  PostconditionCaptureDecl *
+  BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
+                                    QualType Type, ExprResult Init);
+
   void ActOnContractsOnFinishFunctionDecl(FunctionDecl *FD, bool IsDefinition);
 
   /// Whether the function being declared has contracts the parser will attach
