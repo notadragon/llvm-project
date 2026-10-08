@@ -6221,6 +6221,11 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     return true;
   }
 
+  // An invalid contract has already been diagnosed and has nothing to
+  // evaluate.
+  if (S->isInvalid())
+    return true;
+
   CES Sem =
       S->ensureCESemantic(Ctx, Callee ? Callee->getDeclContext() : nullptr);
   // An assumption is not evaluated in constant evaluation either: a false or

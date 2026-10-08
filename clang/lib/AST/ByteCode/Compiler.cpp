@@ -7060,6 +7060,10 @@ bool Compiler<Emitter>::emitReturnThroughPostconditions(SourceInfo SI) {
 template <class Emitter>
 bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
   using CES = ContractEvaluationSemantic;
+  // An invalid contract has already been diagnosed; see EvaluateContract in
+  // ExprConstant.cpp.
+  if (S->isInvalid())
+    return true;
   const FunctionDecl *F = this->CompilingFunction;
   CES Sem = S->ensureCESemantic(Ctx.getASTContext(),
                                 F ? F->getDeclContext() : nullptr);
