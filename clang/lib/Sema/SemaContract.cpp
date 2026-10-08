@@ -3823,14 +3823,6 @@ Sema::getFirstEnclosedContractScopeForContext(const DeclContext *DC) const {
   return nullptr;
 }
 
-SourceLocation
-Sema::getContractLocForFunctionScope(const sema::FunctionScopeInfo *FSI) const {
-  assert(FSI->isInContract() && "the function scope is inside a contract");
-  assert(FSI->ContractScopeIndex < ContractScopeStack.size() &&
-         "the function scope's contract is on the stack");
-  return ContractScopeStack[FSI->ContractScopeIndex].KeywordLoc;
-}
-
 ExprResult Sema::ActOnContractControlExpr(SourceLocation KwLoc, Expr *E,
                                           SourceLocation RParenLoc) {
   if (!E->isTypeDependent() && !E->isValueDependent())

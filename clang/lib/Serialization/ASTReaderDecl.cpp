@@ -2116,9 +2116,6 @@ void ASTDeclReader::ReadCXXDefinitionData(
       auto Kind =
           static_cast<LambdaCaptureKind>(CaptureBits.getNextBits(/*Width=*/3));
       bool AcrossContract = CaptureBits.getNextBit();
-      SourceLocation ContractLoc;
-      if (AcrossContract)
-        ContractLoc = readSourceLocation();
       switch (Kind) {
       case LCK_StarThis:
       case LCK_This:
@@ -2134,7 +2131,7 @@ void ASTDeclReader::ReadCXXDefinitionData(
         break;
       }
       if (AcrossContract)
-        ToCapture->setCapturedAcrossContract(true, ContractLoc);
+        ToCapture->setCapturedAcrossContract(true);
       ToCapture++;
     }
   }

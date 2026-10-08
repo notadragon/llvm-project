@@ -955,7 +955,7 @@ void Sema::addInitCapture(LambdaScopeInfo *LSI, VarDecl *Var, bool ByRef) {
   LSI->addCapture(Var, /*isBlock=*/false, ByRef,
                   /*isNested=*/false, Var->getLocation(), SourceLocation(),
                   Var->getType(), /*AcrossContract=*/false,
-                  /*ContractLoc=*/SourceLocation(), /*Invalid=*/false);
+                  /*Invalid=*/false);
 }
 
 // Unlike getCurLambda, getCurrentLambdaScopeUnsafe doesn't
@@ -2376,7 +2376,7 @@ ExprResult Sema::BuildLambdaExpr(SourceLocation StartLoc,
         LambdaCapture Cap(From.getLocation(), IsImplicit, Kind, Var,
                           From.getEllipsisLoc());
         if (From.isCapturedAcrossContract() && !From.isCopyCapture())
-          Cap.setCapturedAcrossContract(true, From.getContractLoc());
+          Cap.setCapturedAcrossContract(true);
 
         return Cap;
       }

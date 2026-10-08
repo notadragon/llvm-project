@@ -16715,7 +16715,7 @@ LambdaScopeInfo *Sema::RebuildLambdaScopeInfo(CXXMethodDecl *CallOperator) {
                       /*EllipsisLoc*/ C.isPackExpansion() ? C.getEllipsisLoc()
                                                           : SourceLocation(),
                       IT, /*IsAcrossContract*/ C.isCapturedAcrossContract(),
-                      C.getContractLoc(), /*Invalid*/ false);
+                      /*Invalid*/ false);
 
     } else if (C.capturesThis()) {
       LSI->addThisCapture(/*Nested*/ false, C.getLocation(), I->getType(),

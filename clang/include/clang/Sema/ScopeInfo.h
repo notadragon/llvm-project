@@ -602,8 +602,6 @@ class Capture {
   /// The location of the ellipsis that expands a parameter pack.
   SourceLocation EllipsisLoc;
 
-  SourceLocation ContractLoc;
-
   /// The type as it was captured, which is the type of the non-static data
   /// member that would hold the capture.
   QualType CaptureType;
@@ -645,12 +643,11 @@ class Capture {
 public:
   Capture(ValueDecl *Var, bool Block, bool ByRef, bool IsNested,
           SourceLocation Loc, SourceLocation EllipsisLoc, QualType CaptureType,
-          bool AcrossContract, SourceLocation ContractLoc, bool Invalid)
+          bool AcrossContract, bool Invalid)
       : CapturedVar(Var), Loc(Loc), EllipsisLoc(EllipsisLoc),
-        ContractLoc(ContractLoc), CaptureType(CaptureType),
-        Kind(Block   ? Cap_Block
-             : ByRef ? Cap_ByRef
-                     : Cap_ByCopy),
+        CaptureType(CaptureType), Kind(Block   ? Cap_Block
+                                       : ByRef ? Cap_ByRef
+                                               : Cap_ByCopy),
         Nested(IsNested), CapturesThis(false), ODRUsed(false),
         NonODRUsed(false), CapturedAcrossContract(AcrossContract),
         Invalid(Invalid) {}
@@ -715,8 +712,6 @@ public:
   /// indicates that the capture is a pack expansion.
   SourceLocation getEllipsisLoc() const { return EllipsisLoc; }
 
-  SourceLocation getContractLoc() const { return ContractLoc; }
-
   /// Retrieve the capture type for this capture, which is effectively
   /// the type of the non-static data member in the lambda/block structure
   /// that would store this capture.
@@ -764,11 +759,10 @@ public:
 
   void addCapture(ValueDecl *Var, bool isBlock, bool isByref, bool isNested,
                   SourceLocation Loc, SourceLocation EllipsisLoc,
-                  QualType CaptureType, bool AcrossContract,
-                  SourceLocation ContractLoc, bool Invalid) {
+                  QualType CaptureType, bool AcrossContract, bool Invalid) {
     Captures.push_back(Capture(Var, isBlock, isByref, isNested, Loc,
                                EllipsisLoc, CaptureType, AcrossContract,
-                               ContractLoc, Invalid));
+                               Invalid));
     CaptureMap[Var] = Captures.size();
   }
 

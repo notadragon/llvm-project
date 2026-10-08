@@ -76,6 +76,6 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/Serialization/ASTCommon.cpp : *
 - clang/lib/Serialization/ASTReaderDecl.cpp : *
 - clang/lib/Serialization/ASTReaderStmt.cpp : *
-- clang/lib/Serialization/ASTWriter.cpp : #0, #1
+- clang/lib/Serialization/ASTWriter.cpp : #0
 - clang/lib/Serialization/ASTWriterDecl.cpp : *
 - clang/lib/Serialization/ASTWriterStmt.cpp : *

@@ -20388,8 +20388,7 @@ static bool captureInBlock(BlockScopeInfo *BSI, ValueDecl *Var,
   // Actually capture the variable.
   if (BuildAndDiagnose)
     BSI->addCapture(Var, HasBlocksAttr, ByRef, Nested, Loc, SourceLocation(),
-                    CaptureType, /*AcrossContract=*/false, SourceLocation(),
-                    Invalid);
+                    CaptureType, /*AcrossContract=*/false, Invalid);
 
   return !Invalid;
 }
@@ -20453,7 +20452,7 @@ static bool captureInCapturedRegion(
   if (BuildAndDiagnose)
     RSI->addCapture(Var, /*isBlock*/ false, ByRef, RefersToCapturedVariable,
                     Loc, SourceLocation(), CaptureType,
-                    /*AcrossContract=*/false, SourceLocation(), Invalid);
+                    /*AcrossContract=*/false, Invalid);
 
   if (BuildAndDiagnose && IsBindingDecl)
     // Key the binding to its own capture entry so repeated uses hit the
@@ -20464,7 +20463,6 @@ static bool captureInCapturedRegion(
 }
 
 struct ConstificationInfo {
-  SourceLocation ContractLoc;
   bool NeedsConstification = false;
 
   ConstificationInfo() = default;
@@ -20474,10 +20472,7 @@ struct ConstificationInfo {
   void disableDueToCopyCapture() { NeedsConstification = false; }
   bool isRefCaptureThroughContract() const { return NeedsConstification; }
 
-  void enableDueToContract(SourceLocation Loc) {
-    ContractLoc = Loc;
-    NeedsConstification = true;
-  }
+  void enableDueToContract() { NeedsConstification = true; }
 };
 
 /// Capture the given variable in the lambda.
@@ -20499,12 +20494,9 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
 
   bool ShouldConstify = false;
   bool CopiesConstifiedReference = false;
-  SourceLocation ConstLoc;
   if (ByRef) {
-    if (ConstInfo.isRefCaptureThroughContract()) {
+    if (ConstInfo.isRefCaptureThroughContract())
       ShouldConstify = true;
-      ConstLoc = ConstInfo.ContractLoc;
-    }
   } else {
     if (ConstInfo.isRefCaptureThroughContract()) {
       ConstInfo.disableDueToCopyCapture();
@@ -20615,8 +20607,7 @@ static bool captureInLambda(LambdaScopeInfo *LSI, ValueDecl *Var,
   // Add the capture.
   if (BuildAndDiagnose)
     LSI->addCapture(Var, /*isBlock=*/false, ByRef, RefersToCapturedVariable,
-                    Loc, EllipsisLoc, CaptureType, ShouldConstify, ConstLoc,
-                    Invalid);
+                    Loc, EllipsisLoc, CaptureType, ShouldConstify, Invalid);
 
   return !Invalid;
 }
@@ -21027,9 +21018,8 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   // the capture crosses is inside the assertion (CLANG-643).
   const bool DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
 
-  if (getContractConstification(Var) == CC_ApplyConst) {
-    ConstTracker.enableDueToContract(ExprLoc);
-  }
+  if (getContractConstification(Var) == CC_ApplyConst)
+    ConstTracker.enableDueToContract();
 
   // If the scope that declares the variable is itself inside a contract
   // predicate, an implicit by-reference capture crosses the contract boundary
@@ -21043,15 +21033,11 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   // which would otherwise drop the const and wrongly accept the mutation.
   if (!DeclaredInContract && FunctionScopesIndex < FunctionScopes.size() &&
       FunctionScopes[FunctionScopesIndex]->isInContract())
-    ConstTracker.enableDueToContract(
-        ContractScopeStack[FunctionScopes[FunctionScopesIndex]
-                               ->ContractScopeIndex]
-            .KeywordLoc);
+    ConstTracker.enableDueToContract();
 
   if (!DeclaredInContract &&
-      CaptureContext == CaptureContractContext::AcrossContract) {
-    ConstTracker.enableDueToContract(ExprLoc);
-  }
+      CaptureContext == CaptureContractContext::AcrossContract)
+    ConstTracker.enableDueToContract();
 
   // Walk back down the scope stack, (e.g. from outer lambda to inner lambda)
   // computing the type of the capture at each step, checking type-specific
@@ -21092,7 +21078,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
           Kind, EllipsisLoc,
           /*IsTopScope*/ I == N - 1, *this, ConstTracker, Invalid);
       if (!DeclaredInContract && LSI->isInContract())
-        ConstTracker.enableDueToContract(getContractLocForFunctionScope(LSI));
+        ConstTracker.enableDueToContract();
       Nested = true;
     }
 

@@ -7423,8 +7423,6 @@ public:
   getLastEnclosingContractScopeForContext(const DeclContext *DC) const;
   const ContractScopeRecord *
   getFirstEnclosedContractScopeForContext(const DeclContext *DC) const;
-  SourceLocation
-  getContractLocForFunctionScope(const sema::FunctionScopeInfo *FSI) const;
 
   void PushContractScope(ContractKind CK, ContractScopeOffset ScopeOffset,
                          SourceLocation Loc);
