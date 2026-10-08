@@ -44,7 +44,7 @@ references anything this branch adds.
 - clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
 - clang/test/SemaCXX/constexpr-vbase-lifetime.cpp : *
-- clang/lib/Parse/ParseDeclCXX.cpp : #16
+- clang/lib/Parse/ParseDeclCXX.cpp : #15
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
