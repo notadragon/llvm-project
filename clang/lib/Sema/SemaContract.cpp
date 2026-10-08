@@ -2133,7 +2133,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
       // different text on different lines is a mismatch).  An empty message
       // is still a message: "" and no message are a mismatch.
       auto HasUserMessage = [](const ContractStmt *C) {
-        return C->hasMessage() || C->getAttr<ContractMessageAttr>();
+        if (C->getAttr<ContractMessageAttr>())
+          return true;
+        return C->hasMessage();
       };
       if (HasUserMessage(OC) != HasUserMessage(NC) ||
           OC->getUserMessage(Context) != NC->getUserMessage(Context))

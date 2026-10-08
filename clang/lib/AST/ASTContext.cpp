@@ -10479,8 +10479,10 @@ ASTContext::BuildViolationObject(const ContractStmt *CS,
   // message" is distinguishable from an explicit empty message ("").
   std::string MsgStorage;
   std::optional<StringRef> Message;
-  if (CS->hasMessage() || CS->hasTransformedMessage() ||
-      CS->getAttr<ContractMessageAttr>() != nullptr) {
+  bool HasMessage = CS->hasMessage() || CS->hasTransformedMessage();
+  if (CS->getAttr<ContractMessageAttr>())
+    HasMessage = true;
+  if (HasMessage) {
     MsgStorage = CS->getUserMessage(*this);
     Message = MsgStorage;
   }
