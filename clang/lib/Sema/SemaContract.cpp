@@ -273,6 +273,13 @@ std::optional<ExprResult> Sema::BuildImplicitMemberExprInContract(
           << (CtorCapture ? 2
               : DtorPost  ? 1
                           : 0);
+      // Recover a data member as an erroneous expression of its type, so the
+      // expression around it keeps its type: a lambda in the predicate that
+      // returns it then deduces the right return type, instead of void and a
+      // second error where the predicate is converted to bool.
+      if (const auto *FD = R.getAsSingle<FieldDecl>())
+        return CreateRecoveryExpr(R.getNameLoc(), R.getNameLoc(), {},
+                                  FD->getType().getNonReferenceType());
       return ExprResult(ExprError());
     }
   }
