@@ -320,7 +320,9 @@ static llvm::Constant *getOrCreateDescriptorTable(CodeGenModule &CGM,
   else
     Name = "__clang_contract_desc_basic";
 
-  if (auto *Existing = CGM.getModule().getGlobalVariable(Name))
+  // The tables are internal, which getGlobalVariable skips unless asked.
+  if (auto *Existing =
+          CGM.getModule().getGlobalVariable(Name, /*AllowInternal=*/true))
     return Existing;
 
   llvm::LLVMContext &LLVMCtx = CGM.getLLVMContext();
@@ -625,7 +627,10 @@ static CXXTryStmt *BuildContractCatchAllTry(SourceLocation Loc,
 // -------------------------------------------------------------------
 
 // Build the violation-info global constant (data block) for a contract, with
-// the descriptor-table pointer patched in.
+// the descriptor-table pointer patched in.  One per data block: the data
+// block is uniqued, and every patched copy of it points at the same basic
+// descriptor table, so a contract emitted more than once (each arm of a
+// dynamic-selection dispatch, say) reuses the first copy.
 static llvm::Constant *
 FinishViolationInfo(CodeGenFunction &CGF,
                     UnnamedGlobalConstantDecl *ViolationGV) {
@@ -634,9 +639,12 @@ FinishViolationInfo(CodeGenFunction &CGF,
       CGM.GetAddrOfUnnamedGlobalConstantDecl(ViolationGV, "contract.loc")
           .getPointer();
 
-  llvm::Constant *DescTable =
-      getOrCreateDescriptorTable(CGM, /*HasLocalHandler=*/false);
   if (auto *OrigGV = dyn_cast<llvm::GlobalVariable>(DataGV)) {
+    if (llvm::GlobalVariable *Patched = CGM.getModule().getGlobalVariable(
+            (OrigGV->getName() + ".patched").str(), /*AllowInternal=*/true))
+      return Patched;
+    llvm::Constant *DescTable =
+        getOrCreateDescriptorTable(CGM, /*HasLocalHandler=*/false);
     llvm::Constant *OrigInit = OrigGV->getInitializer();
     if (auto *OrigStruct = dyn_cast<llvm::ConstantStruct>(OrigInit)) {
       SmallVector<llvm::Constant *, 8> NewFields;
