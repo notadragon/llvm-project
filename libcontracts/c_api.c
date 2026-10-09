@@ -10,7 +10,10 @@
 #include <stdlib.h>
 
 /* Stack-constructed data block matching the compiler-generated layout, used
-   by the P3290 C API and the C contract-check helpers.  */
+   by the P3290 C API and the C contract-check helpers.  libc++'s
+   __handle_manual_contract_violation (libcxx/src/contracts.cpp) builds the
+   same block for the C++ API; the two must agree, which
+   clang/test/Contracts/Runnable/p3290-data-block-crosscheck.cpp checks.  */
 struct c_p3290_data_block_t {
   const __cxa_descriptor_table_t *descriptor;
   const __cxa_contract_data_block *next;

@@ -121,7 +121,8 @@ __contract_invoke_default_handler(const std::contracts::contract_violation& __vi
 
 // P3290 API support: build data blocks on the stack and call
 // __cxa_contract_violation.  libcontracts' c_api.c builds the same block for
-// the C API (c_fill_block); the two must agree.
+// the C API (c_fill_block); the two must agree, which
+// clang/test/Contracts/Runnable/p3290-data-block-crosscheck.cpp checks.
 
 namespace {
 

@@ -99,4 +99,5 @@ later commit reopens it.
 - clang/lib/Driver/ToolChains/MinGW.cpp : *
 - clang/lib/Driver/ToolChains/MSVC.cpp : *
 - clang/test/Contracts/contracts-runtime-link-toolchains.cpp : *
+- clang/test/Contracts/Runnable/contracts-abi-header-crosscheck.cpp : *
 - libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : *
