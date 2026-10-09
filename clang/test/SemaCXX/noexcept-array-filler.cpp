@@ -10,9 +10,11 @@ struct S { S() { throw 2; } };
 struct N { N() noexcept; };
 struct A { S s[2]; };
 struct B { N n[2]; };
+struct C { int i; S s[2]; };
 
 static_assert(!noexcept(A{}));
 static_assert(!noexcept(A{{}}));
+static_assert(!noexcept(C{1}));
 using S2 = S[2];
 static_assert(!noexcept(S2{}));
 
