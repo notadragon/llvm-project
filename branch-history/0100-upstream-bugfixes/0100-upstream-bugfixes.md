@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Four upstream Clang defects found while implementing contracts, none
+Five upstream defects found while implementing contracts, none
 contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
@@ -46,8 +46,14 @@ like any expression its children decide, and the filler is not among
 `InitListExpr::children()`; it now has a case of its own that merges the
 filler's answer.  GCC is wrong the same way.
 
+libc++'s clang-tidy plugin registered `isExpansionInFileMatching` with an
+empty regex for a module partition given no `ExtraHeader`, which a
+clang-tidy built with assertions rejects, so the generated std-module test
+(`module_std.gen.py`) aborted on its first partition.  The extra-header
+matcher is now registered only when the option is given.
+
 ## Compile gap
-None.  All four are self-contained fixes to existing upstream code, and none
+None.  All five are self-contained fixes to existing upstream code, and none
 references anything this branch adds.
 
 ## Contents
@@ -57,6 +63,7 @@ references anything this branch adds.
 - clang/lib/Parse/ParseDeclCXX.cpp : #19
 - clang/lib/Sema/SemaExceptionSpec.cpp : /InitListExpr/
 - clang/test/SemaCXX/noexcept-array-filler.cpp : *
+- libcxx/test/tools/clang_tidy_checks/header_exportable_declarations.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
