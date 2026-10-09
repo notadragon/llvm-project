@@ -13,6 +13,7 @@ digraph branch_history {
   "1120-p2900-base-serialization";
   "1140-p2900-base-driver";
   "1160-p2900-base-libcxx";
+  "1170-p2900-base-lambdas";
   "1180-p2900-base-tests";
   "1190-base-open-bug-watch";
   "2200-libcontracts";
