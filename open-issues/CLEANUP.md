@@ -22,4 +22,3 @@ observation still holds; check before acting.
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
 | CLANG-589 | RethrowAnalysis is a permissive allow-list interpreter | -- |
-| CLANG-601 | A parameter named from a local class inside a free function's contract is reported as "declared in enclosing context", not "enclosing function 'f'": the parameter has no function DeclContext yet when the declarator's contract is parsed | `clang/lib/Sema/SemaExpr.cpp` (`diagnoseUncapturableValueReferenceOrBinding`) |
