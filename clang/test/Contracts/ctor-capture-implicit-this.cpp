@@ -9,7 +9,7 @@
 
 struct A1 {
   int v = 0;
-  A1() post [c = v] (c == 0) {} // expected-error {{cannot access non-static member 'v' in the postcondition capture initializer of a constructor}} expected-error {{use of undeclared identifier 'c'}}
+  A1() post [c = v] (c == 0) {} // expected-error {{cannot access non-static member 'v' in the postcondition capture initializer of a constructor}}
 };
 struct A2 {
   int v = 0;
