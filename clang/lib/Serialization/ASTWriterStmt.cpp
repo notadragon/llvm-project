@@ -516,6 +516,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasRequiresClause);
+  CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
   Record.push_back(S->getAttrs().size());
 
   Record.AddSourceLocation(S->getKeywordLoc());

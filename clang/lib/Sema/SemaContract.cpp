@@ -1568,6 +1568,17 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
   // the skip to the primary parse keeps instantiations always populating.  The
   // predicate otherwise mirrors the P4283 check in ActOnContractAssert.
   if (auto *CS = Res.getAs<ContractStmt>()) {
+    // Whether the predicate can throw decides whether CodeGen guards it for an
+    // evaluation_exception violation.  Only Sema can answer that completely
+    // (callees' exception specifications, constructors, destructors of
+    // temporaries and of deleted objects, default arguments and member
+    // initializers, ...), so the answer is computed here and kept on the
+    // contract.  A dependent predicate keeps the conservative default; its
+    // instantiation comes back through here.
+    if (getLangOpts().CXXExceptions && Cond &&
+        !Cond->isInstantiationDependent())
+      CS->setPredicateCanThrow(canThrow(Cond) != CT_Cannot);
+
     // Normalize a non-literal (user-generated, P2741-style) diagnostic message
     // to its evaluated string -- getUserMessage() otherwise only understands a
     // StringLiteral message and would return empty for a custom message type

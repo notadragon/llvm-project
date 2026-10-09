@@ -1,11 +1,13 @@
 // REQUIRES: contracts-libcxx, native
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
-// XFAIL: *
 
-// OPEN BUG (CLANG-665 in this fork's open-issues/): a predicate that can
-// throw only through the destructor a delete-expression invokes is emitted
-// without the evaluation_exception try/catch, so the exception escapes the
-// function instead of reaching the violation handler.
+// A predicate that can throw only through the destructor a delete-expression
+// invokes is emitted with the evaluation_exception try/catch, so the
+// exception reaches the violation handler instead of escaping the function
+// (CLANG-665: CodeGen's own walk missed the destructor; the answer is now
+// Sema::canThrow's, kept on the contract).
+//
+// Mirror: owed to GCC as GCC-681 (gnu_gcc open-issues/README.md).
 
 #include <contracts>
 

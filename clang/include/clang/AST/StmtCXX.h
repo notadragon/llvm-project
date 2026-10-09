@@ -1317,6 +1317,7 @@ private:
     ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
+    ContractStmtBits.PredicateCanThrow = true;
     ContractStmtBits.NumAttrs = Attrs.size();
     assert(ContractStmtBits.NumAttrs == Attrs.size() &&
            "too many attributes for the NumAttrs bit-field");
@@ -1346,6 +1347,7 @@ private:
     ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
+    ContractStmtBits.PredicateCanThrow = true;
     ContractStmtBits.NumAttrs = NumAttrs;
     assert(ContractStmtBits.NumAttrs == NumAttrs &&
            "too many attributes for the NumAttrs bit-field");
@@ -1467,6 +1469,13 @@ public:
   /// Whether the label has the P3400 queryable_label facet.
   bool hasQuery() const { return ContractStmtBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
+
+  /// Whether evaluating the predicate can throw (Sema::canThrow, computed
+  /// when the contract is built; conservatively true until then).
+  bool predicateCanThrow() const { return ContractStmtBits.PredicateCanThrow; }
+  void setPredicateCanThrow(bool V = true) {
+    ContractStmtBits.PredicateCanThrow = V;
+  }
 
   /// The synthesized trampolines for those facets (see LocalHandlerFn).
   FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn; }

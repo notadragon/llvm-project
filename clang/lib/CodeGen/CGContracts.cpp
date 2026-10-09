@@ -485,78 +485,6 @@ void CodeGenFunction::EmitCxaContractViolationCall(
   }
 }
 
-// Check if function can throw based on prototype noexcept, also works for
-// destructors which are implicitly noexcept but can be marked noexcept(false).
-static bool FunctionCanThrow(const FunctionDecl *D) {
-  const auto *Proto = D->getType()->getAs<FunctionProtoType>();
-  if (!Proto) {
-    // Function proto is not found, we conservatively assume throwing.
-    return true;
-  }
-  // canThrow() already accounts for every exception-specification form,
-  // including the dynamic ones, so it is the whole test.
-  return Proto->canThrow() != CT_Cannot;
-}
-
-static bool StmtCanThrow(const Stmt *S) {
-  if (const auto *CE = dyn_cast<CallExpr>(S)) {
-    const auto *Callee = CE->getDirectCallee();
-    if (!Callee)
-      // We don't have direct callee. Conservatively assume throwing.
-      return true;
-
-    if (FunctionCanThrow(Callee))
-      return true;
-
-    // Fall through to visit the children.
-  }
-
-  if (isa<CXXThrowExpr>(S))
-    return true;
-
-  // A constructor call can throw like any other call.
-  if (const auto *CE = dyn_cast<CXXConstructExpr>(S))
-    if (FunctionCanThrow(CE->getConstructor()))
-      return true;
-
-  // A new-expression can throw bad_alloc or bad_array_new_length, and a
-  // dynamic_cast to a reference type bad_cast; a potentially evaluated typeid
-  // can throw bad_typeid.
-  if (isa<CXXNewExpr>(S))
-    return true;
-  if (const auto *DC = dyn_cast<CXXDynamicCastExpr>(S);
-      DC && DC->getTypeAsWritten()->isReferenceType())
-    return true;
-  if (const auto *TI = dyn_cast<CXXTypeidExpr>(S);
-      TI && TI->isPotentiallyEvaluated())
-    return true;
-
-  // A default argument or default member initializer is evaluated here, but
-  // is not among the children.
-  if (const auto *DA = dyn_cast<CXXDefaultArgExpr>(S))
-    return StmtCanThrow(DA->getExpr());
-  if (const auto *DI = dyn_cast<CXXDefaultInitExpr>(S))
-    return StmtCanThrow(DI->getExpr());
-
-  if (const auto *TE = dyn_cast<CXXBindTemporaryExpr>(S)) {
-    // Special handling of CXXBindTemporaryExpr here as calling of Dtor of the
-    // temporary is not part of `children()` as covered in the fall through.
-    // We need to mark entire statement as throwing if the destructor of the
-    // temporary throws.
-    const auto *Dtor = TE->getTemporary()->getDestructor();
-    if (FunctionCanThrow(Dtor))
-      return true;
-
-    // Fall through to visit the children.
-  }
-
-  for (const auto *child : S->children())
-    if (StmtCanThrow(child))
-      return true;
-
-  return false;
-}
-
 /// The method the local-handler trampoline calls, or null.  The rethrow
 /// analysis below has to reason about exactly that method.  Sema synthesized
 /// the trampoline (getLabelFacetTrampoline in SemaContract.cpp); its body is
@@ -1388,12 +1316,11 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
   const bool GuardThrows =
       getLangOpts().Exceptions && getLangOpts().ContractExceptions;
 
-  // Unlike the predicate-throw path (emitCheckForSemantic), which uses
-  // StmtCanThrow to avoid try/catch overhead on a condition expression,
-  // always wrap capture construction here: a capture is constructed, which is
-  // the case StmtCanThrow recognises least reliably (it reads only the
-  // exception specification of the constructor it can see), and missing one
-  // would let the exception propagate unguarded.
+  // Unlike the predicate-throw path (emitCheckForSemantic), which skips the
+  // try/catch when Sema found the predicate cannot throw
+  // (ContractStmt::predicateCanThrow), always wrap capture construction here:
+  // nothing records whether a capture's construction can throw, and missing
+  // one would let the exception propagate unguarded.
   Address FailedFlag = Address::invalid();
   llvm::Constant *ViolationInfo = nullptr;
   CXXTryStmt *Try = nullptr;
@@ -2519,7 +2446,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   // rethrowing, catching the predicate's exception only to hand it to that
   // handler is pure overhead -- let it propagate instead.
   if (getLangOpts().Exceptions && getLangOpts().ContractExceptions &&
-      StmtCanThrow(S.getCond()) &&
+      S.predicateCanThrow() &&
       !contractLocalHandlerAlwaysRethrows(*this, S, Semantic, IsPostCapture)) {
     // Base P2900 evaluation_exception: a predicate that itself throws is a
     // violation with detection_mode ExceptionRaised.  Evaluate the predicate

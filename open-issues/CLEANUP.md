@@ -16,4 +16,3 @@ observation still holds; check before acting.
 | ID | Cleanup | Where |
 |----|---------|-------|
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
-| CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow.  Decision owed: notadragon_wg21 `DECISIONS.md` E47 (M13-Clang) | -- |

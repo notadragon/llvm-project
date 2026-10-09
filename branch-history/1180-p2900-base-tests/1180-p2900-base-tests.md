@@ -161,12 +161,14 @@ waiting one commit for its runtime.
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
+- clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-const-function-pointer-param.cpp : *
 - clang/test/Contracts/postcondition-function-param-reason.cpp : *
 - clang/test/Contracts/postcondition-outer-local.cpp : *
 - clang/test/Contracts/predicate-throw-constructor.cpp : *
+- clang/test/Contracts/predicate-throw-delete.cpp : *
 - clang/test/Contracts/predicate-throw-default-arg.cpp : *
 - clang/test/Contracts/predicate-throw-new-array.cpp : *
 - clang/test/Contracts/redecl-condition-folded.cpp : *

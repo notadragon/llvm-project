@@ -946,7 +946,13 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasRequiresClause : 1;
 
-    enum { NumContractStmtBits = 17 };
+    // Whether evaluating the predicate can throw, as Sema::canThrow answers
+    // it when the contract is built (true until then).  CodeGen guards the
+    // predicate for an evaluation_exception violation only if it can.
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned PredicateCanThrow : 1;
+
+    enum { NumContractStmtBits = 18 };
 
     unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };
