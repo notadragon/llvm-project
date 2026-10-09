@@ -1,10 +1,16 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3098 -fcontract-evaluation-semantic=enforce -emit-llvm-only -verify %s
+// RUN: not %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3098 -fsyntax-only -fdiagnostics-parseable-fixits %s 2>&1 | FileCheck %s
 
 // A P3098 postcondition capture naming a function parameter pack unexpanded
 // (`post [xs]`), or an init-capture that is not a pack whose initializer
 // names one (`post [y = xs]`), is diagnosed in the template definition, as a
 // lambda's `[xs]` and `[y = xs]` are.  The instantiation then has no capture
 // and compiles.  The expanded forms are in p3098-unexpanded-pack-predicate.cpp.
+//
+// The ellipsis goes after the name of a simple capture (`[xs...]`) and before
+// the name of an init-capture (`[...y = xs]`), as in a lambda (D3098R3's
+// grammar); on the other side it is diagnosed with a fix-it moving it
+// (CLANG-663, the mirror of GCC-680), and the capture recovers as a pack.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3098-unexpanded-pack-capture.C
 // and p3098-unexpanded-pack-capture-inst.C.
@@ -15,10 +21,29 @@ int p3(T... xs) post [xs] (true) { return 0; } // expected-error {{initializer c
 template <class... T>
 int p4(T... xs) post [y = xs] (true) { return 0; } // expected-error {{initializer contains unexpanded parameter pack 'xs'}}
 
+template <class... T>
+int ok(T... xs) post [...y = xs] (((y > 0) && ...)) { return 0; } // OK
+template <class... T>
+int ok2(T... xs) post [xs...] (((xs > 0) && ...)) { return 0; } // OK
+template <class... T>
+int bad(T... xs) post [...xs] (((xs > 0) && ...)) { return 0; } // expected-error {{ellipsis in pack capture must appear after the name of the capture}}
+template <class... T>
+int bad2(T... xs) post [...xs...] (((xs > 0) && ...)) { return 0; } // expected-error {{ellipsis in pack capture must appear after the name of the capture}}
+template <class... T>
+int bad3(T... xs) post [y... = xs] (((y > 0) && ...)) { return 0; } // expected-error {{ellipsis in pack init-capture must appear before the name of the capture}}
+
+// CHECK: fix-it:"{{.*}}":{[[@LINE-6]]:24-[[@LINE-6]]:27}:""
+// CHECK: fix-it:"{{.*}}":{[[@LINE-7]]:29-[[@LINE-7]]:29}:"..."
+// CHECK: fix-it:"{{.*}}":{[[@LINE-6]]:25-[[@LINE-6]]:28}:""
+// CHECK: fix-it:"{{.*}}":{[[@LINE-5]]:25-[[@LINE-5]]:25}:"..."
+// CHECK: fix-it:"{{.*}}":{[[@LINE-6]]:26-[[@LINE-6]]:29}:""
+
 // The same on a declaration, whose contracts are parsed with it.
 template <class... T>
 int d3(T... xs) post [xs] (true); // expected-error {{initializer contains unexpanded parameter pack 'xs'}}
 template <class... T>
 int d5(T... xs) post [...y = xs] (y > 0); // expected-error {{expression contains unexpanded parameter pack 'y'}}
+template <class... T>
+int d6(T... xs) post [...xs] (((xs > 0) && ...)); // expected-error {{ellipsis in pack capture must appear after the name of the capture}}
 
-int main() { return p3(1, 2) + p4(1, 2); }
+int main() { return p3(1, 2) + p4(1, 2) + ok(1, 2) + ok2(1, 2) + bad(1, 2); }

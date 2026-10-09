@@ -869,11 +869,12 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
       break;
     }
 
-    // Check for ... prefix (pack init-capture: [...x = args])
-    if (Tok.is(tok::ellipsis)) {
-      IsPackExpansion = true;
-      ConsumeToken();
-    }
+    // The ellipsis of a pack capture goes before the name of an init-capture
+    // ([...x = args]) and after any other name ([args...]), as in a lambda
+    // ([dcl.contract.capture]); both positions are recorded and checked once
+    // the initializer, or its absence, is known.
+    SourceLocation LeadingEllipsisLoc, TrailingEllipsisLoc;
+    TryConsumeToken(tok::ellipsis, LeadingEllipsisLoc);
 
     // Having skipped past the ']', recover as the default-capture rejections
     // do: return true so that the predicate is still parsed in the contract's
@@ -888,11 +889,7 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
     IdentifierInfo *Id = Tok.getIdentifierInfo();
     SourceLocation IdLoc = ConsumeToken();
 
-    // Check for pack expansion suffix: [args...]
-    if (!IsPackExpansion && Tok.is(tok::ellipsis)) {
-      IsPackExpansion = true;
-      ConsumeToken();
-    }
+    TryConsumeToken(tok::ellipsis, TrailingEllipsisLoc);
 
     ExprResult Init;
     if (Tok.is(tok::equal)) {
@@ -906,6 +903,29 @@ bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
         return true;
       }
     }
+
+    // An ellipsis on the wrong side of the name is diagnosed as a lambda's is,
+    // with a fix-it moving it, and the capture recovers as the pack it was
+    // evidently meant to be.  `[...xs...]` has its expected ellipsis too, and
+    // only the leading one is wrong.
+    bool InitCapture = Init.isUsable();
+    SourceLocation ExpectedEllipsisLoc =
+        InitCapture ? LeadingEllipsisLoc : TrailingEllipsisLoc;
+    SourceLocation MisplacedEllipsisLoc =
+        InitCapture ? TrailingEllipsisLoc : LeadingEllipsisLoc;
+    if (MisplacedEllipsisLoc.isValid()) {
+      auto &&D = Diag(MisplacedEllipsisLoc,
+                      diag::err_lambda_capture_misplaced_ellipsis);
+      D << InitCapture << FixItHint::CreateRemoval(MisplacedEllipsisLoc);
+      if (ExpectedEllipsisLoc.isInvalid())
+        D << FixItHint::CreateInsertion(
+            InitCapture ? IdLoc
+                        : Lexer::getLocForEndOfToken(
+                              IdLoc, 0, PP.getSourceManager(), getLangOpts()),
+            "...");
+    }
+    IsPackExpansion =
+        LeadingEllipsisLoc.isValid() || TrailingEllipsisLoc.isValid();
 
     // A name may appear only once in a capture list, as in a lambda's
     // ([expr.prim.lambda.capture]); a second capture of it is dropped.
