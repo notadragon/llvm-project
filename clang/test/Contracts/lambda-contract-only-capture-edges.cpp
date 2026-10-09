@@ -9,11 +9,7 @@
 // an outer lambda for a lambda in a contract assertion (or in one's own
 // precondition), a lambda in a template, a generic lambda's own
 // precondition and postcondition, and the controls that are not captures
-// for contract assertions only.  One error per line.  (For p5 and p6, a
-// generic lambda's own precondition and postcondition, Clang reports the
-// capture at instantiation as a reference to a local of the enclosing
-// function rather than with the contract-only-capture diagnostic; the
-// program is rejected either way.)
+// for contract assertions only.  One error per line.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-edges.C
 // in the gnu_gcc fork.
@@ -71,8 +67,8 @@ void own (int i)
   auto p2 = [=] pre ([=] { return y; } ()) {};	// expected-error {{must be captured explicitly}}
   auto p3 = [=] { return [=] pre (i > 0) {}; };	// expected-error {{must be captured explicitly}}
   auto p4 = [=] { (void) i; return [=] pre (i > 0) {}; };	// expected-error {{must be captured explicitly}}
-  auto p5 = [=] (auto a) pre (i > a) {};	// expected-error {{reference to local variable 'i' declared in enclosing function}}
-  auto p6 = [=] (const auto a) post (i > a) {};	// expected-error {{reference to local variable 'i' declared in enclosing function}}
+  auto p5 = [=] (auto a) pre (i > a) {};	// expected-error {{must be captured explicitly}}
+  auto p6 = [=] (const auto a) post (i > a) {};	// expected-error {{must be captured explicitly}}
   p1 (1); p2 (); p3 (); p4 (); p5 (0); p6 (0);
 }
 

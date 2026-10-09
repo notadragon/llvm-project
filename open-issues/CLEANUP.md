@@ -22,7 +22,5 @@ observation still holds; check before acting.
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
 | CLANG-589 | RethrowAnalysis is a permissive allow-list interpreter | -- |
-| CLANG-595 | The implicit-capture-used-only-in-a-contract diagnostic words one shape oddly (see fan-out c-b-5) | `clang/lib/Sema/SemaContract.cpp` (`LambdaCaptureChecker`) |
-| CLANG-597 | For a generic lambda, the contract implicit-capture error uses the generic "reference to local variable declared in enclosing function" wording instead of the contract-capture wording (noted in the GCC fork's GCC-503) | `clang/lib/Sema/SemaExpr.cpp` |
 | CLANG-598 | After a lambda implicit-member-access error in a constructor precondition, Clang adds a follow-on "void not contextually convertible to bool" error | `clang/lib/Sema/SemaContract.cpp` |
 | CLANG-601 | A parameter named from a local class inside a free function's contract is reported as "declared in enclosing context", not "enclosing function 'f'": the parameter has no function DeclContext yet when the declarator's contract is parsed | `clang/lib/Sema/SemaExpr.cpp` (`diagnoseUncapturableValueReferenceOrBinding`) |

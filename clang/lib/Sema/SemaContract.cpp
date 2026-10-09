@@ -106,8 +106,16 @@ ExprResult Sema::ActOnContractAssertCondition(Expr *Cond) {
   assert(currentEvaluationContext().isContractAssertionContext() &&
          "Wrong context for statement");
 
+  // A type-dependent predicate is finished as a full-expression all the same:
+  // that is where a generic lambda commits the potential captures the
+  // predicate names, and without it they wait for the next full-expression in
+  // the body, if there is one, and are otherwise never made -- so an entity
+  // the lambda's contract assertions alone name went uncaptured and was
+  // reported at instantiation as a reference to a local of the enclosing
+  // function, not as a capture for contract assertions only.
   if (Cond->isTypeDependent())
-    return Cond;
+    return ActOnFinishFullExpr(Cond, Cond->getExprLoc(),
+                               /*DiscardedValue=*/false);
 
   ConditionResult Res =
       ActOnCondition(getCurScope(), Cond->getExprLoc(), Cond,
@@ -1685,23 +1693,16 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   // static_cast, so the wrapper lands in the ContractSpecifierDecl as a bogus
   // ContractStmt and the next walk of the contract list reads garbage.
   //
-  // Cleanup is dirty here exactly when the predicate is type-dependent -- so
-  // ActOnContractAssertCondition returned early, before the ActOnCondition ->
-  // ActOnFinishFullExpr that would otherwise have reset it -- and the
-  // predicate nonetheless holds a non-dependent temporary with a non-trivial
-  // destructor.
-  //
-  // Those cleanups must still be discharged rather than merely skipped: the
-  // contract's expression evaluation context is potentially-evaluated, so
+  // The predicate's own cleanups are already an ExprWithCleanups on the
+  // condition: ActOnContractAssertCondition finishes it as a full-expression,
+  // type-dependent or not.  Anything else left pending must still be
+  // discharged rather than merely skipped: the contract's expression
+  // evaluation context is potentially-evaluated, so
   // PopExpressionEvaluationContext MERGES its cleanup state into the parent
   // instead of restoring it, and the flag would escape all the way out to
   // ActOnFinishFunctionBody's "Unaccounted cleanups in function" assertion.
-  // Discarding them is right, and is the only thing ActOnFinishFullStmt was
-  // usefully doing here: a dependent predicate's temporaries are created
-  // afresh -- and their cleanups re-registered -- when TransformCondition
-  // re-finalizes the predicate at instantiation.  A non-dependent predicate
-  // has nothing to discard, because ActOnContractAssertCondition already
-  // turned its cleanups into an ExprWithCleanups on the condition itself.
+  // Discarding them is right, and is the only thing ActOnFinishFullStmt would
+  // usefully do here.
   CleanupVarDeclMarking();
   DiscardCleanupsInEvaluationContext();
   return Res;

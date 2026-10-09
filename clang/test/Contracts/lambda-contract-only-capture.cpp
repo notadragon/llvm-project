@@ -3,9 +3,8 @@
 // A local entity implicitly captured by a lambda only because it is named in
 // contract assertions makes the program ill-formed ([expr.prim.lambda.capture]),
 // including a capture made on behalf of a lambda inside the predicate (the
-// standard's example f7).  For the generic lambda Clang uses the generic
-// "reference to local variable" wording rather than the contract-capture one,
-// which this accepts.
+// standard's example f7), and in a generic lambda whose predicate is
+// type-dependent, which has no other statement to commit the capture.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture.C,
 // lambda-contract-only-capture-generic.C and
@@ -41,8 +40,14 @@ void k(int x) {
 }
 
 void gen(int t) {
-// expected-note@-1 {{'t' declared here}}
-  auto t1 = [=](auto u) pre(u > t) {};         // expected-error-re {{{{used only in contract assertions|reference to local variable 't'}}}}
+  auto t1 = [=](auto u) pre(u > t) {};         // expected-error {{local entity 't' is used only in contract assertions}}
+  // expected-note@-1 {{capture of local entity 't' is required here}}
+  // expected-note@-2 {{within contract context introduced here}}
+  // expected-note@-3 {{add 't' to the capture list}}
   t1(1);
-  // expected-note@-1 {{in instantiation of function template specialization 'gen(int)::(lambda)::operator()<int>' requested here}}
+  auto t2 = [&](auto u) { contract_assert(u > t); }; // expected-error {{local entity 't' is used only in contract assertions}}
+  // expected-note@-1 {{capture of local entity 't' is required here}}
+  // expected-note@-2 {{within contract context introduced here}}
+  // expected-note@-3 {{add 't' to the capture list}}
+  t2(1);
 }
