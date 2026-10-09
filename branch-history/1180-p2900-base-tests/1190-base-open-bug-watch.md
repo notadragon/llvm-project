@@ -35,6 +35,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/bytecode-constexpr-contract-problems.cpp : *
 - clang/test/Contracts/contract-redecl-mismatch-namespace-control.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
+- clang/test/Contracts/OpenBugs/lambda-capture-constified-by-own-contract.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-trailing-return-type.cpp : *
 - clang/test/Contracts/this-in-member-declaration-controls.cpp : *
