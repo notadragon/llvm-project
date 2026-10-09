@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Three upstream Clang defects found while implementing contracts, none
+Four upstream Clang defects found while implementing contracts, none
 contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
@@ -39,8 +39,15 @@ templated function, and `ParseTrailingRequiresClause` diagnosed only a
 declarator without a function chunk, which a typedef of function type has;
 it now tests the storage class too.  GCC rejects it.
 
+The noexcept operator ignored the elements an initializer list leaves to
+its array filler: for `struct A { S s[2]; }` with a potentially-throwing
+`S::S()`, `noexcept(A{})` was true.  `Sema::canThrow` treated `InitListExpr`
+like any expression its children decide, and the filler is not among
+`InitListExpr::children()`; it now has a case of its own that merges the
+filler's answer.  GCC is wrong the same way.
+
 ## Compile gap
-None.  All three are self-contained fixes to existing upstream code, and none
+None.  All four are self-contained fixes to existing upstream code, and none
 references anything this branch adds.
 
 ## Contents
@@ -48,6 +55,8 @@ references anything this branch adds.
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
 - clang/test/SemaCXX/constexpr-vbase-lifetime.cpp : *
 - clang/lib/Parse/ParseDeclCXX.cpp : #19
+- clang/lib/Sema/SemaExceptionSpec.cpp : /InitListExpr/
+- clang/test/SemaCXX/noexcept-array-filler.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *

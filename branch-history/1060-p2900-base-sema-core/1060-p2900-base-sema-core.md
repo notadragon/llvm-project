@@ -56,7 +56,7 @@ call sites are in the later commits, not stubbed here.
 - clang/lib/Sema/SemaDeclAttr.cpp : *
 - clang/lib/Sema/SemaHLSL.cpp : *
 - clang/lib/Sema/SemaDeclCXX.cpp : *
-- clang/lib/Sema/SemaExceptionSpec.cpp : *
+- clang/lib/Sema/SemaExceptionSpec.cpp : /ContractStmtClass/
 - clang/lib/Sema/SemaExprMember.cpp : *
 - clang/lib/Sema/SemaOverload.cpp : *
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *

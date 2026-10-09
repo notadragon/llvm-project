@@ -1,7 +1,7 @@
 # CLANG-664: the noexcept operator ignores an initializer list's array filler
 
 **Kind:** defect (wrong `noexcept` result; wrong code in a contract predicate)
-**Status:** Open -- found 2026-10-09, M17-Clang, moving contract predicates
+**Status:** Fixed here (M17-Clang, 2026-10-09) -- found 2026-10-09, M17-Clang, moving contract predicates
 onto `Sema::canThrow` (CLANG-587)
 **Component:** clang / Sema (`Sema::canThrow`, `SemaExceptionSpec.cpp`)
 **Upstream Link:** None found (searched 2026-10-09: GitHub issue search on
@@ -37,5 +37,11 @@ decided by `Sema::canThrow` (CLANG-587), so a predicate such as
 of reaching the violation handler.  The partial walk CodeGen used before had
 the same hole, for the same reason.
 
-Its `verify.sh` case is `CLANG-664` in `verify-cases.txt`; the watch test is
-`clang/test/Contracts/OpenBugs/noexcept-array-filler.cpp`.
+Its `verify.sh` case is `CLANG-664` in `verify-cases.txt`.
+
+Fixed on this branch by a case of its own for `InitListExpr` in
+`Sema::canThrow` that merges the filler's answer into the children's; the
+regression tests are `clang/test/SemaCXX/noexcept-array-filler.cpp` (which
+replaced the watch test `clang/test/Contracts/OpenBugs/noexcept-array-filler.cpp`)
+and `clang/test/Contracts/predicate-throw-array-filler.cpp`.  Mirrored in
+the GCC fork as GCC-681 (GCC's `noexcept` is wrong the same way).
