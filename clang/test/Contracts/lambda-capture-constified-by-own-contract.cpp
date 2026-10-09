@@ -13,6 +13,6 @@ int f() {
   auto l2 = [&](const int u) { contract_assert(u > t); t = 5; return u; };
   auto l3 = [&](const auto u) post(u > t) { t = 5; return u; };
   auto l4 = [&](const int u) { t = 5; contract_assert(u > t); return u; };
-  auto bad = [&] pre(++t > 0) {}; // expected-error {{cannot assign to}}
+  auto bad = [&t] pre(++t > 0) {}; // expected-error {{cannot assign to}}
   return l(4) + l2(4) + l3(4) + l4(4);
 }
