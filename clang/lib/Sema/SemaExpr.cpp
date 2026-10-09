@@ -14652,26 +14652,15 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
 
   assert(Var->hasLocalStorage() && "capture added 'const' to non-local?");
 
-  // Decide whether the first capture was for a block or a lambda.
-  DeclContext *DC = S.CurContext, *Prev = nullptr;
-  unsigned ScopeIndex = S.FunctionScopes.size();
-
+  // A variable a contract predicate names across the contract boundary is
+  // const there whatever captured it.
   if (S.getContractConstification(Var) == CC_ApplyConst)
     return NCCK_Contract;
 
-  bool PassedThroughContract = false;
-
-  if (ScopeIndex - 1u < S.FunctionScopes.size()) {
-    PassedThroughContract |= S.FunctionScopes[ScopeIndex - 1]->isInContract();
-  }
-
+  // Decide whether the first capture was for a block or a lambda.
+  DeclContext *DC = S.CurContext, *Prev = nullptr;
   // Decide whether the first capture was for a block or a lambda.
   while (DC) {
-    if (DC->isFunctionOrMethod()) {
-      --ScopeIndex;
-      assert(ScopeIndex < S.FunctionScopes.size());
-      PassedThroughContract |= S.FunctionScopes[ScopeIndex]->isInContract();
-    }
     // For init-capture, it is possible that the variable belongs to the
     // template pattern of the current context.
     if (auto *FD = dyn_cast<FunctionDecl>(DC))
@@ -14683,18 +14672,9 @@ static NonConstCaptureKind isReferenceToNonConstCapture(Sema &S, Expr *E) {
     Prev = DC;
     DC = DC->getParent();
   }
-  if (!DC) {
-    --ScopeIndex;
-    if (ScopeIndex < S.FunctionScopes.size())
-      PassedThroughContract |= S.FunctionScopes[ScopeIndex]->isInContract();
-  }
   // Unless we have an init-capture, we've gone one step too far.
   if (!Var->isInitCapture())
     DC = Prev;
-
-  if (PassedThroughContract && !isa<PostconditionCaptureDecl>(Var))
-    return NCCK_Contract;
-
   return (isa<BlockDecl>(DC) ? NCCK_Block : NCCK_Lambda);
 }
 

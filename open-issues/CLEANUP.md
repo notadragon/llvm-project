@@ -18,7 +18,6 @@ observation still holds; check before acting.
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
 | CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
 | CLANG-208 | P4283 requires-clause substituted twice on the instantiation path (atom by atom for satisfaction, then whole for storage) (the duplicated non-template predicate in SemaContract is done) | `TreeTransform.h` (`TransformContractStmt`) |
-| CLANG-372 | `isReferenceToNonConstCapture` decides `NCCK_Contract` from two oracles, `getContractConstification` and its own scope walk (`PassedThroughContract`); the `DeclRefExpr` bits are gone since M9 | `SemaExpr.cpp` (`isReferenceToNonConstCapture`) |
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow | -- |
 | CLANG-588 | facet calls are hand-built in IR, and facet lookup is re-done in CodeGen | -- |
