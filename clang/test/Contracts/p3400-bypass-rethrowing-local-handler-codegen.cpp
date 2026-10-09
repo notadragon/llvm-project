@@ -8,7 +8,7 @@
 // unanalysable statement, and a suite that compiles without -g never sees it
 // while Compiler Explorer and most real builds always pass it.  Clang walks
 // the AST and so has no such hole; this pins it.  GCC mirror:
-// g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-9.C.
+// g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-debug-codegen.C.
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -g \
 // RUN:   -fcontract-evaluation-semantic=enforce %libcxx_flags -S -emit-llvm -o - | \
 // RUN:   FileCheck %s \
@@ -18,7 +18,7 @@
 // rethrows an evaluation_exception, so no check wraps its predicate in an EH
 // region -- the _ex entry point, only ever called from that region, is absent.
 // The predicate-false path is untouched, which the positive CHECK pins.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-3.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-codegen.C)
 
 #include <contracts>
 #include <exception>

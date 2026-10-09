@@ -5,7 +5,7 @@
 // P3400: the bypass is restricted to enforce and observe.  The
 // noexcept semantics (P4298) exist to guarantee nothing propagates out of a
 // check, so their EH region must survive even for a rethrowing handler.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-5.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-semantics-codegen.C)
 
 #include <contracts>
 

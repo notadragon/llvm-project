@@ -5,7 +5,7 @@
 // P3400: the bypass is conservative.  None of these handlers is
 // provably a bare rethrow of the in-flight exception, so every one of these
 // checks keeps its EH region and still calls the _ex entry point.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-4.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-negative-codegen.C)
 
 #include <contracts>
 #include <exception>

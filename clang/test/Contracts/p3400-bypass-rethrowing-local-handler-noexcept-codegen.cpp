@@ -11,7 +11,7 @@
 // The walk applies that test at every frame as it unwinds, not just at the
 // handler.  -Wno-exceptions: several handlers here deliberately rethrow from
 // a nothrow frame, which is the very thing being tested.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-10.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-noexcept-codegen.C)
 
 #include <contracts>
 

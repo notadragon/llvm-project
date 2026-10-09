@@ -6,7 +6,7 @@
 // all three assertion kinds.  With a rethrowing local handler the exception
 // escapes rather than terminating, which is what the caught-and-rethrown code
 // did too.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-2.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-enforce.C)
 
 #include <contracts>
 

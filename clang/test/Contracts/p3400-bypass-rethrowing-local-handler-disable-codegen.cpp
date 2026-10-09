@@ -9,7 +9,7 @@
 
 // P3400: -fno-contract-bypass-rethrowing-local-handler turns the optimization off, so a
 // handler that would otherwise qualify gets its EH region back.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-7.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-disable-codegen.C)
 
 #include <contracts>
 

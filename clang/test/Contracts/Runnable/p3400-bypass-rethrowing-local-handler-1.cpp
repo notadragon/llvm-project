@@ -11,7 +11,7 @@
 // end elides it and the exception propagates on its own.  Behaviour must be
 // indistinguishable from catching and rethrowing, which is why this runs both
 // with and without -fno-contract-bypass-rethrowing-local-handler.
-// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-1.C)
+// (GCC mirror: g++.dg/contracts/cpp26/p3400-bypass-rethrowing-local-handler-observe.C)
 
 #include <contracts>
 
