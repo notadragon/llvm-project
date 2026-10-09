@@ -1605,6 +1605,23 @@ public:
   ContractEvaluationSemantic
   ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
+  /// The groups a P3595 configuration query for this contract names: \p Groups
+  /// when there are any (a label's group_names), else the
+  /// [[clang::contract_group]] attribute's group, copied into \p Storage.
+  ArrayRef<std::string>
+  getConfigGroups(ArrayRef<std::string> Groups,
+                  SmallVectorImpl<std::string> &Storage) const;
+
+  /// The P3595 configuration query for this contract in function context
+  /// \p FnCtx: its kind and keyword location, \p Groups (which must outlive
+  /// the query) and \p AllowedMask -- plus "ignore" for a caller-side query,
+  /// since a caller-side check may always be ignored.
+  ContractQuery buildConfigQuery(const ASTContext &Ctx,
+                                 const DeclContext *FnCtx, unsigned AllowedMask,
+                                 ArrayRef<std::string> Groups,
+                                 bool CallerSide = false,
+                                 bool InConstantEvaluation = false) const;
+
 private:
   /// Resolve the semantic for one side of this contract -- callee or caller,
   /// at run time or in constant evaluation -- unless \p Cache holds it, and

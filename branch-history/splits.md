@@ -208,12 +208,12 @@ the fallback is too; the base facility's message is the syntactic one.
 
 ## clang/lib/AST/StmtCXX.cpp#1.14
 
-`resolveCachedSemantic` puts a `[[clang::contract_group]]` group in the
-configuration query.  The attribute is `2400-p3595`'s; without it the
+`getConfigGroups` falls back to a `[[clang::contract_group]]` group for
+the configuration query.  The attribute is `2400-p3595`'s; without it the
 query has no groups.
 
 - +/^  if \(auto \*A = getAttr<ContractGroupAttr>\(\)\)$/
-- +/^  Q\.Groups = GroupsVec;$/
+- +/^  return Storage;$/
 
 ## clang/lib/AST/ASTContext.cpp#1.2
 

@@ -991,33 +991,13 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 static void resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
                                   ArrayRef<std::string> Groups) {
-  ContractQuery Q;
-  Q.Kind = CS->getContractKind();
-  Q.CallerSide = false;
-  Q.AllowedMask = AllowedMask;
-  Q.Groups = Groups;
-  Q.FnContext = S.CurContext;
-  Q.Loc = CS->getKeywordLoc();
-  Q.SM = &S.getSourceManager();
-
   const auto &Opts = S.Context.getLangOpts().ContractOpts;
-  ContractEvaluationSemantic EffectiveSem = Opts.resolveContractSemantic(Q);
+  CS->setTransformedSemantic(Opts.resolveContractSemantic(
+      CS->buildConfigQuery(S.Context, S.CurContext, AllowedMask, Groups)));
 
-  CS->setTransformedSemantic(EffectiveSem);
-
-  // Resolve caller-side semantic.
-  ContractQuery CQ;
-  CQ.Kind = CS->getContractKind();
-  CQ.CallerSide = true;
-  CQ.AllowedMask =
-      AllowedMask |
-      (1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore));
-  CQ.Groups = Groups;
-  CQ.FnContext = S.CurContext;
-  CQ.Loc = CS->getKeywordLoc();
-  CQ.SM = &S.getSourceManager();
-
-  ContractEvaluationSemantic CallerSem = Opts.resolveContractSemantic(CQ);
+  ContractEvaluationSemantic CallerSem =
+      Opts.resolveContractSemantic(CS->buildConfigQuery(
+          S.Context, S.CurContext, AllowedMask, Groups, /*CallerSide=*/true));
   CS->setCallerSemantic(CallerSem);
 }
 
@@ -1052,28 +1032,15 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   // Match resolveContractConfig's group resolution: if no groups were supplied
   // (labeled via group_names, or unlabeled), fall back to the
   // [[clang::contract_group]] attribute so the dynamic scan matches the same
-  // entry the scalar scan did.
-  SmallVector<std::string> GroupsStorage(Groups.begin(), Groups.end());
-  if (GroupsStorage.empty()) {
-    if (auto *A = CS->getAttr<ContractGroupAttr>())
-      GroupsStorage.push_back(A->getGroup().str());
-  }
-
-  // Build the same runtime query resolveContractConfig used, then ask for the
-  // matched entry's dynamic descriptor (never in a constant-evaluation context:
-  // a dynamic selector is never called at compile time).
-  ContractQuery Q;
-  Q.Kind = CS->getContractKind();
-  Q.CallerSide = false;
-  Q.InConstantEvaluation = false;
-  Q.AllowedMask = AllowedMask;
-  Q.Groups = GroupsStorage;
-  Q.FnContext = S.CurContext;
-  Q.Loc = CS->getKeywordLoc();
-  Q.SM = &S.getSourceManager();
-
+  // entry the scalar scan did.  Build the same runtime query
+  // resolveContractConfig used, then ask for the matched entry's dynamic
+  // descriptor (never in a constant-evaluation context: a dynamic selector is
+  // never called at compile time).
+  SmallVector<std::string, 1> GroupsStorage;
   const auto &Opts = S.Context.getLangOpts().ContractOpts;
-  ContractDynamicResult Dyn = Opts.resolveContractDynamic(Q);
+  ContractDynamicResult Dyn = Opts.resolveContractDynamic(
+      CS->buildConfigQuery(S.Context, S.CurContext, AllowedMask,
+                           CS->getConfigGroups(Groups, GroupsStorage)));
   if (!Dyn.Found)
     return;
 
@@ -1180,11 +1147,11 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
 
   // Step 2: Extract group names from identification_label facet, falling back
   // to the [[clang::contract_group]] attribute.
-  SmallVector<std::string> LabelGroups =
+  SmallVector<std::string> LabelNames =
       extractGroupNames(S, LabelExpr, LabelTy, RD, Loc);
-  if (LabelGroups.empty())
-    if (auto *A = CS->getAttr<ContractGroupAttr>())
-      LabelGroups.push_back(A->getGroup().str());
+  SmallVector<std::string, 1> LabelGroupsStorage;
+  ArrayRef<std::string> LabelGroups =
+      CS->getConfigGroups(LabelNames, LabelGroupsStorage);
 
   // Step 3: Apply the -fcontracts-allow-assume gate to get the effective
   // allowed set (base gated by the flag, intersected with the label), then
@@ -1238,18 +1205,11 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
 
   // Also eagerly resolve CE semantic for labeled contracts.
   {
-    ContractQuery CEQ;
-    CEQ.Kind = CS->getContractKind();
-    CEQ.CallerSide = false;
-    CEQ.InConstantEvaluation = true;
-    CEQ.AllowedMask = AllowedMask;
-    CEQ.Groups = LabelGroups;
-    CEQ.FnContext = S.CurContext;
-    CEQ.Loc = CS->getKeywordLoc();
-    CEQ.SM = &S.getSourceManager();
-
     const auto &Opts = S.Context.getLangOpts().ContractOpts;
-    ContractEvaluationSemantic CESem = Opts.resolveContractSemantic(CEQ);
+    ContractEvaluationSemantic CESem =
+        Opts.resolveContractSemantic(CS->buildConfigQuery(
+            S.Context, S.CurContext, AllowedMask, LabelGroups,
+            /*CallerSide=*/false, /*InConstantEvaluation=*/true));
 
     if (ComputeResult) {
       std::optional<int64_t> CECompute =

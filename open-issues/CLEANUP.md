@@ -17,7 +17,6 @@ observation still holds; check before acting.
 |----|---------|-------|
 | CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed | -- |
 | CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
-| CLANG-189 | `ContractQuery` hand-assembled at 4 Sema sites (+4 StmtCXX, +2 CGContracts), group-attr fallback and Ignore-bit rule duplicated; want one query builder | `SemaContract.cpp:844,859`, `StmtCXX.cpp:448,472` |
 | CLANG-190 | `ContractFacetProbeArgs`/`facetCallViable` used only by near-miss warning; detection path re-rolls probe/lookup preamble 4-6 times | `SemaContract.cpp:268,308` |
 | CLANG-201 | Facet names as 16+ bare string literals; near-miss list and `ContractFacetProbeArgs::build` dispatch hand-kept in sync; Step 6 re-scans methods by name | `SemaContract.cpp:1106-1108` |
 | CLANG-208 | P4283 requires-clause substituted twice on the instantiation path (atom by atom for satisfaction, then whole for storage) (the duplicated non-template predicate in SemaContract is done) | `TreeTransform.h` (`TransformContractStmt`) |

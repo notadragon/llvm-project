@@ -476,30 +476,48 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   return Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
 }
 
+ArrayRef<std::string>
+ContractStmt::getConfigGroups(ArrayRef<std::string> Groups,
+                              SmallVectorImpl<std::string> &Storage) const {
+  if (!Groups.empty())
+    return Groups;
+  Storage.clear();
+  if (auto *A = getAttr<ContractGroupAttr>())
+    Storage.push_back(A->getGroup().str());
+  return Storage;
+}
+
+ContractQuery ContractStmt::buildConfigQuery(const ASTContext &Ctx,
+                                             const DeclContext *FnCtx,
+                                             unsigned AllowedMask,
+                                             ArrayRef<std::string> Groups,
+                                             bool CallerSide,
+                                             bool InConstantEvaluation) const {
+  ContractQuery Q;
+  Q.Kind = getContractKind();
+  Q.CallerSide = CallerSide;
+  Q.InConstantEvaluation = InConstantEvaluation;
+  Q.AllowedMask = AllowedMask;
+  if (CallerSide)
+    Q.AllowedMask |=
+        1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  Q.Groups = Groups;
+  Q.FnContext = FnCtx;
+  Q.Loc = getKeywordLoc();
+  Q.SM = &Ctx.getSourceManager();
+  return Q;
+}
+
 ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
     const ASTContext &Ctx, const DeclContext *FnCtx, bool CallerSide,
     bool InConstantEvaluation, uint8_t &Cache) const {
   if (Cache != 0)
     return static_cast<ContractEvaluationSemantic>(Cache);
 
-  // A caller-side check may always be ignored.
-  unsigned Allowed = getAllowedMask();
-  if (CallerSide)
-    Allowed |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
-
-  ContractQuery Q;
-  Q.Kind = getContractKind();
-  Q.CallerSide = CallerSide;
-  Q.InConstantEvaluation = InConstantEvaluation;
-  Q.AllowedMask = applyAssumeGate(Allowed, Ctx);
-  llvm::SmallVector<std::string, 1> GroupsVec;
-  if (auto *A = getAttr<ContractGroupAttr>())
-    GroupsVec.push_back(A->getGroup().str());
-  Q.Groups = GroupsVec;
-  Q.FnContext = FnCtx;
-  Q.Loc = getKeywordLoc();
-  Q.SM = &Ctx.getSourceManager();
-
+  llvm::SmallVector<std::string, 1> GroupsStorage;
+  ContractQuery Q = buildConfigQuery(
+      Ctx, FnCtx, applyAssumeGate(getAllowedMask(), Ctx),
+      getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
   auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
   Cache = static_cast<uint8_t>(Sem);
   return Sem;

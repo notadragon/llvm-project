@@ -671,11 +671,11 @@ static llvm::Constant *BuildContractViolationInfo(CodeGenFunction &CGF,
 // implicit checks share this query: kind Implicit, callee-side, and an allowed
 // set of the four C++26 semantics + "assume" ALWAYS (implicit-assume introduces
 // no new UB, so it is not gated on -fcontracts-allow-assume) + the P4298
-// noexcept variants when -fcontracts-p4298 is in effect.
-static ContractEvaluationSemantic
-resolveImplicitContractSemantic(CodeGenModule &CGM, StringRef Group,
-                                const DeclContext *FnContext,
-                                SourceLocation Loc) {
+// noexcept variants when -fcontracts-p4298 is in effect -- unless the check
+// supplies its own ALLOWEDMASK.
+static ContractEvaluationSemantic resolveImplicitContractSemantic(
+    CodeGenModule &CGM, StringRef Group, const DeclContext *FnContext,
+    SourceLocation Loc, std::optional<unsigned> AllowedMask = {}) {
   using CES = ContractEvaluationSemantic;
   std::string GroupStr(Group);
   ContractQuery Q;
@@ -686,11 +686,14 @@ resolveImplicitContractSemantic(CodeGenModule &CGM, StringRef Group,
   Q.FnContext = FnContext;
   Q.Loc = Loc;
   Q.SM = &CGM.getContext().getSourceManager();
-  unsigned Mask = AllContractSemanticsMask | (1u << unsigned(CES::Assume));
-  if (CGM.getLangOpts().ContractsP4298)
-    Mask |= (1u << unsigned(CES::NoexceptEnforce)) |
-            (1u << unsigned(CES::NoexceptObserve));
-  Q.AllowedMask = Mask;
+  if (AllowedMask) {
+    Q.AllowedMask = *AllowedMask;
+  } else {
+    Q.AllowedMask = AllContractSemanticsMask | (1u << unsigned(CES::Assume));
+    if (CGM.getLangOpts().ContractsP4298)
+      Q.AllowedMask |= (1u << unsigned(CES::NoexceptEnforce)) |
+                       (1u << unsigned(CES::NoexceptObserve));
+  }
   return CGM.getLangOpts().ContractOpts.resolveContractSemantic(Q);
 }
 
@@ -1092,28 +1095,14 @@ void CodeGenFunction::EmitCXXAssumeAttr(const CXXAssumeAttr *AA) {
     // separately-matchable subset of this check -- same pattern as e.g.
     // ub:expr.unary.dereference.nullptr -- so it gets its own qualified group
     // id.
-    std::string GroupStr = HasSideEffects ? "ub:dcl.attr.assume.false.nonpure"
-                                          : "ub:dcl.attr.assume.false.pure";
-    ContractQuery Q;
-    Q.Kind = ContractKind::Implicit;
-    Q.CallerSide = false;
-    Q.InConstantEvaluation = false;
-    Q.Groups = ArrayRef<std::string>(GroupStr);
-    Q.FnContext = FD;
-    Q.Loc = Assumption->getExprLoc();
-    Q.SM = &getContext().getSourceManager();
-    unsigned Mask;
+    std::optional<unsigned> Mask;
     if (HasSideEffects)
       Mask = (1u << unsigned(CES::Ignore)) | (1u << unsigned(CES::Assume));
-    else {
-      Mask = AllContractSemanticsMask | (1u << unsigned(CES::Assume));
-      if (getLangOpts().ContractsP4298)
-        Mask |= (1u << unsigned(CES::NoexceptEnforce)) |
-                (1u << unsigned(CES::NoexceptObserve));
-    }
-    Q.AllowedMask = Mask;
-
-    CES Sem = getLangOpts().ContractOpts.resolveContractSemantic(Q);
+    CES Sem = resolveImplicitContractSemantic(
+        CGM,
+        HasSideEffects ? "ub:dcl.attr.assume.false.nonpure"
+                       : "ub:dcl.attr.assume.false.pure",
+        FD, Assumption->getExprLoc(), Mask);
 
     if (Sem == CES::Ignore)
       return;
