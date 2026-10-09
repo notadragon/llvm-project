@@ -7,11 +7,11 @@
 # here, or a fix here, and the README Status column should follow.
 #
 # stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 33891afe2ebb48678b15ec9ce2223e3010a6c776)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git e1bb6ee6dc5ef721ee2303a550942498a31be0d7)
-# dated:  2026-10-06
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git adf703fe951ea305d4cde84324382211b80e6b09)
+# dated:  2026-10-09
 #
 # id | stock | branch
-CLANG-1|clean|error[11:c4a48c7e]
+CLANG-1|clean|error[11:5d107cd5]
 CLANG-2|clean exit:255 out:[clang-02/clang-02-ubsan-bool-recover.c:38:11: runtime error: load of value 2, which is not a valid value for type '_Bool' SUMMARY: UndefinedBehaviorSanitizer: u]|clean exit:255 out:[clang-02/clang-02-ubsan-bool-recover.c:38:11: runtime error: load of value 2, which is not a valid value for type '_Bool' SUMMARY: UndefinedBehaviorSanitizer: u]
 CLANG-5|clean exit:1 out:[]|clean exit:1 out:[]
 CLANG-5b|clean exit:7 out:[]|clean exit:7 out:[]
@@ -30,3 +30,4 @@ CLANG-8-11|error[1:3a66dce8]|error[1:3a66dce8]
 CLANG-9|clean[1:0bf35b81]|clean[1:0bf35b81]
 CLANG-39|clean|error[1:a26b8547]
 CLANG-628|error[3:8052c61c]|error[3:8052c61c]
+CLANG-664|error[3:bf902694]|clean
