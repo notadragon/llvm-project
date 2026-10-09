@@ -101,6 +101,7 @@ None outward.
 - clang/test/Contracts/lambda-contract-only-capture.cpp : #0
 - clang/test/Contracts/lambda-declaration-entities-constexpr.cpp : #0
 - clang/test/Contracts/lambda-declaration-entities-errors.cpp : #0
+- clang/test/Contracts/lambda-capture-constified-by-own-contract.cpp : *
 - clang/test/Contracts/lambda-in-generic-lambda-smoke.cpp : #0
 - clang/test/Contracts/lambda-modifies-param-in-pre.cpp : #0
 - clang/test/Contracts/lambda-this-modifies-object.cpp : #0

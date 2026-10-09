@@ -21004,9 +21004,12 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   // the capture crosses is inside the assertion (CLANG-643).
   const bool DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
 
-  if (getContractConstification(Var) == CC_ApplyConst)
-    ConstTracker.enableDueToContract();
-
+  // That the use is constified does not make the capture const: a use in a
+  // lambda's own contract assertion is const by [expr.prim.id.unqual], but
+  // the lambda's by-reference capture is not, and its body may modify the
+  // entity through it.  A capture is const where it crosses into a contract
+  // predicate: the variable's own scope is inside one (below), or a lambda
+  // the walk passes is (in the walk).
   // If the scope that declares the variable is itself inside a contract
   // predicate, an implicit by-reference capture crosses the contract boundary
   // and must be const-qualified ([basic.contract.general]).  This decision has
