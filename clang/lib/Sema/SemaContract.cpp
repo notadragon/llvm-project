@@ -152,6 +152,32 @@ static void dropInaccessibleFacetCandidates(Sema &S, const CXXRecordDecl *RD,
   R.suppressAccessDiagnostics();
 }
 
+/// Look up the member R names in label class RD as the facet concepts see
+/// it: unambiguous, and with only the candidates accessible from outside the
+/// label (dropInaccessibleFacetCandidates).  False, with R's diagnostics
+/// suppressed, when no such member is left.
+static bool lookupFacetMember(Sema &S, const CXXRecordDecl *RD,
+                              QualType LabelTy, LookupResult &R) {
+  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)) ||
+      R.isAmbiguous()) {
+    R.suppressDiagnostics();
+    return false;
+  }
+  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
+  return !R.empty();
+}
+
+/// `Obj.member', the member R names, as a facet call's callee or a facet
+/// variable's value.
+static ExprResult buildFacetMemberRef(Sema &S, Expr *Obj, QualType ObjTy,
+                                      LookupResult &R, SourceLocation Loc) {
+  CXXScopeSpec SS;
+  return S.BuildMemberReferenceExpr(Obj, ObjTy, Loc, /*IsArrow=*/false, SS,
+                                    /*TemplateKWLoc=*/SourceLocation(),
+                                    /*FirstQualifierInScope=*/nullptr, R,
+                                    /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+}
+
 /// The library's std::contracts::contract_violation, or a null QualType when
 /// <contracts> is not in scope.
 ///
@@ -298,6 +324,52 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 7;
 }
 
+namespace {
+/// The members of an assertion-control object that P3400's label concepts
+/// name.  The first five are member functions, called with arguments the
+/// concept fixes; the last two are data members.
+enum class LabelFacet {
+  ComputeSemantic,
+  ComputeComment,
+  ComputeMessage,
+  HandleContractViolation,
+  Query,
+  AllowedSemantics,
+  GroupNames,
+};
+} // namespace
+
+static constexpr LabelFacet LabelFunctionFacets[] = {
+    LabelFacet::ComputeSemantic, LabelFacet::ComputeComment,
+    LabelFacet::ComputeMessage, LabelFacet::HandleContractViolation,
+    LabelFacet::Query};
+
+static StringRef getLabelFacetName(LabelFacet F) {
+  switch (F) {
+  case LabelFacet::ComputeSemantic:
+    return "compute_semantic";
+  case LabelFacet::ComputeComment:
+    return "compute_comment";
+  case LabelFacet::ComputeMessage:
+    return "compute_message";
+  case LabelFacet::HandleContractViolation:
+    return "handle_contract_violation";
+  case LabelFacet::Query:
+    return "query";
+  case LabelFacet::AllowedSemantics:
+    return "allowed_semantics";
+  case LabelFacet::GroupNames:
+    return "group_names";
+  }
+  llvm_unreachable("unknown label facet");
+}
+
+/// A LookupResult for the label member that provides facet F.
+static LookupResult makeFacetLookup(Sema &S, LabelFacet F, SourceLocation Loc) {
+  return LookupResult(S, &S.Context.Idents.get(getLabelFacetName(F)), Loc,
+                      Sema::LookupMemberName);
+}
+
 /// The function through which the runtime calls a label's local violation
 /// handler (IsQuery false) or query facet (IsQuery true), one per label type:
 ///
@@ -398,20 +470,12 @@ static FunctionDecl *getLabelFacetTrampoline(Sema &S, QualType LabelTy,
   ExprResult Obj = Deref(0, ObjTy);
   if (Obj.isInvalid())
     return nullptr;
-  DeclarationName FacetName =
-      &C.Idents.get(IsQuery ? "query" : "handle_contract_violation");
-  LookupResult R(S, FacetName, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)) ||
-      R.isAmbiguous())
+  LookupResult R = makeFacetLookup(
+      S, IsQuery ? LabelFacet::Query : LabelFacet::HandleContractViolation,
+      Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
     return nullptr;
-  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
-  if (R.empty())
-    return nullptr;
-  CXXScopeSpec SS;
-  ExprResult Member = S.BuildMemberReferenceExpr(
-      Obj.get(), ObjTy, Loc, /*IsArrow=*/false, SS,
-      /*TemplateKWLoc=*/SourceLocation(), /*FirstQualifierInScope=*/nullptr, R,
-      /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  ExprResult Member = buildFacetMemberRef(S, Obj.get(), ObjTy, R, Loc);
   if (Member.isInvalid())
     return nullptr;
 
@@ -535,7 +599,7 @@ static bool evaluateFacetConstant(Sema &S, Expr *Call, Expr::EvalResult &Eval,
   return false;
 }
 
-/// The argument list a facet named FacetName is probed with.
+/// The argument list function facet F is probed with.
 ///
 /// Expr is not movable, so the placeholders live in fixed in-place storage
 /// rather than a growable vector; no facet takes more than two arguments.
@@ -544,8 +608,7 @@ struct ContractFacetProbeArgs {
   SmallVector<Expr *, 2> Args;
 
   /// False when the facet takes a shape this does not know how to probe.
-  bool build(Sema &S, StringRef FacetName, NamedDecl *Found,
-             SourceLocation Loc) {
+  bool build(Sema &S, LabelFacet F, NamedDecl *Found, SourceLocation Loc) {
     unsigned N = 0;
     auto push = [&](QualType T, ExprValueKind VK) {
       Storage[N].emplace(Loc, T, VK);
@@ -553,47 +616,50 @@ struct ContractFacetProbeArgs {
       ++N;
     };
 
-    if (FacetName == "handle_contract_violation") {
+    switch (F) {
+    case LabelFacet::HandleContractViolation: {
       QualType CVTy = getContractViolationType(S, Loc);
       if (CVTy.isNull())
         return false;
       push(CVTy.withConst(), VK_LValue);
-    } else if (FacetName == "query") {
+      return true;
+    }
+    case LabelFacet::Query:
       push(S.Context.VoidPtrTy, VK_PRValue);
       push(S.Context.getSizeType(), VK_PRValue);
-    } else if (FacetName == "compute_comment" ||
-               FacetName == "compute_message") {
+      return true;
+    case LabelFacet::ComputeComment:
+    case LabelFacet::ComputeMessage:
       push(S.Context.getPointerType(S.Context.CharTy.withConst()), VK_PRValue);
-    } else if (FacetName == "compute_semantic") {
+      return true;
+    case LabelFacet::ComputeSemantic: {
       // Recover the enumeration from the member rather than guessing at it.
       auto *FD =
           Found ? dyn_cast<FunctionDecl>(Found->getUnderlyingDecl()) : nullptr;
       if (!FD || FD->getNumParams() != 1)
         return false;
       push(FD->getParamDecl(0)->getType().getNonReferenceType(), VK_PRValue);
-    } else {
+      return true;
+    }
+    case LabelFacet::AllowedSemantics:
+    case LabelFacet::GroupNames:
       return false;
     }
-    return true;
+    llvm_unreachable("unknown label facet");
   }
 };
 
 /// True when calling Found on Obj with the facet's arguments is viable.
 static bool facetCallViable(Sema &S, Expr *Obj, QualType ObjTy,
                             const CXXRecordDecl *RD, LookupResult &R,
-                            StringRef FacetName, SourceLocation Loc) {
+                            LabelFacet F, SourceLocation Loc) {
   Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
-  CXXScopeSpec SS;
-  ExprResult MR = S.BuildMemberReferenceExpr(
-      Obj, ObjTy, Loc, /*IsArrow=*/false, SS,
-      /*TemplateKWLoc=*/SourceLocation(),
-      /*FirstQualifierInScope=*/nullptr, R, /*TemplateArgs=*/nullptr,
-      /*S=*/nullptr);
+  ExprResult MR = buildFacetMemberRef(S, Obj, ObjTy, R, Loc);
   if (MR.isInvalid())
     return false;
 
   ContractFacetProbeArgs Probe;
-  if (!Probe.build(S, FacetName, R.getRepresentativeDecl(), Loc))
+  if (!Probe.build(S, F, R.getRepresentativeDecl(), Loc))
     return false;
 
   ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, MR.get(), Loc,
@@ -612,8 +678,9 @@ static bool facetCallViable(Sema &S, Expr *Obj, QualType ObjTy,
 /// single dimension will not make such a helper's signature fit, so it never
 /// reaches a warning.
 static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
-                              const CXXRecordDecl *RD, StringRef FacetName,
+                              const CXXRecordDecl *RD, LabelFacet F,
                               SourceLocation Loc) {
+  StringRef FacetName = getLabelFacetName(F);
   DeclarationName Name = &S.Context.Idents.get(FacetName);
 
   auto lookup = [&](LookupResult &R) {
@@ -639,14 +706,14 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
   dropInaccessibleFacetCandidates(S, RD, LabelTy, Accessible);
   bool AnyAccessible = !Accessible.empty();
   if (AnyAccessible &&
-      facetCallViable(S, LabelExpr, LabelTy, RD, Accessible, FacetName, Loc))
+      facetCallViable(S, LabelExpr, LabelTy, RD, Accessible, F, Loc))
     return;
 
   enum { Inaccessible, NotConst };
 
   // Relax access only.
   if (!AnyAccessible &&
-      facetCallViable(S, LabelExpr, LabelTy, RD, Raw, FacetName, Loc)) {
+      facetCallViable(S, LabelExpr, LabelTy, RD, Raw, F, Loc)) {
     S.Diag(Loc, diag::warn_contract_invalid_label_facet)
         << FacetName << LabelTy.getUnqualifiedType() << Inaccessible;
     if (Rep)
@@ -665,8 +732,8 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
       return;
     }
     dropInaccessibleFacetCandidates(S, RD, NonConstTy, Again);
-    if (!Again.empty() && facetCallViable(S, &NonConstObj, NonConstTy, RD,
-                                          Again, FacetName, Loc)) {
+    if (!Again.empty() &&
+        facetCallViable(S, &NonConstObj, NonConstTy, RD, Again, F, Loc)) {
       S.Diag(Loc, diag::warn_contract_invalid_label_facet)
           << FacetName << LabelTy.getUnqualifiedType() << NotConst;
       if (Rep)
@@ -678,34 +745,21 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
 /// Try to call label.member_name(semantic_arg) and constant-evaluate.
 /// Returns the integer result, or std::nullopt when the facet is absent or
 /// the call or its evaluation fails.
-static std::optional<int64_t>
-callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
-                const CXXRecordDecl *RD, StringRef MethodName, unsigned SemVal,
-                SourceLocation Loc) {
+static std::optional<int64_t> callLabelMethod(Sema &S, Expr *LabelExpr,
+                                              QualType LabelTy,
+                                              const CXXRecordDecl *RD,
+                                              LabelFacet F, unsigned SemVal,
+                                              SourceLocation Loc) {
+  StringRef MethodName = getLabelFacetName(F);
   // Probing must not diagnose: a member of the wrong shape simply means the
   // facet is absent.  The trap covers only the construction of the call --
   // constant evaluation below deliberately runs outside it, because a failure
   // there IS reportable.
   Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
-  DeclarationName Name = &S.Context.Idents.get(MethodName);
-  LookupResult R(S, Name, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
+  LookupResult R = makeFacetLookup(S, F, Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
     return std::nullopt;
-  if (R.isAmbiguous()) {
-    R.suppressDiagnostics();
-    return std::nullopt;
-  }
-  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
-  if (R.empty())
-    return std::nullopt;
-
-  CXXScopeSpec SS;
-
-  ExprResult MemberRef =
-      S.BuildMemberReferenceExpr(LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                 /*TemplateKWLoc=*/SourceLocation(),
-                                 /*FirstQualifierInScope=*/nullptr, R,
-                                 /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  ExprResult MemberRef = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
   if (MemberRef.isInvalid())
     return std::nullopt;
 
@@ -731,32 +785,18 @@ callLabelMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
 /// yields no string; an empty string is a result like any other.
 static std::optional<std::string>
 callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
-                      const CXXRecordDecl *RD, StringRef MethodName,
+                      const CXXRecordDecl *RD, LabelFacet F,
                       StringRef CurrentVal, bool IsNull, SourceLocation Loc) {
+  StringRef MethodName = getLabelFacetName(F);
   // Probing must not diagnose: a member of the wrong shape simply means the
   // facet is absent.  The trap covers only the construction of the call --
   // constant evaluation below deliberately runs outside it, because a failure
   // there IS reportable.
   Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
-  DeclarationName Name = &S.Context.Idents.get(MethodName);
-  LookupResult R(S, Name, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
+  LookupResult R = makeFacetLookup(S, F, Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
     return std::nullopt;
-  if (R.isAmbiguous()) {
-    R.suppressDiagnostics();
-    return std::nullopt;
-  }
-  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
-  if (R.empty())
-    return std::nullopt;
-
-  CXXScopeSpec SS;
-
-  ExprResult MemberRef =
-      S.BuildMemberReferenceExpr(LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                 /*TemplateKWLoc=*/SourceLocation(),
-                                 /*FirstQualifierInScope=*/nullptr, R,
-                                 /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  ExprResult MemberRef = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
   if (MemberRef.isInvalid())
     return std::nullopt;
 
@@ -809,16 +849,8 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
 static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                    const CXXRecordDecl *RD,
                                    SourceLocation Loc) {
-  DeclarationName ASName = &S.Context.Idents.get("allowed_semantics");
-  LookupResult R(S, ASName, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
-    return AllContractSemanticsMaskWithExtensions;
-  if (R.isAmbiguous()) {
-    R.suppressDiagnostics();
-    return AllContractSemanticsMaskWithExtensions;
-  }
-  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
-  if (R.empty())
+  LookupResult R = makeFacetLookup(S, LabelFacet::AllowedSemantics, Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
     return AllContractSemanticsMaskWithExtensions;
 
   // The concept requires `__is_const(decltype(_T::allowed_semantics))'.  A
@@ -836,13 +868,7 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
     return AllContractSemanticsMaskWithExtensions;
 
   Sema::SFINAETrap Trap(S);
-  CXXScopeSpec SS;
-
-  ExprResult ASRef =
-      S.BuildMemberReferenceExpr(LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                 /*TemplateKWLoc=*/SourceLocation(),
-                                 /*FirstQualifierInScope=*/nullptr, R,
-                                 /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  ExprResult ASRef = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
   if (ASRef.isInvalid())
     return AllContractSemanticsMaskWithExtensions;
 
@@ -880,11 +906,7 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
     LookupResult CR(S, ContainsName, Loc, Sema::LookupMemberName);
     if (!S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(SetRD)))
       return AllContractSemanticsMaskWithExtensions;
-    ExprResult ContainsRef =
-        S.BuildMemberReferenceExpr(Set.get(), SetTy, Loc, /*IsArrow=*/false, SS,
-                                   /*TemplateKWLoc=*/SourceLocation(),
-                                   /*FirstQualifierInScope=*/nullptr, CR,
-                                   /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+    ExprResult ContainsRef = buildFacetMemberRef(S, Set.get(), SetTy, CR, Loc);
     Expr *Arg = buildSemanticFacetArg(S, Sem, Loc);
     if (ContainsRef.isInvalid() || !Arg)
       return AllContractSemanticsMaskWithExtensions;
@@ -894,7 +916,8 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
       return AllContractSemanticsMaskWithExtensions;
 
     Expr::EvalResult Eval;
-    if (!evaluateFacetConstant(S, Call.get(), Eval, "allowed_semantics",
+    if (!evaluateFacetConstant(S, Call.get(), Eval,
+                               getLabelFacetName(LabelFacet::AllowedSemantics),
                                LabelTy, Loc) ||
         !Eval.Val.isInt())
       return AllContractSemanticsMaskWithExtensions;
@@ -911,18 +934,10 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
                                                   QualType LabelTy,
                                                   const CXXRecordDecl *RD,
                                                   SourceLocation Loc) {
-  DeclarationName GNName = &S.Context.Idents.get("group_names");
-  LookupResult R(S, GNName, Loc, Sema::LookupMemberName);
-  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)))
-    return {};
-  if (R.isAmbiguous()) {
-    R.suppressDiagnostics();
-    return {};
-  }
   // As for the function facets: a member this context cannot name is not a
   // facet, and must not be an error.
-  dropInaccessibleFacetCandidates(S, RD, LabelTy, R);
-  if (R.empty())
+  LookupResult R = makeFacetLookup(S, LabelFacet::GroupNames, Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
     return {};
 
   // P3400 requires is_const_v<decltype(t.group_names)>, so that nothing
@@ -944,12 +959,7 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
   // strings, of pointers to strings, or a std::array of either; a static or a
   // non-static member, or one inherited from a combined label's base.
   Sema::SFINAETrap Trap(S);
-  CXXScopeSpec SS;
-  ExprResult GN =
-      S.BuildMemberReferenceExpr(LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                 /*TemplateKWLoc=*/SourceLocation(),
-                                 /*FirstQualifierInScope=*/nullptr, R,
-                                 /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+  ExprResult GN = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
   if (GN.isInvalid())
     return {};
   auto Index = [&](uint64_t I) -> Expr * {
@@ -1066,9 +1076,9 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
     // keep the clamp.  (The P4298 noexcept_* results are gated by the
     // AllowedMask check in stage c below.)
     if (HasComputeSemantic) {
-      std::optional<int64_t> Computed =
-          callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
-                          static_cast<unsigned>(Clamped), Loc);
+      std::optional<int64_t> Computed = callLabelMethod(
+          S, LabelExpr, LabelTy, RD, LabelFacet::ComputeSemantic,
+          static_cast<unsigned>(Clamped), Loc);
       if (Computed && isContractEvaluationSemanticValue(*Computed))
         Effective = static_cast<ContractEvaluationSemantic>(*Computed);
     }
@@ -1177,7 +1187,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // any semantic, including assume and the P4298 noexcept_* variants; a result
   // outside the allowed set is diagnosed in Step 5.
   std::optional<int64_t> ComputeResult =
-      callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
+      callLabelMethod(S, LabelExpr, LabelTy, RD, LabelFacet::ComputeSemantic,
                       static_cast<unsigned>(EffectiveSem), Loc);
   if (ComputeResult && isContractEvaluationSemanticValue(*ComputeResult))
     EffectiveSem = static_cast<ContractEvaluationSemantic>(*ComputeResult);
@@ -1212,9 +1222,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
             /*CallerSide=*/false, /*InConstantEvaluation=*/true));
 
     if (ComputeResult) {
-      std::optional<int64_t> CECompute =
-          callLabelMethod(S, LabelExpr, LabelTy, RD, "compute_semantic",
-                          static_cast<unsigned>(CESem), Loc);
+      std::optional<int64_t> CECompute = callLabelMethod(
+          S, LabelExpr, LabelTy, RD, LabelFacet::ComputeSemantic,
+          static_cast<unsigned>(CESem), Loc);
       if (CECompute && isContractEvaluationSemanticValue(*CECompute) &&
           (AllowedMask & (1u << static_cast<unsigned>(*CECompute))))
         CESem = static_cast<ContractEvaluationSemantic>(*CECompute);
@@ -1228,11 +1238,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   if (!S.getDiagnostics().isIgnored(diag::warn_contract_invalid_label_facet,
                                     Loc) &&
       S.ContractNearMissCheckedLabels.insert(RD).second) {
-    static constexpr StringRef Facets[] = {
-        "compute_semantic", "compute_comment", "compute_message",
-        "handle_contract_violation", "query"};
-    for (StringRef Facet : Facets)
-      warnNearMissFacet(S, LabelExpr, LabelTy, RD, Facet, Loc);
+    for (LabelFacet F : LabelFunctionFacets)
+      warnNearMissFacet(S, LabelExpr, LabelTy, RD, F, Loc);
   }
 
   // Step 6: Detect local_violation_label facet.  Detection probes in a SFINAE
@@ -1241,20 +1248,10 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   {
     // See callLabelMethod: an inaccessible member means the facet is absent.
     Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
-    DeclarationName HCVName =
-        &S.Context.Idents.get("handle_contract_violation");
-    LookupResult HR(S, HCVName, Loc, Sema::LookupMemberName);
-    if (S.LookupQualifiedName(HR, const_cast<CXXRecordDecl *>(RD)) &&
-        !HR.isAmbiguous()) {
-      dropInaccessibleFacetCandidates(S, RD, LabelTy, HR);
-      CXXScopeSpec SS;
-      ExprResult MR = HR.empty()
-                          ? ExprError()
-                          : S.BuildMemberReferenceExpr(
-                                LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                /*TemplateKWLoc=*/SourceLocation(),
-                                /*FirstQualifierInScope=*/nullptr, HR,
-                                /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+    LookupResult HR =
+        makeFacetLookup(S, LabelFacet::HandleContractViolation, Loc);
+    if (lookupFacetMember(S, RD, LabelTy, HR)) {
+      ExprResult MR = buildFacetMemberRef(S, LabelExpr, LabelTy, HR, Loc);
       // Forming the member reference is not enough to decide the facet: it
       // succeeds for a member of any signature, and on a const label it
       // succeeds even for a non-const member, because the constness of the
@@ -1287,8 +1284,6 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
         }
       }
       HandlerViable = Viable;
-    } else {
-      HR.suppressDiagnostics();
     }
   }
 
@@ -1304,19 +1299,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   {
     // See callLabelMethod: an inaccessible member means the facet is absent.
     Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
-    DeclarationName QName = &S.Context.Idents.get("query");
-    LookupResult QR(S, QName, Loc, Sema::LookupMemberName);
-    if (S.LookupQualifiedName(QR, const_cast<CXXRecordDecl *>(RD)) &&
-        !QR.isAmbiguous()) {
-      dropInaccessibleFacetCandidates(S, RD, LabelTy, QR);
-      CXXScopeSpec SS;
-      ExprResult MR = QR.empty()
-                          ? ExprError()
-                          : S.BuildMemberReferenceExpr(
-                                LabelExpr, LabelTy, Loc, /*IsArrow=*/false, SS,
-                                /*TemplateKWLoc=*/SourceLocation(),
-                                /*FirstQualifierInScope=*/nullptr, QR,
-                                /*TemplateArgs=*/nullptr, /*S=*/nullptr);
+    LookupResult QR = makeFacetLookup(S, LabelFacet::Query, Loc);
+    if (lookupFacetMember(S, RD, LabelTy, QR)) {
+      ExprResult MR = buildFacetMemberRef(S, LabelExpr, LabelTy, QR, Loc);
       if (!MR.isInvalid()) {
         Expr *QueryMember = MR.get();
         // As the concept: lvalues of `const void*' and `std::size_t'.
@@ -1340,8 +1325,6 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
             !Call.isInvalid() &&
             S.Context.hasSameType(Call.get()->getType(), S.Context.VoidPtrTy);
       }
-    } else {
-      QR.suppressDiagnostics();
     }
   }
 
@@ -1355,9 +1338,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // Step 7: Apply compute_comment facet.
   {
     std::string Comment = CS->getSourceText(S.Context);
-    if (std::optional<std::string> Result =
-            callLabelStringMethod(S, LabelExpr, LabelTy, RD, "compute_comment",
-                                  Comment, /*IsNull=*/false, Loc))
+    if (std::optional<std::string> Result = callLabelStringMethod(
+            S, LabelExpr, LabelTy, RD, LabelFacet::ComputeComment, Comment,
+            /*IsNull=*/false, Loc))
       CS->setTransformedComment(S.Context.backupStr(*Result));
   }
 
@@ -1366,8 +1349,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
     std::string Msg = CS->getUserMessage(S.Context);
     bool IsNull =
         Msg.empty() && !CS->hasMessage() && !CS->getAttr<ContractMessageAttr>();
-    if (std::optional<std::string> Result = callLabelStringMethod(
-            S, LabelExpr, LabelTy, RD, "compute_message", Msg, IsNull, Loc))
+    if (std::optional<std::string> Result =
+            callLabelStringMethod(S, LabelExpr, LabelTy, RD,
+                                  LabelFacet::ComputeMessage, Msg, IsNull, Loc))
       CS->setTransformedMessage(S.Context.backupStr(*Result));
   }
 }
