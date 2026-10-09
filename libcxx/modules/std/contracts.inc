@@ -24,8 +24,11 @@ export namespace std::contracts {
 #endif // __cpp_lib_contracts_api
 } // namespace std::contracts
 
-#if defined(__cpp_lib_contracts_labels)
+// <contracts> declares the labels for every language mode it supports,
+// whether or not the compiler implements P3400 labels, so they are exported
+// unconditionally too.
 export namespace std::contracts::labels {
+  using std::contracts::labels::assertion_control_object;
   using std::contracts::labels::empty_label_t;
   using std::contracts::labels::empty_label;
   using std::contracts::labels::semantic_computation_label;
@@ -43,8 +46,10 @@ export namespace std::contracts::labels {
   using std::contracts::labels::operator|;
 } // namespace std::contracts::labels
 
-// The short-name lookup <contracts> installs for the #include path.  It is a
-// using-directive rather than a declaration, so a sweep over the header's
-// public declarations does not list it.
+// The short-name lookup <contracts> installs for the #include path, under the
+// same condition as there.  It is a using-directive rather than a
+// declaration, so a sweep over the header's public declarations does not list
+// it.
+#if defined(__cpp_contracts_labels)
 export using contract_control namespace std::contracts::labels;
-#endif // __cpp_lib_contracts_labels
+#endif // __cpp_contracts_labels
