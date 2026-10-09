@@ -169,6 +169,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/postcondition-outer-local.cpp : *
 - clang/test/Contracts/predicate-throw-constructor.cpp : *
 - clang/test/Contracts/predicate-throw-delete.cpp : *
+- clang/test/Contracts/noexcept-delete-null.cpp : *
 - clang/test/Contracts/predicate-throw-array-filler.cpp : *
 - clang/test/Contracts/predicate-throw-default-arg.cpp : *
 - clang/test/Contracts/predicate-throw-new-array.cpp : *
