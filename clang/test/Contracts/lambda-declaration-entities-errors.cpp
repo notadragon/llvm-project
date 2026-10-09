@@ -19,7 +19,7 @@ struct S {
 void a(int x) pre([&] { return ++x > 0; }());            // expected-error {{cannot assign to a variable captured by reference which was captured as const}}
 void b(int x) pre([&x] { return ++x > 0; }());           // expected-error {{cannot assign to a variable captured by reference which was captured as const}}
 void c(int x) pre([x]() mutable { return ++x > 0; }());  // OK, a copy
-void d(int x) pre([x] { return ++x > 0; }());            // expected-error {{cannot assign to a variable captured by copy which was captured as const}}
+void d(int x) pre([x] { return ++x > 0; }());            // expected-error {{cannot assign to a variable captured by copy in a non-mutable lambda}}
 int e() post(r : [&r] { return ++r > 0; }());            // expected-error {{cannot assign to variable 'r' because it is considered 'const' inside of a contract}}
 int e2() post(r : [r]() mutable { return ++r > 0; }());  // OK, a copy
 int p(int x) post([&] { return x > 0; }());              // expected-error {{parameter 'x' referenced in contract postcondition must be declared const}} expected-note {{parameter of type 'int' is declared here}}
