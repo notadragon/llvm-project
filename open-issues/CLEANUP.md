@@ -15,8 +15,5 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
-| CLANG-178 | The combined-label method facets are still inline constrained methods on `__combined_label` rather than decomposed deducing-this bases; revisit once the explicit-object/inherited `compute_semantic` defects are fixed.  Decision owed: notadragon_wg21 `DECISIONS.md` E46 (M13-Clang) | -- |
-| CLANG-186 | Misalignment predicate (`EmitImplicitMisalignedGuard`) restates the sanitizer's bit-test (also recorded as CLANG-458); reviewer "acceptable", no user disposition.  Decision owed: notadragon_wg21 `DECISIONS.md` E46 (M13-Clang) | `CGContracts.cpp:1136-1140`, `CGExpr.cpp:923-927` |
-| CLANG-208 | P4283 requires-clause substituted twice on the instantiation path (atom by atom for satisfaction, then whole for storage) (the duplicated non-template predicate in SemaContract is done).  Decision owed: notadragon_wg21 `DECISIONS.md` E46 (M13-Clang) | `TreeTransform.h` (`TransformContractStmt`) |
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
 | CLANG-587 | StmtCanThrow is a partial copy of Sema::canThrow.  Decision owed: notadragon_wg21 `DECISIONS.md` E47 (M13-Clang) | -- |
