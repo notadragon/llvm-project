@@ -27,7 +27,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-662
+**Next ID:** CLANG-663
 
 ## Layout
 
@@ -113,3 +113,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-157 | Replace the CWG GitHub issue URL with "CWG issue NNNN" once numbered | task | `Runnable/contract-retval-destroyed-on-unwind.cpp:15` |
 | CLANG-585 | P3400R4 library surface absent from <contracts> | task | -- |
 | CLANG-657 | Run libc++'s `module_std.gen.py` where clang-tidy and its libc++ plugin are built: since M9 the generated std-module test is UNSUPPORTED only on `contracts-enabled` (a suite compiled with contracts), not on any contracts-capable compiler, and the Space builds no clang-tidy (`REQUIRES: has-clang-tidy`), so the test has never run against `<contracts>` in the std module.  Not run in M13-Clang: the release tree is configured with `LLVM_ENABLE_PROJECTS=clang`, so there is no clang-tidy target, and building one (with the plugin, which needs a runtimes reconfigure that finds `clangTidy`) changes the shared tree's configuration; decision owed, notadragon_wg21 `DECISIONS.md` E48 | task | `libcxx/test/libcxx/module_std.gen.py` |
+| CLANG-662 | Mirror GCC-680 (gnu_gcc, fixed in M16-GCC; notadragon_wg21 `DECISIONS.md` E49 (a)): a P3098 capture with a leading ellipsis and no initializer, `post [...xs] (...)`, is ill-formed by D3098R3's grammar (only an init-capture puts the ellipsis first), as in a lambda.  Add the rejected form (a template definition, a declaration, and `[...xs...]`) to `p3098-unexpanded-pack-capture.cpp`, spelled as GCC's `p3098-unexpanded-pack-capture.C` has it, and measure what Clang does; if it accepts, file a Clang defect and fix it | task | `clang/test/Contracts/p3098-unexpanded-pack-capture.cpp` |
