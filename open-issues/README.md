@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-676
+**Next ID:** CLANG-678
 
 ## Layout
 
@@ -128,3 +128,5 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-585 | P3400R4 library surface absent from <contracts>.  Whether to implement it is notadragon_wg21 DECISIONS.md E59 (2026-10-10) | task | -- |
 | CLANG-674 | Mirror EDG M27 (EDG-110): an array captured by reference by a lambda in a `contract_assert` predicate is const -- of constant size and a VLA, captured implicitly (`[&]`) and explicitly (`[&a]`), both by `++a[0]` and by passing `a` to an `int *` parameter.  No GCC or Clang test has an array there; a local probe with a stale install diagnosed every case | task | `clang/test/Contracts/` |
 | CLANG-675 | Mirror EDG M27 (EDG-124): a fold over a function parameter pack whose type is a class template's pack (`template <class... T> struct Z { int f(const T... t) pre(((t > 0) && ...)); };`), in a precondition or postcondition of a member function declared in the class and defined outside it, also with a deduced return type and a result name; a run test that violates each.  Clang accepts it (local probe); no test has the shape | task | `clang/test/Contracts/` |
+| CLANG-676 | Mirror EDG M28 (EDG-107): a definition that leaves unnamed a parameter that a postcondition on another declaration odr-uses must declare it const -- a function (`void r1(const int b) post(b > 0); void r1(int) {}`), the second of two parameters, a function-try-block, a function template whose parameter type is not dependent (`template <class T> void t2(int) {}`), a member function defined outside its class, a postcondition with a result name; not for a const unnamed parameter or an instance whose type is const; and a coroutine whose definition leaves the odr-used parameter unnamed, const or not.  Clang diagnoses every case (local probe); `postcondition-unnamed-param-diagnostic.cpp` has only the non-defining redeclaration and the template definition | task | `clang/test/Contracts/` |
+| CLANG-677 | Mirror EDG M28 (EDG-69): a PCH made with a `-fcontract-configuration-file` whose contents then change (same file name): Clang takes the translation unit's configuration, so constant evaluations in the translation unit must follow the new contents (a lit test can rewrite the file between the RUN lines) | task | `clang/test/Contracts/` |
