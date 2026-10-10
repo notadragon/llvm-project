@@ -15,4 +15,3 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
-| CLANG-670 | The header comment of `contract-control-using-qualified-in-label.cpp` points at `OpenBugs/contract-control-qualified-lookup.cpp` (CLANG-505), which is now the regular test `contract-control-qualified-lookup.cpp` | `clang/test/Contracts/contract-control-using-qualified-in-label.cpp:6` |

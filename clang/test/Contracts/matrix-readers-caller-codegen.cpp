@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-configuration-file=%S/matrix-readers-caller-codegen.json -emit-llvm -o /dev/null -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-configuration-file=%S/matrix-readers-caller.json -emit-llvm -o /dev/null -verify %s
 // Generated from a contract-feature cross-product specification.
 //
 // Who needs a function's contracts, crossed with what state they are in and what the predicate contains.

@@ -185,6 +185,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/violation-handler-cv-param.cpp : *
 - clang/test/Contracts/Runnable/pch-contracts-runtime.cpp : *
 - clang/test/Contracts/Runnable/predicate-exception-quick-enforce.cpp : *
+- clang/test/Contracts/contract-quick-enforce-throwing-predicate-uninit.cpp : *
 - clang/test/Contracts/Runnable/result-name-deduced.cpp : *
 - clang/test/Contracts/Runnable/this-param-out-of-class.cpp : *
 - clang/test/Contracts/constexpr-object-lifetime.cpp : *

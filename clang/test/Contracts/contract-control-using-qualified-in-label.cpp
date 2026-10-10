@@ -3,7 +3,7 @@
 
 // Inside an assertion-control scope, qualified lookup considers a `using
 // contract_control namespace' directive, so pre<lib::l> finds lab::l; outside
-// one it must not (OpenBugs/contract-control-qualified-lookup.cpp, CLANG-505).
+// one it must not (contract-control-qualified-lookup.cpp).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-control-using-qualified.C
 

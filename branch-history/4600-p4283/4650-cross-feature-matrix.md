@@ -73,7 +73,6 @@ explicitly for that reason; do not "simplify" them onto the umbrella.
 - clang/test/Contracts/matrix-exceptspec-p3400.cpp : *
 - clang/test/Contracts/matrix-exceptspec.cpp : *
 - clang/test/Contracts/matrix-readers-caller-codegen.cpp : *
-- clang/test/Contracts/matrix-readers-caller-codegen.json : *
 - clang/test/Contracts/matrix-readers-caller.cpp : *
 - clang/test/Contracts/matrix-readers-caller.json : *
 - clang/test/Contracts/matrix-readers-codegen.cpp : *
