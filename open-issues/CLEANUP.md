@@ -16,3 +16,4 @@ observation still holds; check before acting.
 | ID | Cleanup | Where |
 |----|---------|-------|
 | CLANG-472 | Replace `EvaluateContracts` parameter threaded through `EvalInfo` with a Sema RAII override (later, per the user 2026-09-25) | `include/clang/AST/Expr.h:758`, `lib/AST/ExprConstant.cpp:5974,22402` |
+| CLANG-670 | The header comment of `contract-control-using-qualified-in-label.cpp` points at `OpenBugs/contract-control-qualified-lookup.cpp` (CLANG-505), which is now the regular test `contract-control-qualified-lookup.cpp` | `clang/test/Contracts/contract-control-using-qualified-in-label.cpp:6` |
