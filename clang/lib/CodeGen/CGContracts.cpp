@@ -25,6 +25,7 @@
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/DataLayout.h"
 #include "llvm/IR/Intrinsics.h"
+#include "llvm/IR/MDBuilder.h"
 #include "llvm/IR/Module.h"
 #include "llvm/Support/ScopedPrinter.h"
 #include <algorithm>
@@ -2604,7 +2605,13 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
         .IncomingPHI->addIncoming(ViolationInfo, Builder.GetInsertBlock());
   }
 
-  Builder.CreateCondBr(BranchOn, End, Violation);
+  // The violation arm is unlikely, as [[unlikely]] would mark it, under every
+  // semantic that checks.  The enforce semantics' entry points are noreturn,
+  // which already says as much; observe, noexcept_observe and quick_enforce
+  // (whose trap block is shared) had no hint.
+  Builder.CreateCondBr(
+      BranchOn, End, Violation,
+      llvm::MDBuilder(getLLVMContext()).createLikelyBranchWeights());
 
   // If we're creating a trap, the violation block will be created once for the
   // function. Otherwise, we need to create a call to the violation handler.

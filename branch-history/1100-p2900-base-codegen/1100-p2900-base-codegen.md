@@ -92,3 +92,4 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *
+- clang/test/Contracts/contract-check-unlikely-codegen.cpp : *
