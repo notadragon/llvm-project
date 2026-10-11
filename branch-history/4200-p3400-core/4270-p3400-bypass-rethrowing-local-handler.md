@@ -63,7 +63,7 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 
 - clang/include/clang/Basic/ContractOptions.h : @getContractAssertionKind
 - clang/include/clang/Options/Options.td : @contract_bypass_rethro*
-- clang/lib/CodeGen/CGContracts.cpp : @namespace, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @contractLocalHandlerAlwaysRethrows
+- clang/lib/CodeGen/CGContracts.cpp : @namespace, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @flattenSwitchBody, @containsNestedSwitchLabel, @walkSwitch, @contractLocalHandlerAlwaysRethrows
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-1.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-2.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-3.cpp : *
@@ -72,4 +72,6 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-negative-codegen.cpp : *
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-noexcept-codegen.cpp : *
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-semantics-codegen.cpp : *
+- clang/test/Contracts/p3400-bypass-rethrowing-local-handler-switch.cpp : *
+- clang/test/Contracts/p3400-bypass-rethrowing-local-handler-switch-codegen.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-call-arguments.cpp : *

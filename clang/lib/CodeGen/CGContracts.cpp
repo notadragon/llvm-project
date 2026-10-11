@@ -1854,6 +1854,7 @@ enum RethrowOutcome {
   RO_Rethrown,    ///< Control left by rethrowing the in-flight exception.
   RO_Returned,    ///< Control returned normally, having done nothing
                   ///< observable.
+  RO_Break,       ///< Control left the innermost enclosing switch by a break.
   RO_Fail,        ///< Could not be analysed, or something observable happened.
 };
 
@@ -1879,6 +1880,7 @@ public:
   AVal returnedValue() const { return Returned; }
 
 private:
+  RethrowOutcome walkSwitch(const SwitchStmt *Sw);
   AVal eval(const Expr *E);
   bool accessorValue(const CXXMemberCallExpr *Call, AVal &Out);
   RethrowOutcome callOutcome(const CallExpr *Call, AVal &ValueOut);
@@ -1921,6 +1923,10 @@ private:
 
   /// Local scalar VarDecl -> abstract value.
   llvm::DenseMap<const VarDecl *, AVal> Env;
+
+  /// How many switches the walk is inside: a break leaves the innermost one,
+  /// and anywhere else it is a jump this walk does not model.
+  unsigned SwitchDepth = 0;
 };
 
 /// If CALL invokes one of the contract_violation accessors whose result is
@@ -2260,6 +2266,12 @@ RethrowOutcome RethrowAnalysis::walkStmt(const Stmt *S) {
     return walkStmt(C.Val ? If->getThen() : If->getElse());
   }
 
+  if (const auto *Sw = dyn_cast<SwitchStmt>(S))
+    return walkSwitch(Sw);
+
+  if (isa<BreakStmt>(S))
+    return SwitchDepth ? RO_Break : RO_Fail;
+
   if (const auto *Ret = dyn_cast<ReturnStmt>(S)) {
     // Record what was returned, for a caller that is following this call.
     AVal V = avUnknown();
@@ -2319,6 +2331,89 @@ RethrowOutcome RethrowAnalysis::walkStmt(const Stmt *S) {
   }
 
   return RO_Fail;
+}
+
+/// Append S to Out as the flat sequence a switch's case labels sit in: each
+/// label (CaseStmt or DefaultStmt) itself, followed by the flattening of the
+/// statement it labels.  Statements are not descended into otherwise.
+static void flattenSwitchBody(const Stmt *S,
+                              SmallVectorImpl<const Stmt *> &Out) {
+  if (!S)
+    return;
+  Out.push_back(S);
+  if (const auto *SC = dyn_cast<SwitchCase>(S))
+    flattenSwitchBody(SC->getSubStmt(), Out);
+}
+
+/// Whether S contains a case or default label of the switch being walked,
+/// that is, one nested inside a statement rather than at the switch body's
+/// top level.  An inner switch's labels are its own.
+static bool containsNestedSwitchLabel(const Stmt *S) {
+  if (!S || isa<SwitchStmt>(S))
+    return false;
+  if (isa<SwitchCase>(S))
+    return true;
+  for (const Stmt *Child : S->children())
+    if (containsNestedSwitchLabel(Child))
+      return true;
+  return false;
+}
+
+/// Walk Sw: fold its condition, find the case label it selects (or the
+/// default), and walk on from there through the labels that follow, which
+/// control falls through, until a break leaves the switch.  No matching label
+/// and no default skips the body.  Anything irregular -- a condition the
+/// domain cannot fold, a case label nested inside a statement, a jump other
+/// than a break -- fails.
+RethrowOutcome RethrowAnalysis::walkSwitch(const SwitchStmt *Sw) {
+  if (Sw->getInit() || Sw->getConditionVariable())
+    return RO_Fail;
+  AVal C = avUnknown();
+  RethrowOutcome O = evalValue(Sw->getCond(), C);
+  if (O != RO_Fallthrough)
+    return O;
+  if (C.Kind != AV_Const)
+    return RO_Fail;
+
+  SmallVector<const Stmt *, 16> Body;
+  if (const auto *CS = dyn_cast_or_null<CompoundStmt>(Sw->getBody())) {
+    for (const Stmt *Sub : CS->body())
+      flattenSwitchBody(Sub, Body);
+  } else {
+    flattenSwitchBody(Sw->getBody(), Body);
+  }
+
+  // The case labels must all be at the top level.
+  std::optional<unsigned> Start, Default;
+  for (unsigned I = 0, N = Body.size(); I != N; ++I) {
+    const Stmt *St = Body[I];
+    if (const auto *Case = dyn_cast<CaseStmt>(St)) {
+      if (Start)
+        continue;
+      AVal Lo = eval(Case->getLHS());
+      AVal Hi = Case->getRHS() ? eval(Case->getRHS()) : Lo;
+      if (Lo.Kind != AV_Const || Hi.Kind != AV_Const)
+        return RO_Fail;
+      if (Lo.Val <= C.Val && C.Val <= Hi.Val)
+        Start = I;
+    } else if (isa<DefaultStmt>(St)) {
+      Default = I;
+    } else if (containsNestedSwitchLabel(St)) {
+      return RO_Fail;
+    }
+  }
+  if (!Start)
+    Start = Default;
+  if (!Start)
+    return RO_Fallthrough;
+
+  ++SwitchDepth;
+  O = RO_Fallthrough;
+  for (unsigned I = *Start, N = Body.size(); I != N && O == RO_Fallthrough; ++I)
+    if (!isa<SwitchCase>(Body[I]))
+      O = walkStmt(Body[I]);
+  --SwitchDepth;
+  return O == RO_Break ? RO_Fallthrough : O;
 }
 
 } // anonymous namespace
