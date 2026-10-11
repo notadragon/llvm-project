@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-683
+**Next ID:** CLANG-684
 
 ## Layout
 
@@ -113,6 +113,7 @@ the table above.
 | ID | Symptom | Kind | Upstream | Details |
 |----|---------|------|----------|---------|
 | CLANG-2 | Under `-fsanitize=bool -fsanitize-recover=bool`, an invalid `_Bool` load keeps its raw bits and reads as true; GCC coerces it to `false`.  Accepted by the user 2026-10-10 (DECISIONS.md E57) | divergence | None found (searched 2026-09-05) | [../bug-reports/clang-02-ubsan-bool-recover.md](../bug-reports/clang-02/clang-02-ubsan-bool-recover.md) |
+| CLANG-683 | A precompiled header made under a different contract configuration (`-fcontract-evaluation-semantic=`, or a configuration file with other contents) than the translation unit's: Clang records no configuration in the PCH and uses it with the TU's configuration, while GCC records the configuration and rejects the PCH (gnu_gcc GCC-702, where the row is written up) and the EDG front end does not use it (EDG-129).  In none of the three does the header's configuration override the TU's; PCHs are outside the standard.  Recorded 2026-10-11 (M37-GCC) | divergence | -- | `clang/test/Contracts/pch-contract-semantic.cpp`, `pch-contract-config-file-changed.cpp` |
 
 ## Tasks
 
