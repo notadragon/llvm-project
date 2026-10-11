@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-684
+**Next ID:** CLANG-686
 
 ## Layout
 
@@ -114,6 +114,7 @@ the table above.
 |----|---------|------|----------|---------|
 | CLANG-2 | Under `-fsanitize=bool -fsanitize-recover=bool`, an invalid `_Bool` load keeps its raw bits and reads as true; GCC coerces it to `false`.  Accepted by the user 2026-10-10 (DECISIONS.md E57) | divergence | None found (searched 2026-09-05) | [../bug-reports/clang-02-ubsan-bool-recover.md](../bug-reports/clang-02/clang-02-ubsan-bool-recover.md) |
 | CLANG-683 | A precompiled header made under a different contract configuration (`-fcontract-evaluation-semantic=`, or a configuration file with other contents) than the translation unit's: Clang records no configuration in the PCH and uses it with the TU's configuration, while GCC records the configuration and rejects the PCH (gnu_gcc GCC-702, where the row is written up) and the EDG front end does not use it (EDG-129).  In none of the three does the header's configuration override the TU's; PCHs are outside the standard.  Recorded 2026-10-11 (M37-GCC) | divergence | -- | `clang/test/Contracts/pch-contract-semantic.cpp`, `pch-contract-config-file-changed.cpp` |
+| CLANG-684 | A contract assertion repeated on a later declaration (the definition) and violated: Clang reports the definition's assertion, except for a member of a class template whose return type is not deduced, where it reports the in-class declaration's -- in constant evaluation and in `contract_violation::location()` alike.  GCC reports the definition's in every case (gnu_gcc GCC-703); the EDG front end the first declaration's, except that through edg-gxx a template is put out as written and g++ reports the definition's (edgcpp EDG-130, where the row is written up).  The location is implementation-defined and the assertions are equivalent; whether Clang should be consistent is notadragon_wg21 DECISIONS.md E69.  Recorded 2026-10-11 (M38-EDG) | divergence | -- | `clang/test/Contracts/contract-classtemplate-pack-member-fold-constexpr.cpp` (constant evaluation, deduced return type); run-time test owed (CLANG-685) |
 
 ## Tasks
 
@@ -123,3 +124,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-685 | Mirror M38-EDG (edgcpp `c7108b12f6`) (M40-Clang).  EDG-130's new `codegen/repeated_contract_location` pins which declaration's assertion `contract_violation::location()` names when a violated contract is repeated on the definition; Clang has no such test.  Add a run test (observe, a handler recording `location().line()`, `__LINE__` enums at each declaration) for a non-template function, a member function defined outside the class, a member of a class template with a non-deduced return type, one with a deduced (`auto`) return type, and a function template, pre and post, and a compile test of the same shapes in constant evaluation; measured on the installed compiler: the definition's, except the class template member with a non-deduced return type (the in-class declaration's, CLANG-684).  Mirror lines name EDG's test and GCC's (GCC-704) | task | `clang/test/Contracts/` |
