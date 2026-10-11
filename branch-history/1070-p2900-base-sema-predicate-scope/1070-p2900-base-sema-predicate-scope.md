@@ -87,6 +87,7 @@ specific things are *rejected*.
 - clang/test/Contracts/contract-capture-note-location.cpp : *
 - clang/test/Contracts/coroutine-compat.cpp : *
 - clang/test/Contracts/coroutine-postcondition-param.cpp : *
+- clang/test/Contracts/coroutine-postcondition-unnamed-param.cpp : *
 - clang/test/Contracts/postcondition-param-and-capture-diagnostics.cpp : *
 - clang/test/Contracts/result-name-shadows-template-param.cpp : *
 - clang/test/Contracts/result-name-and-assertion-scope.cpp : *
