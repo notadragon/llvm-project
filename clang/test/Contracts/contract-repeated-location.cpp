@@ -15,9 +15,11 @@
 // contract-repeated-location-constexpr.cpp has the same shapes in constant
 // evaluation.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-repeated-location.C
-// in the gnu_gcc fork; tests/tests/contracts/codegen/repeated_contract_location.sft.cpp
-// in the edgcpp_compiler fork.
+// Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/contract-repeated-location.C
+// in the gnu_gcc fork; in the edgcpp_compiler fork,
+// tests/tests/contracts/codegen/repeated_contract_location.sft.cpp and the
+// imports tests/tests/contracts/imported/{gcc,clang}/
+// contract-repeated-location.sft.cpp.
 
 #include <contracts>
 
