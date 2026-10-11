@@ -130,6 +130,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/contract-assert-cxx98.cpp : *
 - clang/test/Contracts/contract-array-ref-capture-constify.cpp : *
 - clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
+- clang/test/Contracts/contract-classtemplate-pack-member-fold.cpp : *
 - clang/test/Contracts/contract-copy-capture-constify.cpp : *
 - clang/test/Contracts/contract-enclosing-lambda-capture-constify.cpp : *
 - clang/test/Contracts/contract-explicit-copy-capture.cpp : *
