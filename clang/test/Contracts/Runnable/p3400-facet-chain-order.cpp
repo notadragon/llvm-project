@@ -18,18 +18,18 @@ struct fixed_semantic_t {
   compute_semantic(evaluation_semantic) const { return _S; }
 };
 
-constexpr fixed_semantic_t<evaluation_semantic::enforce> always_enforce{};
-constexpr fixed_semantic_t<evaluation_semantic::observe> always_observe{};
+constexpr fixed_semantic_t<evaluation_semantic::enforce> fixed_enforce{};
+constexpr fixed_semantic_t<evaluation_semantic::observe> fixed_observe{};
 
-// always_enforce | review: enforce -> enforce -> observe.  Continues.
+// fixed_enforce | review: enforce -> enforce -> observe.  Continues.
 void enforce_then_review(int x)
-  pre<(always_enforce | review)>(x > 0)
+  pre<(fixed_enforce | review)>(x > 0)
 {
 }
 
-// always_enforce | always_observe: any -> enforce -> observe.  Continues.
+// fixed_enforce | fixed_observe: any -> enforce -> observe.  Continues.
 void enforce_then_observe(int x)
-  pre<(always_enforce | always_observe)>(x > 0)
+  pre<(fixed_enforce | fixed_observe)>(x > 0)
 {
 }
 

@@ -17,8 +17,8 @@ struct fixed_semantic_t {
   compute_semantic(evaluation_semantic) const { return _S; }
 };
 
-constexpr fixed_semantic_t<evaluation_semantic::enforce> always_enforce{};
-constexpr fixed_semantic_t<evaluation_semantic::observe> always_observe{};
+constexpr fixed_semantic_t<evaluation_semantic::enforce> fixed_enforce{};
+constexpr fixed_semantic_t<evaluation_semantic::observe> fixed_observe{};
 
 static int violations = 0;
 static bool should_not_be_called = false;
@@ -31,11 +31,11 @@ void handle_contract_violation(const std::contracts::contract_violation&) {
 
 // review: ignore -> ignore (review only transforms enforce/quick_enforce).
 void with_review(int x) pre<review>(x > 0) { }
-// always_observe: ignore -> observe (overrides to observe).
-void with_always_observe(int x) pre<always_observe>(x > 0) { }
-// always_observe | review: ignore -> observe -> observe.
+// fixed_observe: ignore -> observe (overrides to observe).
+void with_always_observe(int x) pre<fixed_observe>(x > 0) { }
+// fixed_observe | review: ignore -> observe -> observe.
 void observe_then_review(int x)
-  pre<(always_observe | review)>(x > 0)
+  pre<(fixed_observe | review)>(x > 0)
 {
 }
 

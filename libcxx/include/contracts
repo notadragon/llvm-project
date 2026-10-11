@@ -81,6 +81,12 @@ class evaluation_semantic_set {
   unsigned __bits_ = 0;
   _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set(unsigned __b) : __bits_(__b) {}
 
+  // Every semantic this implementation provides: the P3400 standard four and
+  // the extensions assume, noexcept_observe and noexcept_enforce.  unspecified
+  // is a "no semantic" sentinel, not a semantic, so all(), ~ and the never_X
+  // labels leave it out, although a set can contain it.
+  static constexpr unsigned __all_ = 0xfeu;
+
 public:
   _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set()                               = default;
   _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set(const evaluation_semantic_set&) = default;
@@ -88,34 +94,67 @@ public:
       : __bits_(1u << static_cast<unsigned>(__s)) {}
   _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set(std::initializer_list<evaluation_semantic> __il)
       : __bits_(0) {
-    for (auto __s : __il)
-      __bits_ |= (1u << static_cast<unsigned>(__s));
+    insert(__il);
   }
+  _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set& operator=(const evaluation_semantic_set&) = default;
   _LIBCPP_HIDE_FROM_ABI constexpr bool contains(evaluation_semantic __s) const {
     return __bits_ & (1u << static_cast<unsigned>(__s));
   }
+  _LIBCPP_HIDE_FROM_ABI constexpr std::size_t size() const { return __builtin_popcount(__bits_); }
   _LIBCPP_HIDE_FROM_ABI constexpr bool empty() const { return __bits_ == 0; }
-  // The four standard semantics; assume and the P4298 semantics are opt-in.
-  _LIBCPP_HIDE_FROM_ABI static constexpr evaluation_semantic_set all() {
-    return evaluation_semantic_set{
-        evaluation_semantic::ignore,
-        evaluation_semantic::observe,
-        evaluation_semantic::enforce,
-        evaluation_semantic::quick_enforce};
+  _LIBCPP_HIDE_FROM_ABI constexpr void clear() { __bits_ = 0; }
+  _LIBCPP_HIDE_FROM_ABI constexpr void insert(evaluation_semantic __s) {
+    __bits_ |= (1u << static_cast<unsigned>(__s));
   }
+  _LIBCPP_HIDE_FROM_ABI constexpr void insert(std::initializer_list<evaluation_semantic> __il) {
+    for (auto __s : __il)
+      insert(__s);
+  }
+  _LIBCPP_HIDE_FROM_ABI constexpr void remove(evaluation_semantic __s) {
+    __bits_ &= ~(1u << static_cast<unsigned>(__s));
+  }
+  _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set& operator&=(const evaluation_semantic_set& __rhs) {
+    __bits_ &= __rhs.__bits_;
+    return *this;
+  }
+  _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set& operator|=(const evaluation_semantic_set& __rhs) {
+    __bits_ |= __rhs.__bits_;
+    return *this;
+  }
+  _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set operator~() const {
+    return evaluation_semantic_set(~__bits_ & __all_);
+  }
+  _LIBCPP_HIDE_FROM_ABI static constexpr evaluation_semantic_set all() { return evaluation_semantic_set(__all_); }
   _LIBCPP_HIDE_FROM_ABI static constexpr evaluation_semantic_set none() { return {}; }
   _LIBCPP_HIDE_FROM_ABI friend constexpr evaluation_semantic_set
-  operator&(evaluation_semantic_set __a, evaluation_semantic_set __b) {
-    return evaluation_semantic_set(__a.__bits_ & __b.__bits_);
+  operator&(const evaluation_semantic_set& __a, const evaluation_semantic_set& __b) {
+    return evaluation_semantic_set(__a) &= __b;
   }
   _LIBCPP_HIDE_FROM_ABI friend constexpr evaluation_semantic_set
-  operator|(evaluation_semantic_set __a, evaluation_semantic_set __b) {
-    return evaluation_semantic_set(__a.__bits_ | __b.__bits_);
+  operator|(const evaluation_semantic_set& __a, const evaluation_semantic_set& __b) {
+    return evaluation_semantic_set(__a) |= __b;
   }
-  _LIBCPP_HIDE_FROM_ABI friend constexpr bool operator==(evaluation_semantic_set __a, evaluation_semantic_set __b) {
+  _LIBCPP_HIDE_FROM_ABI friend constexpr bool
+  operator==(const evaluation_semantic_set& __a, const evaluation_semantic_set& __b) {
     return __a.__bits_ == __b.__bits_;
   }
 };
+
+// P3400 [support.contract.control.semfun].  The extensions are classified by
+// behaviour: noexcept_observe and noexcept_enforce check the predicate, and
+// noexcept_enforce terminates on a violation; assume and unspecified check
+// nothing.
+_LIBCPP_HIDE_FROM_ABI constexpr bool is_checked(evaluation_semantic __s) {
+  return __s == evaluation_semantic::observe || __s == evaluation_semantic::enforce ||
+         __s == evaluation_semantic::quick_enforce || __s == evaluation_semantic::noexcept_observe ||
+         __s == evaluation_semantic::noexcept_enforce;
+}
+_LIBCPP_HIDE_FROM_ABI constexpr bool is_unchecked(evaluation_semantic __s) { return !contracts::is_checked(__s); }
+_LIBCPP_HIDE_FROM_ABI constexpr bool is_terminating(evaluation_semantic __s) {
+  return __s == evaluation_semantic::enforce || __s == evaluation_semantic::quick_enforce ||
+         __s == evaluation_semantic::noexcept_enforce;
+}
+_LIBCPP_HIDE_FROM_ABI constexpr bool is_continuing(evaluation_semantic __s) { return !contracts::is_terminating(__s); }
 
 enum class violation_handled : int { not_handled = 0, handled = 1 };
 
@@ -304,6 +343,56 @@ template <typename _Tp>
 concept compute_message_label = assertion_control_object<_Tp> && requires(const _Tp __t, const char* __m) {
   requires __is_convertible(decltype(__t.compute_message(__m)), const char*);
 };
+
+// P3400 [support.contract.control.general]: a variable template for each
+// concept, applied to the type of a control object.
+template <auto __control_object>
+inline constexpr bool is_assertion_control_object = assertion_control_object<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_semantic_computation_label = semantic_computation_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_allowed_semantics_label = allowed_semantics_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_local_violation_label = local_violation_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_queryable_label = queryable_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_identification_label = identification_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_compute_comment_label = compute_comment_label<decltype(__control_object)>;
+template <auto __control_object>
+inline constexpr bool is_compute_message_label = compute_message_label<decltype(__control_object)>;
+
+// P3400 [support.contract.labels.allowed].
+template <contracts::evaluation_semantic... _Allowed>
+struct allowed_semantics_t {
+  using assertion_control_object = allowed_semantics_t;
+  static constexpr contracts::evaluation_semantic_set allowed_semantics{_Allowed...};
+};
+
+// P3400 [support.contract.labels.sem].  Each never_X allows every semantic
+// evaluation_semantic_set::all() holds except X.
+template <contracts::evaluation_semantic _Excluded>
+struct __never_t {
+  using assertion_control_object = __never_t;
+  static constexpr contracts::evaluation_semantic_set allowed_semantics =
+      ~contracts::evaluation_semantic_set(_Excluded);
+};
+
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::enforce,
+                                     contracts::evaluation_semantic::quick_enforce>
+    terminating{};
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::ignore> symbolic{};
+
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::enforce> always_enforce{};
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::quick_enforce> always_quick_enforce{};
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::observe> always_observe{};
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::ignore> always_ignore{};
+
+inline constexpr __never_t<contracts::evaluation_semantic::enforce> never_enforce{};
+inline constexpr __never_t<contracts::evaluation_semantic::quick_enforce> never_quick_enforce{};
+inline constexpr __never_t<contracts::evaluation_semantic::observe> never_observe{};
+inline constexpr __never_t<contracts::evaluation_semantic::ignore> never_ignore{};
 
 // A minimal index sequence.  <utility> is deliberately not included here.
 template <class _Tp, _Tp... _Ip>

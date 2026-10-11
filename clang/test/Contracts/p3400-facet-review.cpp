@@ -33,11 +33,11 @@ struct always_observe_t {
     return std::contracts::evaluation_semantic::observe;
   }
 };
-constexpr always_observe_t always_observe{};
+constexpr always_observe_t fixed_observe{};
 
-// These should compile -- review and always_observe transform semantics
+// These should compile -- review and fixed_observe transform semantics
 void f(int x) pre<review>(x > 0) {}
-void g(int x) pre<always_observe>(x > 0) {}
+void g(int x) pre<fixed_observe>(x > 0) {}
 
 // Empty label has no compute_semantic -- semantic unchanged
 void h(int x) pre<empty_label>(x > 0) {}

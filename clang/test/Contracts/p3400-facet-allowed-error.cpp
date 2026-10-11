@@ -51,9 +51,9 @@ struct terminating_t {
   static constexpr evaluation_semantic_set allowed_semantics =
     {evaluation_semantic::enforce, evaluation_semantic::quick_enforce};
 };
-constexpr terminating_t terminating{};
+constexpr terminating_t term_only{};
 
 // CHECK: p3400-facet-allowed-error.cpp:[[@LINE+1]]:15: error: assertion-control label of type '__combined_label<terminating_t, observe_or_ignore_t>' allows no evaluation semantics{{$}}
-void h(int x) pre<(terminating | observe_or_ignore)>(x > 0) { }
+void h(int x) pre<(term_only | observe_or_ignore)>(x > 0) { }
 
 // REQUIRES: contracts-libcxx
