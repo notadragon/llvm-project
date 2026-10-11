@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-686
+**Next ID:** CLANG-687
 
 ## Layout
 
@@ -124,3 +124,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-686 | Mirror M41-EDG (edgcpp `36772b4b69`) (M43-Clang).  EDG now imports both of M40-Clang's tests (`tests/tests/contracts/imported/clang/contract-repeated-location{,-constexpr}`, adapted to EDG-130) and has its own constant-evaluation test `codegen/repeated_contract_location_constexpr`, so the mirror line of `clang/test/Contracts/contract-repeated-location-constexpr.cpp`, which names EDG's `codegen/repeated_contract_location.sft.cpp` '(run time only)', must name `codegen/repeated_contract_location_constexpr.sft.cpp` instead.  Comment-only | task | `clang/test/Contracts/` |
