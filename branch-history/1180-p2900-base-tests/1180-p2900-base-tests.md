@@ -137,6 +137,8 @@ waiting one commit for its runtime.
 - clang/test/Contracts/contract-explicit-copy-capture.cpp : *
 - clang/test/Contracts/contract-on-deleted-or-defaulted.cpp : *
 - clang/test/Contracts/contract-ref-capture-constify.cpp : *
+- clang/test/Contracts/contract-repeated-location.cpp : *
+- clang/test/Contracts/contract-repeated-location-constexpr.cpp : *
 - clang/test/Contracts/ctor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
 - clang/test/Contracts/ctor-pre-static-overload.cpp : *
