@@ -2117,8 +2117,13 @@ getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
       LastCopyCaptureIdx = Idx;
     }
   }
+  // The innermost copy names the lambda's own member, which is declared
+  // outside every contract scope that lambda opened: keep its entry, whose
+  // contract scope, if any, encloses this use (a contract assertion in the
+  // body of a mutable `[=]` lambda whose predicate's lambda captures the copy
+  // by reference).  Only the scopes outside the copy stop counting.
   if (LastCopyCaptureIdx) {
-    ScopeEntries = ScopeEntries.drop_front(LastCopyCaptureIdx.value() + 1);
+    ScopeEntries = ScopeEntries.drop_front(LastCopyCaptureIdx.value());
   }
   return SmallVector<ScopeEntry>(ScopeEntries.begin(), ScopeEntries.end());
 }
