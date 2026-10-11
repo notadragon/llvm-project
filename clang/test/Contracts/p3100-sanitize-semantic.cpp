@@ -156,26 +156,25 @@
 // -- "all" meta-group must not admit a throwing semantic on the routed
 //    address member (regression: routed-ness must be tested PER EXPANDED BIT,
 //    not on the "all" group bit, which does not itself contain the address
-//    bit).  Matches GCC: a meta-group silently restricts to capable members,
-//    so the routed address member falls back to its derived value
-//    (quick_enforce, no p4298) rather than storing a throwing observe/enforce.
+//    bit).  Matches GCC: a meta-group restricts to capable members, and when
+//    no routed member is capable -- every routed check rejects plain observe
+//    and enforce -- it is an error rather than a silent no-op
+//    (notadragon_wg21 DECISIONS-resolved.md E60; the non-routed members that
+//    would take the semantic route nothing, so they do not count).
 
-// all:observe -> NO error, and address must NOT be rendered as observe; it is
-// silently restricted to its derived quick_enforce.
-// RUN: %clang --target=x86_64-linux-gnu -c -fcontracts -fcontracts-p3100 \
+// all:observe -> error: no routed member takes a throwing observe.
+// RUN: not %clang --target=x86_64-linux-gnu -c -fcontracts -fcontracts-p3100 \
 // RUN:   -fsanitize=address -fsanitize-semantic=all:observe %s -### 2>&1 \
 // RUN:   | FileCheck %s --check-prefix=ALL-OBSERVE
-// ALL-OBSERVE-NOT: error:
-// ALL-OBSERVE-NOT: "-fsanitize-semantic=address:observe"
-// ALL-OBSERVE: "-fsanitize-semantic=address:quick_enforce"
+// ALL-OBSERVE: error: '-fsanitize-semantic=all:observe' is not supported: no members of 'all' support 'observe'
+// ALL-OBSERVE: note: a throwing handler cannot propagate from a routed sanitizer check; use 'noexcept_observe' with '-fcontracts-p4298'
 
-// all:enforce -> same: address stays derived quick_enforce, no throwing enforce.
-// RUN: %clang --target=x86_64-linux-gnu -c -fcontracts -fcontracts-p3100 \
+// all:enforce -> same, with the enforce hint.
+// RUN: not %clang --target=x86_64-linux-gnu -c -fcontracts -fcontracts-p3100 \
 // RUN:   -fsanitize=address -fsanitize-semantic=all:enforce %s -### 2>&1 \
 // RUN:   | FileCheck %s --check-prefix=ALL-ENFORCE
-// ALL-ENFORCE-NOT: error:
-// ALL-ENFORCE-NOT: "-fsanitize-semantic=address:enforce"
-// ALL-ENFORCE: "-fsanitize-semantic=address:quick_enforce"
+// ALL-ENFORCE: error: '-fsanitize-semantic=all:enforce' is not supported: no members of 'all' support 'enforce'
+// ALL-ENFORCE: note: a throwing handler cannot propagate from a routed sanitizer check; use 'noexcept_enforce' (with '-fcontracts-p4298') or 'quick_enforce'
 
 // all:noexcept_observe WITHOUT p4298 -> the address member stores
 // noexcept_observe (routed set) and the p4298 gate then hard-errors.

@@ -122,7 +122,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-76 | Diagnose a meta-group that restricts to an empty member set ("no members of <group> support <semantic> yet"); construct the trigger first.  Whether to implement it is notadragon_wg21 DECISIONS.md E60 (2026-10-10) | task | `clang/lib/Driver/SanitizerArgs.cpp`, `clang/include/clang/Basic/DiagnosticDriverKinds.td` |
 | CLANG-79 | Make the success branch of a contract check "likely" (`__builtin_expect`-equivalent) in both compilers.  Whether to implement it is notadragon_wg21 DECISIONS.md E63 (2026-10-10) | task | `gcc/cp/contracts.cc`, `clang/lib/CodeGen/CGContracts.cpp` |
 | CLANG-93 | The near-miss warning misses a two-dimension miss (inaccessible and non-const) and does not probe the data-member facets (`allowed_semantics`, `group_names`).  Whether to implement it is notadragon_wg21 DECISIONS.md E61 (2026-10-10) | task | -- |
 | CLANG-94 | The rethrow-bypass analysis models no `switch` on `detection_mode()`, and bails on a handler defined out of line later in the TU.  Whether to implement it is notadragon_wg21 DECISIONS.md E62 (2026-10-10) | task | `contracts.cc:8103-8575` |

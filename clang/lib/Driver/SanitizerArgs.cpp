@@ -1602,7 +1602,11 @@ SanitizerArgs::SanitizerArgs(const ToolChain &TC,
 ///   * "ignore" is never allowed for any check (individual or group);
 ///   * an individual check with an unsupported semantic is a hard error naming
 ///     the typed check; a meta-group ("undefined"/"all") silently restricts to
-///     supported members;
+///     supported members, but is a hard error when no routed member supports
+///     the semantic, since it would otherwise change nothing without a word
+///     (non-routed members such as leak or cfi route nothing, so a semantic
+///     only they take does not count -- matching GCC, which treats every
+///     member of a meta-group as routed);
 ///   * a routed check offers only the non-throwing set (assume, quick_enforce,
 ///     noexcept_*), rejecting plain throwing enforce/observe with a tailored
 ///     message; the noexcept-requires-p4298 gate is applied later (in
@@ -1657,6 +1661,7 @@ void SanitizerArgs::parseSanitizeSemanticArgs(const Driver &D,
       unsigned SemBit = 1u << static_cast<unsigned>(Semantic);
 
       bool Errored = false;
+      bool StoredRouted = false;
       forEachSanitizerBit(
           expandSanitizerGroups(CheckMask), [&](SanitizerMask Bit, StringRef) {
             // Routed-ness is per EXPANDED MEMBER BIT, not per named mask.  A
@@ -1671,6 +1676,7 @@ void SanitizerArgs::parseSanitizeSemanticArgs(const Driver &D,
                                       : genericAllowedSemantics(Bit);
             if (Allowed & SemBit) {
               storeExplicitSemantic(Bit, Semantic);
+              StoredRouted |= Routed;
               return;
             }
             if (IsGroup || Errored)
@@ -1688,6 +1694,14 @@ void SanitizerArgs::parseSanitizeSemanticArgs(const Driver &D,
               D.Diag(diag::err_drv_sanitize_semantic_unsupported)
                   << CheckName << contractSemanticName(Semantic);
           });
+      if (IsGroup && !StoredRouted && DiagnoseErrors) {
+        D.Diag(diag::err_drv_sanitize_semantic_group_empty)
+            << CheckName << contractSemanticName(Semantic);
+        if (Semantic == ContractEvaluationSemantic::Enforce)
+          D.Diag(diag::note_drv_sanitize_semantic_routed_hint) << 0;
+        else if (Semantic == ContractEvaluationSemantic::Observe)
+          D.Diag(diag::note_drv_sanitize_semantic_routed_hint) << 1;
+      }
     }
   }
 }
