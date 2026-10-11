@@ -13459,7 +13459,7 @@ def err_contract_message_and_attribute : Error<
   "'[[clang::contract_message]]' on the same contract assertion">;
 def warn_contract_invalid_label_facet : Warning<
   "assertion-control object %1 does not provide the %0 facet because that "
-  "member is %select{inaccessible|not 'const'}2">,
+  "member is %select{inaccessible|not 'const'|inaccessible and not 'const'}2">,
   InGroup<ContractInvalidLabelFacet>;
 def note_contract_invalid_label_facet : Note<"declared here">;
 def err_contract_facet_not_constant : Error<

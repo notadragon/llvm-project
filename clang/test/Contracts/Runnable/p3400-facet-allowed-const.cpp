@@ -1,5 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 \
-// RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
+// RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t 2>&1 \
+// RUN:   | FileCheck %s --check-prefix=WARN
 // RUN: %t
 
 // P3400: allowed_semantics must be const, exactly as group_names must be.
@@ -10,10 +11,10 @@
 // anyway narrows the semantic set for a label the library says has no
 // allowed_semantics facet, so the bare label and its combined form disagree.
 //
-// This is the negative case, and it needs pinning because it is silent: a
-// non-const allowed_semantics is ignored without a diagnostic, the near-miss
-// warning deliberately not probing the data-member facets.  Its sibling for
-// group_names is pinned in Runnable/p3400-facet-group-const.cpp.
+// This is the negative case, and it needs pinning: a non-const
+// allowed_semantics is ignored -- with a near-miss warning, which probes the
+// data-member facets too (notadragon_wg21 DECISIONS-resolved.md E61).  Its
+// sibling for group_names is pinned in Runnable/p3400-facet-group-const.cpp.
 //
 // GCC mirror: g++.dg/contracts/cpp26/p3400-facet-allowed-const.C.
 
@@ -86,6 +87,8 @@ static_assert(!lbl::allowed_semantics_label<decltype(mutable_combined2)>);
 
 void f_static(int x) pre<static_allowed>(x > 0) {}
 void f_const(int x) pre<const_allowed>(x > 0) {}
+// WARN: warning: assertion-control object 'mutable_allowed_t' does not provide the allowed_semantics facet because that member is not 'const'
+// WARN-NOT: warning:
 void f_mutable(int x) pre<mutable_allowed>(x > 0) {}
 void f_static_c(int x) pre<static_combined>(x > 0) {}
 void f_const_c(int x) pre<const_combined>(x > 0) {}
@@ -100,7 +103,7 @@ int main() {
   f_const(-1);
   check("const allowed_semantics restricts to ignore", 0);
 
-  // The silent case, and the reason this file exists.
+  // The ignored case, and the reason this file exists.
   f_mutable(-1);
   check("non-const allowed_semantics is not a facet", 1);
 

@@ -684,14 +684,14 @@ static bool facetCallViable(Sema &S, Expr *Obj, QualType ObjTy,
 
 /// Warn when RD has a member named FacetName that almost provides a facet.
 ///
-/// Only two near misses are reported, and each is recognized by relaxing
-/// exactly one thing and seeing whether that alone makes the call viable: an
-/// inaccessible member, and one that is not const.  Anything else stays
-/// silent.  That matters: P3400 points out that a label may carry private
-/// helpers sharing a facet's name -- tag-dispatch overloads, say -- and
-/// warning on a name match alone would fire on every one of them.  Relaxing a
-/// single dimension will not make such a helper's signature fit, so it never
-/// reaches a warning.
+/// Only two near misses are reported, alone or together, and each is
+/// recognized by relaxing it and seeing whether that makes the call viable: an
+/// inaccessible member, one that is not const, and one that is both.
+/// Anything else stays silent.  That matters: P3400 points out that a label
+/// may carry private helpers sharing a facet's name -- tag-dispatch overloads,
+/// say -- and warning on a name match alone would fire on every one of them.
+/// Relaxing access and constness will not make such a helper's signature fit,
+/// so it never reaches a warning.
 static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
                               const CXXRecordDecl *RD, LabelFacet F,
                               SourceLocation Loc) {
@@ -710,6 +710,9 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
   }
   Raw.suppressAccessDiagnostics();
   NamedDecl *Rep = Raw.getRepresentativeDecl();
+  unsigned NumCandidates = 0;
+  for (NamedDecl *D : Raw)
+    (void)D, ++NumCandidates;
 
   // The question detection asked: accessible candidates only, on the const
   // label.  If that is viable the facet is present and there is nothing to say.
@@ -720,27 +723,34 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
   }
   dropInaccessibleFacetCandidates(S, RD, LabelTy, Accessible);
   bool AnyAccessible = !Accessible.empty();
+  unsigned NumAccessible = 0;
+  for (NamedDecl *D : Accessible)
+    (void)D, ++NumAccessible;
+  bool AnyInaccessible = NumAccessible != NumCandidates;
   if (AnyAccessible &&
       facetCallViable(S, LabelExpr, LabelTy, RD, Accessible, F, Loc))
     return;
 
-  enum { Inaccessible, NotConst };
+  enum { Inaccessible, NotConst, InaccessibleNotConst };
+  auto Warn = [&](unsigned Why) {
+    S.Diag(Loc, diag::warn_contract_invalid_label_facet)
+        << FacetName << LabelTy.getUnqualifiedType() << Why;
+    if (Rep)
+      S.Diag(Rep->getLocation(), diag::note_contract_invalid_label_facet);
+  };
 
   // Relax access only.
   if (!AnyAccessible &&
       facetCallViable(S, LabelExpr, LabelTy, RD, Raw, F, Loc)) {
-    S.Diag(Loc, diag::warn_contract_invalid_label_facet)
-        << FacetName << LabelTy.getUnqualifiedType() << Inaccessible;
-    if (Rep)
-      S.Diag(Rep->getLocation(), diag::note_contract_invalid_label_facet);
+    Warn(Inaccessible);
     return;
   }
 
   // Relax const only.  A facet is always invoked on a constexpr, therefore
   // const, control object, so a non-const member can never be one.
+  QualType NonConstTy = LabelTy.getUnqualifiedType();
+  OpaqueValueExpr NonConstObj(Loc, NonConstTy, VK_LValue);
   if (AnyAccessible) {
-    QualType NonConstTy = LabelTy.getUnqualifiedType();
-    OpaqueValueExpr NonConstObj(Loc, NonConstTy, VK_LValue);
     LookupResult Again(S, Name, Loc, Sema::LookupMemberName);
     if (!lookup(Again)) {
       Again.suppressDiagnostics();
@@ -749,12 +759,104 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
     dropInaccessibleFacetCandidates(S, RD, NonConstTy, Again);
     if (!Again.empty() &&
         facetCallViable(S, &NonConstObj, NonConstTy, RD, Again, F, Loc)) {
-      S.Diag(Loc, diag::warn_contract_invalid_label_facet)
-          << FacetName << LabelTy.getUnqualifiedType() << NotConst;
-      if (Rep)
-        S.Diag(Rep->getLocation(), diag::note_contract_invalid_label_facet);
+      Warn(NotConst);
+      return;
     }
   }
+
+  // Relax both.
+  if (AnyInaccessible) {
+    LookupResult All(S, Name, Loc, Sema::LookupMemberName);
+    if (!lookup(All)) {
+      All.suppressDiagnostics();
+      return;
+    }
+    All.suppressAccessDiagnostics();
+    if (facetCallViable(S, &NonConstObj, NonConstTy, RD, All, F, Loc))
+      Warn(InaccessibleNotConst);
+  }
+}
+
+/// Whether an lvalue of type T has the shape of the data-member facet F, its
+/// access and constness aside: for allowed_semantics,
+/// `evaluation_semantic_set({m})' is valid; for group_names, `m[0]' is and
+/// converts to `const char*' ([support.contract.control.allowed],
+/// [support.contract.control.ident]).
+static bool dataFacetShapeFits(Sema &S, QualType T, LabelFacet F,
+                               SourceLocation Loc) {
+  Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
+  OpaqueValueExpr Obj(Loc, T.getUnqualifiedType(), VK_LValue);
+  if (F == LabelFacet::AllowedSemantics) {
+    QualType SetTy = getStdContractsTagType(S, "evaluation_semantic_set", Loc);
+    if (SetTy.isNull())
+      return false;
+    Expr *Member = &Obj;
+    ExprResult Init = S.ActOnInitList(Loc, Member, Loc);
+    if (Init.isInvalid())
+      return false;
+    Expr *InitList = Init.get();
+    ExprResult Set = S.BuildCXXTypeConstructExpr(
+        S.Context.getTrivialTypeSourceInfo(SetTy, Loc), Loc, InitList, Loc,
+        /*ListInitialization=*/false);
+    // An error the trap swallowed -- narrowing into a constructor the set
+    // does not offer publicly, say -- leaves a valid-looking expression.
+    return !Set.isInvalid() && !Trap.hasErrorOccurred();
+  }
+  QualType SizeTy = S.Context.getSizeType();
+  Expr *Zero = IntegerLiteral::Create(
+      S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), 0), SizeTy, Loc);
+  ExprResult Elt =
+      S.ActOnArraySubscriptExpr(/*S=*/nullptr, &Obj, Loc, Zero, Loc);
+  if (Elt.isInvalid())
+    return false;
+  ExprResult Conv = S.PerformImplicitConversion(
+      Elt.get(), S.Context.getPointerType(S.Context.CharTy.withConst()),
+      AssignmentAction::Converting);
+  return !Conv.isInvalid() && !Trap.hasErrorOccurred();
+}
+
+/// Warn when RD has a data member named after the data-member facet F
+/// (allowed_semantics or group_names) that has the facet's shape but is not
+/// one because it is inaccessible, not const, or both.  A same-named member
+/// of another shape or kind stays silent, as in warnNearMissFacet.
+static void warnNearMissDataFacet(Sema &S, QualType LabelTy,
+                                  const CXXRecordDecl *RD, LabelFacet F,
+                                  SourceLocation Loc) {
+  StringRef FacetName = getLabelFacetName(F);
+  LookupResult R(S, &S.Context.Idents.get(FacetName), Loc,
+                 Sema::LookupMemberName);
+  if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD)) ||
+      R.isAmbiguous() || !R.isSingleResult()) {
+    R.suppressDiagnostics();
+    return;
+  }
+  R.suppressDiagnostics();
+  NamedDecl *D = R.getFoundDecl();
+  auto *Member = dyn_cast<ValueDecl>(D->getUnderlyingDecl());
+  if (!Member || !(isa<VarDecl>(Member) || isa<FieldDecl>(Member)))
+    return;
+
+  bool Inaccessible;
+  {
+    // Judged from outside the label, as dropInaccessibleFacetCandidates does.
+    Sema::ContextRAII OutsideLabel(S, S.Context.getTranslationUnitDecl());
+    Inaccessible =
+        !S.IsSimplyAccessible(D, const_cast<CXXRecordDecl *>(RD), LabelTy);
+  }
+  bool NonConst = !Member->getType().isConstQualified();
+  if (!Inaccessible && !NonConst)
+    return;
+  if (Member->getType()->isDependentType() ||
+      !dataFacetShapeFits(S, Member->getType(), F, Loc))
+    return;
+
+  enum { InaccessibleWhy, NotConstWhy, InaccessibleNotConstWhy };
+  S.Diag(Loc, diag::warn_contract_invalid_label_facet)
+      << FacetName << LabelTy.getUnqualifiedType()
+      << (Inaccessible && NonConst ? InaccessibleNotConstWhy
+          : Inaccessible           ? InaccessibleWhy
+                                   : NotConstWhy);
+  S.Diag(Member->getLocation(), diag::note_contract_invalid_label_facet);
 }
 
 /// Try to call label.member_name(semantic_arg) and constant-evaluate.
@@ -1253,6 +1355,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
       S.ContractNearMissCheckedLabels.insert(RD).second) {
     for (LabelFacet F : LabelFunctionFacets)
       warnNearMissFacet(S, LabelExpr, LabelTy, RD, F, Loc);
+    warnNearMissDataFacet(S, LabelTy, RD, LabelFacet::AllowedSemantics, Loc);
+    warnNearMissDataFacet(S, LabelTy, RD, LabelFacet::GroupNames, Loc);
   }
 
   // Step 6: Detect local_violation_label facet.  Detection probes in a SFINAE

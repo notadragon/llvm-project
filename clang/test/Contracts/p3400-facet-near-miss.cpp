@@ -18,9 +18,10 @@
 // The warning must not fire on a member that merely shares a facet's name.
 // P3400 is explicit that a label may carry private helpers named after a
 // facet -- tag-dispatch overloads among them -- so the test is signature
-// based: relax exactly one dimension (access, or constness) and ask whether
-// that alone makes the call viable.  A helper of a different shape is viable
-// under neither, so it stays quiet.
+// based: relax access, constness, or both, and ask whether that makes the
+// call viable.  A helper of a different shape is viable under no relaxation,
+// so it stays quiet.  p3400-facet-near-miss-data.cpp covers the data-member
+// facets and a member that is both inaccessible and non-const.
 
 #include <contracts>
 #include <cstddef>
@@ -120,8 +121,8 @@ void g3(int x) pre<mut_comment>(x > 0) {}
 // the QUIET run together enforce.
 // ---------------------------------------------------------------------------
 
-// A private helper that merely shares a facet's name: neither relaxation makes
-// it viable, so the tag-dispatch idiom stays quiet.
+// A private helper that merely shares a facet's name: no relaxation makes it
+// viable, so the tag-dispatch idiom stays quiet.
 struct dispatch_t {
   using assertion_control_object = dispatch_t;
 

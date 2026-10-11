@@ -1,14 +1,13 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 \
 // RUN:   -fcontract-evaluation-semantic=ignore \
 // RUN:   -fcontract-group-evaluation-semantic=safety:observe \
-// RUN:   %libcxx_flags -o %t
+// RUN:   %libcxx_flags -o %t 2>&1 | FileCheck %s --check-prefix=WARN
 // RUN: %t
 
-// This deliberately does NOT pass -Wno-contract-invalid-label-facet.  It used
-// to, which suppressed nothing -- the near-miss warning probes the function
-// facets only, never the data-member ones -- while reading as though the
-// non-const group_names below were diagnosed and were being silenced here,
-// the opposite of the truth.
+// This deliberately does NOT pass -Wno-contract-invalid-label-facet: the
+// near-miss warning probes the data-member facets too (notadragon_wg21
+// DECISIONS-resolved.md E61), so the test pins that mutable_group_t is
+// diagnosed.
 
 // P3400: group_names must be const, and combining sorts and de-duplicates.
 // (GCC mirror: g++.dg/contracts/cpp26/p3400-facet-group-const.C)
@@ -79,6 +78,8 @@ static_assert(lbl::identification_label<decltype(safety_twice)>);
 
 void f_static(int x) pre<static_group>(x > 0) {}
 void f_member(int x) pre<member_group>(x > 0) {}
+// WARN: warning: assertion-control object 'mutable_group_t' does not provide the group_names facet because that member is not 'const'
+// WARN-NOT: warning:
 void f_mutable(int x) pre<mutable_group>(x > 0) {}
 void f_other(int x) pre<other_group>(x > 0) {}
 void f_sp(int x) pre<safety_perf>(x > 0) {}
