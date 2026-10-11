@@ -1069,16 +1069,14 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   if (!Dyn.Found)
     return;
 
-  // Compute T(R) for each value R the selector may return: Ignore(1) to
-  // QuickEnforce(4), and under -fcontracts-p4298 NoexceptObserve(6) and
-  // NoexceptEnforce(7).  Any other value keeps the sentinel 0.
+  // Compute T(R) for each value R the selector may return: every semantic,
+  // Ignore(1) to NoexceptEnforce(7).  One the contract does not allow --
+  // assume without -fcontracts-allow-assume, a noexcept one without
+  // -fcontracts-p4298, or one the label excludes -- is adjusted to the
+  // allowed set (D3595R1, "Adjusting a Semantic to the Allowed Set") by stage
+  // a.  Any other value keeps the sentinel 0.
   uint8_t Table[ContractStmt::NumDynRawSemantics] = {};
-  bool P4298 = S.getLangOpts().ContractsP4298;
   for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
-    if (R == static_cast<unsigned>(ContractEvaluationSemantic::Assume) ||
-        (R > static_cast<unsigned>(ContractEvaluationSemantic::Assume) &&
-         !P4298))
-      continue;
     // Stage a: clamp R into the allowed set using the SAME helper
     // resolveContractSemantic uses (fallback order + P3100 assume rule).
     ContractEvaluationSemantic Clamped = ContractOptions::clampToAllowed(

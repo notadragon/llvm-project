@@ -1206,9 +1206,9 @@ private:
   bool Invalid = false;
   // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
   // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
-  // the sentinel 0 when R is not a value the selector may return (Assume, and
-  // the noexcept semantics without -fcontracts-p4298) or its transform is
-  // disallowed (codegen maps 0 to a runtime enforced violation).
+  // the sentinel 0 when R's transform is disallowed (codegen maps 0 to a
+  // runtime enforced violation).  An R the contract does not allow is first
+  // adjusted to the allowed set, so it is not by itself disallowed.
   uint8_t DynTable[NumDynRawSemantics] = {};
 
   // P3400: the functions through which the runtime calls the label's local
@@ -1545,9 +1545,9 @@ public:
 
   /// T(rawSem) for rawSem in Ignore..NoexceptEnforce (1..7): the effective
   /// evaluation semantic to dispatch to when the selector returns rawSem, or
-  /// the sentinel (ContractEvaluationSemantic)0 when rawSem is not a selectable
-  /// value or its transform is disallowed (codegen turns 0 into a runtime
-  /// enforced violation).  rawSem outside 1..7 also yields the sentinel.
+  /// the sentinel (ContractEvaluationSemantic)0 when its transform is
+  /// disallowed (codegen turns 0 into a runtime enforced violation).  rawSem
+  /// outside 1..7 also yields the sentinel.
   ContractEvaluationSemantic getDynTransform(unsigned rawSem) const {
     if (rawSem < 1 || rawSem > NumDynRawSemantics)
       return static_cast<ContractEvaluationSemantic>(0);
