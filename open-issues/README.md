@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-687
+**Next ID:** CLANG-688
 
 ## Layout
 
@@ -124,3 +124,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-687 | Mirror GCC-706 and GCC-707 (gnu_gcc `b1e6993db60`, `90c1bcac7c2`).  GCC ICEd on a contract predicate spanning a line of only blanks (PR127857) and reads the comment of a predicate that begins or ends with a macro from the macro's definition; Clang gets both right (measured 2026-10-12 with the installed compiler: `x\n  \n  < 0` gives the source text verbatim, `M > x` and `LT(x, 0)` as written).  Add test-only mirrors of `g++.dg/contracts/cpp26/contract-comment-blank-line.C` (no crash for every kind of contract and a member function's late-parsed contracts across a line of spaces, of a tab, and two in a row; Clang keeps the line breaks, so pin the comment against Clang's own text rather than GCC's) and `open-bug-contract-comment-macro.C` (object-like macro defined above a line of blanks, function-like macro; passes on Clang) | task | `clang/test/Contracts/` |
