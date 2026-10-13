@@ -26,6 +26,11 @@ can only mean unfiled. It does mean something in
 contracts-dependent issue has nothing upstream to link because contracts are
 not upstream in Clang.
 
+**A trailing `-- filing owed` after `None found` means a report is owed**:
+the writeup carries a `## Draft upstream report` (or `## Bug Report`)
+section ready to file.  The user files it; nobody else does.  Replace the
+marker with the link once it is filed.
+
 **A trailing `*` marks an issue we filed ourselves** -- specifically, one
 whose GitHub author is our own account, not merely one filed by someone
 connected to this work -- as in the GCC fork's table. Nothing here carries one yet: #12658 was filed in 2012 and #211286 by
@@ -92,7 +97,7 @@ same script over its own reproducers; keep the two in step.
 
 | Bug | Summary | Status | Upstream Link | Details |
 |-----|---------|--------|----------------|---------|
-| CLANG-1 | Constant evaluator accepts converting to a virtual base through an object outside its lifetime | Fixed here | None found (searched 2026-09-05) | [clang-01-constexpr-vbase-lifetime.md](clang-01/clang-01-constexpr-vbase-lifetime.md) |
+| CLANG-1 | Constant evaluator accepts converting to a virtual base through an object outside its lifetime | Fixed here | None found (searched 2026-10-12) -- filing owed | [clang-01-constexpr-vbase-lifetime.md](clang-01/clang-01-constexpr-vbase-lifetime.md) |
 | CLANG-2 | Recovering from an invalid `_Bool` load leaves the invalid bits in place, where GCC coerces to `false` | Open | None found (searched 2026-09-05) | [clang-02-ubsan-bool-recover.md](clang-02/clang-02-ubsan-bool-recover.md) |
 | CLANG-5 | Returned object is not destroyed when a local's destructor throws during a return statement | Open | [#12658](https://github.com/llvm/llvm-project/issues/12658) | [clang-05-retval-not-destroyed-on-throwing-cleanup.md](clang-05/clang-05-retval-not-destroyed-on-throwing-cleanup.md) |
 | CLANG-8 | `this` accepted in the declaration of an explicit-object member function | Open | None found (searched 2026-09-05) | [clang-08-this-in-xobj-declaration.md](clang-08/clang-08-this-in-xobj-declaration.md) |
@@ -103,3 +108,12 @@ same script over its own reproducers; keep the two in step.
 | CLANG-666 | libc++'s clang-tidy plugin registers an empty regex for a module partition with no `ExtraHeader`, so `module_std.gen.py` aborts under a clang-tidy built with assertions | Fixed here | None found (searched 2026-10-09) | [clang-666-libcxx-tidy-empty-regex.md](clang-666/clang-666-libcxx-tidy-empty-regex.md) |
 | CLANG-688 | UBSan `vptr` reports a defined `static_cast` downcast performed during construction of the derived object | Open | [#59060](https://github.com/llvm/llvm-project/issues/59060) | [clang-688-ubsan-vptr-downcast-during-construction.md](clang-688/clang-688-ubsan-vptr-downcast-during-construction.md) |
 | CLANG-689 | A one-past-the-end pointer converted to a non-virtual base is rejected in constant evaluation | Open | [#43201](https://github.com/llvm/llvm-project/issues/43201) (open); related #223064 | [clang-689-constexpr-past-end-nonvirtual-base.md](clang-689/clang-689-constexpr-past-end-nonvirtual-base.md) |
+| CLANG-710 | An unsequenced modification and read of a scalar is accepted in constant evaluation | Open | [#37768](https://github.com/llvm/llvm-project/issues/37768) (#108424 duplicate) | [clang-710-constexpr-unsequenced-modification.md](clang-710/clang-710-constexpr-unsequenced-modification.md) |
+| CLANG-711 | A `[[noreturn]]` function that returns is accepted in constant evaluation | Open | [#211272](https://github.com/llvm/llvm-project/issues/211272) | [clang-711-constexpr-noreturn-returns.md](clang-711/clang-711-constexpr-noreturn-returns.md) |
+| CLANG-712 | `&*(a + N)` (indirection through a past-the-end pointer, address taken) is accepted in constant evaluation | Open | [#65119](https://github.com/llvm/llvm-project/issues/65119) (closed not_planned: a maintainer considers `&a[N]` well-defined) | [clang-712-constexpr-address-past-end-indirection.md](clang-712/clang-712-constexpr-address-past-end-indirection.md) |
+| CLANG-713 | A member call (or `dynamic_cast`) on `*this` in a base-class mem-initializer is accepted in constant evaluation | Open | [#211286](https://github.com/llvm/llvm-project/issues/211286) (exact for the call; fix PR #219358 open; `dynamic_cast` partial) | [clang-713-constexpr-call-in-base-mem-init.md](clang-713/clang-713-constexpr-call-in-base-mem-init.md) |
+| CLANG-714 | Uses of an object under construction through a not-yet-constructed path ([class.cdtor]) are not rejected in constant evaluation | Open | None found (searched 2026-10-12) -- filing owed | [clang-714-constexpr-cdtor-uses.md](clang-714/clang-714-constexpr-cdtor-uses.md) |
+| CLANG-715 | Naming a reference whose referent's storage has been released is not rejected in constant evaluation | Open | None found (searched 2026-10-12) -- filing owed | [clang-715-constexpr-reference-to-freed-storage.md](clang-715/clang-715-constexpr-reference-to-freed-storage.md) |
+| CLANG-716 | Assignment from an inexactly overlapping union member is not rejected in constant evaluation | Open | None found (searched 2026-10-12) -- filing owed | [clang-716-constexpr-union-overlap-assignment.md](clang-716/clang-716-constexpr-union-overlap-assignment.md) |
+| CLANG-717 | Binding a reference through a pointer to an automatic object whose scope has ended is not rejected in constant evaluation | Open | None found (searched 2026-10-12) -- filing owed | [clang-717-constexpr-reference-through-dangling-pointer.md](clang-717/clang-717-constexpr-reference-through-dangling-pointer.md) |
+| CLANG-718 | `static_cast` of an out-of-range floating value to an unfixed enumeration is accepted in constant evaluation | Open | None found (searched 2026-10-12) -- filing owed | [clang-718-constexpr-enum-floating-cast.md](clang-718/clang-718-constexpr-enum-floating-cast.md) |

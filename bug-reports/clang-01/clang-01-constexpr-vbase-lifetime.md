@@ -2,7 +2,12 @@
 
 **Status:** Fixed here (commit `8b33919f7aea`)
 **Component:** clang / constexpr
-**Upstream Link:** None found. Searched GitHub Issues 2026-09-05, including
+**Upstream Link:** None found -- filing owed (the Bug Report section below is
+the draft).  Re-searched 2026-10-12 (D4277R1 review; 11 queries, control
+#211286 validated): still none; #211286 is related (a call, not a
+conversion).  Stock trunk now also accepts the destroyed and deleted shapes,
+since it supports constexpr virtual bases; the inactive-union shape is
+accepted since 19 and allocated-but-unconstructed since 18.  Searched GitHub Issues 2026-09-05, including
 closed ones: `constexpr "virtual base" lifetime`, `"outside its lifetime"` in
 title, `constexpr virtual base lifetime` in title. The near-misses are #97266
 (constexpr member function in a struct with a virtual base, a different
