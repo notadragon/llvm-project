@@ -2791,6 +2791,9 @@ Value *ScalarExprEmitter::VisitCastExpr(CastExpr *CE) {
   llvm::scope_exit RestoreCurCast(
       [this, Prev = CGF.CurCast] { CGF.CurCast = Prev; });
   CGF.CurCast = CE;
+  // P3100: a dynamic_cast of *this, whatever its cast kind.
+  if (const auto *DCE = dyn_cast<CXXDynamicCastExpr>(CE))
+    CGF.EmitImplicitDynamicCastThisCheck(DCE);
 
   Expr *E = CE->getSubExpr();
   QualType DestTy = CE->getType();

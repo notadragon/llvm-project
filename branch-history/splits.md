@@ -250,3 +250,13 @@ after its postconditions have been evaluated
 
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
+
+## clang/lib/CodeGen/CGExprCXX.cpp#1
+
+Two lexical P3100 checks of a member function called on `*this`, one
+statement each at the head of `EmitCXXMemberOrOperatorMemberCallExpr`: in
+a constructor's or destructor's function-try-block handler
+(`6390-p3100-check-handler-member`), and before the bases are initialized
+(`6400-p3100-check-base-init-mem-fun`).
+
+- +/^  \/\/ P3100: a member function of \*this called before the bases are$/

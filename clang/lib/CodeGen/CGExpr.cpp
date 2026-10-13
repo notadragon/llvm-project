@@ -6617,6 +6617,9 @@ LValue CodeGenFunction::EmitConditionalOperatorLValue(
 LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
   llvm::scope_exit RestoreCurCast([this, Prev = CurCast] { CurCast = Prev; });
   CurCast = E;
+  // P3100: a dynamic_cast of *this, whatever its cast kind.
+  if (const auto *DCE = dyn_cast<CXXDynamicCastExpr>(E))
+    EmitImplicitDynamicCastThisCheck(DCE);
   switch (E->getCastKind()) {
   case CK_ToVoid:
   case CK_BitCast:

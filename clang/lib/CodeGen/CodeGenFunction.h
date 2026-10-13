@@ -751,6 +751,11 @@ public:
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.
   const BinaryOperator *P3100IndirectedArith = nullptr;
+  /// P3100: set by EmitCtorPrologue while a constructor's base-class or
+  /// delegating mem-initializers are emitted, where an operation on *this is
+  /// undefined because its bases are not yet initialized
+  /// (ub:class.base.init.mem.fun).
+  bool P3100InBaseMemInit = false;
   /// P3100: set by ExitCXXTryStmt while a handler of a constructor's or
   /// destructor's function-try-block is emitted, where a member of *this
   /// referred to is undefined (ub:except.handle.handler.ctor.dtor).
@@ -5120,6 +5125,20 @@ public:
   /// function-try-block handler.
   void EmitImplicitHandlerMemberCheck(const Expr *Object, bool IsArrow,
                                       SourceLocation Loc);
+
+  /// P3100: the operations on *this that ub:class.base.init.mem.fun checks.
+  enum class P3100ThisOp { Call, VirtualCall, Typeid, DynamicCast };
+
+  /// P3100: operation Op applied to Object (a pointer when IsArrow) at Loc:
+  /// checked for ub:class.base.init.mem.fun when Object is *this and the
+  /// operation is in a base-class or delegating mem-initializer, a
+  /// constructor precondition or a destructor postcondition.
+  void EmitImplicitThisOperationCheck(const Expr *Object, bool IsArrow,
+                                      P3100ThisOp Op, SourceLocation Loc);
+
+  /// P3100: the check of a dynamic_cast, whatever its cast kind, for
+  /// ub:class.base.init.mem.fun.polymorphic.dynamic.cast.
+  void EmitImplicitDynamicCastThisCheck(const CXXDynamicCastExpr *DCE);
 
   /// P3100: guard the member pointer MemPtr, of type MPT, applied with .* or
   /// ->* at Loc, for ub:expr.mptr.oper.member.func.null (.function for a
