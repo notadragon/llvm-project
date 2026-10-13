@@ -751,6 +751,10 @@ public:
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.
   const BinaryOperator *P3100IndirectedArith = nullptr;
+  /// P3100: set by ExitCXXTryStmt while a handler of a constructor's or
+  /// destructor's function-try-block is emitted, where a member of *this
+  /// referred to is undefined (ub:except.handle.handler.ctor.dtor).
+  bool P3100InCdtorHandler = false;
   /// P3100: set by EmitCXXNewExpr around the type check of a non-allocating
   /// placement new, whose pointer it has checked itself for
   /// ub:expr.new.non.allocating.null and ub:basic.align.object.alignment, so
@@ -5091,11 +5095,31 @@ public:
   /// (a pointer, a VLA, a trailing array that may be a flexible array member).
   llvm::ConstantInt *getP3100KnownArrayBound(const Expr *E);
 
+  /// P3100: the reaction to an implicit assertion GROUP that is violated
+  /// wherever it is reached (a lexically found operation), at Loc, with
+  /// COMMENT.  Nothing defined could replace the operation, so assume and
+  /// ignore emit nothing and observe continues into it; quick_enforce traps
+  /// and enforce calls the noreturn handler.
+  void EmitImplicitUnconditionalCheck(StringRef Group, StringRef Comment,
+                                      SourceLocation Loc);
+
   /// P3100: at a normal exit of a [[noreturn]] function, after its locals are
   /// destroyed and its postconditions evaluated, the reaction to
   /// ub:dcl.attr.noreturn.eventually.returns.  The caller assumes the call
   /// does not return, so observe calls the handler and then aborts.
   void EmitImplicitNoreturnCheck();
+
+  /// P3100: whether OBJECT, the object expression of a member access or call
+  /// (a pointer when IsArrow), is the current function's *this written
+  /// directly.
+  static bool isP3100ThisObject(const Expr *Object, bool IsArrow);
+
+  /// P3100: a member of the object Object (a pointer when IsArrow) referred to
+  /// at Loc: checked for ub:except.handle.handler.ctor.dtor when Object is
+  /// *this and the reference is in a constructor or destructor
+  /// function-try-block handler.
+  void EmitImplicitHandlerMemberCheck(const Expr *Object, bool IsArrow,
+                                      SourceLocation Loc);
 
   /// P3100: guard the member pointer MemPtr, of type MPT, applied with .* or
   /// ->* at Loc, for ub:expr.mptr.oper.member.func.null (.function for a

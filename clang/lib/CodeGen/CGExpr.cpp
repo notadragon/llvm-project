@@ -6029,6 +6029,12 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
     }
   }
 
+  // P3100: a data member of *this referred to in a constructor or destructor
+  // function-try-block handler.
+  if (P3100InCdtorHandler && isa<FieldDecl>(E->getMemberDecl()))
+    EmitImplicitHandlerMemberCheck(E->getBase(), E->isArrow(),
+                                   E->getExprLoc());
+
   Expr *BaseExpr = E->getBase();
   // Check whether the underlying base pointer is a constant null.
   // If so, we do not set inbounds flag for GEP to avoid breaking some
