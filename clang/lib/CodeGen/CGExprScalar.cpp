@@ -6744,6 +6744,51 @@ CodeGenFunction::EmitCheckedInBoundsGEP(llvm::Type *ElemTy, Value *Ptr,
 
   Value *GEPVal = Builder.CreateGEP(ElemTy, Ptr, IdxList, Name, NWFlags);
 
+  // P3100: pointer arithmetic whose result wraps around the address space is
+  // undefined like any result outside an array
+  // (ub:expr.add.out.of.bounds.pointer.arithmetic).  The test is the overflow
+  // half of the pointer-overflow sanitizer's below -- the byte offset must
+  // not overflow, and a negative one must move the address down, any other
+  // up -- with the configured reaction; execution that continues past a
+  // violation keeps the unmoved pointer.  A GEP that folded to a constant (an
+  // address constant plus a constant offset) is not guarded, so it stays a
+  // constant initializer.  The contract takes precedence over the
+  // sanitizer's overflow check, which is then skipped.
+  bool P3100Wrap = false;
+  if (getLangOpts().ContractsP3100 && !isa<llvm::Constant>(GEPVal) &&
+      PtrTy->getPointerAddressSpace() == 0) {
+    ContractEvaluationSemantic Sem = resolveImplicitSemantic(
+        "ub:expr.add.out.of.bounds.pointer.arithmetic", Loc);
+    if (Sem != ContractEvaluationSemantic::Assume) {
+      GEPOffsetAndOverflow EvaluatedGEP = EmitGEPOffsetInBytes(
+          Ptr, ElemTy, IdxList, getLLVMContext(), CGM, Builder);
+      llvm::Type *IntPtrTy = CGM.getDataLayout().getAddressType(PtrTy);
+      auto *Zero = llvm::ConstantInt::getNullValue(IntPtrTy);
+      if (EvaluatedGEP.TotalOffset != Zero ||
+          EvaluatedGEP.OffsetOverflows != Builder.getFalse()) {
+        auto *IntPtr = Builder.CreatePtrToAddr(Ptr);
+        auto *ComputedGEP = Builder.CreateAdd(IntPtr, EvaluatedGEP.TotalOffset);
+        llvm::Value *Wraps;
+        if (SignedIndices) {
+          auto *PosOrZeroOffset =
+              Builder.CreateICmpSGE(EvaluatedGEP.TotalOffset, Zero);
+          Wraps = Builder.CreateSelect(
+              PosOrZeroOffset, Builder.CreateICmpULT(ComputedGEP, IntPtr),
+              Builder.CreateICmpUGE(ComputedGEP, IntPtr));
+        } else if (!IsSubtraction) {
+          Wraps = Builder.CreateICmpULT(ComputedGEP, IntPtr);
+        } else {
+          Wraps = Builder.CreateICmpUGT(ComputedGEP, IntPtr);
+        }
+        Wraps = Builder.CreateOr(Wraps, EvaluatedGEP.OffsetOverflows,
+                                 "ptr.wrap");
+        GEPVal = EmitImplicitSubstitutingGuard(Sem, Wraps, GEPVal, Ptr, Loc,
+                                               "pointer arithmetic overflow");
+      }
+      P3100Wrap = true;
+    }
+  }
+
   // If the pointer overflow sanitizer isn't enabled, do nothing.
   if (!SanOpts.has(SanitizerKind::PointerOverflow))
     return GEPVal;
@@ -6753,8 +6798,8 @@ CodeGenFunction::EmitCheckedInBoundsGEP(llvm::Type *ElemTy, Value *Ptr,
       Builder.GetInsertBlock()->getParent(), PtrTy->getPointerAddressSpace());
   // Check for overflows unless the GEP got constant-folded,
   // and only in the default address space
-  bool PerformOverflowCheck =
-      !isa<llvm::Constant>(GEPVal) && PtrTy->getPointerAddressSpace() == 0;
+  bool PerformOverflowCheck = !P3100Wrap && !isa<llvm::Constant>(GEPVal) &&
+                              PtrTy->getPointerAddressSpace() == 0;
 
   if (!(PerformNullCheck || PerformOverflowCheck))
     return GEPVal;
@@ -6850,7 +6895,10 @@ Address CodeGenFunction::EmitCheckedInBoundsGEP(
     Address Addr, ArrayRef<Value *> IdxList, llvm::Type *elementType,
     bool SignedIndices, bool IsSubtraction, SourceLocation Loc, CharUnits Align,
     const Twine &Name) {
-  if (!SanOpts.has(SanitizerKind::PointerOverflow)) {
+  // P3100: the pointer-wrap guard needs the checked form too.
+  if (!SanOpts.has(SanitizerKind::PointerOverflow) &&
+      resolveImplicitSemantic("ub:expr.add.out.of.bounds.pointer.arithmetic",
+                              Loc) == ContractEvaluationSemantic::Assume) {
     llvm::GEPNoWrapFlags NWFlags =
         inBoundsGEPFlags(*this, Addr.getBasePointer(), Addr.getElementType(),
                          SignedIndices, IsSubtraction);

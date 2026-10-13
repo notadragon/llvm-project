@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Two implicit contract assertions on pointer arithmetic, each with all
+Three implicit contract assertions on pointer arithmetic, each with all
 seven semantics and the unmoved pointer as the defined substitute.
 
 `ub:expr.add.out.of.bounds.known.arithmetic`: `a + i`, `i + a` or `a - i`,
@@ -29,9 +29,18 @@ operand of `*` or `->` that is known-bound arithmetic -- `*(a + N)`,
 `EmitPointerArithmetic` to check after the arithmetic guard, so that an
 index either earlier check reported is not reported twice.
 
+`ub:expr.add.out.of.bounds.pointer.arithmetic`: pointer arithmetic whose
+result wraps around the address space, tested in `EmitCheckedInBoundsGEP`
+as the overflow half of `-fsanitize=pointer-overflow` tests it, so `p + i`,
+`p - i`, `p += i`, `++p`, `p--` and `p[i]` are all covered.  It is not the
+routed pointer-overflow check of `6150-p3100-check-pointer-overflow`, which
+stays sanitizer instrumentation; where both apply the contract replaces the
+sanitizer's overflow test.  A GEP that folded to a constant is not guarded.
+
 Constant evaluation is untouched: the evaluator already rejects arithmetic
 past N and a read past the end (it accepts `&*(a + N)`, the stock bug
-CLANG-712).
+CLANG-712), and the wrap test is code
+generation only.
 
 ## Compile gap
 Needs `EmitImplicitSubstitutingGuard` and `resolveImplicitSemantic` from
@@ -62,9 +71,21 @@ so this commit carries the tests; the `P3100IndirectedArith` flag shares
 - clang/test/Contracts/Runnable/p3100-invalid-known-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-quick.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-throw.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-assume.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-ignore.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-noexcept-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-noexcept-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-quick.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-throw.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-split.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-split-parent.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-with-subscript.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-address.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-incdec.cpp : *
 - clang/test/Contracts/p3100-arith-bounds-constexpr.cpp : *
 - clang/test/Contracts/p3100-arith-bounds-constinit.cpp : *
+- clang/test/Contracts/p3100-ptr-wrap-constexpr.cpp : *
+- clang/test/Contracts/p3100-ptr-wrap-constinit.cpp : *
