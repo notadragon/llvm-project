@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-725
+**Next ID:** CLANG-726
 
 ## Layout
 
@@ -112,6 +112,7 @@ fix looks hard or invasive.
 | CLANG-716 | Assignment from an inexactly overlapping union member is not rejected in constant evaluation (stock too; not a contracts bug) | defect | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-716/clang-716-constexpr-union-overlap-assignment.md](../bug-reports/clang-716/clang-716-constexpr-union-overlap-assignment.md) |
 | CLANG-717 | Binding a reference through a pointer to an automatic object whose scope has ended is not rejected in constant evaluation (stock too; not a contracts bug) | defect | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-717/clang-717-constexpr-reference-through-dangling-pointer.md](../bug-reports/clang-717/clang-717-constexpr-reference-through-dangling-pointer.md) |
 | CLANG-718 | `static_cast` of an out-of-range floating value to an unfixed enumeration is accepted in constant evaluation (stock too; not a contracts bug) | defect | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md](../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md) |
+| CLANG-725 | Constant evaluation gives the wrong result for a defined `dynamic_cast` (or `typeid`) through a virtual base during construction (stock too; not a contracts bug) | defect | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md](../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md) |
 
 ## Divergences
 
@@ -137,7 +138,7 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 |----|---------|------|-------|
 | CLANG-690 | Decide whether copying an indeterminate byte into an `unsigned char` during constant evaluation (reading padding through `std::bit_cast` to an `unsigned char` array) must be accepted ([basic.indet] makes it well-defined); GCC and Clang (stock and ours) all reject.  GCC-718 there | task | constant evaluator, indeterminate values |
 | CLANG-691 | Mirror test for GCC-709 (the enum-range implicit check misses enumerations with a negative enumerator on GCC); our Clang traps on every case, so the mirror is expected to pass | task | `clang/test/Contracts/` |
-| CLANG-692 | Watch tests (`clang/test/Contracts/OpenBugs/`, mirrored in GCC) for CLANG-688, CLANG-689 and CLANG-710..CLANG-718; the user asked (2026-10-12) for ledger entries only for now | task | `clang/test/Contracts/OpenBugs/` |
+| CLANG-692 | Watch tests (`clang/test/Contracts/OpenBugs/`, mirrored in GCC) for CLANG-688, CLANG-689, CLANG-710..CLANG-718 and CLANG-725; the user asked (2026-10-12) for ledger entries only for now | task | `clang/test/Contracts/OpenBugs/` |
 | CLANG-693 | Implicit-assertion check for `ub:dcl.attr.noreturn.eventually.returns` on the callee side: a violation at every `return` and at fall-off in a `[[noreturn]]` function (catches calls through function pointers, which UBSan's call-site `unreachable` check misses on Clang) (D4277R1 review F1) | task | implicit contract assertions (P3100) |
 | CLANG-694 | Implicit-assertion check for `ub:except.handle.handler.ctor.dtor`: an unconditional violation at any reference to a non-static member or base of `*this` lexically inside a constructor or destructor function-try-block handler (Clang already finds these sites for `-Wexceptions`) (D4277R1 review F2) | task | implicit contract assertions (P3100) |
 | CLANG-695 | Implicit-assertion check for `ub:class.base.init.mem.fun` (both subgroups), direct forms: an unconditional violation for a member call, `typeid` or `dynamic_cast` on `*this` lexically in a base-class mem-initializer, a constructor precondition, or a destructor postcondition (D4277R1 review F3) | task | implicit contract assertions (P3100) |
