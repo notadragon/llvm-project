@@ -527,6 +527,8 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
 
   // Get the member function pointer.
   llvm::Value *MemFnPtr = EmitScalarExpr(MemFnExpr);
+  // P3100: a call through a null pointer to member function.
+  EmitImplicitNullMemberPointerGuard(MemFnPtr, MPT, E->getExprLoc());
 
   // Ask the ABI to load the callee.  Note that This is modified.
   llvm::Value *ThisPtrForCall = nullptr;

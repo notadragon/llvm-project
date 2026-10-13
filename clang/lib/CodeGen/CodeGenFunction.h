@@ -5081,6 +5081,14 @@ public:
   /// (a pointer, a VLA, a trailing array that may be a flexible array member).
   llvm::ConstantInt *getP3100KnownArrayBound(const Expr *E);
 
+  /// P3100: guard the member pointer MemPtr, of type MPT, applied with .* or
+  /// ->* at Loc, for ub:expr.mptr.oper.member.func.null (.function for a
+  /// pointer to member function, .data otherwise).  A constant member pointer
+  /// is not checked; observe continues with the pointer unchanged.
+  void EmitImplicitNullMemberPointerGuard(llvm::Value *MemPtr,
+                                          const MemberPointerType *MPT,
+                                          SourceLocation Loc);
+
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission
   //===--------------------------------------------------------------------===//

@@ -7626,6 +7626,8 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
   }
 
   llvm::Value *OffsetV = EmitScalarExpr(E->getRHS());
+  // P3100: applying a null pointer to data member.
+  EmitImplicitNullMemberPointerGuard(OffsetV, MPT, E->getExprLoc());
 
   LValueBaseInfo BaseInfo;
   TBAAAccessInfo TBAAInfo;
