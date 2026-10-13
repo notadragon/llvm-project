@@ -722,6 +722,11 @@ bool CodeGenFunction::implicitContractApplies(StringRef Group,
 // substitute) or when -fcontracts-p3100 is off; the caller then keeps
 // __cxa_pure_virtual.
 //
+// The vtable slot is reached only by a dispatched call, so this checks the
+// .indirect leaf of the group (the call made through another member
+// function); a direct call in the class's own constructor or destructor is
+// resolved statically and never reaches the slot (.direct, not checked).
+//
 // This is a CodeGenModule method (its caller is in CGVTables.cpp), kept here in
 // CGContracts.cpp rather than beside the other CodeGenModule members so it can
 // share the file-static resolveImplicitContractSemantic with the
@@ -734,7 +739,7 @@ CodeGenModule::getPureVirtualContractTerminusName(const CXXMethodDecl *MD) {
 
   const CXXRecordDecl *RD = MD->getParent();
   CES Sem = resolveImplicitContractSemantic(
-      *this, "ub:class.abstract.pure.virtual", RD, RD->getLocation());
+      *this, "ub:class.abstract.pure.virtual.indirect", RD, RD->getLocation());
 
   // assume/ignore: keep the legacy terminus (no defined value to substitute).
   if (Sem == CES::Assume || Sem == CES::Ignore)
@@ -912,14 +917,20 @@ void CodeGenFunction::emitImplicitGuardReaction(ContractEvaluationSemantic Sem,
 }
 
 bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
-                                                 SourceLocation Loc) {
+                                                 SourceLocation Loc,
+                                                 bool Access) {
   using CES = ContractEvaluationSemantic;
 
-  // Resolve the semantic for ub:expr.unary.dereference.nullptr at this site.
-  // See EmitImplicitFlowOffReaction for the allowed-set rationale.
+  // Resolve the semantic for ub:expr.unary.dereference.nullptr at this site:
+  // its .access leaf when a load or store follows the indirection, its
+  // .indirection leaf when nothing is accessed.  See
+  // EmitImplicitFlowOffReaction for the allowed-set rationale.
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
   CES Sem = resolveImplicitContractSemantic(
-      CGM, "ub:expr.unary.dereference.nullptr", FD, Loc);
+      CGM,
+      Access ? "ub:expr.unary.dereference.nullptr.access"
+             : "ub:expr.unary.dereference.nullptr.indirection",
+      FD, Loc);
 
   // assume / ignore: `*p` is an lvalue with no defined substitute, so leave the
   // raw dereference untouched, as it is without the check.
@@ -945,9 +956,12 @@ bool CodeGenFunction::EmitImplicitMisalignedGuard(llvm::Value *Ptr,
   using CES = ContractEvaluationSemantic;
 
   // Resolve the semantic for ub:basic.align.object.alignment at this site.
+  // Every access-site check is the group's .store leaf: the check is at a
+  // typed access, which a creation performing no store (.nostore) never
+  // makes.
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
   CES Sem = resolveImplicitContractSemantic(
-      CGM, "ub:basic.align.object.alignment", FD, Loc);
+      CGM, "ub:basic.align.object.alignment.store", FD, Loc);
 
   // assume / ignore: a misaligned access is an lvalue with no defined
   // substitute, so leave the raw access untouched, as it is without the check.
@@ -1011,6 +1025,33 @@ void CodeGenFunction::EmitCXXAssumeCheck(const Expr *Cond,
     Builder.CreateAssumption(CondVal);
 }
 
+/// P3100: whether the [[assume]] predicate S has a side effect written in it
+/// -- an assignment, an increment or decrement, or a volatile access -- as
+/// opposed to one it might have only through a call, which is opaque here.
+/// Unevaluated operands and lambda bodies are not part of its evaluation.
+static bool assumeHasOwnSideEffect(const Stmt *S) {
+  if (const auto *BO = dyn_cast<BinaryOperator>(S)) {
+    if (BO->isAssignmentOp())
+      return true;
+  } else if (const auto *UO = dyn_cast<UnaryOperator>(S)) {
+    if (UO->isIncrementDecrementOp())
+      return true;
+  } else if (const auto *CE = dyn_cast<CastExpr>(S)) {
+    if (CE->getCastKind() == CK_LValueToRValue &&
+        CE->getSubExpr()->getType().isVolatileQualified())
+      return true;
+  } else if (isa<UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, LambdaExpr>(S)) {
+    return false;
+  } else if (const auto *TE = dyn_cast<CXXTypeidExpr>(S)) {
+    if (!TE->isPotentiallyEvaluated())
+      return false;
+  }
+  for (const Stmt *Child : S->children())
+    if (Child && assumeHasOwnSideEffect(Child))
+      return true;
+  return false;
+}
+
 void CodeGenFunction::EmitCXXAssumeAttr(const CXXAssumeAttr *AA) {
   using CES = ContractEvaluationSemantic;
 
@@ -1031,15 +1072,19 @@ void CodeGenFunction::EmitCXXAssumeAttr(const CXXAssumeAttr *AA) {
     // A checkable (side-effect-free) predicate is a distinct,
     // separately-matchable subset of this check -- same pattern as e.g.
     // ub:expr.unary.dereference.nullptr -- so it gets its own qualified group
-    // id.
+    // id.  An uncheckable one reports .nonpure.side.effects when it has a side
+    // effect of its own and .nonpure.opaque when it might have one only
+    // through a call; the bare .nonpure is never reported.
     std::optional<unsigned> Mask;
     if (HasSideEffects)
       Mask = (1u << unsigned(CES::Ignore)) | (1u << unsigned(CES::Assume));
-    CES Sem = resolveImplicitContractSemantic(
-        CGM,
-        HasSideEffects ? "ub:dcl.attr.assume.false.nonpure"
-                       : "ub:dcl.attr.assume.false.pure",
-        FD, Assumption->getExprLoc(), Mask);
+    StringRef Group = "ub:dcl.attr.assume.false.pure";
+    if (HasSideEffects)
+      Group = assumeHasOwnSideEffect(Assumption)
+                  ? "ub:dcl.attr.assume.false.nonpure.side.effects"
+                  : "ub:dcl.attr.assume.false.nonpure.opaque";
+    CES Sem = resolveImplicitContractSemantic(CGM, Group, FD,
+                                              Assumption->getExprLoc(), Mask);
 
     if (Sem == CES::Ignore)
       return;
@@ -1244,56 +1289,44 @@ CodeGenFunction::EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
   return Result;
 }
 
-llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(llvm::Value *Idx,
-                                                           QualType IdxTy,
-                                                           llvm::Value *Bound,
-                                                           bool Accessed,
-                                                           SourceLocation Loc) {
-  using CES = ContractEvaluationSemantic;
-
-  // Resolve the semantic once for this subscript; assume leaves the raw index
-  // and emits no predicate.
+ContractEvaluationSemantic
+CodeGenFunction::resolveImplicitSemantic(StringRef Group, SourceLocation Loc) {
+  if (!getLangOpts().ContractsP3100)
+    return ContractEvaluationSemantic::Assume;
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
-  CES Sem = resolveImplicitContractSemantic(
-      CGM, "ub:expr.add.out.of.bounds.known", FD, Loc);
+  return resolveImplicitContractSemantic(CGM, Group, FD, Loc);
+}
+
+llvm::Value *CodeGenFunction::EmitImplicitSubstitutingGuard(
+    ContractEvaluationSemantic Sem, llvm::Value *IsViolation,
+    llvm::Value *Value, llvm::Value *Substitute, SourceLocation Loc,
+    StringRef Comment) {
+  using CES = ContractEvaluationSemantic;
   if (Sem == CES::Assume)
-    return Idx;
+    return Value;
 
-  // out_of_range predicate, mirroring EmitBoundsCheckImpl: widen the index and
-  // the (non-negative constant) bound to a common type and compare unsigned so
-  // a negative index is caught too.  For an access the valid range is
-  // [0,bound); for a one-past address (!Accessed) index == bound is allowed.
-  bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
-  unsigned IdxBits = cast<llvm::IntegerType>(Idx->getType())->getBitWidth();
-  unsigned BoundBits = cast<llvm::IntegerType>(Bound->getType())->getBitWidth();
-  llvm::Type *Ty = IdxBits >= BoundBits ? Idx->getType() : Bound->getType();
-  llvm::Value *IdxW = Builder.CreateIntCast(Idx, Ty, IdxSigned);
-  llvm::Value *BoundW = Builder.CreateIntCast(Bound, Ty, /*isSigned=*/false);
-  llvm::Value *IsViolation = Accessed
-                                 ? Builder.CreateICmpUGE(IdxW, BoundW, "oob")
-                                 : Builder.CreateICmpUGT(IdxW, BoundW, "oob");
-
-  // value = IsViolation ? 0 : Idx, computed unconditionally (dominates the
-  // continuation), redirecting an out-of-range subscript to the valid index 0.
-  llvm::Value *Zero = llvm::Constant::getNullValue(Idx->getType());
-  llvm::Value *Result = Builder.CreateSelect(IsViolation, Zero, Idx, "idx.ok");
+  // value = IsViolation ? Substitute : Value, computed unconditionally (it
+  // dominates the continuation, so no PHI is needed).
+  llvm::Value *Result =
+      Builder.CreateSelect(IsViolation, Substitute, Value, "ub.subst");
   if (Sem == CES::Ignore)
     return Result;
 
-  llvm::BasicBlock *ViolBB = createBasicBlock("oob.viol");
-  llvm::BasicBlock *ContBB = createBasicBlock("oob.ok");
+  llvm::BasicBlock *ViolBB = createBasicBlock("ub.subst.viol");
+  llvm::BasicBlock *ContBB = createBasicBlock("ub.subst.ok");
   Builder.CreateCondBr(IsViolation, ViolBB, ContBB);
 
   EmitBlock(ViolBB);
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
   } else {
+    const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
     bool IsNoExcept =
         (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
-        *this, getContext().BuildViolationObject(
-                   Loc, "array subscript out of bounds", std::nullopt, FD));
+        *this,
+        getContext().BuildViolationObject(Loc, Comment, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
                                  ContractDetectionMode::PredicateFailed, Info,
                                  IsNoExcept, /*IsPostCapture=*/false);
@@ -1305,6 +1338,35 @@ llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(llvm::Value *Idx,
 
   EmitBlock(ContBB);
   return Result;
+}
+
+llvm::Value *CodeGenFunction::EmitImplicitArrayBoundsGuard(
+    llvm::Value *Idx, bool IdxSigned, llvm::Value *Bound, bool AllowEnd,
+    StringRef Group, StringRef Comment, SourceLocation Loc) {
+  // Resolve the semantic once for this index; assume leaves the raw index
+  // and emits no predicate.
+  ContractEvaluationSemantic Sem = resolveImplicitSemantic(Group, Loc);
+  if (Sem == ContractEvaluationSemantic::Assume)
+    return Idx;
+
+  // out_of_range predicate, mirroring EmitBoundsCheckImpl: widen the index and
+  // the (non-negative constant) bound to a common type and compare unsigned so
+  // a negative index is caught too.  For an element the valid range is
+  // [0,bound); where the one-past index is valid (AllowEnd), index == bound is
+  // allowed.
+  unsigned IdxBits = cast<llvm::IntegerType>(Idx->getType())->getBitWidth();
+  unsigned BoundBits = cast<llvm::IntegerType>(Bound->getType())->getBitWidth();
+  llvm::Type *Ty = IdxBits >= BoundBits ? Idx->getType() : Bound->getType();
+  llvm::Value *IdxW = Builder.CreateIntCast(Idx, Ty, IdxSigned);
+  llvm::Value *BoundW = Builder.CreateIntCast(Bound, Ty, /*isSigned=*/false);
+  llvm::Value *IsViolation = AllowEnd
+                                 ? Builder.CreateICmpUGT(IdxW, BoundW, "oob")
+                                 : Builder.CreateICmpUGE(IdxW, BoundW, "oob");
+
+  // Redirect an out-of-range index to the valid index 0.
+  return EmitImplicitSubstitutingGuard(
+      Sem, IsViolation, Idx, llvm::Constant::getNullValue(Idx->getType()), Loc,
+      Comment);
 }
 
 // P3098: emit a postcondition's capture-construction DeclStmt, converting a

@@ -19,6 +19,14 @@ array, a `std::array`, a member array, a multidimensional one, a VLA with a
 computed bound) reach the guard differently, and the guard has to produce
 the same answer for all of them.
 
+The subscript check is the `.subscript` leaf of
+`ub:expr.add.out.of.bounds.known`; pointer arithmetic on the array is the
+`.arithmetic` leaf, `6340-p3100-check-pointer-arithmetic`.
+`EmitImplicitArrayBoundsGuard` takes the group, the comment and whether the
+one-past index is valid, so that commit's checks share it, and
+`getP3100KnownArrayBound` (in `CGExpr.cpp`) is the one statement of which
+operands have a known bound.
+
 ## Compile gap
 Needs `6000-p3100-core`; it precedes this commit.
 
@@ -50,3 +58,4 @@ reason the test list enumerates shapes rather than operations.
 - clang/test/Contracts/p3100-array-bounds.json : *
 - clang/test/Contracts/Runnable/p3100-throw-bounds-divoverflow.cpp : *
 - clang/test/Contracts/Runnable/p3100-throw-bounds-divoverflow.json : *
+- clang/test/Contracts/Runnable/p3100-array-bounds-split-subscript.cpp : *

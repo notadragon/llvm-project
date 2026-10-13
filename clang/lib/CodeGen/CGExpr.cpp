@@ -845,10 +845,16 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // Emit its configured reaction here; it takes precedence over the sanitizer
     // null check on the null edge.  (assume/ignore emit nothing and fall
     // through.)
+    // A load or store is the group's .access leaf, and so is a member access
+    // that a load or store follows; a reference binding, a member call and a
+    // member access whose address alone is used are its .indirection leaf.
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !IsGuaranteedNonNull &&
-        isP3100NullCheck(TCK, Ptr == CXXABIThisValue))
-      P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc);
+        isP3100NullCheck(TCK, Ptr == CXXABIThisValue)) {
+      bool Access = TCK == TCK_Load || TCK == TCK_Store ||
+                    (TCK == TCK_MemberAccess && P3100MemberAccessed);
+      P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
+    }
 
     if (!P3100NullHandled &&
         (SanOpts.has(SanitizerKind::Null) || AllowNullPointers) &&
@@ -1125,6 +1131,12 @@ static llvm::Value *getArrayIndexingBound(CodeGenFunction &CGF,
   }
 
   return nullptr;
+}
+
+llvm::ConstantInt *CodeGenFunction::getP3100KnownArrayBound(const Expr *E) {
+  QualType IndexedType;
+  return dyn_cast_or_null<llvm::ConstantInt>(getArrayIndexingBound(
+      *this, E, IndexedType, getLangOpts().getStrictFlexArraysLevel()));
 }
 
 /// Returns true if \p Field is reachable from \p RD either as a direct field or
@@ -1805,6 +1817,18 @@ bool CodeGenFunction::IsWrappedCXXThis(const Expr *Obj) {
 
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
+  // P3100: whether the member access E (or the one whose object expression E
+  // is) is followed by a load or store, for the leaf of its null check.  A
+  // load or store of E makes it so; the object expression of a member access
+  // inherits the answer from that access.
+  bool MemberAccessed = TCK == TCK_Load || TCK == TCK_Store;
+  if (TCK == TCK_MemberAccess)
+    MemberAccessed = std::exchange(P3100MemberAccessed, false);
+  const Expr *Inner = E->IgnoreParens();
+  bool IsMemberAccess = isa<MemberExpr>(Inner);
+  if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
+      BO && BO->getOpcode() == BO_PtrMemI)
+    IsMemberAccess = true;
   // Mark the subscript as accessed so the P3100 implicit bounds guard (like
   // the array-bounds sanitizer) treats index == bound as a violation for a
   // dereference; a one-past address &a[N] is formed elsewhere and stays legal.
@@ -1812,8 +1836,13 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
        getLangOpts().ContractsP3100) &&
       isa<ArraySubscriptExpr>(E))
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
-  else
+  else {
+    // The member access consumes the flag first thing, so it reaches no
+    // other one.
+    P3100MemberAccessed = MemberAccessed && IsMemberAccess;
     LV = EmitLValue(E);
+    P3100MemberAccessed = false;
+  }
   // Under P3100 the object expression of a member access (and the pointer of
   // an accessed subscript) was already checked for null; the member's address
   // coincides with it for the first member, so checking it again would report
@@ -1839,7 +1868,9 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     }
     if (P3100BaseChecked)
       SkippedChecks.set(SanitizerKind::Null, true);
+    P3100MemberAccessed = TCK == TCK_MemberAccess && MemberAccessed;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
+    P3100MemberAccessed = false;
   }
   return LV;
 }
@@ -5317,20 +5348,18 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
     SignedIndices |= IdxSigned;
 
-    // P3100 implicit array-bounds contract assertion.  Only the statically-
+    // P3100 implicit array-bounds contract assertion
+    // (ub:expr.add.out.of.bounds.known.subscript).  Only the statically-
     // known-bound case is handled; an out-of-range subscript is redirected to
     // the defined valid index 0.  It takes precedence over the sanitizer,
     // which checks the subscript only when no contract applies.
     llvm::Value *Unguarded = Idx;
     if (getLangOpts().ContractsP3100) {
-      QualType IndexedType;
-      const LangOptions::StrictFlexArraysLevelKind StrictFlexArraysLevel =
-          getLangOpts().getStrictFlexArraysLevel();
-      if (llvm::Value *Bound = getArrayIndexingBound(
-              *this, E->getBase(), IndexedType, StrictFlexArraysLevel))
-        if (isa<llvm::ConstantInt>(Bound))
-          Idx = EmitImplicitArrayBoundsGuard(Idx, IdxTy, Bound, Accessed,
-                                             E->getExprLoc());
+      if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(E->getBase()))
+        Idx = EmitImplicitArrayBoundsGuard(
+            Idx, IdxSigned, Bound, /*AllowEnd=*/!Accessed,
+            "ub:expr.add.out.of.bounds.known.subscript",
+            "array subscript out of bounds", E->getExprLoc());
     }
     if (Idx == Unguarded && SanOpts.has(SanitizerKind::ArrayBounds))
       EmitBoundsCheck(E, E->getBase(), Idx, IdxTy, Accessed);
@@ -5451,8 +5480,13 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // better bounds-checking of the base expression.
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array))
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
-    else
+    else {
+      // P3100: an accessed p->arr[i] accesses *p (see P3100MemberAccessed).
+      P3100MemberAccessed =
+          Accessed && isa<MemberExpr>(Array->IgnoreParens());
       ArrayLV = EmitLValue(Array);
+      P3100MemberAccessed = false;
+    }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
 
     if (SanOpts.has(SanitizerKind::ArrayBounds))
@@ -5537,8 +5571,8 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
         !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
       if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts()))
-        SubscriptBaseGuarded =
-            EmitImplicitNullDerefGuard(BasePtr, E->getExprLoc());
+        SubscriptBaseGuarded = EmitImplicitNullDerefGuard(
+            BasePtr, E->getExprLoc(), /*Access=*/true);
     }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
     QualType ptrType = E->getBase()->getType();
@@ -5942,6 +5976,10 @@ bool CodeGenFunction::isUnderlyingBasePointerConstantNull(const Expr *E) {
 }
 
 LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
+  // P3100: whether a load or store follows this member access (see
+  // P3100MemberAccessed), consumed first so that nothing emitted for the
+  // object expression sees it.
+  bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
   if (DeclRefExpr *DRE = tryToConvertMemberExprToDeclRefExpr(*this, E)) {
     EmitIgnoredExpr(E->getBase());
     return EmitDeclRefLValue(DRE);
@@ -5979,11 +6017,15 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
       SkippedChecks.set(SanitizerKind::Alignment, true);
     if (IsBaseCXXThis || isa<DeclRefExpr>(BaseExpr))
       SkippedChecks.set(SanitizerKind::Null, true);
+    P3100MemberAccessed = MemberAccessed;
     EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), Addr, PtrTy,
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+    P3100MemberAccessed = false;
     BaseLV = MakeAddrLValue(Addr, PtrTy, BaseInfo, TBAAInfo);
-  } else
+  } else {
+    P3100MemberAccessed = MemberAccessed;
     BaseLV = EmitCheckedLValue(BaseExpr, TCK_MemberAccess);
+  }
 
   NamedDecl *ND = E->getMemberDecl();
   if (auto *Field = dyn_cast<FieldDecl>(ND)) {
@@ -7533,12 +7575,17 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
   Address BaseAddr = Address::invalid();
   const auto *MPT = E->getRHS()->getType()->castAs<MemberPointerType>();
   if (E->getOpcode() == BO_PtrMemI) {
+    // P3100: whether a load or store follows (see P3100MemberAccessed).
+    bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
     BaseAddr = EmitPointerWithAlignment(E->getLHS());
     // P3100: p->*pm is (*p).*pm ([expr.mptr.oper]), a dereference of p.
-    if (getLangOpts().ContractsP3100)
+    if (getLangOpts().ContractsP3100) {
+      P3100MemberAccessed = MemberAccessed;
       EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
                     getContext().getCanonicalTagType(
                         MPT->getMostRecentCXXRecordDecl()));
+      P3100MemberAccessed = false;
+    }
   } else {
     BaseAddr = EmitLValue(E->getLHS()).getAddress();
   }

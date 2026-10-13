@@ -741,6 +741,12 @@ public:
   /// Set by EmitArraySubscriptExpr when it emitted the P3100 null guard on the
   /// subscripted pointer; consumed by EmitCheckedLValue.
   bool P3100SubscriptBaseGuarded = false;
+  /// P3100: whether the member access about to be emitted is followed by a
+  /// load or store, which makes a null object pointer the .access leaf of
+  /// ub:expr.unary.dereference.nullptr rather than the .indirection one.  Set
+  /// by EmitCheckedLValue for an accessed member access and consumed (reset) by
+  /// the member access itself, so it never reaches an unrelated one.
+  bool P3100MemberAccessed = false;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate
@@ -4923,12 +4929,18 @@ public:
   /// enforce/noexcept_enforce call the noreturn handler;
   /// observe/noexcept_observe call the handler and fall through to the real
   /// dereference (report then proceed).
-  bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc);
+  /// ACCESS selects the leaf reported: .access for a load or store,
+  /// .indirection for an indirection that accesses nothing (a reference
+  /// binding, a member call, the address of a member).
+  bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc,
+                                  bool Access);
 
   /// P3100: guard a possibly-misaligned data access (Ptr, required alignment
-  /// Align) with an implicit ub:basic.align.object.alignment contract
-  /// assertion. Like the null guard, a misaligned access is an lvalue with no
-  /// defined substitute: assume/ignore emit nothing (caller performs the raw
+  /// Align) with an implicit ub:basic.align.object.alignment.store contract
+  /// assertion (every access-site check is that leaf; a creation performing no
+  /// store, .nostore, is not checked). Like the null guard, a misaligned
+  /// access is an lvalue with no defined substitute: assume/ignore emit nothing
+  /// (caller performs the raw
   /// access); otherwise emits `if ((Ptr & (Align-1)) != 0) <reaction>` and
   /// continues at the aligned (and, for observe, post-handler) path, returning
   /// true.
@@ -4966,8 +4978,11 @@ public:
   /// implicit contract assertion.  The predicate's side-effect-freedom decides
   /// both the group id and the allowed set: a side-effect-free predicate can be
   /// evaluated, so it reports the qualified group ub:dcl.attr.assume.false.pure
-  /// and every semantic is available; otherwise it reports the unqualified
-  /// ub:dcl.attr.assume.false and only assume/ignore apply.  assume -> the
+  /// and every semantic is available; otherwise only assume/ignore apply, and
+  /// it reports ub:dcl.attr.assume.false.nonpure.side.effects when the
+  /// predicate has a side effect of its own (an assignment, an increment or
+  /// decrement, a volatile access) and ub:dcl.attr.assume.false.nonpure.opaque
+  /// when it might have one only through a call.  assume -> the
   /// status-quo llvm.assume; ignore -> nothing; a checking semantic ->
   /// EmitCXXAssumeCheck.
   void EmitCXXAssumeAttr(const CXXAssumeAttr *AA);
@@ -5021,20 +5036,46 @@ public:
   llvm::Value *EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
                                              SourceLocation Loc);
 
-  /// P3100: guard an array subscript with a statically-known bound
-  /// (ub:expr.add.out.of.bounds.known).
-  /// Idx is the (integer) subscript, IdxTy its
-  /// source type, Bound the array size (a non-negative constant), Accessed true
-  /// for an element access (valid range [0,Bound)) and false for a one-past
-  /// address (Bound allowed).  Resolves the semantic; returns Idx unchanged for
-  /// assume.  Otherwise redirects an out-of-range subscript to the defined
-  /// valid index 0 (returned via a select) and, for a checking semantic,
-  /// branches to the reaction: quick_enforce traps; enforce/noexcept_enforce
-  /// call the noreturn handler; observe/noexcept_observe call the handler and
-  /// continue with index 0.
-  llvm::Value *EmitImplicitArrayBoundsGuard(llvm::Value *Idx, QualType IdxTy,
-                                            llvm::Value *Bound, bool Accessed,
+  /// P3100: guard an index into an array with a statically-known bound, for
+  /// the implicit assertion GROUP (ub:expr.add.out.of.bounds.known.subscript
+  /// for a subscript, .arithmetic for pointer arithmetic,
+  /// ub:expr.unary.dereference.invalid.known for an indirection).  Idx is the
+  /// (integer) index, IdxSigned whether its source type is signed, Bound the
+  /// array size (a non-negative constant), AllowEnd whether the index Bound
+  /// itself is valid (a one-past address) or not (an element).  Resolves the
+  /// semantic; returns Idx unchanged for assume.  Otherwise redirects an
+  /// out-of-range index to the defined valid index 0 (returned via a select)
+  /// and, for a checking semantic, branches to the reaction: quick_enforce
+  /// traps; enforce/noexcept_enforce call the noreturn handler;
+  /// observe/noexcept_observe call the handler and continue with index 0.
+  /// COMMENT is the contract-violation comment.
+  llvm::Value *EmitImplicitArrayBoundsGuard(llvm::Value *Idx, bool IdxSigned,
+                                            llvm::Value *Bound, bool AllowEnd,
+                                            StringRef Group, StringRef Comment,
                                             SourceLocation Loc);
+
+  /// P3100: the semantic of the implicit assertion GROUP at LOC in the current
+  /// function; assume when -fcontracts-p3100 is off.
+  ContractEvaluationSemantic resolveImplicitSemantic(StringRef Group,
+                                                     SourceLocation Loc);
+
+  /// P3100: the shared tail of a guard that substitutes a defined value:
+  /// returns `IsViolation ? Substitute : Value`, and for a checking semantic
+  /// SEM (not assume or ignore) branches on IsViolation to the reaction
+  /// (quick_enforce traps; enforce/noexcept_enforce call the noreturn handler;
+  /// observe/noexcept_observe call the handler and continue).  COMMENT is the
+  /// contract-violation comment.
+  llvm::Value *EmitImplicitSubstitutingGuard(ContractEvaluationSemantic Sem,
+                                             llvm::Value *IsViolation,
+                                             llvm::Value *Value,
+                                             llvm::Value *Substitute,
+                                             SourceLocation Loc,
+                                             StringRef Comment);
+
+  /// P3100: the bound of the array of statically-known size that the pointer
+  /// operand E of a subscript or of pointer arithmetic decays from, or null
+  /// (a pointer, a VLA, a trailing array that may be a flexible array member).
+  llvm::ConstantInt *getP3100KnownArrayBound(const Expr *E);
 
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission

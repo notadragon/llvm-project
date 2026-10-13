@@ -26,6 +26,10 @@ The range test is made one bit wider than both the source and the range:
 the span of a signed range does not fit the range's own width, and an
 unsigned source's large values must not wrap into it.
 
+The check reports `ub:expr.static.cast.enum.outside.range.integral` for an
+integral or enumeration source and `.floating` for a floating-point one,
+which is converted to the underlying type first.
+
 ## Compile gap
 Needs `6000-p3100-core` for the routing framework and
 ``6030-p3100-ubsan-runtime`` for the report path; both precede it.
@@ -54,4 +58,5 @@ check the handler's own markers.
 - clang/test/Contracts/Runnable/p3100-enum-cast-throw.cpp : *
 - clang/test/Contracts/Runnable/p3100-enum-route-observe.cpp : *
 - clang/test/Contracts/p3100-enum.cpp : *
+- clang/test/Contracts/Runnable/p3100-enum-cast-split.cpp : *
 - clang/test/Contracts/Runnable/p3100-enum-cast-signed-range.cpp : *

@@ -32,6 +32,11 @@ routed contract assertion may use `assume` without it: the flag exists so
 that a human writing `assume` in source has to opt in, not to second-guess
 a check the compiler emitted itself.
 
+An uncheckable predicate reports `ub:dcl.attr.assume.false.nonpure.side.effects`
+when it has a side effect of its own (an assignment, an increment or
+decrement, a volatile access: `assumeHasOwnSideEffect`) and
+`.nonpure.opaque` when it might have one only through a call.
+
 ## Compile gap
 Needs `6000-p3100-core` for semantic resolution and
 `1100-p2900-base-codegen` for the emission path; both precede it.
@@ -50,7 +55,7 @@ default is off.
 
 - clang/include/clang/Options/Options.td : @assume
 - clang/lib/AST/StmtCXX.cpp : @applyAssumeGate
-- clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr
+- clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr, @assumeHasOwnSideEffect
 - clang/lib/CodeGen/CGStmt.cpp : #2
 - clang/lib/CodeGen/CodeGenFunction.cpp : #4
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:9, #1:0
@@ -80,3 +85,4 @@ default is off.
 - clang/test/Contracts/p3100-assume-attr.json : *
 - clang/test/Contracts/p3100-assume-codegen-all.cpp : *
 - clang/test/Contracts/p3100-assume-codegen-all.json : *
+- clang/test/Contracts/p3100-assume-split.cpp : *

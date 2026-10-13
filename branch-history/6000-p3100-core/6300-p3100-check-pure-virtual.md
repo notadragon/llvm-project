@@ -27,6 +27,10 @@ explains why it cannot exist.
 The vtable slot stays a plain function pointer throughout; nothing about
 the ABI changes.
 
+The vtable slot is reached only by a dispatched call, so the terminus is
+the `.indirect` leaf of `ub:class.abstract.pure.virtual`; a direct call in
+the class's own constructor or destructor (`.direct`) is not checked.
+
 ## Compile gap
 Needs `6000-p3100-core` for semantic resolution and `2400-p3595` for the
 configuration that selects the terminus; both precede it.
@@ -59,3 +63,4 @@ like a working program.  What is lost is the configurability, silently.
 - clang/test/Contracts/Runnable/p3100-pure-virtual-throw-noexcept.cpp : *
 - clang/test/Contracts/Runnable/p3100-pure-virtual-throw.cpp : *
 - clang/test/Contracts/p3100-function-sanitize-semantic.cpp : *
+- clang/test/Contracts/p3100-pure-virtual-split.cpp : *

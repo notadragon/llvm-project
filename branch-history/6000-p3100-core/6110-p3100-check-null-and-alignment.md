@@ -37,11 +37,24 @@ that reach these guards -- member access, array subscript, reference
 binding, a `this` that is null, an access through a cast -- each arrive at
 `CGExpr.cpp` by a different route.
 
+**Each check reports one leaf of its group**, so that each leaf is
+configurable on its own; a configuration naming the group still selects
+both, since group matching is by dotted prefix.  A null pointer is
+`ub:expr.unary.dereference.nullptr.access` at a load or store, including a
+member access that a load or store follows (`p->m` read or written,
+`p->arr[i]` read, `p->*pm` read: `P3100MemberAccessed` carries that answer
+from `EmitCheckedLValue` to the member access), and `.indirection` at a
+reference binding, a member call and a member access whose address alone is
+used.  Every alignment check is at a typed access, so it is
+`ub:basic.align.object.alignment.store`; a creation that performs no store
+(`.nostore`) is not checked.
+
 ## Compile gap
 Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `emitImplicitGuardReaction`; it precedes this commit.
 
-`CodeGenFunction.h`'s two-line change is the declarations.
+`CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates
+and the `P3100SubscriptBaseGuarded` and `P3100MemberAccessed` flags.
 
 None outward.
 
@@ -55,7 +68,7 @@ CodeGen one.
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
-- clang/lib/CodeGen/CodeGenFunction.h : #4, #5
+- clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #1
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
@@ -93,3 +106,5 @@ CodeGen one.
 - clang/test/Contracts/p3100-null-deref-throw-nonnoexcept.json : *
 - clang/test/Contracts/p3100-null-ref-and-call.cpp : *
 - clang/test/Contracts/p3100-null-ref-and-call.json : *
+- clang/test/Contracts/p3100-null-split.cpp : *
+- clang/test/Contracts/p3100-align-split.cpp : *

@@ -298,6 +298,10 @@ class ScalarExprEmitter
   CGBuilderTy &Builder;
   bool IgnoreResultAssign;
   llvm::LLVMContext &VMContext;
+  /// P3100: set while a floating-point -> enumeration conversion converts the
+  /// underlying-type value to the enumeration, so its range check reports the
+  /// .floating leaf of ub:expr.static.cast.enum.outside.range.
+  bool P3100EnumFromFloating = false;
 public:
 
   ScalarExprEmitter(CodeGenFunction &cgf, bool ira=false)
@@ -1785,8 +1789,11 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
       if (!IntTy.isNull()) {
         Value *Int =
             EmitScalarConversion(Src, NoncanonicalSrcType, IntTy, Loc, Opts);
-        return EmitScalarConversion(Int, IntTy, NoncanonicalDstType, Loc,
-                                    Opts);
+        bool Saved = std::exchange(P3100EnumFromFloating, true);
+        Value *Res = EmitScalarConversion(Int, IntTy, NoncanonicalDstType, Loc,
+                                          Opts);
+        P3100EnumFromFloating = Saved;
+        return Res;
       }
     }
   }
@@ -1799,13 +1806,18 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
   // [expr.static.cast]/8). Placed before the SrcTy==DstTy fast path below,
   // since an int->enum cast often shares the underlying LLVM integer type.
   // UBSan's enum check instruments loads, not casts, so there is no sanitizer
-  // to defer to at the cast site.
+  // to defer to at the cast site.  The group's .integral leaf is an integral
+  // or enumeration source, its .floating leaf a floating-point one (converted
+  // to the underlying type first, above).
   if (CGF.getLangOpts().ContractsP3100 && DstType->isEnumeralType() &&
       isa<llvm::IntegerType>(SrcTy) && isa<llvm::IntegerType>(DstTy)) {
+    bool FromFloating = std::exchange(P3100EnumFromFloating, false);
     if (llvm::Value *IsViol =
             EmitEnumCastInRangePredicate(Src, SrcType, DstType, SrcTy))
       return CGF.EmitImplicitIntOpGuard(
-          DstType, IsViol, Loc, "ub:expr.static.cast.enum.outside.range",
+          DstType, IsViol, Loc,
+          FromFloating ? "ub:expr.static.cast.enum.outside.range.floating"
+                       : "ub:expr.static.cast.enum.outside.range.integral",
           "enumeration value out of range", [&] {
             return SrcTy == DstTy ? Src
                                   : EmitScalarCast(Src, SrcType, DstType, SrcTy,
