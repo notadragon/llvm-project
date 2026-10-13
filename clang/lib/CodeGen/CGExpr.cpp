@@ -849,7 +849,8 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // that a load or store follows; a reference binding, a member call and a
     // member access whose address alone is used are its .indirection leaf.
     bool P3100NullHandled = false;
-    if (getLangOpts().ContractsP3100 && !IsGuaranteedNonNull &&
+    if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
+        !IsGuaranteedNonNull &&
         isP3100NullCheck(TCK, Ptr == CXXABIThisValue)) {
       bool Access = TCK == TCK_Load || TCK == TCK_Store ||
                     (TCK == TCK_MemberAccess && P3100MemberAccessed);
@@ -935,8 +936,8 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // (independent of the null check above), taking precedence over the
     // sanitizer alignment check, which is then skipped.
     bool P3100AlignHandled = false;
-    if (getLangOpts().ContractsP3100 && AlignNeeded &&
-        isP3100AccessTypeCheck(TCK))
+    if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
+        AlignNeeded && isP3100AccessTypeCheck(TCK))
       P3100AlignHandled = EmitImplicitMisalignedGuard(Ptr, *AlignVal, Loc);
 
     if (SanOpts.has(SanitizerKind::Alignment) && !P3100AlignHandled &&

@@ -751,6 +751,11 @@ public:
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.
   const BinaryOperator *P3100IndirectedArith = nullptr;
+  /// P3100: set by EmitCXXNewExpr around the type check of a non-allocating
+  /// placement new, whose pointer it has checked itself for
+  /// ub:expr.new.non.allocating.null and ub:basic.align.object.alignment, so
+  /// EmitTypeCheck emits neither implicit assertion again.
+  bool P3100PlacementNewChecked = false;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate
@@ -4942,7 +4947,8 @@ public:
   /// P3100: guard a possibly-misaligned data access (Ptr, required alignment
   /// Align) with an implicit ub:basic.align.object.alignment.store contract
   /// assertion (every access-site check is that leaf; a creation performing no
-  /// store, .nostore, is not checked). Like the null guard, a misaligned
+  /// store, .nostore, is checked at a placement new, by
+  /// EmitImplicitPlacementNewGuards). Like the null guard, a misaligned
   /// access is an lvalue with no defined substitute: assume/ignore emit nothing
   /// (caller performs the raw
   /// access); otherwise emits `if ((Ptr & (Align-1)) != 0) <reaction>` and
@@ -5088,6 +5094,15 @@ public:
   void EmitImplicitNullMemberPointerGuard(llvm::Value *MemPtr,
                                           const MemberPointerType *MPT,
                                           SourceLocation Loc);
+
+  /// P3100: guard Ptr, the pointer argument of the non-allocating placement
+  /// new E creating objects of type AllocType, for
+  /// ub:expr.new.non.allocating.null and ub:basic.align.object.alignment
+  /// (.nostore when the new-expression stores nothing, .store otherwise).
+  /// Returns the sanitizer checks the guards emitted take the place of.
+  SanitizerSet EmitImplicitPlacementNewGuards(const CXXNewExpr *E,
+                                              llvm::Value *Ptr,
+                                              QualType AllocType);
 
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission

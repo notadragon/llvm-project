@@ -11,11 +11,11 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:basic.align.object.alignment.nostore:quick_enforce \
 // RUN:   | FileCheck %s --check-prefix=UNGUARDED
 
-// P3100: the alignment check is the .store leaf of
-// ub:basic.align.object.alignment, the only one checked (every access-site
-// check is that leaf; a creation that performs no store, .nostore, is not
-// checked).  A misaligned access is guarded when .store or the parent group
-// is configured, and not when only .nostore is.
+// P3100: every access-site alignment check is the .store leaf of
+// ub:basic.align.object.alignment (a creation that performs no store,
+// .nostore, is checked only at a placement new:
+// p3100-placement-align-split.cpp).  A misaligned access is guarded when
+// .store or the parent group is configured, and not when only .nostore is.
 // (GCC mirrors: g++.dg/contracts/cpp26/p3100-align-split-store.C and
 // p3100-align-split-nostore.C)
 
