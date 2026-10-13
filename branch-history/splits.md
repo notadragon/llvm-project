@@ -240,3 +240,13 @@ Two declarations' contracts differ in their message when one has
 
 - +/^        if \(C->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^        return C->hasMessage\(\);$/
+
+## clang/lib/CodeGen/CGCall.cpp#3
+
+`EmitPostContracts` is the base facility's, but its tail makes P3100's
+`[[noreturn]]` check, which a `[[noreturn]]` function that returns owes
+after its postconditions have been evaluated
+(`6380-p3100-check-noreturn`).
+
+- +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
+- +/^  return RV;$/

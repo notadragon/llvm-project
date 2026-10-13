@@ -42,7 +42,7 @@ The IR verifier catches it; the contracts suite would not.
 ## Contents
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitFlowOffReaction
-- clang/lib/CodeGen/CodeGenFunction.cpp : #8
+- clang/lib/CodeGen/CodeGenFunction.cpp : #9
 - clang/test/Contracts/Runnable/p3100-return-route-observe.cpp : *
 - clang/test/Contracts/p3100-flow-off-default.cpp : *
 - clang/test/Contracts/p3100-flow-off-enforce-aggregate.cpp : *

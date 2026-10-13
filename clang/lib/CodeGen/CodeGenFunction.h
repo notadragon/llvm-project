@@ -756,6 +756,10 @@ public:
   /// ub:expr.new.non.allocating.null and ub:basic.align.object.alignment, so
   /// EmitTypeCheck emits neither implicit assertion again.
   bool P3100PlacementNewChecked = false;
+  /// P3100: set by FinishFunction when a [[noreturn]] function's
+  /// postconditions are evaluated in the epilogue, so that EmitPostContracts
+  /// makes the ub:dcl.attr.noreturn.eventually.returns check after them.
+  bool P3100NoreturnCheckAfterPosts = false;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate
@@ -5086,6 +5090,12 @@ public:
   /// operand E of a subscript or of pointer arithmetic decays from, or null
   /// (a pointer, a VLA, a trailing array that may be a flexible array member).
   llvm::ConstantInt *getP3100KnownArrayBound(const Expr *E);
+
+  /// P3100: at a normal exit of a [[noreturn]] function, after its locals are
+  /// destroyed and its postconditions evaluated, the reaction to
+  /// ub:dcl.attr.noreturn.eventually.returns.  The caller assumes the call
+  /// does not return, so observe calls the handler and then aborts.
+  void EmitImplicitNoreturnCheck();
 
   /// P3100: guard the member pointer MemPtr, of type MPT, applied with .* or
   /// ->* at Loc, for ub:expr.mptr.oper.member.func.null (.function for a
