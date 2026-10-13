@@ -4506,7 +4506,9 @@ Value *ScalarExprEmitter::EmitDiv(const BinOpInfo &Ops) {
       EmitUndefinedBehaviorIntegerDivAndRemCheck(Ops, Zero, true);
     } else if (CGF.SanOpts.has(SanitizerKind::FloatDivideByZero) &&
                Ops.Ty->isRealFloatingType() &&
-               Ops.mayHaveFloatDivisionByZero()) {
+               Ops.mayHaveFloatDivisionByZero() &&
+               !CGF.implicitContractApplies("ub:expr.mul.div.by.zero.fp.div",
+                                            Ops.E->getExprLoc())) {
       llvm::Value *Zero = llvm::Constant::getNullValue(ConvertType(Ops.Ty));
       llvm::Value *NonZero = Builder.CreateFCmpUNE(Ops.RHS, Zero);
       EmitBinOpCheck(
@@ -4532,11 +4534,28 @@ Value *ScalarExprEmitter::EmitDiv(const BinOpInfo &Ops) {
   }
 
   if (Ops.LHS->getType()->isFPOrFPVectorTy()) {
-    llvm::Value *Val;
-    CodeGenFunction::CGFPOptionsRAII FPOptsRAII(CGF, Ops.FPFeatures);
-    Val = Builder.CreateFDiv(Ops.LHS, Ops.RHS, "div");
-    CGF.SetDivFPAccuracy(Val);
-    return Val;
+    auto emitFDiv = [&]() -> llvm::Value * {
+      CodeGenFunction::CGFPOptionsRAII FPOptsRAII(CGF, Ops.FPFeatures);
+      llvm::Value *Val = Builder.CreateFDiv(Ops.LHS, Ops.RHS, "div");
+      CGF.SetDivFPAccuracy(Val);
+      return Val;
+    };
+    // P3100: [expr.mul] makes a division by zero undefined whatever the type
+    // of its operands, though IEEE arithmetic would yield an infinity or a NaN
+    // (ub:expr.mul.div.by.zero.fp.div, beside the integer leaf).  The divisor
+    // is compared ordered-equal to zero, which -0.0 is and a NaN is not;
+    // execution that continues past a violation yields 0.  It takes
+    // precedence over the float-divide-by-zero sanitizer, above.
+    if (CGF.getLangOpts().ContractsP3100 && Ops.Ty->isRealFloatingType() &&
+        Ops.mayHaveFloatDivisionByZero()) {
+      llvm::Value *IsZero = Builder.CreateFCmpOEQ(
+          Ops.RHS, llvm::Constant::getNullValue(Ops.RHS->getType()),
+          "div.zero");
+      return CGF.EmitImplicitIntOpGuard(
+          Ops.Ty, IsZero, Ops.E->getExprLoc(), "ub:expr.mul.div.by.zero.fp.div",
+          "floating-point division by zero", emitFDiv);
+    }
+    return emitFDiv();
   }
   else if (Ops.isFixedPointOp())
     return EmitFixedPointBinOp(Ops);
