@@ -1123,14 +1123,19 @@ Value *ScalarExprEmitter::EmitConversionToBool(Value *Src, QualType SrcType) {
 
 llvm::Value *ScalarExprEmitter::EmitEnumCastInRangePredicate(
     Value *Src, QualType SrcType, QualType DstType, llvm::Type *SrcTy) {
-  // Enumeration value range [Min, End); a value outside it is UB.  Compare at a
-  // width covering both the source and the range (no truncation) using the
-  // unsigned-offset trick, so a below-Min value wraps and is caught too.
+  // Enumeration value range [Min, End); a value outside it is UB.  Compare
+  // using the unsigned-offset trick, so a below-Min value wraps and is caught
+  // too, at a width one bit wider than both the source and the range: the
+  // span of a signed range does not fit the range's own width, and an
+  // unsigned source's large values (4294967295u is not -1) must not wrap
+  // into it.
   llvm::APInt Min, End;
   if (!CGF.getStrictEnumRange(DstType, Min, End))
     return nullptr;
-  unsigned CmpBits = std::max(cast<llvm::IntegerType>(SrcTy)->getBitWidth(),
-                              End.getBitWidth());
+  unsigned CmpBits =
+      std::max(cast<llvm::IntegerType>(SrcTy)->getBitWidth(),
+               End.getBitWidth()) +
+      1;
   llvm::Type *CmpTy = Builder.getIntNTy(CmpBits);
   llvm::Value *SrcExt = Builder.CreateIntCast(
       Src, CmpTy, SrcType->isSignedIntegerOrEnumerationType());

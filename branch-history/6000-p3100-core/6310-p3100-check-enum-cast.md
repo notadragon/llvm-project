@@ -22,6 +22,10 @@ That is a deliberate choice rather than an oversight -- this conversion is
 common in code that predates scoped enumerations -- and it is the one check
 in the band whose default is not to check.
 
+The range test is made one bit wider than both the source and the range:
+the span of a signed range does not fit the range's own width, and an
+unsigned source's large values must not wrap into it.
+
 ## Compile gap
 Needs `6000-p3100-core` for the routing framework and
 ``6030-p3100-ubsan-runtime`` for the report path; both precede it.
@@ -50,3 +54,4 @@ check the handler's own markers.
 - clang/test/Contracts/Runnable/p3100-enum-cast-throw.cpp : *
 - clang/test/Contracts/Runnable/p3100-enum-route-observe.cpp : *
 - clang/test/Contracts/p3100-enum.cpp : *
+- clang/test/Contracts/Runnable/p3100-enum-cast-signed-range.cpp : *
