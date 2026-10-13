@@ -1133,6 +1133,19 @@ static llvm::Value *getArrayIndexingBound(CodeGenFunction &CGF,
   return nullptr;
 }
 
+/// P3100: the pointer arithmetic a + i or a - i that E, the operand of an
+/// indirection (*E, E->m), is, so that EmitPointerArithmetic checks it for
+/// ub:expr.unary.dereference.invalid.known; null otherwise.
+static const BinaryOperator *
+getP3100IndirectedArith(const CodeGenFunction &CGF, const Expr *E) {
+  if (!CGF.getLangOpts().ContractsP3100)
+    return nullptr;
+  const auto *BO = dyn_cast<BinaryOperator>(E->IgnoreParens());
+  if (!BO || !BO->isAdditiveOp() || !BO->getType()->isPointerType())
+    return nullptr;
+  return BO;
+}
+
 llvm::ConstantInt *CodeGenFunction::getP3100KnownArrayBound(const Expr *E) {
   QualType IndexedType;
   return dyn_cast_or_null<llvm::ConstantInt>(getArrayIndexingBound(
@@ -4102,8 +4115,12 @@ LValue CodeGenFunction::EmitUnaryOpLValue(const UnaryOperator *E) {
 
     LValueBaseInfo BaseInfo;
     TBAAAccessInfo TBAAInfo;
+    // P3100: *(a + i) is an indirection through a + i.
+    const BinaryOperator *SavedIndirected = std::exchange(
+        P3100IndirectedArith, getP3100IndirectedArith(*this, E->getSubExpr()));
     Address Addr = EmitPointerWithAlignment(E->getSubExpr(), &BaseInfo,
                                             &TBAAInfo);
+    P3100IndirectedArith = SavedIndirected;
     LValue LV = MakeAddrLValue(Addr, T, BaseInfo, TBAAInfo);
     LV.getQuals().setAddressSpace(ExprTy.getAddressSpace());
 
@@ -5353,13 +5370,26 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // known-bound case is handled; an out-of-range subscript is redirected to
     // the defined valid index 0.  It takes precedence over the sanitizer,
     // which checks the subscript only when no contract applies.
+    //
+    // A subscript that is not accessed (&a[i], a reference bound to a[i]) may
+    // name the one-past index, as C allows, but a[i] is *(a + i), and in C++
+    // an indirection through the past-the-end pointer is undefined even when
+    // only its address is used: ub:expr.unary.dereference.invalid.known
+    // requires the index, once the subscript check has redirected it (so an
+    // index it reported is not reported twice), to be below the bound.
     llvm::Value *Unguarded = Idx;
     if (getLangOpts().ContractsP3100) {
-      if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(E->getBase()))
+      if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(E->getBase())) {
         Idx = EmitImplicitArrayBoundsGuard(
             Idx, IdxSigned, Bound, /*AllowEnd=*/!Accessed,
             "ub:expr.add.out.of.bounds.known.subscript",
             "array subscript out of bounds", E->getExprLoc());
+        if (!Accessed)
+          Idx = EmitImplicitArrayBoundsGuard(
+              Idx, IdxSigned, Bound, /*AllowEnd=*/false,
+              "ub:expr.unary.dereference.invalid.known",
+              "indirection past the end of an array", E->getExprLoc());
+      }
     }
     if (Idx == Unguarded && SanOpts.has(SanitizerKind::ArrayBounds))
       EmitBoundsCheck(E, E->getBase(), Idx, IdxTy, Accessed);
@@ -6009,7 +6039,12 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
   if (E->isArrow()) {
     LValueBaseInfo BaseInfo;
     TBAAAccessInfo TBAAInfo;
+    // P3100: (a + i)->m is an indirection through a + i.
+    const BinaryOperator *SavedIndirected = std::exchange(
+        P3100IndirectedArith, getP3100IndirectedArith(*this, BaseExpr));
     Address Addr = EmitPointerWithAlignment(BaseExpr, &BaseInfo, &TBAAInfo);
+    P3100IndirectedArith = SavedIndirected;
+
     QualType PtrTy = BaseExpr->getType()->getPointeeType();
     SanitizerSet SkippedChecks;
     bool IsBaseCXXThis = IsWrappedCXXThis(BaseExpr);

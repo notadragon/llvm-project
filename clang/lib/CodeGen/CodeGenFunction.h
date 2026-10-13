@@ -747,6 +747,10 @@ public:
   /// by EmitCheckedLValue for an accessed member access and consumed (reset) by
   /// the member access itself, so it never reaches an unrelated one.
   bool P3100MemberAccessed = false;
+  /// P3100: the pointer arithmetic (a + i, a - i) that is the operand of the
+  /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
+  /// also checks it for ub:expr.unary.dereference.invalid.known.
+  const BinaryOperator *P3100IndirectedArith = nullptr;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate

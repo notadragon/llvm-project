@@ -4839,7 +4839,41 @@ llvm::Value *CodeGenFunction::EmitPointerArithmetic(
   if (isSubtraction)
     index = Builder.CreateNeg(index, "idx.neg");
 
-  if (SanOpts.has(SanitizerKind::ArrayBounds))
+  // P3100: a + i, i + a or a - i, where a is an array of statically-known
+  // bound N decayed to a pointer to its first element, must stay within
+  // [0, N] (ub:expr.add.out.of.bounds.known.arithmetic); execution that
+  // continues past a violation keeps the unmoved pointer (the offset 0).  The
+  // operand of an indirection, *(a + i) or (a + i)->m, must also be below N
+  // (ub:expr.unary.dereference.invalid.known), checked after the arithmetic
+  // guard has redirected the offset, so that an offset it reported is not
+  // reported twice.  A constant offset in range is not guarded.  Both take
+  // precedence over the array-bounds sanitizer.  The offset, already widened
+  // to the index type and negated for a subtraction, is compared unsigned, so
+  // a negative one (or an unsigned one standing for -1) is caught.
+  llvm::Value *UnguardedIndex = index;
+  if (getLangOpts().ContractsP3100) {
+    bool Indirected = BO == P3100IndirectedArith;
+    if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(pointerOperand)) {
+      auto *CI = dyn_cast<llvm::ConstantInt>(index);
+      auto InRange = [&](bool AllowEnd) {
+        return CI && Bound->getValue().getActiveBits() <= 64 &&
+               (AllowEnd ? CI->getValue().ule(Bound->getZExtValue())
+                         : CI->getValue().ult(Bound->getZExtValue()));
+      };
+      if (!InRange(/*AllowEnd=*/true))
+        index = EmitImplicitArrayBoundsGuard(
+            index, /*IdxSigned=*/true, Bound, /*AllowEnd=*/true,
+            "ub:expr.add.out.of.bounds.known.arithmetic",
+            "pointer arithmetic out of bounds", BO->getExprLoc());
+      if (Indirected && !InRange(/*AllowEnd=*/false))
+        index = EmitImplicitArrayBoundsGuard(
+            index, /*IdxSigned=*/true, Bound, /*AllowEnd=*/false,
+            "ub:expr.unary.dereference.invalid.known",
+            "indirection past the end of an array", BO->getExprLoc());
+    }
+  }
+
+  if (SanOpts.has(SanitizerKind::ArrayBounds) && index == UnguardedIndex)
     EmitBoundsCheck(BO, pointerOperand, index, indexOperand->getType(),
                     /*Accessed*/ false);
 

@@ -3,7 +3,9 @@
 // Under P3100 the array bounds check reports an index equal to the bound for
 // `a[N]++' and `++a[N]' as for a plain store: the operand of an increment or
 // decrement is accessed, so the one-past address is not allowed; taking it
-// with `&' still is.
+// with `&' still is, by the bounds check.  (It is an indirection past the end,
+// ub:expr.unary.dereference.invalid.known, which the configuration leaves at
+// the default.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-oob-incdec.C
 

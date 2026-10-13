@@ -1,0 +1,70 @@
+---
+id: 6340-p3100-check-pointer-arithmetic
+subject: '[clang][contracts][P3100] implicit checks: pointer arithmetic'
+depends: [6000-p3100-core, 6110-p3100-check-null-and-alignment, 6220-p3100-check-bounds]
+regenerates: []
+fixes: []
+---
+
+## Rationale
+Two implicit contract assertions on pointer arithmetic, each with all
+seven semantics and the unmoved pointer as the defined substitute.
+
+`ub:expr.add.out.of.bounds.known.arithmetic`: `a + i`, `i + a` or `a - i`,
+where `a` is an array of statically-known bound N decayed to a pointer to
+its first element, must stay within [0, N].  It is the arithmetic leaf
+beside the subscript check of `6220-p3100-check-bounds`, and like it skips
+a trailing array that may be used as a flexible array member.  The guard
+is in `EmitPointerArithmetic`, on the offset once it is widened to the
+index type and negated for a subtraction, so a negative offset, or an
+unsigned one standing for -1, compares above N.  A constant offset in range
+is not guarded.
+
+`ub:expr.unary.dereference.invalid.known`: an indirection through the
+past-the-end pointer is undefined in C++ even when only its address is
+used.  An unaccessed subscript `&a[N]` (or a reference bound to `a[N]`) is
+checked after the subscript check has redirected its index, and the
+operand of `*` or `->` that is known-bound arithmetic -- `*(a + N)`,
+`&*(a + N)`, `(a + N)->m` -- is marked by `P3100IndirectedArith` for
+`EmitPointerArithmetic` to check after the arithmetic guard, so that an
+index either earlier check reported is not reported twice.
+
+Constant evaluation is untouched: the evaluator already rejects arithmetic
+past N and a read past the end (it accepts `&*(a + N)`, the stock bug
+CLANG-712).
+
+## Compile gap
+Needs `EmitImplicitSubstitutingGuard` and `resolveImplicitSemantic` from
+`6000-p3100-core`, `getP3100KnownArrayBound` (in `CGExpr.cpp`) from
+`6110-p3100-check-null-and-alignment` and `EmitImplicitArrayBoundsGuard`
+from `6220-p3100-check-bounds`; all precede it.
+The code is in `CGExpr.cpp` and `CGExprScalar.cpp`, which
+`6110-p3100-check-null-and-alignment` and `6000-p3100-core` claim whole,
+so this commit carries the tests; the `P3100IndirectedArith` flag shares
+`6110`'s hunk of `CodeGenFunction.h`.
+
+## Contents
+- clang/test/Contracts/Runnable/p3100-arith-bounds-assume.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-ignore.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-noexcept-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-noexcept-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-quick.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-throw.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-assume.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-ignore.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-noexcept-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-noexcept-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-quick.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-throw.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-split.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-split-parent.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-with-subscript.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-address.cpp : *
+- clang/test/Contracts/p3100-arith-bounds-constexpr.cpp : *
+- clang/test/Contracts/p3100-arith-bounds-constinit.cpp : *
