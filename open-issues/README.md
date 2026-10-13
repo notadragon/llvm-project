@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-731
+**Next ID:** CLANG-732
 
 ## Layout
 
@@ -118,6 +118,7 @@ fix looks hard or invasive.
 | CLANG-717 | Binding a reference through a pointer to an automatic object whose scope has ended is not rejected in constant evaluation (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-717/clang-717-constexpr-reference-through-dangling-pointer.md](../bug-reports/clang-717/clang-717-constexpr-reference-through-dangling-pointer.md) |
 | CLANG-718 | `static_cast` of an out-of-range floating value to an unfixed enumeration is accepted in constant evaluation (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md](../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md) |
 | CLANG-725 | Constant evaluation gives the wrong result for a defined `dynamic_cast` (or `typeid`) through a virtual base during construction (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md](../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md) |
+| CLANG-731 | The `ub:expr.static.cast.enum.outside.range` check misses an unsigned source whose value only wraps into a signed enumeration range: `static_cast<N>(4294967295u)` with `enum N { n1 = -1, n2 = 1 }` (values [-2, 1]) is compared as -1 and passes.  Found by CLANG-691's mirror of GCC's `p3100-enum-cast-signed-range.C` (GCC fixed the same shape in GCC-709) | defect | -- | [clang-731/clang-731-enum-range-unsigned-source.md](clang-731/clang-731-enum-range-unsigned-source.md) |
 
 ## Divergences
 
