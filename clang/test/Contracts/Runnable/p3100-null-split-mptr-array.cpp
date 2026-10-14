@@ -1,16 +1,15 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:observe \
 // RUN:   %libcxx_flags -o %t && %t 2>&1 | FileCheck %s
-// XFAIL: *
-
-// OPEN BUG (CLANG-741 in this fork's open-issues/).  GCC has it fixed
-// (GCC-788; its p3100-null-split-mptr-access.C covers this case).
-//
-// A read (p->*pa)[i] of an element of an array member is followed by a load,
-// so the null check of `p` is the .access leaf of
-// ub:expr.unary.dereference.nullptr, as for p->arr[i]; Clang checks `p` only
-// under .indirection, and under .access only the element's address, which
-// is not null for a null `p` and a member array at a nonzero offset.
+// P3100: a read (p->*pa)[i] of an element of an array member is followed by
+// a load, so the null check of `p` is the .access leaf of
+// ub:expr.unary.dereference.nullptr, as for p->arr[i]: with only .access
+// configured, a null `p` and a member array at a nonzero offset, whose
+// element address is not null, are caught.  (Regression test for CLANG-741,
+// where `p` was checked only under .indirection.  The handler ends the
+// program: execution cannot continue past a null dereference.)
+// p3100-null-split-mptr.cpp pins the leaf in the IR.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-split-mptr-access.C, o5.)
 
 #include <contracts>
 #include <cstdio>
@@ -42,5 +41,3 @@ int main() {
 // CHECK: clean r=3
 // CHECK-NEXT: VIOL [null pointer dereference]
 // CHECK-NOT: missed
-
-// REQUIRES: contracts-libcxx, native

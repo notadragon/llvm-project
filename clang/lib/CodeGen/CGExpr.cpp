@@ -5546,9 +5546,13 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array))
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
     else {
-      // P3100: an accessed p->arr[i] accesses *p (see P3100MemberAccessed).
+      // P3100: an accessed p->arr[i] or (p->*pa)[i] accesses *p (see
+      // P3100MemberAccessed).
+      const Expr *ArrayE = Array->IgnoreParens();
+      const auto *ArrayBO = dyn_cast<BinaryOperator>(ArrayE);
       P3100MemberAccessed =
-          Accessed && isa<MemberExpr>(Array->IgnoreParens());
+          Accessed && (isa<MemberExpr>(ArrayE) ||
+                       (ArrayBO && ArrayBO->getOpcode() == BO_PtrMemI));
       ArrayLV = EmitLValue(Array);
       P3100MemberAccessed = false;
     }

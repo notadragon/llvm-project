@@ -42,12 +42,12 @@ configurable on its own; a configuration naming the group still selects
 both, since group matching is by dotted prefix.  A null pointer is
 `ub:expr.unary.dereference.nullptr.access` at a load or store, including a
 member access that a load or store follows (`p->m` read or written,
-`p->arr[i]` read, `p->*pm` read: `P3100MemberAccessed` carries that answer
-from `EmitCheckedLValue` to the member access), and `.indirection` at a
-reference binding, a member call and a member access whose address alone is
-used.  Every alignment check is at a typed access, so it is
-`ub:basic.align.object.alignment.store`; a creation that performs no store
-(`.nostore`) is not checked.
+`p->arr[i]` and `(p->*pa)[i]` read, `p->*pm` read: `P3100MemberAccessed`
+carries that answer from `EmitCheckedLValue` to the member access), and
+`.indirection` at a reference binding, a member call and a member access
+whose address alone is used.  Every alignment check is at a typed access,
+so it is `ub:basic.align.object.alignment.store`; a creation that performs
+no store (`.nostore`) is not checked.
 
 ## Compile gap
 Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
@@ -107,5 +107,7 @@ CodeGen one.
 - clang/test/Contracts/p3100-null-ref-and-call.cpp : *
 - clang/test/Contracts/p3100-null-ref-and-call.json : *
 - clang/test/Contracts/p3100-null-split.cpp : *
+- clang/test/Contracts/p3100-null-split-mptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-split-mptr-array.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *
