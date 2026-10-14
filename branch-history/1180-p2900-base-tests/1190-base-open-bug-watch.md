@@ -76,6 +76,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-enum-floating-cast.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-noreturn-returns.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-null-static-member-call.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-null-function-indirection.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-past-end-nonvirtual-base.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-reference-through-dangling-pointer.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-reference-to-freed-storage.cpp : *
