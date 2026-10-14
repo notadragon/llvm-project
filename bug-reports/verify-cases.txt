@@ -42,3 +42,16 @@ CLANG-39 | clang-39/clang-39-typedef-requires-clause.cpp | syntax | -std=c++20
 CLANG-628 | clang-628/clang-628-param-cv-out-of-class-member.cpp | syntax | -std=c++20
 CLANG-664 | clang-664/clang-664-noexcept-array-filler.cpp | syntax | -std=c++20
 CLANG-734 | clang-734/clang-734-vptr-base-member.cpp | run    | -fsanitize=vptr
+CLANG-688 | clang-688/clang-688-ubsan-vptr-downcast-during-construction.cpp | run    | -std=c++26 -O0 -fsanitize=vptr
+CLANG-689 | clang-689/clang-689-constexpr-past-end-nonvirtual-base.cpp | syntax | -std=c++26
+CLANG-710 | clang-710/clang-710-constexpr-unsequenced-modification.cpp | syntax | -std=c++26
+CLANG-711 | clang-711/clang-711-constexpr-noreturn-returns.cpp | syntax | -std=c++26
+CLANG-712 | clang-712/clang-712-constexpr-address-past-end-indirection.cpp | syntax | -std=c++26
+CLANG-713 | clang-713/clang-713-constexpr-call-in-base-mem-init.cpp | syntax | -std=c++26
+CLANG-714 | clang-714/clang-714-constexpr-cdtor-uses.cpp | syntax | -std=c++26
+CLANG-715 | clang-715/clang-715-constexpr-reference-to-freed-storage.cpp | syntax | -std=c++26
+CLANG-716 | clang-716/clang-716-constexpr-union-overlap-assignment.cpp | syntax | -std=c++26
+CLANG-717 | clang-717/clang-717-constexpr-reference-through-dangling-pointer.cpp | syntax | -std=c++26
+CLANG-718 | clang-718/clang-718-constexpr-enum-floating-cast.cpp | syntax | -std=c++26
+CLANG-725 | clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.cpp | syntax | -std=c++26
+CLANG-737 | clang-737/clang-737-constexpr-null-static-member-call.cpp | syntax | -std=c++26

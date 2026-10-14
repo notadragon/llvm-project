@@ -7,8 +7,8 @@
 # here, or a fix here, and the README Status column should follow.
 #
 # stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 33891afe2ebb48678b15ec9ce2223e3010a6c776)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git adf703fe951ea305d4cde84324382211b80e6b09)
-# dated:  2026-10-09
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git c879045565b303127d6d59300805d3a7b2e57a54)
+# dated:  2026-10-13
 #
 # id | stock | branch
 CLANG-1|clean|error[11:5d107cd5]
@@ -32,3 +32,16 @@ CLANG-39|clean|error[1:a26b8547]
 CLANG-628|error[3:8052c61c]|error[3:8052c61c]
 CLANG-664|error[3:bf902694]|clean
 CLANG-734|clean exit:0 out:[clang-734/clang-734-vptr-base-member.cpp:8:50: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: note: ob]|clean exit:0 out:[clang-734/clang-734-vptr-base-member.cpp:8:50: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: note: ob]
+CLANG-688|clean exit:0 out:[clang-688/clang-688-ubsan-vptr-downcast-during-construction.cpp:4:16: runtime error: downcast of address 0xADDR which does not point to an object of type 'F' 0x]|clean exit:0 out:[clang-688/clang-688-ubsan-vptr-downcast-during-construction.cpp:4:16: runtime error: downcast of address 0xADDR which does not point to an object of type 'F' 0x]
+CLANG-689|error[3:2081ee3b]|error[3:2081ee3b]
+CLANG-710|clean[1:444596e0]|clean[1:444596e0]
+CLANG-711|clean[1:dcfee1f3]|clean[1:dcfee1f3]
+CLANG-712|clean|clean
+CLANG-713|clean|clean
+CLANG-714|clean|clean
+CLANG-715|clean|clean
+CLANG-716|clean|clean
+CLANG-717|clean|clean
+CLANG-718|clean|clean
+CLANG-725|error[1:22bc8e16]|error[1:22bc8e16]
+CLANG-737|clean|clean
