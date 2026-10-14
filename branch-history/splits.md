@@ -260,3 +260,13 @@ a constructor's or destructor's function-try-block handler
 (`6400-p3100-check-base-init-mem-fun`).
 
 - +/^  \/\/ P3100: a member function of \*this called before the bases are$/
+
+## clang/lib/CodeGen/CGExprCXX.cpp#3
+
+The member call's type check in `EmitCXXMemberOrOperatorMemberCallExpr`:
+the P3100 null check of an object converted to a base class, made by the
+conversion, drops the null check that follows
+(`6110-p3100-check-null-and-alignment`), right before the check's gate
+widened for P3100 (`3000-p3097`).
+
+- +/^  if \(sanitizePerformTypeCheck\(\) \|\| getLangOpts\(\)\.ContractsP3100\)$/ -/^  if \(sanitizePerformTypeCheck\(\)\)$/

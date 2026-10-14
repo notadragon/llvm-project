@@ -52,7 +52,19 @@ dereference, one report:** a member subobject
 (`isP3100CheckedMemberSubobject`: a class member access, a `->*` or `.*`
 access, an element of a member array) is not null-checked again where it
 is loaded, stored, bound to a reference or called on, since its member
-access checked the object pointer.  Every alignment check is at a typed
+access checked the object pointer.  **A member of a base class** (`p->b`,
+`(*p).b`, `p->f()`, `B &r = *p`, `(*p).*pm`) is reached through a
+conversion of the object to the base, which for a virtual base loads the
+base's offset through the object and for a base at a nonzero offset is not
+at a null address; so the object is checked before the conversion, as it
+would be unconverted but for null only, and the converted address is not
+checked for null again (its alignment, object-size and vptr checks stay):
+`EmitCheckedLValue` checks a glvalue conversion's operand itself, and the
+other uses -- a member access through a pointer, a member call, a
+reference binding, a `.*` call -- name the conversion in a
+`P3100BaseConversionUse`, whose operand `EmitPointerWithAlignment` or
+`EmitCastLValue` checks.  Every use of a virtual base's member is
+`.access`.  Every alignment check is at a typed
 access, so it is `ub:basic.align.object.alignment.store`; a creation that
 performs no store (`.nostore`) is not checked.
 
@@ -61,8 +73,12 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `emitImplicitGuardReaction`; it precedes this commit.
 
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
-the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed` and
-`P3100SubscriptIndirection` flags and `isP3100CheckedMemberSubobject`.
+the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
+`P3100SubscriptIndirection` and `P3100NullCheckOnly` flags and
+`isP3100CheckedMemberSubobject`;
+`P3100BaseConversionUse` and its helpers are declared in a later hunk
+claimed by `1100-p2900-base-codegen`, next to the null guard's
+declaration.
 
 None outward.
 
@@ -77,7 +93,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #2, #8
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #2, #3:0, #8, #9
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.json : *
@@ -122,4 +138,5 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-member-subobject-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-dot-mptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-subscript-member.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-base-member.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

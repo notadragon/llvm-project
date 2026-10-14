@@ -752,6 +752,11 @@ public:
   /// the subscript's null guard is then the .indirection leaf rather than the
   /// .access one.  Consumed by EmitArraySubscriptExpr first thing.
   bool P3100SubscriptIndirection = false;
+  /// P3100: set by EmitCheckedLValue around the emission of the operand of a
+  /// conversion to a base class, which it checks for null only: the
+  /// alignment, object-size and vptr checks stay with the converted object.
+  /// Consumed by EmitCheckedLValue first thing.
+  bool P3100NullCheckOnly = false;
   /// P3100: whether the glvalue E designates a member subobject -- a class
   /// member access, a pointer-to-data-member access, or an element of a
   /// member array -- whose object expression the member access already
@@ -4996,6 +5001,43 @@ public:
   /// true.
   bool EmitImplicitMisalignedGuard(llvm::Value *Ptr, llvm::Align Align,
                                    SourceLocation Loc);
+  /// P3100: a use of a member of a base class (a member access, a member
+  /// call, a reference binding) whose object expression is a conversion to
+  /// the base class.  The conversion checks its operand for null before it
+  /// converts -- a virtual base's offset is loaded through the operand, and a
+  /// base at a nonzero offset is not at a null address -- as the use would
+  /// check the operand unconverted, and sets Checked, so the use does not
+  /// check the converted object for null again.  Set by the use around the
+  /// emission of its object expression; consumed by the conversion it names
+  /// (the derived-to-base cases of EmitPointerWithAlignment and
+  /// EmitCastLValue).
+  struct P3100BaseConversionUse {
+    const CastExpr *Cast = nullptr;
+    TypeCheckKind TCK = TCK_MemberAccess;
+    SourceLocation Loc;
+    /// For TCK_MemberAccess: a load or store follows (P3100MemberAccessed).
+    bool Accessed = false;
+    /// The use would not check the operand for null itself (a member
+    /// subobject, a declared object).
+    bool SkipNull = false;
+    bool Checked = false;
+  };
+  P3100BaseConversionUse *P3100BaseConversion = nullptr;
+  /// P3100: the conversion to a base class that E is (ignoring parentheses
+  /// and qualification conversions), if its operand may be null: a glvalue
+  /// conversion, or an unchecked conversion of a pointer, of an object other
+  /// than *this.
+  const CastExpr *getP3100BaseConversion(const Expr *E);
+  /// P3100: whether E is a conversion to a virtual base class, which loads
+  /// the base's offset through its operand: every use of its result accesses
+  /// the operand, the .access leaf.
+  static bool isP3100VirtualBaseConversion(const Expr *E);
+  /// P3100: if Use names CE, consume it and check Ptr, CE's operand, for null
+  /// as Use asks (see P3100BaseConversionUse).  Returns the use consumed, or
+  /// null.
+  P3100BaseConversionUse *takeP3100BaseConversion(const CastExpr *CE);
+  void EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
+                                    llvm::Value *Ptr, QualType Ty);
 
   /// P3100: emit the reaction for an implicit guard that has already branched
   /// to ViolBB on its violating condition and continues at ContBB.  Traps

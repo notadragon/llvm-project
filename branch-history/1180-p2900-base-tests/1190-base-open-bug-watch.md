@@ -65,7 +65,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/param-cv-out-of-class-member-definition.cpp : *
 - clang/test/Contracts/OpenBugs/vptr-base-member.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-base-member.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-base-member.cpp : *
 - clang/test/Contracts/constexpr-member-before-construction.cpp : *
 - clang/test/Contracts/constexpr-indeterminate-uchar-copy.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-address-past-end-indirection.cpp : *

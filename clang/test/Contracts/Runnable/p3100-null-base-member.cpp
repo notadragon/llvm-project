@@ -10,23 +10,23 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:observe \
 // RUN:   %libcxx_flags -o %t.ind
 // RUN: %t.ind | FileCheck %s --check-prefix=IND
-// XFAIL: *
 
-// OPEN BUG (CLANG-747 in this fork's open-issues/).
-//
-// A member of a base class used through a null pointer is not checked when
-// the base is virtual (the conversion to the base loads its offset through
-// the null pointer's vptr before any check, and the program faults) or at a
-// nonzero offset (the check is on the converted address, which is not
-// null); a member subobject as the object expression (p->d.b) is checked
-// twice at offset 0, or under the wrong leaf, because the conversion hides
-// the member access.  Expected, as GCC does: one report per form, a virtual
-// base's member under .access in every form (its offset is loaded through
-// the object), any other base's member under the leaf of its use.  A base at
-// offset 0 (rd_first) is reported now; it is the control.  A null
-// dereference that is read faults after the handler returns; the fault is
-// caught as SIGSEGV and resumed with siglongjmp, so one run counts the
-// reports of every form.
+// P3100: a member of a base class used through a null pointer is one null
+// dereference, reported once under "observe" and under the leaf of the use,
+// as a member of the class itself is: the object is checked before its
+// conversion to the base, which for a virtual base loads the base's offset
+// through the object's vptr -- an access of the object, so every use of a
+// virtual base's member is the .access leaf -- and for a base at a nonzero
+// offset yields an address that is not null.  The same holds when the
+// object expression is a member subobject (p->d.b, checked once, on p), a
+// subscript (q[i].b, checked on q), a pointer loaded from memory
+// ((*pp)->b), the object of a .* (((*p).*pmf)(), (*p).*pm), and for
+// (p->*pmf)() and &(p->*pm) with a virtual base.  A base at offset 0
+// (rd_first) is the control.  A null dereference that is read faults after
+// the handler returns; the fault is caught as SIGSEGV and resumed with
+// siglongjmp, so one run counts the reports of every form.  (Regression
+// test for CLANG-747, which missed every form but the control, or reported
+// it twice.)
 // (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports each form
 // once, under the same leaf.)
 

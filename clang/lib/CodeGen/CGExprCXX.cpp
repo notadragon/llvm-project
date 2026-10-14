@@ -406,7 +406,28 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     if ((!IsArrow || Obj != Base) && isP3100CheckedMemberSubobject(Obj))
       SkippedChecks.set(SanitizerKind::Null, true);
   }
+  // P3100: a member function of a base class: the object is checked before
+  // its conversion to the base (see P3100BaseConversionUse), as it would be
+  // unconverted.
+  P3100BaseConversionUse BaseUse;
+  if (getLangOpts().ContractsP3100)
+    if (const CastExpr *BaseCE = getP3100BaseConversion(Base)) {
+      const Expr *Obj = BaseCE->getSubExpr();
+      if (IsArrow)
+        if (const auto *ICE = dyn_cast<ImplicitCastExpr>(Obj->IgnoreParens());
+            ICE && ICE->getCastKind() == CK_ArrayToPointerDecay)
+          Obj = ICE->getSubExpr();
+      BaseUse = {BaseCE, TCK_MemberCall, CallLoc};
+      BaseUse.SkipNull =
+          (!IsArrow && isa<DeclRefExpr>(Obj->IgnoreParens())) ||
+          ((!IsArrow || Obj != BaseCE->getSubExpr()) &&
+           isP3100CheckedMemberSubobject(Obj));
+      P3100BaseConversion = &BaseUse;
+    }
   LValue This = getLValueForThis();
+  P3100BaseConversion = nullptr;
+  if (BaseUse.Checked)
+    SkippedChecks.set(SanitizerKind::Null, true);
   if (sanitizePerformTypeCheck() || getLangOpts().ContractsP3100)
     EmitTypeCheck(CodeGenFunction::TCK_MemberCall, CallLoc,
                   This.emitRawPointer(*this),
@@ -538,21 +559,39 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
 
   // Emit the 'this' pointer.
   Address This = Address::invalid();
+  // P3100: (o.*pmf)(), pmf a member of a base of o's class: o is checked
+  // before its conversion to the base (see P3100BaseConversionUse).
+  P3100BaseConversionUse BaseUse;
+  if (getLangOpts().ContractsP3100 && BO->getOpcode() == BO_PtrMemD)
+    if (const CastExpr *BaseCE = getP3100BaseConversion(BaseExpr)) {
+      BaseUse = {BaseCE, TCK_MemberCall, E->getExprLoc()};
+      BaseUse.SkipNull = isP3100CheckedMemberSubobject(BaseCE->getSubExpr());
+      P3100BaseConversion = &BaseUse;
+    }
   if (BO->getOpcode() == BO_PtrMemI)
     This = EmitPointerWithAlignment(BaseExpr, nullptr, nullptr, KnownNonNull);
   else
     This = EmitLValue(BaseExpr, KnownNonNull).getAddress();
 
   CanQualType ClassType = CGM.getContext().getCanonicalTagType(RD);
+  P3100BaseConversion = nullptr;
   // P3100: a member subobject's object pointer was checked by its member
-  // access (see isP3100CheckedMemberSubobject).
+  // access (see isP3100CheckedMemberSubobject), and the operand of a
+  // conversion to a base class by the conversion.
   SanitizerSet SkippedChecks;
   if (getLangOpts().ContractsP3100 && BO->getOpcode() == BO_PtrMemD &&
-      isP3100CheckedMemberSubobject(BaseExpr))
+      (isP3100CheckedMemberSubobject(BaseExpr) || BaseUse.Checked))
     SkippedChecks.set(SanitizerKind::Null, true);
-  EmitTypeCheck(TCK_MemberCall, E->getExprLoc(),
-                This.emitRawPointer(*this), ClassType,
+  // P3100: (p->*pmf)() with a virtual base's member loads the base's offset
+  // through p, an access of *p.
+  bool P3100VirtualBase = getLangOpts().ContractsP3100 &&
+                          BO->getOpcode() == BO_PtrMemI &&
+                          isP3100VirtualBaseConversion(BaseExpr);
+  P3100MemberAccessed = P3100VirtualBase;
+  EmitTypeCheck(P3100VirtualBase ? TCK_MemberAccess : TCK_MemberCall,
+                E->getExprLoc(), This.emitRawPointer(*this), ClassType,
                 /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  P3100MemberAccessed = false;
 
   // Get the member function pointer.
   llvm::Value *MemFnPtr = EmitScalarExpr(MemFnExpr);

@@ -1,8 +1,9 @@
 # CLANG-748: `-fsanitize=null` does not check a member of a base class used through a null pointer
 
-**Status:** Open here; open upstream.  The P3100 check on this branch is
-CLANG-747 ([`../../open-issues/clang-747/`](../../open-issues/clang-747/clang-747-null-base-member.md));
-whether to fix the stock sanitizer here too is DECISIONS.md E84
+**Status:** Open here; open upstream.  The P3100 check on this branch,
+CLANG-747, is fixed here (M59-Clang: the object is checked before its
+conversion to the base, under `-fcontracts-p3100` only); whether to fix the
+stock sanitizer here too is DECISIONS.md E84
 **Component:** clang:codegen
 **Upstream Link:** None found (searched 2026-10-14) -- filing owed
 **Affects:** measured 2026-10-14 -- 18.1.0, 22.1.6, the stock trunk nightly

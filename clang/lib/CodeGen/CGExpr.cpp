@@ -695,8 +695,19 @@ EmitMaterializeTemporaryExpr(const MaterializeTemporaryExpr *M) {
 
 RValue
 CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
+  // P3100: binding to a base of an object checks the object before its
+  // conversion to the base (see P3100BaseConversionUse); a member
+  // subobject's own object pointer was checked by its member access.
+  P3100BaseConversionUse BaseUse;
+  if (getLangOpts().ContractsP3100)
+    if (const CastExpr *CE = getP3100BaseConversion(E); CE && CE->isGLValue()) {
+      BaseUse = {CE, TCK_ReferenceBinding, E->getExprLoc()};
+      BaseUse.SkipNull = isP3100CheckedMemberSubobject(CE->getSubExpr());
+      P3100BaseConversion = &BaseUse;
+    }
   // Emit the expression as an lvalue.
   LValue LV = EmitLValue(E);
+  P3100BaseConversion = nullptr;
   assert(LV.isSimple());
   llvm::Value *Value = LV.getPointer(*this);
 
@@ -716,6 +727,8 @@ CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
     // access already checked, needs no second null check.
     SanitizerSet SkippedChecks;
     if (getLangOpts().ContractsP3100 && isP3100CheckedMemberSubobject(E))
+      SkippedChecks.set(SanitizerKind::Null, true);
+    if (BaseUse.Checked)
       SkippedChecks.set(SanitizerKind::Null, true);
     EmitTypeCheck(TCK_ReferenceBinding, E->getExprLoc(), Value, Ty,
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
@@ -1695,10 +1708,17 @@ static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
       // type.
       if (TBAAInfo)
         *TBAAInfo = CGF.CGM.getTBAAAccessInfo(E->getType());
+      // P3100: a use of a base's member checks the operand first.
+      CodeGenFunction::P3100BaseConversionUse *P3100Use =
+          CGF.takeP3100BaseConversion(CE);
       Address Addr = CGF.EmitPointerWithAlignment(
           CE->getSubExpr(), BaseInfo, nullptr,
           (KnownNonNull_t)(IsKnownNonNull ||
                            CE->getCastKind() == CK_UncheckedDerivedToBase));
+      if (P3100Use)
+        CGF.EmitP3100BaseConversionCheck(
+            *P3100Use, Addr.emitRawPointer(CGF),
+            CE->getSubExpr()->getType()->getPointeeType());
       auto Derived = CE->getSubExpr()->getType()->getPointeeCXXRecordDecl();
       return CGF.GetAddressOfBaseClass(
           Addr, Derived, CE->path_begin(), CE->path_end(),
@@ -1835,8 +1855,22 @@ bool CodeGenFunction::IsWrappedCXXThis(const Expr *Obj) {
   return true;
 }
 
+/// P3100: convert LV, the operand of the glvalue conversion E to a base
+/// class, as EmitCastLValue does.
+static LValue emitP3100DerivedToBaseLValue(CodeGenFunction &CGF,
+                                           const CastExpr *E, LValue LV) {
+  auto *Derived = E->getSubExpr()->getType()->castAsCXXRecordDecl();
+  Address Base = CGF.GetAddressOfBaseClass(
+      LV.getAddress(), Derived, E->path_begin(), E->path_end(),
+      /*NullCheckValue=*/false, E->getExprLoc());
+  return CGF.MakeAddrLValue(Base, E->getType(), LV.getBaseInfo(),
+                            CGF.CGM.getTBAAInfoForSubobject(LV, E->getType()));
+}
+
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
+  bool P3100BaseConverted = false;
+  bool NullCheckOnly = std::exchange(P3100NullCheckOnly, false);
   // P3100: whether the member access E (or the one whose object expression E
   // is) is followed by a load or store, for the leaf of its null check.  A
   // load or store of E makes it so; the object expression of a member access
@@ -1858,6 +1892,22 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     // P3100: &q[i].m accesses no element, so q's null check is .indirection.
     P3100SubscriptIndirection = TCK == TCK_MemberAccess && !MemberAccessed;
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
+  } else if (const CastExpr *CE = getLangOpts().ContractsP3100
+                                      ? getP3100BaseConversion(E)
+                                      : nullptr;
+             CE && CE->isGLValue()) {
+    // P3100: the object converted to a base class (o.b, b a member of a base
+    // of o's class) is checked as it would be unconverted, before the
+    // conversion (see P3100BaseConversionUse); a virtual base's member is
+    // accessed through it.
+    P3100MemberAccessed =
+        TCK == TCK_MemberAccess &&
+        (MemberAccessed || isP3100VirtualBaseConversion(CE));
+    P3100NullCheckOnly = true;
+    LV = emitP3100DerivedToBaseLValue(
+        *this, CE, EmitCheckedLValue(CE->getSubExpr(), TCK));
+    P3100MemberAccessed = false;
+    P3100BaseConverted = true;
   } else {
     // The member access consumes the flag first thing, so it reaches no
     // other one.
@@ -1890,6 +1940,15 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     }
     if (P3100BaseChecked)
       SkippedChecks.set(SanitizerKind::Null, true);
+    // P3100: the object was checked for null before its conversion, and
+    // the operand of a conversion is checked for null only.
+    if (P3100BaseConverted)
+      SkippedChecks.set(SanitizerKind::Null, true);
+    if (NullCheckOnly) {
+      SkippedChecks.set(SanitizerKind::Alignment, true);
+      SkippedChecks.set(SanitizerKind::ObjectSize, true);
+      SkippedChecks.set(SanitizerKind::Vptr, true);
+    }
     P3100MemberAccessed = TCK == TCK_MemberAccess && MemberAccessed;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
     P3100MemberAccessed = false;
@@ -5046,6 +5105,69 @@ bool CodeGenFunction::isP3100CheckedMemberSubobject(const Expr *E) {
   }
 }
 
+/// Strip parentheses and qualification conversions from E.
+static const Expr *stripP3100NoOps(const Expr *E) {
+  while (true) {
+    E = E->IgnoreParens();
+    const auto *CE = dyn_cast<CastExpr>(E);
+    if (!CE || CE->getCastKind() != CK_NoOp)
+      return E;
+    E = CE->getSubExpr();
+  }
+}
+
+/// The conversion to a base class that E is, ignoring parentheses and
+/// qualification conversions; null if it is none.
+static const CastExpr *getDerivedToBaseCast(const Expr *E) {
+  const auto *CE = dyn_cast<CastExpr>(stripP3100NoOps(E));
+  if (!CE || (CE->getCastKind() != CK_DerivedToBase &&
+              CE->getCastKind() != CK_UncheckedDerivedToBase))
+    return nullptr;
+  return CE;
+}
+
+const CastExpr *CodeGenFunction::getP3100BaseConversion(const Expr *E) {
+  const CastExpr *CE = getDerivedToBaseCast(E);
+  if (!CE || IsWrappedCXXThis(CE))
+    return nullptr;
+  // A conversion of a pointer that keeps a null pointer null is checked
+  // where its result is used.
+  if (!CE->isGLValue() && ShouldNullCheckClassCastValue(CE))
+    return nullptr;
+  return CE;
+}
+
+bool CodeGenFunction::isP3100VirtualBaseConversion(const Expr *E) {
+  // Sema puts a virtual step first in the path (see GetAddressOfBaseClass).
+  const CastExpr *CE = getDerivedToBaseCast(E);
+  return CE && (*CE->path_begin())->isVirtual();
+}
+
+CodeGenFunction::P3100BaseConversionUse *
+CodeGenFunction::takeP3100BaseConversion(const CastExpr *CE) {
+  if (!P3100BaseConversion || P3100BaseConversion->Cast != CE)
+    return nullptr;
+  return std::exchange(P3100BaseConversion, nullptr);
+}
+
+void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
+                                                   llvm::Value *Ptr,
+                                                   QualType Ty) {
+  Use.Checked = true;
+  if (Use.SkipNull)
+    return;
+  // The null check only; the use checks the converted object otherwise.
+  SanitizerSet SkippedChecks;
+  SkippedChecks.set(SanitizerKind::Alignment, true);
+  SkippedChecks.set(SanitizerKind::ObjectSize, true);
+  SkippedChecks.set(SanitizerKind::Vptr, true);
+  bool Virtual = isP3100VirtualBaseConversion(Use.Cast);
+  TypeCheckKind TCK = Virtual ? TCK_MemberAccess : Use.TCK;
+  P3100MemberAccessed = TCK == TCK_MemberAccess && (Virtual || Use.Accessed);
+  EmitTypeCheck(TCK, Use.Loc, Ptr, Ty, CharUnits::Zero(), SkippedChecks);
+  P3100MemberAccessed = false;
+}
+
 static llvm::Value *emitArraySubscriptGEP(CodeGenFunction &CGF,
                                           llvm::Type *elemType,
                                           llvm::Value *ptr,
@@ -6129,18 +6251,29 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
   if (E->isArrow()) {
     LValueBaseInfo BaseInfo;
     TBAAAccessInfo TBAAInfo;
+    // P3100: p->b, b a member of a base of p's class: p is checked before its
+    // conversion to the base (see P3100BaseConversionUse).
+    P3100BaseConversionUse BaseUse;
+    if (getLangOpts().ContractsP3100)
+      if (const CastExpr *CE = getP3100BaseConversion(BaseExpr)) {
+        BaseUse = {CE, TCK_MemberAccess, E->getExprLoc(), MemberAccessed};
+        P3100BaseConversion = &BaseUse;
+      }
     // P3100: (a + i)->m is an indirection through a + i.
     const BinaryOperator *SavedIndirected = std::exchange(
-        P3100IndirectedArith, getP3100IndirectedArith(*this, BaseExpr));
+        P3100IndirectedArith,
+        getP3100IndirectedArith(
+            *this, BaseUse.Cast ? BaseUse.Cast->getSubExpr() : BaseExpr));
     Address Addr = EmitPointerWithAlignment(BaseExpr, &BaseInfo, &TBAAInfo);
     P3100IndirectedArith = SavedIndirected;
+    P3100BaseConversion = nullptr;
 
     QualType PtrTy = BaseExpr->getType()->getPointeeType();
     SanitizerSet SkippedChecks;
     bool IsBaseCXXThis = IsWrappedCXXThis(BaseExpr);
     if (IsBaseCXXThis)
       SkippedChecks.set(SanitizerKind::Alignment, true);
-    if (IsBaseCXXThis || isa<DeclRefExpr>(BaseExpr))
+    if (IsBaseCXXThis || isa<DeclRefExpr>(BaseExpr) || BaseUse.Checked)
       SkippedChecks.set(SanitizerKind::Null, true);
     P3100MemberAccessed = MemberAccessed;
     EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), Addr, PtrTy,
@@ -6804,7 +6937,12 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
   case CK_UncheckedDerivedToBase:
   case CK_DerivedToBase: {
     auto *DerivedClassDecl = E->getSubExpr()->getType()->castAsCXXRecordDecl();
+    // P3100: a use of a base's member checks the operand first.
+    P3100BaseConversionUse *P3100Use = takeP3100BaseConversion(E);
     LValue LV = EmitLValue(E->getSubExpr());
+    if (P3100Use && LV.isSimple())
+      EmitP3100BaseConversionCheck(*P3100Use, LV.emitRawPointer(*this),
+                                   E->getSubExpr()->getType());
     Address This = LV.getAddress();
 
     // Perform the derived-to-base conversion
@@ -7712,7 +7850,9 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
     BaseAddr = EmitPointerWithAlignment(E->getLHS());
     // P3100: p->*pm is (*p).*pm ([expr.mptr.oper]), a dereference of p.
     if (getLangOpts().ContractsP3100) {
-      P3100MemberAccessed = MemberAccessed;
+      // A virtual base's offset is loaded through p: an access.
+      P3100MemberAccessed =
+          MemberAccessed || isP3100VirtualBaseConversion(E->getLHS());
       EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
                     getContext().getCanonicalTagType(
                         MPT->getMostRecentCXXRecordDecl()));
