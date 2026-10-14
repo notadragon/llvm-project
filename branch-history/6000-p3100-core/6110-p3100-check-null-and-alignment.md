@@ -42,12 +42,13 @@ configurable on its own; a configuration naming the group still selects
 both, since group matching is by dotted prefix.  A null pointer is
 `ub:expr.unary.dereference.nullptr.access` at a load or store, including a
 member access that a load or store follows (`p->m` read or written,
-`p->arr[i]` and `(p->*pa)[i]` read, `p->*pm` read: `P3100MemberAccessed`
-carries that answer from `EmitCheckedLValue` to the member access), and
+`p->arr[i]` and `(p->*pa)[i]` read, `p->*pm` and `(*p).*pm` read:
+`P3100MemberAccessed` carries that answer from `EmitCheckedLValue` to the
+member access), and
 `.indirection` at a reference binding, a member call and a member access
 whose address alone is used.  **One null dereference, one report:** a
 member subobject (`isP3100CheckedMemberSubobject`: a class member access, a
-`->*` access, an element of a member array) is not null-checked again where
+`->*` or `.*` access, an element of a member array) is not null-checked again where
 it is loaded, stored, bound to a reference or called on, since its member
 access checked the object pointer.  Every alignment check is at a typed
 access, so it is `ub:basic.align.object.alignment.store`; a creation that
@@ -116,4 +117,5 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-array.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-subobject-once.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-split-dot-mptr.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

@@ -21,8 +21,11 @@
 // nothing in the accessing ones.  (The check is on `o` itself: the loaded
 // address o + pm is not null for a null `o` and a member at a nonzero
 // offset.)
+// The object expression of a `.*` access, (*o).*pm, is checked the same
+// way (CLANG-743).
 // (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-mptr-access.C and
-// p3100-null-split-mptr-indirection.C.)
+// p3100-null-split-mptr-indirection.C; the `.*` forms are owed, gnu_gcc
+// open-issues/README.md.)
 
 struct S { int m; int n; int arr[4]; };
 struct T { int t; S s; };
@@ -86,6 +89,13 @@ int base(D *o7, int S::*pm) { return o7->*pm; }
 // CHECK: ret i32
 int vbase(V *o8, int S::*pm) { return o8->*pm; }
 
+// CHECK-LABEL: define{{.*}} @_Z5dreadP1SMS_i(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %o9.addr
+// ACCESS-NEXT: icmp eq ptr [[P]], null
+// INDIR-NOT: call void @llvm.trap()
+// CHECK: ret i32
+int dread(S *o9, int S::*pm) { return (*o9).*pm; }
+
 // CHECK-LABEL: define{{.*}} @_Z4addrP1SMS_i(
 // CHECK: [[P:%[0-9]+]] = load ptr, ptr %a1.addr
 // INDIR-NEXT: icmp eq ptr [[P]], null
@@ -120,3 +130,10 @@ int &ref(S *a4, int S::*pm) { return a4->*pm; }
 // ACCESS-NOT: call void @llvm.trap()
 // CHECK: ret void
 void discard(S *a5, int S::*pm) { a5->*pm; }
+
+// CHECK-LABEL: define{{.*}} @_Z5daddrP1SMS_i(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %a6.addr
+// INDIR-NEXT: icmp eq ptr [[P]], null
+// ACCESS-NOT: call void @llvm.trap()
+// CHECK: ret ptr
+int *daddr(S *a6, int S::*pm) { return &((*a6).*pm); }

@@ -1847,7 +1847,7 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   const Expr *Inner = E->IgnoreParens();
   bool IsMemberAccess = isa<MemberExpr>(Inner);
   if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
-      BO && BO->getOpcode() == BO_PtrMemI)
+      BO && BO->isPtrMemOp())
     IsMemberAccess = true;
   // Mark the subscript as accessed so the P3100 implicit bounds guard (like
   // the array-bounds sanitizer) treats index == bound as a violation for a
@@ -1874,7 +1874,7 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     if (isa<MemberExpr>(Inner))
       P3100BaseChecked = true;
     else if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
-             BO && BO->getOpcode() == BO_PtrMemI)
+             BO && BO->isPtrMemOp())
       P3100BaseChecked = true;
   }
   if (!isa<DeclRefExpr>(E) && !LV.isBitField() && LV.isSimple()) {
@@ -5032,7 +5032,7 @@ bool CodeGenFunction::isP3100CheckedMemberSubobject(const Expr *E) {
     if (const auto *ME = dyn_cast<MemberExpr>(E))
       return !ME->getMemberDecl()->getType()->isReferenceType();
     if (const auto *BO = dyn_cast<BinaryOperator>(E))
-      return BO->getOpcode() == BO_PtrMemI;
+      return BO->isPtrMemOp();
     // An element of a member array: p->arr[i], p->arr2[i][j].
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(E)) {
       if (const Expr *Array = isSimpleArrayDecayOperand(ASE->getBase())) {
@@ -5577,13 +5577,13 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array))
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
     else {
-      // P3100: an accessed p->arr[i] or (p->*pa)[i] accesses *p (see
-      // P3100MemberAccessed).
+      // P3100: an accessed p->arr[i], (p->*pa)[i] or ((*p).*pa)[i] accesses
+      // *p (see P3100MemberAccessed).
       const Expr *ArrayE = Array->IgnoreParens();
       const auto *ArrayBO = dyn_cast<BinaryOperator>(ArrayE);
       P3100MemberAccessed =
           Accessed && (isa<MemberExpr>(ArrayE) ||
-                       (ArrayBO && ArrayBO->getOpcode() == BO_PtrMemI));
+                       (ArrayBO && ArrayBO->isPtrMemOp()));
       ArrayLV = EmitLValue(Array);
       P3100MemberAccessed = false;
     }
@@ -7710,6 +7710,12 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
                         MPT->getMostRecentCXXRecordDecl()));
       P3100MemberAccessed = false;
     }
+  } else if (getLangOpts().ContractsP3100) {
+    // P3100: o.*pm is a member access of o, checked like o.m: the object
+    // expression's own indirection or subscript (*p, p[i]) checks p, with
+    // the leaf P3100MemberAccessed gives, which EmitCheckedLValue consumes.
+    BaseAddr = EmitCheckedLValue(E->getLHS(), TCK_MemberAccess).getAddress();
+    P3100MemberAccessed = false;
   } else {
     BaseAddr = EmitLValue(E->getLHS()).getAddress();
   }
