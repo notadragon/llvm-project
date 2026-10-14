@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-755
+**Next ID:** CLANG-756
 
 ## Layout
 
@@ -121,6 +121,7 @@ fix looks hard or invasive.
 | CLANG-737 | A static member named through `->` on a null pointer, `sp->sf()` or `sp->k`, is accepted in constant evaluation, though it evaluates `*sp`, an indirection through a null pointer ([expr.ref], CWG2823); `(*sp).sf()` is rejected (stock too, 18.1.0..trunk; not a contracts bug; GCC the same, gnu_gcc GCC-749).  Deferred by the user 2026-10-13 (DECISIONS.md E81) | deferred | None found (searched 2026-10-13) -- filing owed; related [#77186](https://github.com/llvm/llvm-project/issues/77186) | [../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md](../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md) |
 | CLANG-748 | `-fsanitize=null` does not check a member of a base class used through a null pointer when the base is at a nonzero offset (`p->b`, `&p->b`, `p->f()`, `B &r = *p` with `p` null are not reported) or virtual (the program faults loading the base offset first); stock Clang 18 to trunk; GCC reports each.  The P3100 check, CLANG-747, is fixed here (M59-Clang); whether to fix the sanitizer here too is DECISIONS.md E84.  Deferred by the user 2026-10-14 (DECISIONS.md E84) | deferred | None found (searched 2026-10-14) -- filing owed | [../bug-reports/clang-748/clang-748-ubsan-null-base-member.md](../bug-reports/clang-748/clang-748-ubsan-null-base-member.md) |
 | CLANG-752 | `-fsanitize=vptr` (stock, and so the routed `ub:expr.ref.member.not.similar`) does not check a data member read through a reference variable or parameter bound to a glvalue of the wrong polymorphic type: `B &b = reinterpret_cast<B &>(a); return b.j;` (also `B &&`, and a `B &` parameter) is not reported, where the cast used directly, a pointer and a member function call through the reference are; `EmitCheckedLValue` skips every type check of a `DeclRefExpr` object expression (stock Clang 18 to trunk; GCC reports every form, gnu_gcc GCC-798).  Deferral proposed: notadragon_wg21 DECISIONS.md E87 | defect | None found (searched 2026-10-14) -- filing owed | [../bug-reports/clang-752/clang-752-vptr-reference-variable.md](../bug-reports/clang-752/clang-752-vptr-reference-variable.md) |
+| CLANG-755 | An indirection through a null pointer to function that is called, `(*fp)()`, or bound to a reference, `F &r = *fp` (a local, a returned reference, an argument, a `static_cast<F &>`), is not checked by `ub:expr.unary.dereference.nullptr.indirection`: `EmitCallee` emits no check, and `EmitReferenceBindingToExpr` skips `EmitTypeCheck` for a glvalue of function type; the call faults.  A reference bound to `*p` for an object is reported.  GCC reports the binding and misses the call (GCC-800) | defect | -- | [clang-755-null-function-indirection.md](clang-755/clang-755-null-function-indirection.md) |
 
 ## Divergences
 
