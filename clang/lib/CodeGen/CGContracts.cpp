@@ -1304,6 +1304,12 @@ llvm::Value *CodeGenFunction::EmitImplicitSubstitutingGuard(
   using CES = ContractEvaluationSemantic;
   if (Sem == CES::Assume)
     return Value;
+  // A condition that folded to false (a constant position in range) can
+  // never be a violation: emit no guard, as the checks that test a constant
+  // position first do.
+  if (const auto *C = dyn_cast<llvm::ConstantInt>(IsViolation);
+      C && C->isZero())
+    return Value;
 
   // value = IsViolation ? Substitute : Value, computed unconditionally (it
   // dominates the continuation, so no PHI is needed).
