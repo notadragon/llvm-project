@@ -146,4 +146,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-750 | Owed by M60-GCC (gnu_gcc GCC-796, closed by `a1f5209fa0b`): the Clang tests' "GCC mirror: owed" comments now have GCC files to name -- `Runnable/p3100-null-base-member.cpp` -> gnu_gcc `g++.dg/contracts/cpp26/p3100-null-base-member{,-access,-indirection}.C` (forms shared in `p3100-null-base-member.h`; GCC reports each of the 32 forms once, under the same leaf as Clang, at -O0 and -O2), and `OpenBugs/ubsan-null-base-member.cpp` -> gnu_gcc `g++.dg/ubsan/null-base-member.C` (a passing test there: stock GCC `-fsanitize=null` reports every form).  The `(qs + vi)->y` line of `Runnable/p3100-invalid-known-edges.cpp` is mirrored in gnu_gcc `p3100-invalid-known-edges.C`, which its comment already names.  Comment edits only | task | `clang/test/Contracts/Runnable/`, `clang/test/Contracts/OpenBugs/` |

@@ -14,7 +14,8 @@
 // control).  When the other forms are reported too, this XFAIL becomes an
 // XPASS, the signal to close the bug.  The P3100 check, which is fixed on
 // this branch, is CLANG-747 (Runnable/p3100-null-base-member.cpp).
-// (GCC mirror: owed, gnu_gcc open-issues/README.md.)
+// (GCC mirror: g++.dg/ubsan/null-base-member.C, a passing test there:
+// stock GCC -fsanitize=null reports every form.)
 
 #include <cstdio>
 

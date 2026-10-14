@@ -27,8 +27,8 @@
 // siglongjmp, so one run counts the reports of every form.  (Regression
 // test for CLANG-747, which missed every form but the control, or reported
 // it twice.)
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports each form
-// once, under the same leaf.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-base-member{,-access,
+// -indirection}.C; GCC reports each form once, under the same leaf.)
 
 #include <contracts>
 #include <csetjmp>
