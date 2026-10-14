@@ -56,3 +56,4 @@ CLANG-718 | clang-718/clang-718-constexpr-enum-floating-cast.cpp | syntax | -std
 CLANG-725 | clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.cpp | syntax | -std=c++26
 CLANG-737 | clang-737/clang-737-constexpr-null-static-member-call.cpp | syntax | -std=c++26
 CLANG-748 | clang-748/clang-748-ubsan-null-base-member.cpp | run    | -fsanitize=null
+CLANG-752 | clang-752/clang-752-vptr-reference-variable.cpp | run    | -fsanitize=vptr
