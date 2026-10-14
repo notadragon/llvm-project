@@ -950,6 +950,28 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
   return true;
 }
 
+void CodeGenFunction::EmitImplicitFunctionIndirectionGuard(const Expr *E,
+                                                           llvm::Value *Ptr) {
+  if (!getLangOpts().ContractsP3100)
+    return;
+  // `*fp` with fp a null pointer to function is an indirection through a null
+  // pointer ([expr.unary.op]) whether the function is then called or a
+  // reference is bound to it.  The glvalue's address is fp's value.
+  E = E->IgnoreParens();
+  while (const auto *CE = dyn_cast<CastExpr>(E)) {
+    if (CE->getCastKind() != CK_NoOp)
+      break;
+    E = CE->getSubExpr()->IgnoreParens();
+  }
+  const auto *UO = dyn_cast<UnaryOperator>(E);
+  if (!UO || UO->getOpcode() != UO_Deref)
+    return;
+  // `*fn`, fn a function: its address is never null.
+  if (isa<llvm::GlobalValue>(Ptr->stripPointerCasts()))
+    return;
+  EmitImplicitNullDerefGuard(Ptr, UO->getExprLoc(), /*Access=*/false);
+}
+
 bool CodeGenFunction::EmitImplicitMisalignedGuard(llvm::Value *Ptr,
                                                   llvm::Align Align,
                                                   SourceLocation Loc) {

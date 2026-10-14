@@ -732,6 +732,10 @@ CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
       SkippedChecks.set(SanitizerKind::Null, true);
     EmitTypeCheck(TCK_ReferenceBinding, E->getExprLoc(), Value, Ty,
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  } else if (E->getType()->isFunctionType()) {
+    // P3100: binding a reference to `*fp` checks fp for null; the sanitizer
+    // checks above mean nothing for a function.
+    EmitImplicitFunctionIndirectionGuard(E, Value);
   }
 
   return RValue::get(Value);
@@ -7329,6 +7333,8 @@ CGCallee CodeGenFunction::EmitCallee(const Expr *E) {
   } else {
     functionType = E->getType();
     calleePtr = EmitLValue(E, KnownNonNull).getPointer(*this);
+    // P3100: a call through `*fp` checks fp for null.
+    EmitImplicitFunctionIndirectionGuard(E, calleePtr);
   }
   assert(functionType->isFunctionType());
 

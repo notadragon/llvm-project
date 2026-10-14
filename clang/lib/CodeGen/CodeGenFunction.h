@@ -4989,6 +4989,13 @@ public:
   bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc,
                                   bool Access);
 
+  /// P3100: guard the glvalue E of function type, at address Ptr, that is
+  /// about to be called or bound to a reference, when E is `*fp` (through
+  /// parentheses and no-op casts): ub:expr.unary.dereference.nullptr's
+  /// .indirection leaf, as for a reference bound to `*p` for an object.
+  /// Nothing for any other glvalue, or a function named directly.
+  void EmitImplicitFunctionIndirectionGuard(const Expr *E, llvm::Value *Ptr);
+
   /// P3100: guard a possibly-misaligned data access (Ptr, required alignment
   /// Align) with an implicit ub:basic.align.object.alignment.store contract
   /// assertion (every access-site check is that leaf; a creation performing no

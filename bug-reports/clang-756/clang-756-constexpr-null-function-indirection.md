@@ -56,7 +56,7 @@ a function type there (as the call does).
 
 Because the evaluation succeeds, a call such as `int r = bind(nullptr);` at
 run time can be folded to its value, and the P3100 `.indirection` check of
-the binding inside it (CLANG-755) is then not emitted.
+the binding inside it is then not emitted.
 
 ## Upstream search (2026-10-14)
 
@@ -94,4 +94,5 @@ rejects the reference binding.
 ## Found by
 
 M63-Clang (2026-10-14), measuring the constant-evaluation side of
-CLANG-755.
+CLANG-755 (a call or reference binding through a null pointer to function
+not checked at run time; fixed here).

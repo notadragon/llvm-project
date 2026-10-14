@@ -64,7 +64,12 @@ other uses -- a member access through a pointer, a member call, a
 reference binding, a `.*` call -- name the conversion in a
 `P3100BaseConversionUse`, whose operand `EmitPointerWithAlignment` or
 `EmitCastLValue` checks.  Every use of a virtual base's member is
-`.access`.  Every alignment check is at a typed
+`.access`.  **A pointer to function**: a call through `*fp`, `(*fp)()`,
+and a reference bound to `*fp` check `fp` under `.indirection`
+(`EmitImplicitFunctionIndirectionGuard`, from `EmitCallee` and
+`EmitReferenceBindingToExpr`, whose type check skips a glvalue of function
+type); a function named directly, `(*fn)()`, is not checked.  Every
+alignment check is at a typed
 access, so it is `ub:basic.align.object.alignment.store`; a creation that
 performs no store (`.nostore`) is not checked.
 
@@ -78,7 +83,7 @@ the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 `isP3100CheckedMemberSubobject`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
-declaration.
+declaration, as is `EmitImplicitFunctionIndirectionGuard`.
 
 None outward.
 
@@ -90,7 +95,7 @@ CodeGen one.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitMisalignedGuard
+- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #2, #3:0, #8, #9
@@ -140,4 +145,6 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-split-dot-mptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-subscript-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-base-member.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-function-indirection.cpp : *
+- clang/test/Contracts/p3100-null-function-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

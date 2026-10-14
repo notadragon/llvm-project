@@ -10,24 +10,19 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:observe \
 // RUN:   %libcxx_flags -o %t.acc
 // RUN: %t.acc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-755 in this fork's open-issues/).
-//
-// An indirection through a null pointer to function whose result is called,
-// `(*fp)()`, or bound to a reference, `F &r = *fp` (a local, a returned
-// reference, an argument, through a static_cast), is not checked: the call
-// and the reference binding skip the P3100 null check for a glvalue of
-// function type.  A reference bound to `*p` for an object pointer is
-// reported.  Expected: one report each under
-// ub:expr.unary.dereference.nullptr.indirection (D4277R1 lists `*fp` under
-// that leaf; a reference bound to `*p` is that leaf's too), none under
-// .access alone; a pointer to a function and a function named directly
-// report nothing.  The handler throws, which skips the call; with no report
-// the null call faults, caught as SIGSEGV and resumed with siglongjmp, so
-// one run counts every form.
-// (GCC mirror: gnu_gcc reports a reference bound to `*fp`; `(*fp) ()` is
-// its GCC-800.)
+// P3100: an indirection through a null pointer to function whose result is
+// called, `(*fp)()` (also `(*(fp))()`, `(**fpp)()` and in a template), or
+// bound to a reference, `F &r = *fp` (a local, a returned reference, an
+// argument, through a static_cast), is reported once under
+// ub:expr.unary.dereference.nullptr.indirection (CLANG-755), at -O0 and -O2,
+// as a reference bound to `*p` for an object is; .access alone reports none.
+// A non-null pointer, a function named directly and a reference to a
+// function report nothing.  The handler throws, which skips the call; with
+// no report the null call faults, caught as SIGSEGV and resumed with
+// siglongjmp, so one run counts every form.  `&*fp` and a discarded `*fp;`
+// are DECISIONS.md E86 (CLANG-753).
+// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports a reference
+// bound to `*fp`, and `(*fp) ()` is its GCC-800.)
 
 #include <contracts>
 #include <csetjmp>
