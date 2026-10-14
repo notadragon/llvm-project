@@ -54,9 +54,12 @@ a function type there (as the call does).
 
 ## Consequence on this branch
 
-Because the evaluation succeeds, a call such as `int r = bind(nullptr);` at
-run time can be folded to its value, and the P3100 `.indirection` check of
-the binding inside it is then not emitted.
+Because the evaluation succeeds, a variable whose initializer is manifestly
+constant-evaluated and calls such a function -- `const int r =
+bind(nullptr);`, or a static `int s = bind(nullptr);` -- is
+constant-initialized, and the P3100 `.indirection` check of the binding
+inside `bind` never runs.  A call that is not manifestly constant-evaluated
+(`int r = bind(nullptr);`) is emitted as a call and checked.
 
 ## Upstream search (2026-10-14)
 
