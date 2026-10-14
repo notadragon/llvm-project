@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-736
+**Next ID:** CLANG-737
 
 ## Layout
 
@@ -143,5 +143,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-690 | Decide whether copying an indeterminate byte into an `unsigned char` during constant evaluation (reading padding through `std::bit_cast` to an `unsigned char` array) must be accepted ([basic.indet] makes it well-defined); GCC and Clang (stock and ours) all reject.  GCC-718 there.  Decided by the user 2026-10-12 (DECISIONS.md E73): accepting is required, so the rejection is a stock rejects-valid bug -- record it in `../bug-reports/` (upstream search, writeup, reproducer, watch test) and move this row to the first table as `deferred` (p3100-checks-milestones.md M53-Clang) | task | constant evaluator, indeterminate values |
+| CLANG-690 | Decide whether copying an indeterminate byte into an `unsigned char` during constant evaluation (reading padding through `std::bit_cast` to an `unsigned char` array) must be accepted ([basic.indet] makes it well-defined); GCC and Clang (stock and ours) all reject.  GCC-718 there.  Decided by the user 2026-10-12 (DECISIONS.md E73): accepting is required, so the rejection is a stock rejects-valid bug -- record it in `../bug-reports/` (upstream search, writeup, reproducer, watch test) and move this row to the first table as `deferred` (p3100-checks-milestones.md M53-Clang).  Held (M52-GCC, 2026-10-13): [expr.const] lists "an lvalue-to-rvalue conversion that is applied to an object with an indeterminate value" among the things that are not core constant expressions, so the rejection looks correct; GCC-718 is held the same way, the question is back with the user as DECISIONS.md E79 | task | constant evaluator, indeterminate values |
 | CLANG-692 | Watch tests (`clang/test/Contracts/OpenBugs/`, mirrored in GCC) for CLANG-688, CLANG-689, CLANG-710..CLANG-718 and CLANG-725; the user asked (2026-10-12) for ledger entries only for now | task | `clang/test/Contracts/OpenBugs/` |
+| CLANG-736 | Mirror tests for M52-GCC's tests (gnu_gcc `69ff5a002e9`, `57967d08466`): pin Clang's behaviour on the same programs, xfailed where Clang shares the bug (file a CLANG row as a `defect` if it has none) -- the GCC-711..GCC-717 and GCC-739..GCC-764 watch tests (`g++.dg/contracts/cpp26/open-bug-constexpr-*.C`, `g++.dg/ubsan/open-bug-vptr-downcast-during-construction.C`; Clang rejects the GCC-711, GCC-713, GCC-714 and GCC-739..GCC-746 programs and accepts GCC-715's, measured 2026-10-13 on clang-trunk), GCC-710's `constexpr-heap-after-dtor.C` (a heap object used after its destructor: member read, virtual call, virtual-base conversion, delete), and GCC-784..GCC-786 (the same programs as CLANG-713, CLANG-712 and CLANG-717, so their CLANG-692 watch tests cover them).  CLANG-688, -689, -710, -711, -714..-718 and -725 already have their GCC mirrors there | task | `clang/test/Contracts/OpenBugs/` |
