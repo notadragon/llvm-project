@@ -21,6 +21,14 @@ live and asserts it lies strictly between the handler's own markers.
 the routed semantic resolves to `noexcept_observe`: the handler runs and
 the program continues.
 
+Every vptr report is routed, so the member access and member call through
+a glvalue whose type is not similar to the object's
+(`ub:expr.ref.member.not.similar`, polymorphic: "member access within",
+"member call on") and the reference form of a `static_cast` downcast
+(`ub:expr.static.cast.base.class`) reach the handler like the others; the
+tests pin both, and that `vptr:assume` emits none of the checks, as GCC's
+mirrors do.
+
 ## Compile gap
 Needs `6000-p3100-core` for the routing framework and
 ``6030-p3100-ubsan-runtime`` for the report path; both precede it.
@@ -41,3 +49,8 @@ check the handler's own markers.
 - clang/test/Contracts/Runnable/p3100-vptr-throw-noexcept-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-vptr-throw-noexcept-observe.cpp : *
 - clang/test/Contracts/p3100-vptr-sanitize-semantic.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-report.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-route-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-route-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-route-quick.cpp : *
+- clang/test/Contracts/p3100-vptr-member-call-assume-codegen.cpp : *
