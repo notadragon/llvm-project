@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-746
+**Next ID:** CLANG-748
 
 ## Layout
 
@@ -144,3 +144,5 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-746 | Owed by M58-GCC (gnu_gcc GCC-793, fixed there): mirrors of the GCC tests with no Clang counterpart, measured once each on the installed Clang (`7ac5c2206fea`) -- the extra forms of gnu_gcc `p3100-null-member-subobject-once.C` (a reference bound to `p->m`, `p->*pm`, `(*pa)[0]`, a virtual base's member through `p->*pm`, an aggregate's reference member bound to `p->m`; virtual `p->v.vf ()`; reads `p->*pm` with `p` declared `M *const`, `(p->*ps).m`, `p->s.*pm`, `(*q).*pm`, `q[0].*pm`, a virtual base's member through `p->*pm`; write and increment of `p->*pm`; controls at a nonzero offset) into `Runnable/p3100-null-member-subobject-once.cpp`; `p3100-null-member-subobject-once-guarded.C` (with the `.data` guard, and `o->s.*pm` with `s` at a nonzero offset); the `o->s.*pm` read and `&(a->s.*pm)` shapes added to gnu_gcc `p3100-null-split-mptr-{access,indirection}.C`, into `p3100-null-split-mptr.cpp`.  Also: the "GCC mirror: owed" comments in `Runnable/p3100-null-split-dot-mptr.cpp`, `Runnable/p3100-null-split-subscript-member.cpp` and `p3100-null-split-mptr.cpp` now name gnu_gcc `p3100-null-split-dot-mptr-*.C`, `p3100-null-split-subscript-member-*.C`, `p3100-null-split-subscript-*.C` and `p3100-null-split-mptr-{access,indirection}.C`; `Runnable/p3100-null-member-subobject-once.cpp` names gnu_gcc `p3100-null-member-subobject-once.C`; CLANG-745 names gnu_gcc GCC-794 (DECISIONS.md E83 open); record as a divergence gnu_gcc GCC-795 (an access through a reference bound to a null pointer, `r.m`, is checked again by GCC, not by Clang) | task | `clang/test/Contracts/`; `open-issues/README.md` |
+| CLANG-747 | Found by M58-GCC: measure and file (defect row, writeup, watch test, then the fix) a member of a virtual base used through a null pointer under an observe semantic of `ub:expr.unary.dereference.nullptr`: `struct B { int b; int f (); }; struct VB : virtual B { int x; };` with `VB *p` null, a read `p->b`, the address `&p->b`, a reference bound to `p->b` and a call `p->f ()` are not reported at all (0 reports, then the program faults reading the virtual base offset through the vptr), measured 2026-10-14 on the installed Clang (`7ac5c2206fea`) at -O0; GCC reports each once.  The conversion `B *q = p;` (null kept null) is right on both.  (`p->*pm` with a virtual base's member is checked, `p3100-null-split-mptr.cpp` `vbase`) | task | `clang/lib/CodeGen/CGExpr.cpp` (`EmitMemberExpr`, the base conversion) |
