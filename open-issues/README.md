@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-751
+**Next ID:** CLANG-754
 
 ## Layout
 
@@ -146,3 +146,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-751 | Mirror test for the GCC defect GCC-797 (a runtime-only lexical check dropped when a constexpr constructor call is folded): Clang reports both `Derived d;` and `Derived3 d3(argc);` under `ub:class.base.init.mem.fun` -- pin it, and the handler / pure-virtual variants (M-Docs, 2026-10-14) | task | `clang/test/Contracts/Runnable/` |
+| CLANG-752 | Measure and file (stock defect: bug-reports/ row, upstream search, watch test): `-fsanitize=vptr` misses `B &b = reinterpret_cast<B &>(a); return b.j;` with polymorphic `A`, `B` (the direct and pointer forms are reported; GCC reports all three; Clang trunk too).  Reproducer `notadragon_wg21/tmp/mdocs/b/poly/q.cpp` (M-Docs, 2026-10-14); GCC mirror is GCC-798 | task | `clang/lib/CodeGen/CGExpr.cpp` (vptr type check of a reference) |
+| CLANG-753 | Measure, then fix or propose deferral (DECISIONS.md): `ub:expr.unary.dereference.nullptr.indirection` does not check `&*p`, a discarded `*p;`, or a static member named through a null pointer (`sp->sf()`, `sp->k`) at run time (M-Docs, 2026-10-14); GCC counterpart GCC-799 | task | `clang/lib/CodeGen/CGExpr.cpp` |
