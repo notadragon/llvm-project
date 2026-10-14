@@ -5813,6 +5813,8 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
     // this should improve codegen just a little.
     Value *Previous = nullptr;
     QualType SrcType = E->getRHS()->getType();
+    // P3100: an assignment from an object overlapping the destination.
+    CodeGenFunction::P3100AssignOverlapScope Overlap(CGF, E);
     // Check if LHS is a bitfield, if RHS contains an implicit cast expression
     // we want to extract that value and potentially (if the bitfield sanitizer
     // is enabled) use it to check for an implicit conversion.
@@ -5837,6 +5839,7 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
                                       LHS.getBitFieldInfo(), E->getExprLoc());
     } else {
       CGF.EmitNullabilityCheck(LHS, RHS, E->getExprLoc());
+      Overlap.check(LHS);
       CGF.EmitStoreThroughLValue(RValue::get(RHS), LHS);
     }
   }

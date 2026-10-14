@@ -769,6 +769,12 @@ public:
   /// postconditions are evaluated in the epilogue, so that EmitPostContracts
   /// makes the ub:dcl.attr.noreturn.eventually.returns check after them.
   bool P3100NoreturnCheckAfterPosts = false;
+  /// P3100: the glvalue (without parentheses or no-op glvalue casts) whose
+  /// load supplies the value stored by the scalar assignment being emitted,
+  /// and the address EmitCheckedLValue loaded it from, for
+  /// ub:expr.assign.overlap (see P3100AssignOverlapScope).
+  const Expr *P3100OverlapSrc = nullptr;
+  Address P3100OverlapSrcAddr = Address::invalid();
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate
@@ -5156,6 +5162,28 @@ public:
   SanitizerSet EmitImplicitPlacementNewGuards(const CXXNewExpr *E,
                                               llvm::Value *Ptr,
                                               QualType AllocType);
+
+  /// P3100: around the emission of the scalar assignment E, records where
+  /// the value stored is loaded from -- a glvalue read through conversions of
+  /// the value read -- and check() compares the two address ranges before
+  /// the store, for ub:expr.assign.overlap.  A bit-field, two different
+  /// variables and a semantic of assume or ignore are not checked.
+  class P3100AssignOverlapScope {
+    CodeGenFunction &CGF;
+    const BinaryOperator *E;
+    ContractEvaluationSemantic Sem;
+    const Expr *SavedSrc;
+    Address SavedAddr;
+
+  public:
+    P3100AssignOverlapScope(CodeGenFunction &CGF, const BinaryOperator *E);
+    ~P3100AssignOverlapScope();
+    /// Check the destination Dest against the source, before the store.
+    void check(LValue Dest);
+  };
+
+  /// P3100: E without parentheses and no-op casts of a glvalue.
+  static const Expr *stripP3100OverlapGlvalue(const Expr *E);
 
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission

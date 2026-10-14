@@ -1886,6 +1886,10 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
     P3100MemberAccessed = false;
   }
+  // P3100: where the value a scalar assignment stores is loaded from.
+  if (P3100OverlapSrc && LV.isSimple() &&
+      stripP3100OverlapGlvalue(E) == P3100OverlapSrc)
+    P3100OverlapSrcAddr = LV.getAddress();
   return LV;
 }
 
@@ -7181,6 +7185,8 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
     RValue RV;
     llvm::Value *Previous = nullptr;
     QualType SrcType = E->getRHS()->getType();
+    // P3100: an assignment from an object overlapping the destination.
+    P3100AssignOverlapScope Overlap(*this, E);
     // Check if LHS is a bitfield, if RHS contains an implicit cast expression
     // we want to extract that value and potentially (if the bitfield sanitizer
     // is enabled) use it to check for an implicit conversion.
@@ -7211,8 +7217,10 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
       QualType DstType = E->getLHS()->getType();
       EmitBitfieldConversionCheck(Src, SrcType, Result, DstType,
                                   LV.getBitFieldInfo(), E->getExprLoc());
-    } else
+    } else {
+      Overlap.check(LV);
       EmitStoreThroughLValue(RV, LV);
+    }
 
     if (getLangOpts().OpenMP)
       CGM.getOpenMPRuntime().checkAndEmitLastprivateConditional(*this,
