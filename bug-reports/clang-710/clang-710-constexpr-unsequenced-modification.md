@@ -5,6 +5,7 @@
 **Upstream Link:** [#37768](https://github.com/llvm/llvm-project/issues/37768) (#108424 duplicate)
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:intro.execution.unsequenced.modification`
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-unsequenced-modification.cpp` (XFAIL)
 
 ## Reproducer
 

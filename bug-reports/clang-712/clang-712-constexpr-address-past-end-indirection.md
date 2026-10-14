@@ -5,6 +5,7 @@
 **Upstream Link:** [#65119](https://github.com/llvm/llvm-project/issues/65119) (closed not_planned: a maintainer considers `&a[N]` well-defined)
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:expr.unary.dereference (.indirection)`
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-address-past-end-indirection.cpp` (XFAIL)
 
 ## Reproducer
 

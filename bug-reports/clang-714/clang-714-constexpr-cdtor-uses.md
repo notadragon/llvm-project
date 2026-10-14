@@ -5,6 +5,7 @@
 **Upstream Link:** None found (searched 2026-10-12) -- filing owed
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:class.cdtor.convert.pointer, .dynamic.cast, .typeid, .virtual.not.x, .form.pointer, class.cdtor.after.dtor (.address)`
+**Watch tests:** `clang/test/Contracts/OpenBugs/constexpr-cdtor-dynamic-cast.cpp` and `clang/test/Contracts/OpenBugs/constexpr-cdtor-convert-virtual-base.cpp` (XFAIL)
 
 ## Reproducer
 
@@ -19,7 +20,7 @@
     struct D : A, Bx { constexpr D() : Bx(this) {} };
     static_assert((D{}, true));
 
-Accepted (the core undefined behavior is not diagnosed, so the expression is wrongly treated as a constant expression).  Related #211286.
+Accepted (the core undefined behavior is not diagnosed, so the expression is wrongly treated as a constant expression).  Related #211286.  Converting `this` to a virtual base of a base class whose construction has not begun ([class.cdtor]/3; gnu_gcc GCC-759's program, `struct E : CBase, DBase { constexpr E() : DBase(this) {} };` with `DBase : virtual A` taking an `A *`) is accepted too; the second watch test pins it.
 
 ## Upstream search (2026-10-12)
 

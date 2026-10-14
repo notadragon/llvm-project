@@ -5,6 +5,7 @@
 **Upstream Link:** [#211286](https://github.com/llvm/llvm-project/issues/211286) (exact for the call; fix PR #219358 open; `dynamic_cast` partial)
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:class.base.init.mem.fun`
+**Watch tests:** `clang/test/Contracts/OpenBugs/constexpr-call-in-base-mem-init.cpp` and `clang/test/Contracts/OpenBugs/constexpr-dynamic-cast-in-base-mem-init.cpp` (XFAIL)
 
 ## Reproducer
 

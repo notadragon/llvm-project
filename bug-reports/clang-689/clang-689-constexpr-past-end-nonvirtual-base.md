@@ -4,6 +4,7 @@
 **Component:** clang:frontend
 **Upstream Link:** [#43201](https://github.com/llvm/llvm-project/issues/43201) (open); related #223064
 **Affects:** stock trunk `33891afe2ebb` and this branch's install of 2026-10-12
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-past-end-nonvirtual-base.cpp` (XFAIL)
 
 ## Reproducer
 

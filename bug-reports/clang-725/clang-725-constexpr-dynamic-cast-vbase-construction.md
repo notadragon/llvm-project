@@ -4,6 +4,7 @@
 **Component:** clang:frontend (constexpr)
 **Upstream Link:** None found (searched 2026-10-12) -- filing owed
 **Affects:** stock trunk `33891afe2ebb` and this branch's install of 2026-10-12; GCC (stock and ours) and Clang's `-fexperimental-new-constant-interpreter` are correct
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-dynamic-cast-vbase-construction.cpp` (XFAIL)
 
 ## Reproducer
 

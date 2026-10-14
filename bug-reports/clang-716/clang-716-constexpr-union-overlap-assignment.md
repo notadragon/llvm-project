@@ -5,6 +5,7 @@
 **Upstream Link:** None found (searched 2026-10-12) -- filing owed
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:expr.assign.overlap`
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-union-overlap-assignment.cpp` (XFAIL)
 
 ## Reproducer
 

@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-737
+**Next ID:** CLANG-738
 
 ## Layout
 
@@ -118,6 +118,7 @@ fix looks hard or invasive.
 | CLANG-718 | `static_cast` of an out-of-range floating value to an unfixed enumeration is accepted in constant evaluation (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md](../bug-reports/clang-718/clang-718-constexpr-enum-floating-cast.md) |
 | CLANG-725 | Constant evaluation gives the wrong result for a defined `dynamic_cast` (or `typeid`) through a virtual base during construction (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md](../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md) |
 | CLANG-734 | `-fsanitize=vptr` (stock, and so the routed `ub:expr.ref.member.not.similar`) does not check a member of a polymorphic base class reached through a glvalue of the wrong derived type: `reinterpret_cast<B &>(a).x`, `x` a member of a base shared by `A` and `B`, is not reported, where a member of `B` itself is (stock too; GCC the same, gnu_gcc GCC-773).  Deferred by the user 2026-10-13 (DECISIONS.md E76) | deferred | None found (searched 2026-10-13) -- filing owed | [../bug-reports/clang-734/clang-734-vptr-base-member.md](../bug-reports/clang-734/clang-734-vptr-base-member.md) |
+| CLANG-737 | A static member named through `->` on a null pointer, `sp->sf()` or `sp->k`, is accepted in constant evaluation, though it evaluates `*sp`, an indirection through a null pointer ([expr.ref], CWG2823); `(*sp).sf()` is rejected (stock too, 18.1.0..trunk; not a contracts bug; GCC the same, gnu_gcc GCC-749) | defect | None found (searched 2026-10-13) -- filing owed; related [#77186](https://github.com/llvm/llvm-project/issues/77186) | [../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md](../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md) |
 
 ## Divergences
 
@@ -143,5 +144,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-692 | Watch tests (`clang/test/Contracts/OpenBugs/`, mirrored in GCC) for CLANG-688, CLANG-689, CLANG-710..CLANG-718 and CLANG-725; the user asked (2026-10-12) for ledger entries only for now | task | `clang/test/Contracts/OpenBugs/` |
-| CLANG-736 | Mirror tests for M52-GCC's tests (gnu_gcc `69ff5a002e9`, `57967d08466`): pin Clang's behaviour on the same programs, xfailed where Clang shares the bug (file a CLANG row as a `defect` if it has none) -- the GCC-711..GCC-717 and GCC-739..GCC-764 watch tests (`g++.dg/contracts/cpp26/open-bug-constexpr-*.C`, `g++.dg/ubsan/open-bug-vptr-downcast-during-construction.C`; Clang rejects the GCC-711, GCC-713, GCC-714 and GCC-739..GCC-746 programs and accepts GCC-715's, measured 2026-10-13 on clang-trunk), GCC-710's `constexpr-heap-after-dtor.C` (a heap object used after its destructor: member read, virtual call, virtual-base conversion, delete), and GCC-784..GCC-786 (the same programs as CLANG-713, CLANG-712 and CLANG-717, so their CLANG-692 watch tests cover them).  CLANG-688, -689, -710, -711, -714..-718 and -725 already have their GCC mirrors there | task | `clang/test/Contracts/OpenBugs/` |

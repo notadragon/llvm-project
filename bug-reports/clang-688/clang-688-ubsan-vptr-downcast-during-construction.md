@@ -4,6 +4,7 @@
 **Component:** compiler-rt:ubsan
 **Upstream Link:** [#59060](https://github.com/llvm/llvm-project/issues/59060)
 **Affects:** stock trunk `33891afe2ebb` and this branch's install of 2026-10-12
+**Watch test:** `clang/test/Contracts/OpenBugs/vptr-downcast-during-construction.cpp` (XFAIL)
 
 ## Reproducer
 

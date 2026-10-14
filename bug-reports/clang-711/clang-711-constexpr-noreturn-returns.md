@@ -5,6 +5,7 @@
 **Upstream Link:** [#211272](https://github.com/llvm/llvm-project/issues/211272)
 **Affects:** stock trunk `33891afe2ebb`; this branch's install of 2026-10-12
 **D4277R1 category:** `ub:dcl.attr.noreturn.eventually.returns`
+**Watch test:** `clang/test/Contracts/OpenBugs/constexpr-noreturn-returns.cpp` (XFAIL)
 
 ## Reproducer
 
