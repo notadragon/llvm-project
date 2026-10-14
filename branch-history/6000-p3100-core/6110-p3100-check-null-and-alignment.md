@@ -116,6 +116,7 @@ CodeGen one.
 - clang/test/Contracts/p3100-null-ref-and-call.json : *
 - clang/test/Contracts/p3100-null-split.cpp : *
 - clang/test/Contracts/p3100-null-split-mptr.cpp : *
+- clang/test/Contracts/p3100-null-split-mptr-guarded.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-array.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-subobject-once.cpp : *

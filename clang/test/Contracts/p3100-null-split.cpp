@@ -19,10 +19,11 @@
 // leaf guards only its shapes; the parent group still selects both.
 // (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-access.C,
 // p3100-null-split-indirection.C and p3100-null-split-member-access.C,
-// -indirection.C and -parent.C; GCC makes the p->*pm read .indirection, a
-// defect, gnu_gcc GCC-788, watch tests open-bug-p3100-null-mptr-access.C and
-// -indirection.C.  Runnable/p3100-null-split-mptr-offset.cpp pins the .access
-// check on a null p with a member at a nonzero offset.)
+// -indirection.C and -parent.C; the pointer-to-member shapes are
+// p3100-null-split-mptr.cpp here, p3100-null-split-mptr-access.C and
+// -indirection.C there.  Runnable/p3100-null-split-mptr-offset.cpp pins the
+// .access check on a null p with a member at a nonzero offset.  The
+// subscript shapes have no GCC mirror yet, gnu_gcc open-issues/README.md.)
 
 struct S { int m; int n; int arr[4]; void f(); };
 

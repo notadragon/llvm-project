@@ -7,8 +7,8 @@
 // member at a nonzero offset, whose loaded address `p + pm` is not null, are
 // caught.  (The handler ends the program: execution cannot continue past a
 // null dereference.)  p3100-null-split.cpp pins the leaf in the IR.
-// (GCC mirrors: g++.dg/contracts/cpp26/open-bug-p3100-null-mptr-access.C and
-// open-bug-p3100-null-mptr-indirection.C, watch tests for gnu_gcc GCC-788.)
+// (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-mptr-offset.C, and
+// p3100-null-split-mptr-access.C and -indirection.C for the leaves.)
 
 #include <contracts>
 #include <cstdio>
