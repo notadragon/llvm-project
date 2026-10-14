@@ -69,5 +69,5 @@
 | 6400 | 6400-p3100-check-base-init-mem-fun | +91/-0 | +524/-0 | 16 | 6000-p3100-core, 6390-p3100-check-handler-member |
 | 6410 | 6410-p3100-check-assign-overlap | +162/-0 | +510/-0 | 14 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6900 | 6900-cross-paper-options | +91/-0 | +79/-0 | 5 | 2900-umbrella-option, 3000-p3097, 3300-p3290, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283, 4800-p4298, 5000-p4299, 5200-p4301, 6000-p3100-core |
-| 9900 | 9900-fork-metadata | +8796/-0 | +0/-0 | 133 | -- |
+| 9900 | 9900-fork-metadata | +8797/-0 | +0/-0 | 133 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
