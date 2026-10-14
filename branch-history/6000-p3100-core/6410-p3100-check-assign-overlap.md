@@ -32,6 +32,12 @@ All seven semantics are supported; the assignment goes ahead after a
 violation that returns.  Constant evaluation is untouched (the evaluator
 accepts the overlapping union assignment, the stock miss CLANG-716).
 
+A call of a constexpr function that is not manifestly constant-evaluated
+keeps its run-time checks even where it could be folded (`int r =
+overlap();`, a constructor initializing an automatic variable): one test
+pins that for this check, the base mem-initializer call and the pure
+virtual call in a constructor, at -O0 and -O2.
+
 ## Compile gap
 Needs `resolveImplicitSemantic` and `emitImplicitGuardReaction` from
 `6000-p3100-core`; both precede it.  The hooks are in `CGExpr.cpp` and
@@ -53,5 +59,6 @@ tests.
 - clang/test/Contracts/Runnable/p3100-assign-overlap-side-effects.cpp : *
 - clang/test/Contracts/Runnable/p3100-assign-overlap-side-effects-order.cpp : *
 - clang/test/Contracts/Runnable/p3100-assign-overlap-throw.cpp : *
+- clang/test/Contracts/Runnable/p3100-constexpr-fold-runtime-check.cpp : *
 - clang/test/Contracts/p3100-assign-overlap-constexpr.cpp : *
 - clang/test/Contracts/p3100-assign-overlap-side-effects-constexpr.cpp : *
