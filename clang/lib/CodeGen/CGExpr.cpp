@@ -1854,9 +1854,11 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   // dereference; a one-past address &a[N] is formed elsewhere and stays legal.
   if ((SanOpts.has(SanitizerKind::ArrayBounds) ||
        getLangOpts().ContractsP3100) &&
-      isa<ArraySubscriptExpr>(E))
+      isa<ArraySubscriptExpr>(E)) {
+    // P3100: &q[i].m accesses no element, so q's null check is .indirection.
+    P3100SubscriptIndirection = TCK == TCK_MemberAccess && !MemberAccessed;
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
-  else {
+  } else {
     // The member access consumes the flag first thing, so it reaches no
     // other one.
     P3100MemberAccessed = MemberAccessed && IsMemberAccess;
@@ -5385,6 +5387,9 @@ void CodeGenFunction::EmitCountedByBoundsChecking(
 LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
                                                bool Accessed) {
   bool SubscriptBaseGuarded = false;
+  // P3100: whether only an address is formed from the element (see
+  // P3100SubscriptIndirection), consumed before anything else is emitted.
+  bool P3100AddressOnly = std::exchange(P3100SubscriptIndirection, false);
   // The index must always be an integer, which is not an aggregate.  Emit it
   // in lexical order (this complexity is, sadly, required by C++17).
   llvm::Value *IdxPre =
@@ -5574,16 +5579,18 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     LValue ArrayLV;
     // For simple multidimensional array indexing, set the 'accessed' flag for
     // better bounds-checking of the base expression.
-    if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array))
+    if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array)) {
+      // P3100: the inner subscript's null check takes this one's leaf.
+      P3100SubscriptIndirection = P3100AddressOnly || !Accessed;
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
-    else {
+    } else {
       // P3100: an accessed p->arr[i], (p->*pa)[i] or ((*p).*pa)[i] accesses
       // *p (see P3100MemberAccessed).
       const Expr *ArrayE = Array->IgnoreParens();
       const auto *ArrayBO = dyn_cast<BinaryOperator>(ArrayE);
       P3100MemberAccessed =
-          Accessed && (isa<MemberExpr>(ArrayE) ||
-                       (ArrayBO && ArrayBO->isPtrMemOp()));
+          Accessed && !P3100AddressOnly &&
+          (isa<MemberExpr>(ArrayE) || (ArrayBO && ArrayBO->isPtrMemOp()));
       ArrayLV = EmitLValue(Array);
       P3100MemberAccessed = false;
     }
@@ -5672,13 +5679,14 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if (getLangOpts().ContractsP3100 && !BaseAddr.hasOffset())
       P3100BasePtr = BaseAddr.getBasePointer();
     // P3100: an accessed p[i] is *(p + i), a dereference of p, so check p
-    // itself; the element's address is not null for a nonzero i.
+    // itself; the element's address is not null for a nonzero i.  The
+    // .indirection leaf where only an address is formed from it (&p[i].m).
     if (Accessed && getLangOpts().ContractsP3100 &&
         !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
       if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts()))
         SubscriptBaseGuarded = EmitImplicitNullDerefGuard(
-            BasePtr, E->getExprLoc(), /*Access=*/true);
+            BasePtr, E->getExprLoc(), /*Access=*/!P3100AddressOnly);
     }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
     QualType ptrType = E->getBase()->getType();

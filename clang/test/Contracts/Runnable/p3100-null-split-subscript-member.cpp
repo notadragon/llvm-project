@@ -6,17 +6,17 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:observe \
 // RUN:   %libcxx_flags -o %t.indir
 // RUN: %t.indir 1 2>&1 | FileCheck %s --check-prefix=CAUGHT
-// XFAIL: *
 
-// OPEN BUG (CLANG-744 in this fork's open-issues/).  GCC has it right
-// (gnu_gcc's install of 2026-10-13).
-//
-// The address of a member of an element, &q[i].n, forms an address only, so
-// the null check of `q` is the .indirection leaf of
-// ub:expr.unary.dereference.nullptr, as for &q->n; Clang checks `q` under
-// .access (reported with only .access configured), and under .indirection
-// only the element's address q + i, which is not null for a null `q` and
-// i != 0.
+// P3100: the address of a member of an element, &q[i].n, forms an address
+// only, so the null check of `q` is the .indirection leaf of
+// ub:expr.unary.dereference.nullptr, as for &q->n: with only .access
+// configured it is not reported, and with only .indirection configured `q`
+// itself is checked, so a null `q` is caught for any `i`.  (Regression test
+// for CLANG-744, where `q` was checked under .access, and under
+// .indirection only the element's address q + i.)  p3100-null-split.cpp
+// pins the leaves in the IR.
+// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC checks the
+// element's address, so it misses i != 0 -- CLANG-745.)
 
 #include <contracts>
 #include <cstdio>
@@ -43,5 +43,3 @@ int main(int argc, char **argv) {
 // NONE: none
 // CAUGHT: VIOL [null pointer dereference]
 // CAUGHT-NOT: none
-
-// REQUIRES: contracts-libcxx, native

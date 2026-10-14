@@ -747,6 +747,11 @@ public:
   /// by EmitCheckedLValue for an accessed member access and consumed (reset) by
   /// the member access itself, so it never reaches an unrelated one.
   bool P3100MemberAccessed = false;
+  /// P3100: set by EmitCheckedLValue when an accessed subscript is the object
+  /// expression of a member access whose address alone is used (&q[i].m):
+  /// the subscript's null guard is then the .indirection leaf rather than the
+  /// .access one.  Consumed by EmitArraySubscriptExpr first thing.
+  bool P3100SubscriptIndirection = false;
   /// P3100: whether the glvalue E designates a member subobject -- a class
   /// member access, a pointer-to-data-member access, or an element of a
   /// member array -- whose object expression the member access already

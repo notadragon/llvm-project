@@ -4,6 +4,7 @@
 // RUN: %t.access star_read 2>&1 | FileCheck %s --check-prefix=CAUGHT
 // RUN: %t.access sub_read 2>&1 | FileCheck %s --check-prefix=CAUGHT
 // RUN: %t.access star_addr 2>&1 | FileCheck %s --check-prefix=OTHER
+// RUN: %t.access sub_addr 2>&1 | FileCheck %s --check-prefix=OTHER
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:observe \
 // RUN:   %libcxx_flags -o %t.indir

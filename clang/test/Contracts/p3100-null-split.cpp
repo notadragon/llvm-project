@@ -92,3 +92,40 @@ int shape_chain(T *p) { return p->s.m; }
 // INDIR: call void @llvm.trap()
 // PARENT: call void @llvm.trap()
 int *shape_chain_addr(T *p) { return &p->s.m; }
+
+// The object expression of a member access that is a subscript, p[i].n:
+// `p` itself is checked, .access where the member is read, .indirection
+// where only its address is formed (CLANG-744); and an element of a
+// two-dimensional member array likewise (the inner subscript's member
+// access takes the outer one's leaf).
+// CHECK-LABEL: define{{.*}} @_Z12shape_sub_rdP1Si(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %p.addr
+// ACCESS: icmp eq ptr [[P]], null
+// INDIR-NOT: call void @llvm.trap()
+// PARENT: icmp eq ptr [[P]], null
+// CHECK: ret i32
+int shape_sub_rd(S *p, int i) { return p[i].n; }
+
+// CHECK-LABEL: define{{.*}} @_Z14shape_sub_addrP1Si(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %p.addr
+// ACCESS-NOT: call void @llvm.trap()
+// INDIR: icmp eq ptr [[P]], null
+// PARENT: icmp eq ptr [[P]], null
+// CHECK: ret ptr
+int *shape_sub_addr(S *p, int i) { return &p[i].n; }
+
+struct U { int z; int a2[2][2]; };
+
+// CHECK-LABEL: define{{.*}} @_Z13shape_arr2_rdP1Uii(
+// ACCESS: call void @llvm.trap()
+// INDIR-NOT: call void @llvm.trap()
+// PARENT: call void @llvm.trap()
+// CHECK: ret i32
+int shape_arr2_rd(U *p, int i, int j) { return p->a2[i][j]; }
+
+// CHECK-LABEL: define{{.*}} @_Z15shape_arr2_addrP1Uii(
+// ACCESS-NOT: call void @llvm.trap()
+// INDIR: call void @llvm.trap()
+// PARENT: call void @llvm.trap()
+// CHECK: ret ptr
+int *shape_arr2_addr(U *p, int i, int j) { return &p->a2[i][j]; }
