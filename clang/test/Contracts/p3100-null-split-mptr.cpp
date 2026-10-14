@@ -22,10 +22,10 @@
 // address o + pm is not null for a null `o` and a member at a nonzero
 // offset.)
 // The object expression of a `.*` access, (*o).*pm, is checked the same
-// way (CLANG-743).
+// way (CLANG-743), and so is a member of a class member at a nonzero
+// offset, o->s.*pm and &(a->s.*pm), whose check is on o (a) too.
 // (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-mptr-access.C and
-// p3100-null-split-mptr-indirection.C; the `.*` forms are owed, gnu_gcc
-// open-issues/README.md.)
+// p3100-null-split-mptr-indirection.C.)
 
 struct S { int m; int n; int arr[4]; };
 struct T { int t; S s; };
@@ -96,6 +96,13 @@ int vbase(V *o8, int S::*pm) { return o8->*pm; }
 // CHECK: ret i32
 int dread(S *o9, int S::*pm) { return (*o9).*pm; }
 
+// CHECK-LABEL: define{{.*}} @_Z6memberP1TM1Si(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %o10.addr
+// ACCESS-NEXT: icmp eq ptr [[P]], null
+// INDIR-NOT: call void @llvm.trap()
+// CHECK: ret i32
+int member(T *o10, int S::*pm) { return o10->s.*pm; }
+
 // CHECK-LABEL: define{{.*}} @_Z4addrP1SMS_i(
 // CHECK: [[P:%[0-9]+]] = load ptr, ptr %a1.addr
 // INDIR-NEXT: icmp eq ptr [[P]], null
@@ -137,3 +144,10 @@ void discard(S *a5, int S::*pm) { a5->*pm; }
 // ACCESS-NOT: call void @llvm.trap()
 // CHECK: ret ptr
 int *daddr(S *a6, int S::*pm) { return &((*a6).*pm); }
+
+// CHECK-LABEL: define{{.*}} @_Z11member_addrP1TM1Si(
+// CHECK: [[P:%[0-9]+]] = load ptr, ptr %a7.addr
+// INDIR-NEXT: icmp eq ptr [[P]], null
+// ACCESS-NOT: call void @llvm.trap()
+// CHECK: ret ptr
+int *member_addr(T *a7, int S::*pm) { return &(a7->s.*pm); }

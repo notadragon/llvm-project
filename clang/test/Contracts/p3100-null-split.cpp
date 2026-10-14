@@ -23,7 +23,9 @@
 // p3100-null-split-mptr.cpp here, p3100-null-split-mptr-access.C and
 // -indirection.C there.  Runnable/p3100-null-split-mptr-offset.cpp pins the
 // .access check on a null p with a member at a nonzero offset.  The
-// subscript shapes have no GCC mirror yet, gnu_gcc open-issues/README.md.)
+// subscript shapes are p3100-null-split-subscript-access.C, -indirection.C
+// and -parent.C there, which check p + i rather than p -- CLANG-745, gnu_gcc
+// GCC-794.)
 
 struct S { int m; int n; int arr[4]; void f(); };
 

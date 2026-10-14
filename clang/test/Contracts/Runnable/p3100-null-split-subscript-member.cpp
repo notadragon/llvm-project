@@ -15,8 +15,9 @@
 // for CLANG-744, where `q` was checked under .access, and under
 // .indirection only the element's address q + i.)  p3100-null-split.cpp
 // pins the leaves in the IR.
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC checks the
-// element's address, so it misses i != 0 -- CLANG-745.)
+// (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-subscript-member-
+// access.C and -indirection.C; GCC checks the element's address, so it
+// misses i != 0 -- CLANG-745, gnu_gcc GCC-794.)
 
 #include <contracts>
 #include <cstdio>

@@ -20,7 +20,8 @@
 // member's address was checked.  The handler ends the program: execution
 // cannot continue past a null dereference.)  p3100-null-split-mptr.cpp pins
 // the leaves in the IR.
-// (GCC mirror: owed, gnu_gcc open-issues/README.md.)
+// (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-dot-mptr-access.C
+// and p3100-null-split-dot-mptr-indirection.C.)
 
 #include <contracts>
 #include <cstdio>

@@ -136,6 +136,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-array.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-subobject-once.cpp : *
+- clang/test/Contracts/p3100-null-member-subobject-once-guarded.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-dot-mptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-subscript-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-base-member.cpp : *
