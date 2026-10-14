@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-741
+**Next ID:** CLANG-743
 
 ## Layout
 
@@ -119,6 +119,8 @@ fix looks hard or invasive.
 | CLANG-725 | Constant evaluation gives the wrong result for a defined `dynamic_cast` (or `typeid`) through a virtual base during construction (stock too; not a contracts bug).  Deferred by the user 2026-10-12 (DECISIONS.md E73) | deferred | None found (searched 2026-10-12) -- filing owed | [../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md](../bug-reports/clang-725/clang-725-constexpr-dynamic-cast-vbase-construction.md) |
 | CLANG-734 | `-fsanitize=vptr` (stock, and so the routed `ub:expr.ref.member.not.similar`) does not check a member of a polymorphic base class reached through a glvalue of the wrong derived type: `reinterpret_cast<B &>(a).x`, `x` a member of a base shared by `A` and `B`, is not reported, where a member of `B` itself is (stock too; GCC the same, gnu_gcc GCC-773).  Deferred by the user 2026-10-13 (DECISIONS.md E76) | deferred | None found (searched 2026-10-13) -- filing owed | [../bug-reports/clang-734/clang-734-vptr-base-member.md](../bug-reports/clang-734/clang-734-vptr-base-member.md) |
 | CLANG-737 | A static member named through `->` on a null pointer, `sp->sf()` or `sp->k`, is accepted in constant evaluation, though it evaluates `*sp`, an indirection through a null pointer ([expr.ref], CWG2823); `(*sp).sf()` is rejected (stock too, 18.1.0..trunk; not a contracts bug; GCC the same, gnu_gcc GCC-749).  Deferred by the user 2026-10-13 (DECISIONS.md E81) | deferred | None found (searched 2026-10-13) -- filing owed; related [#77186](https://github.com/llvm/llvm-project/issues/77186) | [../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md](../bug-reports/clang-737/clang-737-constexpr-null-static-member-call.md) |
+| CLANG-741 | A read `(p->*pa)[i]` of an element of an array member checks `p` for null only under `ub:expr.unary.dereference.nullptr.indirection`; with only `.access` configured, a null `p` and a member array at a nonzero offset are missed (only the element's address is checked), unlike `p->arr[i]`.  GCC-788's shape (fixed in GCC); found by measuring for CLANG-740 | defect | -- | [clang-741/clang-741-null-mptr-array-read-leaf.md](clang-741/clang-741-null-mptr-array-read-leaf.md) |
+| CLANG-742 | One null dereference is reported twice under observe when a member subobject at offset 0 is used through a null object pointer: a reference bound to `p->s.m`, `p->s` or `(p->*ps).m`, a member call `p->s.f()`, `(p->*ps).f()` or `(*p).s.f()`, and a read `p->arr[0]`, `(*p).arr[0]` or `(p->*pa)[0]` check the member's address again after the member access checked `p` (a load or store of `p->m` already does not).  GCC reports twice for most of these too (a GCC task row); found while measuring for CLANG-740 | defect | -- | [clang-742/clang-742-null-member-subobject-reported-twice.md](clang-742/clang-742-null-member-subobject-reported-twice.md) |
 
 ## Divergences
 
