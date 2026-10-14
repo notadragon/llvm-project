@@ -17,8 +17,12 @@
 // the .indirection leaf where it is not (a reference bound to *p, a member
 // call p->f(), the address of a member &p->n or &p->arr[i]).  Configuring one
 // leaf guards only its shapes; the parent group still selects both.
-// (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-access.C and
-// p3100-null-split-indirection.C, which cover the first five shapes.)
+// (GCC mirrors: g++.dg/contracts/cpp26/p3100-null-split-access.C,
+// p3100-null-split-indirection.C and p3100-null-split-member-access.C,
+// -indirection.C and -parent.C; GCC makes the p->*pm read .indirection, a
+// defect, gnu_gcc GCC-788, watch tests open-bug-p3100-null-mptr-access.C and
+// -indirection.C.  Runnable/p3100-null-split-mptr-offset.cpp pins the .access
+// check on a null p with a member at a nonzero offset.)
 
 struct S { int m; int n; int arr[4]; void f(); };
 

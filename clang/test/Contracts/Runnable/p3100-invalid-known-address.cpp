@@ -7,10 +7,7 @@
 // reference bound to *(a + N) or to a[N], and a[N] passed to a reference
 // parameter are caught and continue at index 0; the same shapes in range are
 // not.
-//
-// GCC folds &*(a + N) and a reference bound to *(a + N) to a + N before its
-// check and does not catch them (gnu_gcc GCC-774); Clang checks the
-// indirection where it is written.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-invalid-known-address.C)
 
 #include <contracts>
 #include <cstdio>

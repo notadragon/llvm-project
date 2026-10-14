@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-739
+**Next ID:** CLANG-740
 
 ## Layout
 
@@ -143,4 +143,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-738 | Mirrors of M54-GCC (gnu_gcc `a733fd2b8ec`..`981e1b014d8`): (1) tests for the GCC tests with no Clang counterpart -- nested known-bound arithmetic in a template instantiation, on a member array, through a pointer to a member array (`(p->arr + 1)[i]`), on the rows of a two-dimensional array, on a member array of an object returned by a call (evaluated once), and through a cast to another element type, not known-bound (`p3100-arith-bounds-nested-edges.C`); nested arithmetic, an indirection through it and a subscript of it in range in constant evaluation with the checks configured, and nested arithmetic past N there (`p3100-arith-bounds-nested-constexpr.C`); no check at a constant position in range (`p3100-arith-bounds-nested-const.C`); pointer increments and decrements keeping their meaning -- postfix value, prefix lvalue, operand evaluated once, no unused-value warning, a larger element type (`p3100-ptr-wrap-incdec-edges.C`) -- and in constant evaluation (`p3100-ptr-wrap-incdec-constexpr.C`); a trivial copy assignment of `*this` as an operator and by name, a conversion function and a base's member operator in the handler and base-init checks, a non-member operator not (`p3100-member-operator-edges.C`); an overlap-checked assignment with side effects keeping its order -- the right operand before the left, each call once, the value stored (`p3100-assign-overlap-side-effects-order.C`) -- and in constant evaluation (`p3100-assign-overlap-side-effects-constexpr.C`); (2) the Clang tests' comments that say GCC misses what it now checks or lacks a mirror: `Runnable/p3100-arith-bounds-nested.cpp` (GCC-776, and `(a + 1)[i]` reported as `.invalid.known`), `Runnable/p3100-invalid-known-address.cpp` (GCC-774), `Runnable/p3100-ptr-wrap-incdec.cpp` (GCC-775), `Runnable/p3100-handler-member-operator.cpp` and `Runnable/p3100-base-init-mem-fun-operator.cpp` (GCC-778), `Runnable/p3100-assign-overlap-side-effects.cpp` (GCC-781), `Runnable/p3100-noreturn-post.cpp` and `Runnable/p3100-placement-align-known.cpp` ("no GCC mirror test"), `p3100-null-split.cpp` (the GCC mirrors now cover the member shapes; `p->*pm` is gnu_gcc GCC-788) and `p3100-placement-null-constexpr.cpp` (GCC-779 is filed) | task | `clang/test/Contracts/` |

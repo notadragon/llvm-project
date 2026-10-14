@@ -6,9 +6,10 @@
 // operand evaluated once: the address the value was loaded from is recorded
 // by the load itself, so nothing is evaluated twice.  An index incremented in
 // the left operand, a volatile source and a source reached through a call are
-// caught; the same assignments between disjoint objects are not.  GCC does
-// not check operands with side effects (it would evaluate their addresses
-// twice; gnu_gcc GCC-781).
+// caught; the same assignments between disjoint objects are not.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-assign-overlap-side-effects.C,
+// where an operand whose address computation has side effects is evaluated
+// through its saved address.)
 
 #include <contracts>
 #include <cstdio>

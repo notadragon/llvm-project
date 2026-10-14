@@ -51,5 +51,7 @@ tests.
 - clang/test/Contracts/Runnable/p3100-assign-overlap-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-assign-overlap-quick.cpp : *
 - clang/test/Contracts/Runnable/p3100-assign-overlap-side-effects.cpp : *
+- clang/test/Contracts/Runnable/p3100-assign-overlap-side-effects-order.cpp : *
 - clang/test/Contracts/Runnable/p3100-assign-overlap-throw.cpp : *
 - clang/test/Contracts/p3100-assign-overlap-constexpr.cpp : *
+- clang/test/Contracts/p3100-assign-overlap-side-effects-constexpr.cpp : *

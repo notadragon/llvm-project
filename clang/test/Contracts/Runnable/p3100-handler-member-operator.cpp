@@ -5,7 +5,8 @@
 // function-try-block handler (ub:except.handle.handler.ctor.dtor) under
 // "observe": `(*this)[0]`, `*this == *this` and `this->operator[](0)` are
 // each caught, as a named member function call is; an operator applied to
-// another object is not.  GCC checks only the named call (gnu_gcc GCC-778).
+// another object is not.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-handler-member-operator.C)
 
 #include <contracts>
 #include <cstdio>

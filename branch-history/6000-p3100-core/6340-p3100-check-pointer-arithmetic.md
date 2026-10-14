@@ -77,6 +77,7 @@ hunks of `CodeGenFunction.h`.
 - clang/test/Contracts/Runnable/p3100-arith-bounds-nested.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-nested-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-nested-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-nested-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-enforce.cpp : *
@@ -100,7 +101,12 @@ hunks of `CodeGenFunction.h`.
 - clang/test/Contracts/Runnable/p3100-invalid-known-with-subscript.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-address.cpp : *
 - clang/test/Contracts/Runnable/p3100-ptr-wrap-incdec.cpp : *
+- clang/test/Contracts/Runnable/p3100-ptr-wrap-incdec-edges.cpp : *
 - clang/test/Contracts/p3100-arith-bounds-constexpr.cpp : *
 - clang/test/Contracts/p3100-arith-bounds-constinit.cpp : *
 - clang/test/Contracts/p3100-ptr-wrap-constexpr.cpp : *
 - clang/test/Contracts/p3100-ptr-wrap-constinit.cpp : *
+- clang/test/Contracts/p3100-arith-bounds-nested-const.cpp : *
+- clang/test/Contracts/p3100-arith-bounds-nested-constexpr.cpp : *
+- clang/test/Contracts/p3100-invalid-known-constexpr.cpp : *
+- clang/test/Contracts/p3100-ptr-wrap-incdec-constexpr.cpp : *

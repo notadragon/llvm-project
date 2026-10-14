@@ -5,7 +5,7 @@
 // mem-initializer (ub:class.base.init.mem.fun.nonpolymorphic.mem.init) under
 // "observe": `(*this)[0]` and `*this == *this` are each caught, as a named
 // member function call is; an operator applied to another object is not.
-// GCC checks only the named call (gnu_gcc GCC-778).
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-base-init-mem-fun-operator.C)
 
 #include <contracts>
 #include <cstdio>

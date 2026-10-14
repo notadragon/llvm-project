@@ -46,6 +46,7 @@ declarations share earlier hunks of `CodeGenFunction.h`.
 - clang/test/Contracts/Runnable/p3100-handler-member-noexcept-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-operator.cpp : *
+- clang/test/Contracts/Runnable/p3100-member-operator-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-quick.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-throw.cpp : *
 - clang/test/Contracts/p3100-handler-member-constexpr.cpp : *

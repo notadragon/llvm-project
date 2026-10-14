@@ -8,7 +8,8 @@
 // empty class (.nostore), and an initialization that stores (.store, once)
 // are caught; an aligned offset is not.  (Clang used to check against the
 // known alignment of the address, 1 here, and missed all of them: CLANG-709.)
-// (no GCC mirror test: GCC checks these at the store, or as .nostore)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-placement-align-known.C, where
+// the .store check is made in the middle end, under its noexcept form)
 
 #include <contracts>
 #include <cstdio>

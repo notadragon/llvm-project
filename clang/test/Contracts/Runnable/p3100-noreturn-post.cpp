@@ -12,7 +12,8 @@
 // check reports and, under "observe", aborts -- as GCC orders them.  Both
 // where the epilogue evaluates the postcondition and where a postcondition
 // capture makes a cleanup evaluate it.
-// (no GCC mirror test; GCC orders them the same way)
+// (GCC mirrors: g++.dg/contracts/cpp26/p3100-noreturn-post.C and
+// p3100-noreturn-post-capture.C)
 
 #include <contracts>
 #include <cstdio>

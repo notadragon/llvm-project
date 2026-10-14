@@ -4,6 +4,7 @@
 // (a + 1)[i] past the end of an array of known bound, with the bounds and
 // indirection checks left at the default "assume": no check is emitted and
 // the pointers are computed as written.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-arith-bounds-nested-assume.C)
 
 #include <contracts>
 #include <cstdio>

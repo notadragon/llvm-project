@@ -5,9 +5,7 @@
 // covers every pointer increment and decrement: ++p and p++ past the top,
 // --p and p-- below zero are caught and leave the pointer unmoved; in-range
 // ones, and an in-range read through a subscript of a pointer, are not.
-//
-// GCC checks the arithmetic it builds as a sum (p + i, p - i, p += i, &p[i])
-// and not an increment or decrement (gnu_gcc GCC-775).
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-ptr-wrap-incdec.C)
 
 #include <contracts>
 #include <cstdio>

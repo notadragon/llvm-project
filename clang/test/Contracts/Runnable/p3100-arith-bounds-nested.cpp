@@ -12,8 +12,8 @@
 // through three levels and with an unsigned index that would wrap the sum
 // back into range.  Execution that continues past a violation uses a's first
 // element.  Arithmetic within [0, N], and arithmetic on a pointer variable,
-// are not reported.  GCC misses the nested arithmetic (gnu_gcc GCC-776) and
-// reports (a + 1)[i] past the end as .invalid.known.
+// are not reported.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-arith-bounds-nested.C)
 
 #include <contracts>
 #include <cstddef>

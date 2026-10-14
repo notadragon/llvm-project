@@ -4,6 +4,7 @@
 // P3100: nested pointer arithmetic (a + i) + j past the end of an array of
 // known bound (ub:expr.add.out.of.bounds.known.arithmetic) configured to
 // "enforce": the handler runs (kind=7, sem=3), then the program terminates.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-arith-bounds-nested-enforce.C)
 
 #include <contracts>
 #include <cstdio>

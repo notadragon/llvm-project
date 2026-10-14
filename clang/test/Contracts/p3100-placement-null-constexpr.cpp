@@ -9,7 +9,8 @@
 // one on a null pointer is rejected by the evaluator -- configured or not,
 // whatever the new-expression initializes (an empty class too).  GCC rejects
 // it as undefined where the check is configured and, for the empty class,
-// accepts it where it is not (gnu_gcc GCC-779).
+// accepts it where it is not (gnu_gcc GCC-779, a stock miss, deferred; watch
+// test g++.dg/contracts/cpp26/open-bug-constexpr-placement-new-null-empty.C).
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-placement-null-constexpr.C)
 
 #include <new>

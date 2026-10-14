@@ -107,4 +107,5 @@ CodeGen one.
 - clang/test/Contracts/p3100-null-ref-and-call.cpp : *
 - clang/test/Contracts/p3100-null-ref-and-call.json : *
 - clang/test/Contracts/p3100-null-split.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *
