@@ -41,3 +41,4 @@ CLANG-9   | clang-09/clang-09-member-address-before-ctor.cpp      | syntax | -st
 CLANG-39 | clang-39/clang-39-typedef-requires-clause.cpp | syntax | -std=c++20
 CLANG-628 | clang-628/clang-628-param-cv-out-of-class-member.cpp | syntax | -std=c++20
 CLANG-664 | clang-664/clang-664-noexcept-array-filler.cpp | syntax | -std=c++20
+CLANG-734 | clang-734/clang-734-vptr-base-member.cpp | run    | -fsanitize=vptr

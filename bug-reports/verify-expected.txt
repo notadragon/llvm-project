@@ -31,3 +31,4 @@ CLANG-9|clean[1:0bf35b81]|clean[1:0bf35b81]
 CLANG-39|clean|error[1:a26b8547]
 CLANG-628|error[3:8052c61c]|error[3:8052c61c]
 CLANG-664|error[3:bf902694]|clean
+CLANG-734|clean exit:0 out:[clang-734/clang-734-vptr-base-member.cpp:8:50: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: note: ob]|clean exit:0 out:[clang-734/clang-734-vptr-base-member.cpp:8:50: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: note: ob]
