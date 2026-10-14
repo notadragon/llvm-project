@@ -5359,6 +5359,9 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
   llvm::Value *IdxPre =
       (E->getLHS() == E->getIdx()) ? EmitScalarExpr(E->getIdx()) : nullptr;
   bool SignedIndices = false;
+  // P3100: the value of a pointer base, for a subscript of known-bound
+  // pointer arithmetic.
+  llvm::Value *P3100BasePtr = nullptr;
   auto EmitIdxAfterBase = [&, IdxPre](bool Promote) -> llvm::Value * {
     auto *Idx = IdxPre;
     if (E->getLHS() != E->getIdx()) {
@@ -5394,6 +5397,33 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
               Idx, IdxSigned, Bound, /*AllowEnd=*/false,
               "ub:expr.unary.dereference.invalid.known",
               "indirection past the end of an array", E->getExprLoc());
+      } else if (const P3100KnownArithInfo *Known =
+                     P3100BasePtr
+                         ? getP3100KnownArith(E->getBase(), P3100BasePtr)
+                         : nullptr) {
+        // A subscript of known-bound pointer arithmetic, (a + k)[i], is
+        // checked as a[k + i] is; execution that continues past a violation
+        // uses a's first element.
+        llvm::ConstantInt *KnownBound = Known->Bound;
+        llvm::Value *Base = Known->Position;
+        llvm::Value *Pos =
+            EmitP3100NestedPosition(Base, Idx, IdxSigned, KnownBound);
+        llvm::Value *UnguardedPos = Pos;
+        Pos = EmitImplicitArrayBoundsGuard(
+            Pos, /*IdxSigned=*/true, KnownBound, /*AllowEnd=*/!Accessed,
+            "ub:expr.add.out.of.bounds.known.subscript",
+            "array subscript out of bounds", E->getExprLoc());
+        if (!Accessed)
+          Pos = EmitImplicitArrayBoundsGuard(
+              Pos, /*IdxSigned=*/true, KnownBound, /*AllowEnd=*/false,
+              "ub:expr.unary.dereference.invalid.known",
+              "indirection past the end of an array", E->getExprLoc());
+        if (Pos != UnguardedPos) {
+          Idx = Builder.CreateSub(
+              Pos, Builder.CreateIntCast(Base, Pos->getType(), true));
+          IdxSigned = true;
+          SignedIndices = true;
+        }
       }
     }
     if (Idx == Unguarded && SanOpts.has(SanitizerKind::ArrayBounds))
@@ -5600,6 +5630,8 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     Address CountedByFieldAddr =
         FieldCapture.LV ? FieldCapture.LV->getAddress() : Address::invalid();
 
+    if (getLangOpts().ContractsP3100 && !BaseAddr.hasOffset())
+      P3100BasePtr = BaseAddr.getBasePointer();
     // P3100: an accessed p[i] is *(p + i), a dereference of p, so check p
     // itself; the element's address is not null for a nonzero i.
     if (Accessed && getLangOpts().ContractsP3100 &&

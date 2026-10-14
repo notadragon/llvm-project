@@ -775,6 +775,16 @@ public:
   /// ub:expr.assign.overlap (see P3100AssignOverlapScope).
   const Expr *P3100OverlapSrc = nullptr;
   Address P3100OverlapSrcAddr = Address::invalid();
+  /// P3100: pointer arithmetic on an array of statically-known bound: the
+  /// value it produced, the position within the array it designates (in
+  /// elements, of the index type) and the bound, so that arithmetic or a
+  /// subscript applied to it is checked against the same array.
+  struct P3100KnownArithInfo {
+    llvm::Value *Result;
+    llvm::Value *Position;
+    llvm::ConstantInt *Bound;
+  };
+  llvm::DenseMap<const Expr *, P3100KnownArithInfo> P3100KnownArith;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate
@@ -5184,6 +5194,20 @@ public:
 
   /// P3100: E without parentheses and no-op casts of a glvalue.
   static const Expr *stripP3100OverlapGlvalue(const Expr *E);
+
+  /// P3100: what P3100KnownArith records for the pointer operand E of
+  /// arithmetic or a subscript, if E is known-bound pointer arithmetic whose
+  /// result is Ptr in this emission; null otherwise.
+  const P3100KnownArithInfo *getP3100KnownArith(const Expr *E,
+                                                llvm::Value *Ptr);
+
+  /// P3100: the position within its array of known bound Bound of the
+  /// element Idx designates relative to a pointer at position Pos: Pos + Idx,
+  /// in Pos's type, or Bound + 1 when an unsigned Idx (IdxSigned false) is
+  /// greater than Bound, so that it does not wrap back into range.
+  llvm::Value *EmitP3100NestedPosition(llvm::Value *Pos, llvm::Value *Idx,
+                                       bool IdxSigned,
+                                       llvm::ConstantInt *Bound);
 
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission

@@ -20,6 +20,16 @@ index type and negated for a subtraction, so a negative offset, or an
 unsigned one standing for -1, compares above N.  A constant offset in range
 is not guarded.
 
+Arithmetic and subscripts applied to known-bound arithmetic are checked
+against the same array at the combined position: `EmitPointerArithmetic`
+records in `P3100KnownArith` the position each known-bound result
+designates, keyed by the expression and valid only while the result value
+matches, so `(a + i) + j`, `*(a + i + j)` and `a + i + j + k` are checked
+as `a + (i + j)` would be, and a subscript `(a + k)[i]` as `a[k + i]`
+(`EmitP3100NestedPosition`; an unsigned index above the bound counts as
+outside, so the sum cannot wrap back into range).  Execution that continues
+past a violation there gets a pointer to the first element.
+
 `ub:expr.unary.dereference.invalid.known`: an indirection through the
 past-the-end pointer is undefined in C++ even when only its address is
 used.  An unaccessed subscript `&a[N]` (or a reference bound to `a[N]`) is
@@ -49,10 +59,12 @@ Needs `EmitImplicitSubstitutingGuard` and `resolveImplicitSemantic` from
 from `6220-p3100-check-bounds`; all precede it.
 The code is in `CGExpr.cpp` and `CGExprScalar.cpp`, which
 `6110-p3100-check-null-and-alignment` and `6000-p3100-core` claim whole,
-so this commit carries the tests; the `P3100IndirectedArith` flag shares
-`6110`'s hunk of `CodeGenFunction.h`.
+so this commit carries the two position helpers and the tests; the
+`P3100IndirectedArith` flag and the `P3100KnownArith` record share earlier
+hunks of `CodeGenFunction.h`.
 
 ## Contents
+- clang/lib/CodeGen/CGContracts.cpp : @P3100KnownArithInfo, @EmitP3100NestedPosition
 - clang/test/Contracts/Runnable/p3100-arith-bounds-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-enforce.cpp : *
@@ -62,6 +74,9 @@ so this commit carries the tests; the `P3100IndirectedArith` flag shares
 - clang/test/Contracts/Runnable/p3100-arith-bounds-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-quick.cpp : *
 - clang/test/Contracts/Runnable/p3100-arith-bounds-throw.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-nested.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-nested-assume.cpp : *
+- clang/test/Contracts/Runnable/p3100-arith-bounds-nested-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-enforce.cpp : *

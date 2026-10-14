@@ -4853,26 +4853,56 @@ llvm::Value *CodeGenFunction::EmitPointerArithmetic(
   // precedence over the array-bounds sanitizer.  The offset, already widened
   // to the index type and negated for a subtraction, is compared unsigned, so
   // a negative one (or an unsigned one standing for -1) is caught.
+  //
+  // Arithmetic on known-bound arithmetic, (a + i) + j or *(a + i + j), is
+  // checked the same way at the position i + j in a; execution that
+  // continues past a violation gets a pointer to a's first element.  The
+  // position of each result is recorded for the arithmetic or subscript
+  // applied to it.
   llvm::Value *UnguardedIndex = index;
+  llvm::ConstantInt *KnownBound = nullptr;
+  llvm::Value *KnownPosition = nullptr;
   if (getLangOpts().ContractsP3100) {
     bool Indirected = BO == P3100IndirectedArith;
-    if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(pointerOperand)) {
-      auto *CI = dyn_cast<llvm::ConstantInt>(index);
+    llvm::ConstantInt *Bound = getP3100KnownArrayBound(pointerOperand);
+    llvm::Value *Base = nullptr;
+    if (!Bound)
+      if (const P3100KnownArithInfo *Known =
+              getP3100KnownArith(pointerOperand, pointer)) {
+        Bound = Known->Bound;
+        Base = Known->Position;
+      }
+    if (Bound) {
+      llvm::Value *Pos =
+          Base ? EmitP3100NestedPosition(Base, index, isSigned || isSubtraction,
+                                         Bound)
+               : index;
+      llvm::Value *UnguardedPos = Pos;
+      auto *CI = dyn_cast<llvm::ConstantInt>(Pos);
       auto InRange = [&](bool AllowEnd) {
         return CI && Bound->getValue().getActiveBits() <= 64 &&
                (AllowEnd ? CI->getValue().ule(Bound->getZExtValue())
                          : CI->getValue().ult(Bound->getZExtValue()));
       };
       if (!InRange(/*AllowEnd=*/true))
-        index = EmitImplicitArrayBoundsGuard(
-            index, /*IdxSigned=*/true, Bound, /*AllowEnd=*/true,
+        Pos = EmitImplicitArrayBoundsGuard(
+            Pos, /*IdxSigned=*/true, Bound, /*AllowEnd=*/true,
             "ub:expr.add.out.of.bounds.known.arithmetic",
             "pointer arithmetic out of bounds", BO->getExprLoc());
       if (Indirected && !InRange(/*AllowEnd=*/false))
-        index = EmitImplicitArrayBoundsGuard(
-            index, /*IdxSigned=*/true, Bound, /*AllowEnd=*/false,
+        Pos = EmitImplicitArrayBoundsGuard(
+            Pos, /*IdxSigned=*/true, Bound, /*AllowEnd=*/false,
             "ub:expr.unary.dereference.invalid.known",
             "indirection past the end of an array", BO->getExprLoc());
+      if (!Base) {
+        index = Pos;
+      } else if (Pos != UnguardedPos) {
+        // The substitute moves the pointer back to the first element.
+        index = Builder.CreateSub(Pos, Base);
+        isSigned = true;
+      }
+      KnownBound = Bound;
+      KnownPosition = Pos;
     }
   }
 
@@ -4927,11 +4957,15 @@ llvm::Value *CodeGenFunction::EmitPointerArithmetic(
   else
     elemTy = ConvertTypeForMem(elementType);
 
-  if (getLangOpts().PointerOverflowDefined)
-    return Builder.CreateGEP(elemTy, pointer, index, "add.ptr");
-
-  return EmitCheckedInBoundsGEP(elemTy, pointer, index, isSigned, isSubtraction,
-                                BO->getExprLoc(), "add.ptr");
+  llvm::Value *Result =
+      getLangOpts().PointerOverflowDefined
+          ? Builder.CreateGEP(elemTy, pointer, index, "add.ptr")
+          : EmitCheckedInBoundsGEP(elemTy, pointer, index, isSigned,
+                                   isSubtraction, BO->getExprLoc(), "add.ptr");
+  // P3100: where in its array of known bound the result points.
+  if (KnownBound)
+    P3100KnownArith[BO] = {Result, KnownPosition, KnownBound};
+  return Result;
 }
 
 // Construct an fmuladd intrinsic to represent a fused mul-add of MulOp and
