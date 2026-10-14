@@ -712,7 +712,13 @@ CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
     //   storage of suitable size and alignment to contain an object of the
     //   reference's type, the behavior is undefined.
     QualType Ty = E->getType();
-    EmitTypeCheck(TCK_ReferenceBinding, E->getExprLoc(), Value, Ty);
+    // P3100: binding to a member subobject, whose object pointer the member
+    // access already checked, needs no second null check.
+    SanitizerSet SkippedChecks;
+    if (getLangOpts().ContractsP3100 && isP3100CheckedMemberSubobject(E))
+      SkippedChecks.set(SanitizerKind::Null, true);
+    EmitTypeCheck(TCK_ReferenceBinding, E->getExprLoc(), Value, Ty,
+                  /*Alignment=*/CharUnits::Zero(), SkippedChecks);
   }
 
   return RValue::get(Value);
@@ -5013,6 +5019,31 @@ static const Expr *isSimpleArrayDecayOperand(const Expr *E) {
   return SubExpr;
 }
 
+bool CodeGenFunction::isP3100CheckedMemberSubobject(const Expr *E) {
+  while (true) {
+    E = E->IgnoreParens();
+    if (const auto *CE = dyn_cast<ImplicitCastExpr>(E);
+        CE && CE->getCastKind() == CK_NoOp) {
+      E = CE->getSubExpr();
+      continue;
+    }
+    // Not a reference member: its referent is not at an offset from the
+    // object.
+    if (const auto *ME = dyn_cast<MemberExpr>(E))
+      return !ME->getMemberDecl()->getType()->isReferenceType();
+    if (const auto *BO = dyn_cast<BinaryOperator>(E))
+      return BO->getOpcode() == BO_PtrMemI;
+    // An element of a member array: p->arr[i], p->arr2[i][j].
+    if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(E)) {
+      if (const Expr *Array = isSimpleArrayDecayOperand(ASE->getBase())) {
+        E = Array;
+        continue;
+      }
+    }
+    return false;
+  }
+}
+
 static llvm::Value *emitArraySubscriptGEP(CodeGenFunction &CGF,
                                           llvm::Type *elemType,
                                           llvm::Value *ptr,
@@ -5556,6 +5587,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
       ArrayLV = EmitLValue(Array);
       P3100MemberAccessed = false;
     }
+    // P3100: the member access checked the object pointer of an element of a
+    // member array; the element's address is null only if that pointer is.
+    SubscriptBaseGuarded = Accessed && getLangOpts().ContractsP3100 &&
+                           isP3100CheckedMemberSubobject(Array);
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
 
     if (SanOpts.has(SanitizerKind::ArrayBounds))

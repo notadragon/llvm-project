@@ -45,16 +45,21 @@ member access that a load or store follows (`p->m` read or written,
 `p->arr[i]` and `(p->*pa)[i]` read, `p->*pm` read: `P3100MemberAccessed`
 carries that answer from `EmitCheckedLValue` to the member access), and
 `.indirection` at a reference binding, a member call and a member access
-whose address alone is used.  Every alignment check is at a typed access,
-so it is `ub:basic.align.object.alignment.store`; a creation that performs
-no store (`.nostore`) is not checked.
+whose address alone is used.  **One null dereference, one report:** a
+member subobject (`isP3100CheckedMemberSubobject`: a class member access, a
+`->*` access, an element of a member array) is not null-checked again where
+it is loaded, stored, bound to a reference or called on, since its member
+access checked the object pointer.  Every alignment check is at a typed
+access, so it is `ub:basic.align.object.alignment.store`; a creation that
+performs no store (`.nostore`) is not checked.
 
 ## Compile gap
 Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `emitImplicitGuardReaction`; it precedes this commit.
 
-`CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates
-and the `P3100SubscriptBaseGuarded` and `P3100MemberAccessed` flags.
+`CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
+the `P3100SubscriptBaseGuarded` and `P3100MemberAccessed` flags and
+`isP3100CheckedMemberSubobject`.
 
 None outward.
 
@@ -69,7 +74,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #2
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #2, #8
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.json : *
@@ -110,4 +115,5 @@ CodeGen one.
 - clang/test/Contracts/p3100-null-split-mptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-split-mptr-array.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-member-subobject-once.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

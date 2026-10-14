@@ -32,7 +32,7 @@ tests.
 
 ## Contents
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullMemberPointerGuard
-- clang/lib/CodeGen/CGExprCXX.cpp : #8
+- clang/lib/CodeGen/CGExprCXX.cpp : #9
 - clang/test/Contracts/Runnable/p3100-mptr-null-data-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-mptr-null-data-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-mptr-null-data-enforce.cpp : *

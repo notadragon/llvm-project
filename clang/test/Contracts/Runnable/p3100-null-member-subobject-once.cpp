@@ -5,17 +5,15 @@
 // RUN: not --crash %t rd_arr 2>&1 | FileCheck %s --check-prefix=RD_ARR
 // RUN: not --crash %t rd_star 2>&1 | FileCheck %s --check-prefix=RD_STAR
 // RUN: not --crash %t rd_parr 2>&1 | FileCheck %s --check-prefix=RD_PARR
-// XFAIL: *
 
-// OPEN BUG (CLANG-742 in this fork's open-issues/).
-//
-// One null dereference is reported twice under "observe" when a member
+// P3100: one null dereference is reported once under "observe" when a member
 // subobject at offset 0 is used through a null object pointer: the member
-// access checks the object pointer, and the use of the member checks the
-// member's address again, which is null too when the offset is 0.  Clang
-// already skips the second check for a load or store of the member itself
-// (p->m); not for a read of an element of a member array, a reference bound
-// to a member, or a member function called on a member.
+// access checks the object pointer, and the use of the member -- a reference
+// bound to it, a member function called on it (directly, through a pointer
+// to member function, or on a member array's first element), a read of an
+// element of a member array -- does not check the member's address again,
+// which is null too when the offset is 0, as a load or store of p->m does
+// not.  (Regression test for CLANG-742, which reported each twice.)
 
 #include <contracts>
 #include <cstdio>
@@ -37,6 +35,9 @@ struct T {
   I s;
   int n;
 };
+struct A {
+  I arr[2];
+};
 __attribute__((noinline)) int &ref_m(T *p) { return p->s.m; }
 __attribute__((noinline)) I &ref_s(T *p) { return p->s; }
 __attribute__((noinline)) int &ref_pm(T *p, I T::*ps) { return (p->*ps).m; }
@@ -46,6 +47,10 @@ __attribute__((noinline)) int &ref_parr(S *p, int (S::*pa)[4]) {
 __attribute__((noinline)) int call_s(T *p) { return p->s.f(); }
 __attribute__((noinline)) int call_ps(T *p, I T::*ps) { return (p->*ps).f(); }
 __attribute__((noinline)) int call_star(T *p) { return (*p).s.f(); }
+__attribute__((noinline)) int call_pmf(T *p, int (I::*pmf)()) {
+  return (p->s.*pmf)();
+}
+__attribute__((noinline)) int call_arr(A *p) { return p->arr->f(); }
 __attribute__((noinline)) int rd_arr(S *p) { return p->arr[0]; }
 __attribute__((noinline)) int rd_star(S *p) { return (*p).arr[0]; }
 __attribute__((noinline)) int rd_parr(S *p, int (S::*pa)[4]) {
@@ -69,6 +74,10 @@ int main(int argc, char **argv) {
     call_ps(nullptr, &T::s);
     std::printf("call_star\n");
     call_star(nullptr);
+    std::printf("call_pmf\n");
+    call_pmf(nullptr, &I::f);
+    std::printf("call_arr\n");
+    call_arr(nullptr);
     std::printf("done\n");
   }
   if (!std::strcmp(c, "rd_arr"))
@@ -93,6 +102,10 @@ int main(int argc, char **argv) {
 // ADDR-NEXT: VIOL [null pointer dereference]
 // ADDR-NEXT: call_star
 // ADDR-NEXT: VIOL [null pointer dereference]
+// ADDR-NEXT: call_pmf
+// ADDR-NEXT: VIOL [null pointer dereference]
+// ADDR-NEXT: call_arr
+// ADDR-NEXT: VIOL [null pointer dereference]
 // ADDR-NEXT: done
 // RD_ARR: VIOL [null pointer dereference]
 // RD_ARR-NOT: VIOL
@@ -100,5 +113,3 @@ int main(int argc, char **argv) {
 // RD_STAR-NOT: VIOL
 // RD_PARR: VIOL [null pointer dereference]
 // RD_PARR-NOT: VIOL
-
-// REQUIRES: contracts-libcxx, native

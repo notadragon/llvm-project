@@ -393,7 +393,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   }
 
   // P3100: the null guard for a member call belongs here, on the object
-  // expression, before a virtual call loads the vptr through it.
+  // expression, before a virtual call loads the vptr through it -- unless the
+  // object is a member subobject, whose object pointer the member access
+  // already checked (p->s.f()), or such a member array's first element
+  // (p->arr->f()).
+  if (getLangOpts().ContractsP3100) {
+    const Expr *Obj = Base;
+    if (IsArrow)
+      if (const auto *ICE = dyn_cast<ImplicitCastExpr>(Base->IgnoreParens());
+          ICE && ICE->getCastKind() == CK_ArrayToPointerDecay)
+        Obj = ICE->getSubExpr();
+    if ((!IsArrow || Obj != Base) && isP3100CheckedMemberSubobject(Obj))
+      SkippedChecks.set(SanitizerKind::Null, true);
+  }
   LValue This = getLValueForThis();
   if (sanitizePerformTypeCheck() || getLangOpts().ContractsP3100)
     EmitTypeCheck(CodeGenFunction::TCK_MemberCall, CallLoc,
@@ -532,8 +544,15 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
     This = EmitLValue(BaseExpr, KnownNonNull).getAddress();
 
   CanQualType ClassType = CGM.getContext().getCanonicalTagType(RD);
-  EmitTypeCheck(TCK_MemberCall, E->getExprLoc(), This.emitRawPointer(*this),
-                ClassType);
+  // P3100: a member subobject's object pointer was checked by its member
+  // access (see isP3100CheckedMemberSubobject).
+  SanitizerSet SkippedChecks;
+  if (getLangOpts().ContractsP3100 && BO->getOpcode() == BO_PtrMemD &&
+      isP3100CheckedMemberSubobject(BaseExpr))
+    SkippedChecks.set(SanitizerKind::Null, true);
+  EmitTypeCheck(TCK_MemberCall, E->getExprLoc(),
+                This.emitRawPointer(*this), ClassType,
+                /*Alignment=*/CharUnits::Zero(), SkippedChecks);
 
   // Get the member function pointer.
   llvm::Value *MemFnPtr = EmitScalarExpr(MemFnExpr);

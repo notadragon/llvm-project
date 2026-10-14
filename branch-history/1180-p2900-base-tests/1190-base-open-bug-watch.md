@@ -108,6 +108,5 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-virtual-call-base-mem-init.cpp : *
 - clang/test/Contracts/constexpr-void-cast-pointer-plus.cpp : *
 - clang/test/Contracts/constexpr-volatile-through-nonvolatile.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-member-subobject-reported-twice.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-dot-mptr-object.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-subscript-member-address-leaf.cpp : *

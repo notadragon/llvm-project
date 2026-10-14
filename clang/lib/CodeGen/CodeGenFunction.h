@@ -747,6 +747,12 @@ public:
   /// by EmitCheckedLValue for an accessed member access and consumed (reset) by
   /// the member access itself, so it never reaches an unrelated one.
   bool P3100MemberAccessed = false;
+  /// P3100: whether the glvalue E designates a member subobject -- a class
+  /// member access, a pointer-to-data-member access, or an element of a
+  /// member array -- whose object expression the member access already
+  /// checked for null, so that a null check of its own address would report
+  /// the same null dereference again.
+  static bool isP3100CheckedMemberSubobject(const Expr *E);
   /// P3100: the pointer arithmetic (a + i, a - i) that is the operand of the
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.
