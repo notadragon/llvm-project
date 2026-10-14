@@ -30,6 +30,11 @@ the ABI changes.
 The vtable slot is reached only by a dispatched call, so the terminus is
 the `.indirect` leaf of `ub:class.abstract.pure.virtual`; a direct call in
 the class's own constructor or destructor (`.direct`) is not checked.
+Clang dispatches an unqualified call to a pure virtual function in its
+class's constructor or destructor -- named or an operator -- where GCC
+resolves it statically and checks it as `.direct`, so here it reaches the
+terminus and is reported as `.indirect`; the tests pin that, and that the
+constant evaluator rejects such a call to a constexpr pure virtual.
 
 ## Compile gap
 Needs `6000-p3100-core` for semantic resolution and `2400-p3595` for the
@@ -64,3 +69,8 @@ like a working program.  What is lost is the configurability, silently.
 - clang/test/Contracts/Runnable/p3100-pure-virtual-throw.cpp : *
 - clang/test/Contracts/p3100-function-sanitize-semantic.cpp : *
 - clang/test/Contracts/p3100-pure-virtual-split.cpp : *
+- clang/test/Contracts/Runnable/p3100-pure-virtual-direct-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-pure-virtual-direct-group.cpp : *
+- clang/test/Contracts/Runnable/p3100-pure-virtual-direct-operator.cpp : *
+- clang/test/Contracts/Runnable/p3100-pure-virtual-direct-split.cpp : *
+- clang/test/Contracts/p3100-pure-virtual-direct-constexpr.cpp : *

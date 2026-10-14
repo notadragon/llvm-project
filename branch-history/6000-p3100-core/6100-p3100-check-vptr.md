@@ -54,3 +54,8 @@ check the handler's own markers.
 - clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-route-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-vptr-member-not-similar-route-quick.cpp : *
 - clang/test/Contracts/p3100-vptr-member-call-assume-codegen.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-downcast-ref-route-enforce.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-downcast-ref-route-observe.cpp : *
+- clang/test/Contracts/Runnable/p3100-vptr-downcast-ref-route-quick.cpp : *
+- clang/test/Contracts/Runnable/vptr-reference-downcast.cpp : *
+- clang/test/Contracts/p3100-vptr-downcast-assume-codegen.cpp : *
