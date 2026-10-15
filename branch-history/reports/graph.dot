@@ -70,6 +70,7 @@ digraph branch_history {
   "6400-p3100-check-base-init-mem-fun";
   "6410-p3100-check-assign-overlap";
   "6900-cross-paper-options";
+  "6990-p3100-user-docs";
   "9900-fork-metadata";
   "9999-unknown";
   "1180-p2900-base-tests" -> "1190-base-open-bug-watch";
@@ -134,4 +135,8 @@ digraph branch_history {
   "5000-p4299" -> "6900-cross-paper-options";
   "5200-p4301" -> "6900-cross-paper-options";
   "6000-p3100-core" -> "6900-cross-paper-options";
+  "6000-p3100-core" -> "6990-p3100-user-docs";
+  "6060-p3100-msan-runtime" -> "6990-p3100-user-docs";
+  "6110-p3100-check-null-and-alignment" -> "6990-p3100-user-docs";
+  "6410-p3100-check-assign-overlap" -> "6990-p3100-user-docs";
 }
