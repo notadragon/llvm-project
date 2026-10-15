@@ -22,14 +22,6 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-772 in this fork's open-issues/).
-//
-// Clang reports the conversions of a member object, of an element of a
-// member array and through `->*` under .indirection, and does not check
-// `vp[1]` converted at all.  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a conversion to a virtual base reads the base's offset through the
 // object, so by DECISIONS.md E94 (b) every conversion of a glvalue to a
 // virtual base through a null pointer is the .access leaf, reported once,
@@ -43,6 +35,9 @@
 // converts the pointer `&hp->ve`, which is not null: the indirection
 // `hp->ve` under `&` is reported, under .indirection.  A non-null pointer is
 // not reported.
+// (CLANG-772: the conversions of a member object, of an element of a
+// member array and through `->*` were reported under .indirection, and
+// `vp[1]` converted was not checked.)
 // (GCC mirror: the first two forms are gnu_gcc's
 // g++.dg/contracts/cpp26/p3100-null-vbase-member-bind.C, xfailed there for
 // gnu_gcc GCC-818; the others are owed, gnu_gcc GCC-820.)

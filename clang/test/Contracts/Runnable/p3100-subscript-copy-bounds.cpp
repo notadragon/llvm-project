@@ -14,15 +14,6 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.invalid.known:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.inv2
 // RUN: %t.inv2 | FileCheck %s --check-prefix=INV
-// XFAIL: *
-
-// OPEN BUG (CLANG-773 in this fork's open-issues/).
-//
-// Clang reports the class copies under
-// ub:expr.unary.dereference.invalid.known: the qualification conversion of
-// the copy's source hides the subscript from EmitCheckedLValue, so it is
-// emitted as an unaccessed one.  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a class copied from the element one past the end of an array of
 // known bound (`S s2 = sa[N]`, `s = sa[N]`, by value) reads it, so it is
 // ub:expr.add.out.of.bounds.known.subscript, as a read of a scalar element
@@ -31,6 +22,11 @@
 // (`E e2 = ea[N]`, `ea[N] = e`) is pinned as it is,
 // ub:expr.unary.dereference.invalid.known and .known.subscript; which leaf
 // it should be is DECISIONS.md E95 (CLANG-774).
+// (CLANG-773: the class copies were reported under .invalid.known, the
+// qualification conversion of the copy's source hiding the subscript from
+// EmitCheckedLValue.)
+// (GCC mirror owed: gnu_gcc GCC-820.  GCC reports the class copies under
+// .known.subscript and neither empty form.)
 
 #include <contracts>
 #include <cstdio>

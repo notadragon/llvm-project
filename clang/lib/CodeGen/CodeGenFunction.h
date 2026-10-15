@@ -752,6 +752,21 @@ public:
   /// the subscript's null guard is then the .indirection leaf rather than the
   /// .access one.  Consumed by EmitArraySubscriptExpr first thing.
   bool P3100SubscriptIndirection = false;
+  /// P3100: how the subscript about to be emitted by EmitLValue is used,
+  /// where EmitLValue cannot tell: the source or target of a copy, under a
+  /// qualification conversion (EmitCheckedLValue), or the operand of a
+  /// conversion to a virtual base (EmitCastLValue).  Consumed by
+  /// EmitArraySubscriptExpr first thing.
+  enum class P3100SubscriptUseKind {
+    None,
+    /// The null check is an accessed subscript's (its leaf as
+    /// P3100SubscriptIndirection says), the bounds check an unaccessed one's:
+    /// a copy of an empty class, a conversion to a virtual base.
+    NullAccessed,
+    /// Accessed: the copy reads or writes the element.
+    Accessed,
+  };
+  P3100SubscriptUseKind P3100SubscriptUse = P3100SubscriptUseKind::None;
   /// P3100: set by EmitCheckedLValue around the emission of the operand of a
   /// conversion to a base class, which it checks for null only: the
   /// alignment, object-size and vptr checks stay with the converted object.

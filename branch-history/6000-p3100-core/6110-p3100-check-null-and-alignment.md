@@ -85,8 +85,13 @@ conversion.  A trivial assignment called through a pointer,
 `sp->operator=(s)`, is a store through it, `.access`, as `*sp = s` is.  The
 trivial copy of an empty class, loaded or stored, accesses no object, so its
 check is `.indirection`, and so is that of an empty non-virtual base of the
-object (`P3100EmptyCopy`).  A copy of a class member reads it, `.access`,
-also under a qualification conversion or through `std::move`.  `this`, the
+object (`P3100EmptyCopy`), also a store to an element of an array of
+them.  A copy of a class member or array element reads it, `.access`,
+also under a qualification conversion (`P3100SubscriptUse` tells a
+subscript so) or through `std::move`.  A conversion to a virtual base
+reads the base's offset through the object, so it is `.access` whatever
+its result is used for: the member access, or the subscript, that is its
+operand is checked as accessed.  `this`, the
 address of an object, an array and a reference are not checked, and a
 glvalue that is already a reference (`isP3100ReferenceGLValue`: a reference
 variable, a reference member, a call returning a reference) indirects
@@ -108,8 +113,8 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
 the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
-`P3100SubscriptIndirection`, `P3100NullCheckOnly`, `P3100SkipNullGuard`
-and `P3100EmptyCopy` flags, `isP3100CheckedMemberSubobject` and
+`P3100SubscriptIndirection`, `P3100SubscriptUse`, `P3100NullCheckOnly`,
+`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `isP3100CheckedMemberSubobject` and
 `isP3100ReferenceGLValue`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
@@ -194,6 +199,10 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-empty-class-copy-extra.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-binding-read.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-reference-rebind.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-empty-array-store.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-vbase-member-bind.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-subscript-copy.cpp : *
+- clang/test/Contracts/Runnable/p3100-subscript-copy-bounds.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

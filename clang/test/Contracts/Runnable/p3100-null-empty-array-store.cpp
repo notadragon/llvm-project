@@ -22,14 +22,6 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-771 in this fork's open-issues/).
-//
-// Clang reports each store to an element under .access (the subscript's
-// null check is an accessed subscript's), and `ep[0] = e` under both leaves.
-// When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a store to an element of an array of empty class objects through a
 // null pointer -- of a member array (`hp->ea[1] = e`, `(*hp).ea[1] = e`, a
 // two-dimensional one, a move, `hp->ea[1].operator=(e)`, the first element at
@@ -38,6 +30,8 @@
 // (DECISIONS.md E86 (a)), as `hp->e = e` is
 // (Runnable/p3100-null-empty-class-copy-extra.cpp).  A non-null pointer is
 // not reported.
+// (CLANG-771: each store was reported under .access, and `ep[0] = e` under
+// both leaves.)
 // (GCC mirror: `earray_store` is in gnu_gcc's
 // g++.dg/contracts/cpp26/p3100-null-empty-class-copy-extra.h; the others are
 // owed, gnu_gcc GCC-820.  GCC checks the element's address for `ep[i]`, so it

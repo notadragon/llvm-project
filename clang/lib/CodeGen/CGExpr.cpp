@@ -2013,9 +2013,22 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   if ((SanOpts.has(SanitizerKind::ArrayBounds) ||
        getLangOpts().ContractsP3100) &&
       isa<ArraySubscriptExpr>(E)) {
-    // P3100: &q[i].m accesses no element, so q's null check is .indirection.
-    P3100SubscriptIndirection = TCK == TCK_MemberAccess && !MemberAccessed;
+    // P3100: &q[i].m accesses no element, so q's null check is .indirection;
+    // nor does a copy of an empty class (`q[i] = e`).
+    P3100SubscriptIndirection =
+        (TCK == TCK_MemberAccess && !MemberAccessed) || EmptyCopy;
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
+  } else if (getLangOpts().ContractsP3100 &&
+             (TCK == TCK_Load || TCK == TCK_Store) &&
+             isa<ArraySubscriptExpr>(Inner)) {
+    // P3100: a qualification conversion of the subscript (the `const S` of a
+    // copy's source) does not hide it either: the copy accesses the element,
+    // or, for an empty class, only indirects through it (see
+    // P3100SubscriptUse).
+    P3100SubscriptIndirection = EmptyCopy;
+    P3100SubscriptUse = EmptyCopy ? P3100SubscriptUseKind::NullAccessed
+                                  : P3100SubscriptUseKind::Accessed;
+    LV = EmitLValue(E);
   } else if (const CastExpr *CE = getLangOpts().ContractsP3100
                                       ? getP3100BaseConversion(E)
                                       : nullptr;
@@ -5680,6 +5693,14 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
   // P3100: whether only an address is formed from the element (see
   // P3100SubscriptIndirection), consumed before anything else is emitted.
   bool P3100AddressOnly = std::exchange(P3100SubscriptIndirection, false);
+  // P3100: how a subscript EmitLValue reached is used (see
+  // P3100SubscriptUse); NullAccessed is whether its null check is an
+  // accessed subscript's.
+  P3100SubscriptUseKind P3100Use =
+      std::exchange(P3100SubscriptUse, P3100SubscriptUseKind::None);
+  if (P3100Use == P3100SubscriptUseKind::Accessed)
+    Accessed = true;
+  bool NullAccessed = Accessed || P3100Use != P3100SubscriptUseKind::None;
   // The index must always be an integer, which is not an aggregate.  Emit it
   // in lexical order (this complexity is, sadly, required by C++17).
   llvm::Value *IdxPre =
@@ -5871,7 +5892,7 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // better bounds-checking of the base expression.
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array)) {
       // P3100: the inner subscript's null check takes this one's leaf.
-      P3100SubscriptIndirection = P3100AddressOnly || !Accessed;
+      P3100SubscriptIndirection = P3100AddressOnly || !NullAccessed;
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
     } else {
       // P3100: an accessed p->arr[i], (p->*pa)[i] or ((*p).*pa)[i] accesses
@@ -5879,14 +5900,14 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
       const Expr *ArrayE = Array->IgnoreParens();
       const auto *ArrayBO = dyn_cast<BinaryOperator>(ArrayE);
       P3100MemberAccessed =
-          Accessed && !P3100AddressOnly &&
+          NullAccessed && !P3100AddressOnly &&
           (isa<MemberExpr>(ArrayE) || (ArrayBO && ArrayBO->isPtrMemOp()));
       ArrayLV = EmitLValue(Array);
       P3100MemberAccessed = false;
     }
     // P3100: the member access checked the object pointer of an element of a
     // member array; the element's address is null only if that pointer is.
-    SubscriptBaseGuarded = Accessed && getLangOpts().ContractsP3100 &&
+    SubscriptBaseGuarded = NullAccessed && getLangOpts().ContractsP3100 &&
                            isP3100CheckedMemberSubobject(Array);
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
 
@@ -5973,14 +5994,14 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // .indirection leaf where only an address is formed from it (&p[i].m).
     // An unaccessed p[i] (&p[i], a discarded p[i]; EmitUnaccessedLValue) is
     // an indirection too, the .indirection leaf.
-    if ((Accessed || P3100AddressOnly) && getLangOpts().ContractsP3100 &&
+    if ((NullAccessed || P3100AddressOnly) && getLangOpts().ContractsP3100 &&
         !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
       if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts())) {
         bool Guarded = EmitImplicitNullDerefGuard(
             BasePtr, E->getExprLoc(), /*Access=*/!P3100AddressOnly);
         // Only an access type-checks the element's address afterwards.
-        SubscriptBaseGuarded = Accessed && Guarded;
+        SubscriptBaseGuarded = NullAccessed && Guarded;
       }
     }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
@@ -7112,7 +7133,29 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
     auto *DerivedClassDecl = E->getSubExpr()->getType()->castAsCXXRecordDecl();
     // P3100: a use of a base's member checks the operand first.
     P3100BaseConversionUse *P3100Use = takeP3100BaseConversion(E);
+    // P3100: a conversion to a virtual base reads the base's offset through
+    // its operand, so the operand's own null check -- a member access's, a
+    // subscript's -- is the .access leaf, whatever the conversion's result is
+    // used for (DECISIONS.md E94 (b)); the subscript's check replaces the
+    // check of the element's address below.  A reference (a reference
+    // member) is not checked again (see isP3100ReferenceGLValue).
+    bool P3100VirtualOperand = false;
+    if (getLangOpts().ContractsP3100 && isP3100VirtualBaseConversion(E)) {
+      const Expr *Op = stripP3100NoOps(E->getSubExpr());
+      const auto *OpBO = dyn_cast<BinaryOperator>(Op);
+      if ((isa<MemberExpr>(Op) && !isP3100ReferenceGLValue(Op)) ||
+          (OpBO && OpBO->isPtrMemOp()))
+        P3100MemberAccessed = true;
+      else if (isa<ArraySubscriptExpr>(Op)) {
+        P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
+        P3100VirtualOperand = true;
+      }
+    }
     LValue LV = EmitLValue(E->getSubExpr());
+    P3100MemberAccessed = false;
+    if (P3100VirtualOperand &&
+        std::exchange(P3100SubscriptBaseGuarded, false) && P3100Use)
+      P3100Use->SkipNull = true;
     if (P3100Use && LV.isSimple())
       EmitP3100BaseConversionCheck(*P3100Use, LV.emitRawPointer(*this),
                                    E->getSubExpr()->getType());

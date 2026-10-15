@@ -22,15 +22,6 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-773 in this fork's open-issues/).
-//
-// The qualification conversion hides the subscript from EmitCheckedLValue:
-// Clang does not check `sp[1]` copied at all, reports an element of a member
-// array under .indirection, and the first element twice.  When fixed, this
-// XFAIL becomes an XPASS.
-//
 // P3100: an array element copied through a null pointer -- an element of the
 // pointer (`s = sp[1]`, `S s2 = sp[1]`, by value, returned, moved) or of a
 // member array (`s = hp->sa[1]`, the first element at the object's address)
@@ -41,6 +32,9 @@
 // (a)); a copy of an empty virtual base of the element reads the base's
 // offset through it, .access (DECISIONS.md E94 (b)).  A non-null pointer is
 // not reported.
+// (CLANG-773: the qualification conversion hid the subscript from
+// EmitCheckedLValue: `sp[1]` copied was not checked, an element of a member
+// array was .indirection, and the first element was reported twice.)
 // (GCC mirror owed: gnu_gcc GCC-820.  GCC checks the element's address for
 // `sp[i]`, so a nonzero subscript of a null pointer is not reported there:
 // the CLANG-745 divergence.)
