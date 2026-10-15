@@ -85,6 +85,10 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/vptr-downcast-during-construction.cpp : *
 - clang/test/Contracts/OpenBugs/vptr-reinterpret-reference.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-routed-handler-effects-late.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-null-empty-array-store.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-null-vbase-member-bind.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-null-subscript-copy.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-subscript-copy-bounds.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-trivial-assign-call.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *
 - clang/test/Contracts/constexpr-create-in-const-object.cpp : *
