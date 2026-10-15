@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-763
+**Next ID:** CLANG-764
 
 ## Layout
 
@@ -126,6 +126,7 @@ fix looks hard or invasive.
 | CLANG-760 | A trivial copy or move assignment operator called through a null pointer is not checked by `ub:expr.unary.dereference.nullptr.access` (nor the group), and the store faults: `sp->operator=(s)`, `sp->operator=(S())`, a base's `dp->S::operator=(s)`; `(*sp).operator=(s)` and `*sp = s` are reported.  `getLValueForThis` ignores `EmitCheckedForStore` on its `IsArrow` path (an upstream FIXME).  GCC reports each | defect | -- | [clang-760-null-trivial-assignment-call.md](clang-760/clang-760-null-trivial-assignment-call.md) |
 | CLANG-761 | The effects of the contract-violation handler reached from a routed sanitizer check that the middle end inserts after optimizing are not seen by the code after the check at -O1 and above, when the check reports and continues (`observe`, `noexcept_observe`): `-fsanitize=local-bounds` (the `BoundsChecking` pass), `address`, `memory`, `thread` (their instrumentation passes).  The earlier passes saw no call at the access, so a static only the handler changes keeps its old value.  Native implicit checks and routed checks the front end emits are not affected.  GCC the same for address and thread (gnu_gcc GCC-806).  Stopped: no easy fix; options in the writeup, decision owed to the user | defect | -- | [clang-761-handler-effects-late-checks.md](clang-761/clang-761-handler-effects-late-checks.md) |
 | CLANG-762 | A trivial copy or move of an empty class through a null pointer -- `*ep = e`, `*ep = E()`, `e = *ep`, `E e2 = *ep`, `E e2 = std::move(*ep)` -- is reported under `ub:expr.unary.dereference.nullptr.access`, though it reads and writes no object (the class has no member), so by DECISIONS.md E86 it is `.indirection`: `EmitTypeCheck` assigns every load and store to `.access`.  GCC reports the assignments to `*ep` under `.indirection` | defect | -- | [clang-762-null-empty-class-copy-leaf.md](clang-762/clang-762-null-empty-class-copy-leaf.md) |
+| CLANG-763 | `-fsanitize=null` does not check a trivial assignment operator called through a pointer, `sp->operator=(s)` (the store faults with no report), where `(*sp).operator=(s)` and `*sp = s` are reported: the `IsArrow` path of `getLValueForThis` ignores `EmitCheckedForStore` (the FIXME there; upstream's #203737 left it).  Stock Clang 18 to trunk; GCC reports it.  The P3100 check is CLANG-760 | defect | None found (searched 2026-10-14) -- filing owed; related [#203737](https://github.com/llvm/llvm-project/pull/203737) | [../bug-reports/clang-763/clang-763-ubsan-null-trivial-assign-call.md](../bug-reports/clang-763/clang-763-ubsan-null-trivial-assign-call.md) |
 
 ## Divergences
 

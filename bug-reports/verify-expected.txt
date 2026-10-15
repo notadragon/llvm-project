@@ -7,7 +7,7 @@
 # here, or a fix here, and the README Status column should follow.
 #
 # stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 33891afe2ebb48678b15ec9ce2223e3010a6c776)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 7716d65bf8d3ae0ac4cd63145157ca6432b3ed69)
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 77a97b5653f3549ae17689641f0ade2abe6fb8c2)
 # dated:  2026-10-14
 #
 # id | stock | branch
@@ -48,3 +48,4 @@ CLANG-737|clean|clean
 CLANG-748|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]
 CLANG-752|clean exit:0 out:[clang-752/clang-752-vptr-reference-variable.cpp:7:53: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: n]|clean exit:0 out:[clang-752/clang-752-vptr-reference-variable.cpp:7:53: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: n]
 CLANG-756|clean|clean
+CLANG-763|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]

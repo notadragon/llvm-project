@@ -1,7 +1,7 @@
 # CLANG-760: a trivial assignment operator called through a null pointer is not checked
 
 **Status:** Open here (branch-only: the check is a P3850 extension; stock
-`-fsanitize=null` has the same gap)
+`-fsanitize=null` has the same gap, CLANG-763 in `../../bug-reports/`)
 **Kind:** defect
 **Upstream:** `--` (the check is ours)
 **Measured:** this branch's install of 2026-10-14 (`77a97b5653f3`), at -O0

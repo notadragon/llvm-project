@@ -58,3 +58,4 @@ CLANG-737 | clang-737/clang-737-constexpr-null-static-member-call.cpp | syntax |
 CLANG-748 | clang-748/clang-748-ubsan-null-base-member.cpp | run    | -fsanitize=null
 CLANG-752 | clang-752/clang-752-vptr-reference-variable.cpp | run    | -fsanitize=vptr
 CLANG-756 | clang-756/clang-756-constexpr-null-function-indirection.cpp | syntax | -std=c++26 -Wno-unused-value
+CLANG-763 | clang-763/clang-763-ubsan-null-trivial-assign-call.cpp | run    | -fsanitize=null
