@@ -74,6 +74,21 @@ under the interpreter only:
 The other 644 files (driver, FileCheck and runnable RUN lines) were not
 measured; the first step below covers them.
 
+## A fold drops the P3100 null-indirection checks (CLANG-753)
+
+Measured 2026-10-14 on the branch install at `77a97b5653f3` (M65-Clang).
+The tree evaluator gives up on an indirection through a null pointer in an
+evaluation that is not manifestly constant-evaluated
+(`refuseP3100NullIndirection`, `ExprConstant.cpp`), so CodeGen does not fold
+a constexpr call whose run-time `ub:expr.unary.dereference.nullptr` check
+would fail.  The interpreter has no counterpart:
+`Runnable/p3100-null-unaccessed-indirection-fold.cpp` built with
+`-fexperimental-new-constant-interpreter` folds the `if` condition of 13 of
+its 15 forms (`sp->sf()`, `(*sp).sf()`, `sp->ck`, `sp->E`, `&sp->k`,
+`&p[0]`, `*p;`, `&*fp`, `*fp;`, `&sp->m`, `&sp->arr[1]`, `&pp[0][1]`,
+`F &r = *fp`; not `&*p` or `int &r = *p`), so those checks never run, and
+`__builtin_constant_p` of such a call is 1.
+
 ## Plan (when this is picked up)
 
 The goal is that every Contracts test runs under both evaluators without
