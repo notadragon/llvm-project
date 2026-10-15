@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-758
+**Next ID:** CLANG-760
 
 ## Layout
 
@@ -148,3 +148,5 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-758 | From M66-GCC (2026-10-14; gnu_gcc GCC-803 and GCC-804 done, GCC-805 fixed).  (1) GCC-801 was folded into GCC-749 per DECISIONS.md E89 (b): `OpenBugs/constexpr-null-function-indirection.cpp`'s comment names `g++.dg/contracts/cpp26/open-bug-constexpr-null-function-indirection.C` and GCC-801; the GCC mirror is now `g++.dg/contracts/cpp26/open-bug-constexpr-null-indirection-no-read.C` and the bug GCC-749 (deferred).  (2) Mirrors of gnu_gcc's new tests: GCC's extra forms in `p3100-null-unaccessed-indirection-edges.h` -- discarded `static_cast<A &> (*dp)`, `static_cast<const S &> (*sp)`, `reinterpret_cast<int &> (*lp)`, `(S &) *dp`, `(void) static_cast<S &> (*sp)`, `static_cast<S &> (*vp)` (virtual base, `.access`), `(*sp).E`, `static_cast<S &> (*sp).ck`, `static_cast<S &> (*dp).sf ()`, `(b ? *sp : *sq).E`, `(*p).~I ()`, `reinterpret_cast<int &> (*lp).~I ()`, `__builtin_addressof (static_cast<S &> (*sp))`, `std::addressof (b ? *p : *q)`, and `delete sp` as a control -- each measured reported once (the virtual base under `.access`) on the installed Clang (`77a97b5653f3`), into `Runnable/p3100-null-unaccessed-indirection-edges.cpp`; a `.access`-alone run (gnu_gcc `p3100-null-unaccessed-indirection-edges-access.C`); the forms of `p3100-null-unaccessed-indirection-edges-codegen.C` in a codegen test; the edges test's "GCC mirror: owed" comment to name `p3100-null-unaccessed-indirection-edges{,-indirection,-access}.C` (GCC now reports every form once except `&p[2]`, GCC-794).  (3) GCC-805's mirror: measure whether the effects of the handler reached from a check are seen after it at -O2 (the native null and alignment checks measured right on the installed Clang; the routed bounds / alignment checks not measured), and mirror `p3100-handler-effects-inlined.C` and `g++.dg/ubsan/p3100-routed-handler-effects.C` | task | `clang/test/Contracts/` |
+| CLANG-759 | From M66-GCC: an explicit destructor call of a trivially destructible class through a null pointer, `sp->~S ()` or `(*sp).~S ()`, is not reported by `ub:expr.unary.dereference.nullptr.indirection` (nor the group), measured at -O0 on the installed Clang (`77a97b5653f3`); GCC checks it since GCC-804's fix (gnu_gcc `p3100-null-unaccessed-indirection-edges.h`, `sdtor` / `sdtor_star`).  File as a `defect` with writeup and watch test, then fix | task | `clang/lib/CodeGen/` |
