@@ -22,18 +22,14 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-766 and CLANG-767 in this fork's open-issues/).
-//
-// An object reached through a null pointer, bound to a reference and read
-// or written through it within the same expression -- the reference
-// parameter of an elided trivial copy (`S s2 = *sp`, `s = *sp`, direct and
-// list initialization, a return, a by-value argument, a copy without the
-// tail padding, from a base, a member passed by value), a reference cast
-// of `*p` read, added to, stored to, copied, its member read,
-// `std::move(*p)` and `std::as_const(*p)` read or copied -- is one null
-// dereference, reported once, under .access.  A reference bound to a
+// P3100: an object reached through a null pointer, bound to a reference
+// and read or written through it within the same expression -- the
+// reference parameter of an elided trivial copy (`S s2 = *sp`, `s = *sp`,
+// direct and list initialization, a return, a by-value argument, a copy
+// without the tail padding, from a base, a member passed by value), a
+// reference cast of `*p` read, added to, stored to, copied, its member
+// read, `std::move(*p)` and `std::as_const(*p)` read or copied -- is one
+// null dereference, reported once, under .access.  A reference bound to a
 // reference, `return r` from a function taking and returning one,
 // indirects through nothing: the binding of `*p` to its parameter is
 // reported once, under .indirection, and the read through the result is a
@@ -43,13 +39,12 @@
 // member copied (initialized from, assigned from, returned, in
 // parentheses, moved, through `(*hp).s`), also the first member, whose
 // address is the object's, and stored to.
-// Clang reports the member copies under .indirection, the first member's
-// twice (CLANG-766), and `rebind_id` / `rebind_const` three times at -O0
-// and once at -O2 (CLANG-767).  When fixed, this XFAIL becomes an XPASS.
+// Each form reports the same at -O0 and -O2 (CLANG-766, CLANG-767).
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-binding-read*.C, whose
-// header has the forms up to `nonnull` in this order; GCC also checks the
-// read through the returned reference, reporting `rebind_id` and
-// `rebind_const` twice at -O0.)
+// header has the forms up to `nonnull` in this order, Clang's extra forms
+// being owed, gnu_gcc GCC-813; GCC also checks the read through the
+// returned reference, reporting `rebind_id` and `rebind_const` twice at
+// -O0.)
 
 #include <contracts>
 #include <csetjmp>

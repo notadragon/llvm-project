@@ -18,11 +18,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-767 in this fork's open-issues/).
-//
-// A glvalue that is already a reference -- a reference variable or
+// P3100: a glvalue that is already a reference -- a reference variable or
 // parameter, a call returning a reference -- indirects through nothing.
 // One null dereference, `*p` bound to a reference, is reported once, under
 // .indirection, however the reference is then used: bound to another
@@ -33,14 +29,13 @@
 // the reference a call returns.  Clang assumes a reference is not null and
 // checks no access through it (CLANG-749), at any optimization level.  A
 // non-null pointer is not reported.
-// Clang checks the binding of a reference to a reference again, the
-// conversion of one to a base, the copy of a class through one, and an
-// access through the reference a call returns (only at -O0: the returned
-// reference is `nonnull` in the IR): `rebind_call_arg` is reported four
-// times at -O0.  When fixed, this XFAIL becomes an XPASS.
+// (CLANG-767: the binding of a reference to a reference, the conversion
+// of one to a base, the copy of a class through one and, at -O0, an access
+// through the reference a call returns were checked again.)
 // (GCC mirror: the reference forms of
-// g++.dg/contracts/cpp26/p3100-null-binding-read.h; GCC also checks an
-// access through a reference, gnu_gcc GCC-795.)
+// g++.dg/contracts/cpp26/p3100-null-binding-read.h; the others are owed,
+// gnu_gcc GCC-813.  GCC also checks an access through a reference, gnu_gcc
+// GCC-795, and reports `rebind_base` twice, GCC-812.)
 
 #include <contracts>
 #include <csetjmp>

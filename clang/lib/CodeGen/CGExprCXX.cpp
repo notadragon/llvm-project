@@ -448,6 +448,7 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
       BaseUse = {BaseCE, TCK_MemberCall, CallLoc};
       BaseUse.SkipNull =
           (!IsArrow && isa<DeclRefExpr>(Obj->IgnoreParens())) ||
+          (!IsArrow && isP3100ReferenceGLValue(Obj)) ||
           ((!IsArrow || Obj != BaseCE->getSubExpr()) &&
            isP3100CheckedMemberSubobject(Obj));
       P3100BaseConversion = &BaseUse;
@@ -456,11 +457,16 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   P3100BaseConversion = nullptr;
   if (BaseUse.Checked)
     SkippedChecks.set(SanitizerKind::Null, true);
+  // P3100: a member function called on a reference (a call returning one)
+  // indirects through nothing (see isP3100ReferenceGLValue).
+  P3100SkipNullGuard = getLangOpts().ContractsP3100 && !IsArrow &&
+                       isP3100ReferenceGLValue(Base);
   if (sanitizePerformTypeCheck() || getLangOpts().ContractsP3100)
     EmitTypeCheck(CodeGenFunction::TCK_MemberCall, CallLoc,
                   This.emitRawPointer(*this),
                   C.getCanonicalTagType(CalleeDecl->getParent()),
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  P3100SkipNullGuard = false;
 
   // C++ [class.virtual]p12:
   //   Explicit qualification with the scope operator (5.1) suppresses the

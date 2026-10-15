@@ -763,6 +763,23 @@ public:
   /// checked for null, so that a null check of its own address would report
   /// the same null dereference again.
   static bool isP3100CheckedMemberSubobject(const Expr *E);
+  /// P3100: whether the glvalue E is already a reference -- a reference
+  /// variable or parameter, a reference member, a call returning a reference
+  /// (through std::move and the like, their argument), under parentheses and
+  /// qualification conversions.  It indirects through nothing: a null
+  /// reference was reported where it was bound, and a binding to it, an
+  /// access through it or a conversion of it is not checked for null again.
+  static bool isP3100ReferenceGLValue(const Expr *E);
+  /// P3100: set around a type check whose ub:expr.unary.dereference.nullptr
+  /// guard is not wanted (the glvalue is already a reference, see
+  /// isP3100ReferenceGLValue), leaving the sanitizer null check as it is.
+  bool P3100SkipNullGuard = false;
+  /// P3100: set by EmitCheckedLValue when the load or store of the glvalue it
+  /// is about to emit copies an empty class (an empty non-virtual base of
+  /// the glvalue's class): the access reads or writes no object, so its null
+  /// check is the .indirection leaf.  Consumed by EmitCheckedLValue first
+  /// thing, and set again around its own type check for EmitTypeCheck.
+  bool P3100EmptyCopy = false;
   /// P3100: the pointer arithmetic (a + i, a - i) that is the operand of the
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.

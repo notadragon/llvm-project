@@ -14,12 +14,8 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc
 // RUN: %t.acc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-768 in this fork's open-issues/).
-//
-// A trivial copy or move of an empty class through a null pointer accesses
-// no object, so the indirection is reported once under .indirection
+// P3100: a trivial copy or move of an empty class through a null pointer
+// accesses no object, so the indirection is reported once under .indirection
 // (DECISIONS.md E86 (a); Runnable/p3100-null-empty-class-copy.cpp has the
 // first forms): passing or returning `*ep` by value, list-initializing
 // from it, copying from a reference cast of it, move-assigning from it, in
@@ -30,12 +26,12 @@
 // member of `*hp` copied.  Copying an empty virtual base reads the base's
 // offset through the pointer, the .access leaf.  A non-null pointer is not
 // reported.
-// Clang reports the empty non-virtual bases and the store to the empty
-// member under .access.  When fixed, this XFAIL becomes an XPASS.
+// (CLANG-768: the empty non-virtual bases and the store to the empty member
+// were reported under .access.)
 // (GCC mirror: the forms up to `tcopy` are GCC's extra forms in
-// g++.dg/contracts/cpp26/p3100-null-empty-class-copy.h; GCC does not check
-// `ebase_move`, the empty members or `hdmember_base`, gnu_gcc
-// open-issues/README.md.)
+// g++.dg/contracts/cpp26/p3100-null-empty-class-copy.h; the others are
+// owed, gnu_gcc GCC-813.  GCC does not check `ebase_move`, the empty
+// members or `hdmember_base`, gnu_gcc GCC-812.)
 
 #include <contracts>
 #include <csetjmp>

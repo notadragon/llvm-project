@@ -750,12 +750,14 @@ RValue
 CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
   // P3100: binding to a base of an object checks the object before its
   // conversion to the base (see P3100BaseConversionUse); a member
-  // subobject's own object pointer was checked by its member access.
+  // subobject's own object pointer was checked by its member access, and a
+  // reference (isP3100ReferenceGLValue) indirects through nothing.
   P3100BaseConversionUse BaseUse;
   if (getLangOpts().ContractsP3100)
     if (const CastExpr *CE = getP3100BaseConversion(E); CE && CE->isGLValue()) {
       BaseUse = {CE, TCK_ReferenceBinding, E->getExprLoc()};
-      BaseUse.SkipNull = isP3100CheckedMemberSubobject(CE->getSubExpr());
+      BaseUse.SkipNull = isP3100CheckedMemberSubobject(CE->getSubExpr()) ||
+                         isP3100ReferenceGLValue(CE->getSubExpr());
       P3100BaseConversion = &BaseUse;
     }
   // Emit the expression as an lvalue.
@@ -783,8 +785,14 @@ CodeGenFunction::EmitReferenceBindingToExpr(const Expr *E) {
       SkippedChecks.set(SanitizerKind::Null, true);
     if (BaseUse.Checked)
       SkippedChecks.set(SanitizerKind::Null, true);
+    // P3100: a reference bound to a reference (`return r;`, `id(r)`,
+    // `const int &r2 = r;`) indirects through nothing: a null r was
+    // reported where it was bound.
+    P3100SkipNullGuard =
+        getLangOpts().ContractsP3100 && isP3100ReferenceGLValue(E);
     EmitTypeCheck(TCK_ReferenceBinding, E->getExprLoc(), Value, Ty,
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+    P3100SkipNullGuard = false;
   } else if (E->getType()->isFunctionType()) {
     // P3100: binding a reference to `*fp` checks fp for null; the sanitizer
     // checks above mean nothing for a function.
@@ -830,6 +838,13 @@ bool CodeGenFunction::sanitizePerformTypeCheck() const {
          SanOpts.has(SanitizerKind::Alignment) ||
          SanOpts.has(SanitizerKind::ObjectSize) ||
          SanOpts.has(SanitizerKind::Vptr);
+}
+
+/// P3100: whether Ty is an empty class, whose trivial copy reads or writes no
+/// object.
+static bool isP3100EmptyClass(QualType Ty) {
+  const auto *RD = Ty->getAsCXXRecordDecl();
+  return RD && RD->hasDefinition() && RD->isEmpty();
 }
 
 /// True if a type check of kind TCK is an access that carries the P3100
@@ -925,13 +940,14 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // that a load or store follows; a reference binding, a member call and a
     // member access whose address alone is used are its .indirection leaf.
     // The trivial copy of an empty class, loaded or stored, accesses no
-    // object: .indirection.
+    // object (nor does that of an empty base, P3100EmptyCopy): .indirection.
+    // An access through a glvalue that is already a reference gets no guard
+    // (P3100SkipNullGuard).
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
-        !IsGuaranteedNonNull &&
+        !P3100SkipNullGuard && !IsGuaranteedNonNull &&
         isP3100NullCheck(TCK, Ptr == CXXABIThisValue)) {
-      const auto *RD = Ty->getAsCXXRecordDecl();
-      bool EmptyClass = RD && RD->hasDefinition() && RD->isEmpty();
+      bool EmptyClass = isP3100EmptyClass(Ty) || P3100EmptyCopy;
       bool Access = ((TCK == TCK_Load || TCK == TCK_Store) && !EmptyClass) ||
                     (TCK == TCK_MemberAccess && P3100MemberAccessed);
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
@@ -1928,18 +1944,65 @@ static LValue emitP3100DerivedToBaseLValue(CodeGenFunction &CGF,
                             CGF.CGM.getTBAAInfoForSubobject(LV, E->getType()));
 }
 
+static const Expr *stripP3100NoOps(const Expr *E);
+
+/// P3100: the argument of E if E is a call to std::move, std::forward,
+/// std::forward_like, std::move_if_noexcept or std::as_const that Clang
+/// emits as a builtin (the result is the argument's glvalue), else null.
+static const Expr *getP3100BuiltinMoveArg(const Expr *E) {
+  const auto *CE = dyn_cast<CallExpr>(E);
+  if (!CE || CE->getNumArgs() != 1)
+    return nullptr;
+  switch (CE->getBuiltinCallee()) {
+  case Builtin::BImove:
+  case Builtin::BImove_if_noexcept:
+  case Builtin::BIforward:
+  case Builtin::BIforward_like:
+  case Builtin::BIas_const:
+    return CE->getArg(0);
+  default:
+    return nullptr;
+  }
+}
+
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
   bool P3100BaseConverted = false;
   bool NullCheckOnly = std::exchange(P3100NullCheckOnly, false);
+  // P3100: a load or store that copies an empty class -- E's own, or an
+  // empty non-virtual base of E's class that E is converted to -- reads or
+  // writes no object (DECISIONS.md E86 (a)), so its null check is the
+  // .indirection leaf.
+  bool EmptyCopy = std::exchange(P3100EmptyCopy, false);
+  if (getLangOpts().ContractsP3100 && (TCK == TCK_Load || TCK == TCK_Store) &&
+      isP3100EmptyClass(E->getType()))
+    EmptyCopy = true;
+  // P3100: std::move(x) and the like, emitted as builtins, are x: x is
+  // checked as the access's glvalue, so that `S s2 = std::move(p->s)`
+  // checks p once, for the copy's read.
+  if (getLangOpts().ContractsP3100)
+    if (const Expr *Arg = getP3100BuiltinMoveArg(stripP3100NoOps(E))) {
+      P3100EmptyCopy = EmptyCopy;
+      P3100NullCheckOnly = NullCheckOnly;
+      LValue ArgLV = EmitCheckedLValue(Arg, TCK);
+      LV = MakeNaturalAlignPointeeAddrLValue(ArgLV.getPointer(*this),
+                                             E->getType());
+      if (P3100OverlapSrc && stripP3100OverlapGlvalue(E) == P3100OverlapSrc)
+        P3100OverlapSrcAddr = LV.getAddress();
+      return LV;
+    }
   // P3100: whether the member access E (or the one whose object expression E
   // is) is followed by a load or store, for the leaf of its null check.  A
-  // load or store of E makes it so; the object expression of a member access
-  // inherits the answer from that access.
-  bool MemberAccessed = TCK == TCK_Load || TCK == TCK_Store;
+  // load or store of E makes it so, unless it copies an empty class; the
+  // object expression of a member access inherits the answer from that
+  // access.
+  bool MemberAccessed = (TCK == TCK_Load || TCK == TCK_Store) && !EmptyCopy;
   if (TCK == TCK_MemberAccess)
     MemberAccessed = std::exchange(P3100MemberAccessed, false);
-  const Expr *Inner = E->IgnoreParens();
+  // Under P3100 a qualification conversion of the member access (the
+  // `const S` of a copy's source) does not hide it.
+  const Expr *Inner =
+      getLangOpts().ContractsP3100 ? stripP3100NoOps(E) : E->IgnoreParens();
   bool IsMemberAccess = isa<MemberExpr>(Inner);
   if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
       BO && BO->isPtrMemOp())
@@ -1965,6 +2028,9 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
         TCK == TCK_MemberAccess &&
         (MemberAccessed || isP3100VirtualBaseConversion(CE));
     P3100NullCheckOnly = true;
+    // A copy of an empty non-virtual base reads or writes nothing of the
+    // object; a virtual one reads the base's offset through it.
+    P3100EmptyCopy = EmptyCopy && !isP3100VirtualBaseConversion(CE);
     LV = emitP3100DerivedToBaseLValue(
         *this, CE, EmitCheckedLValue(CE->getSubExpr(), TCK));
     P3100MemberAccessed = false;
@@ -1983,7 +2049,7 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   bool P3100BaseChecked = P3100SubscriptBaseGuarded;
   P3100SubscriptBaseGuarded = false;
   if (getLangOpts().ContractsP3100) {
-    const Expr *Inner = E->IgnoreParens();
+    const Expr *Inner = stripP3100NoOps(E);
     if (isa<MemberExpr>(Inner))
       P3100BaseChecked = true;
     else if (const auto *BO = dyn_cast<BinaryOperator>(Inner);
@@ -2011,7 +2077,15 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
       SkippedChecks.set(SanitizerKind::Vptr, true);
     }
     P3100MemberAccessed = TCK == TCK_MemberAccess && MemberAccessed;
+    // P3100: an access through a glvalue that is already a reference (a
+    // call returning one, a reference variable under a qualification
+    // conversion) indirects through nothing.
+    P3100SkipNullGuard =
+        getLangOpts().ContractsP3100 && isP3100ReferenceGLValue(E);
+    P3100EmptyCopy = EmptyCopy;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
+    P3100EmptyCopy = false;
+    P3100SkipNullGuard = false;
     P3100MemberAccessed = false;
   }
   // P3100: where the value a scalar assignment stores is loaded from.
@@ -5166,6 +5240,25 @@ bool CodeGenFunction::isP3100CheckedMemberSubobject(const Expr *E) {
   }
 }
 
+bool CodeGenFunction::isP3100ReferenceGLValue(const Expr *E) {
+  while (true) {
+    E = stripP3100NoOps(E);
+    if (const Expr *Arg = getP3100BuiltinMoveArg(E)) {
+      E = Arg;
+      continue;
+    }
+    if (const auto *DRE = dyn_cast<DeclRefExpr>(E))
+      return isa<VarDecl>(DRE->getDecl()) &&
+             DRE->getDecl()->getType()->isReferenceType();
+    if (const auto *ME = dyn_cast<MemberExpr>(E))
+      return isa<FieldDecl>(ME->getMemberDecl()) &&
+             ME->getMemberDecl()->getType()->isReferenceType();
+    if (const auto *CE = dyn_cast<CallExpr>(E))
+      return CE->isGLValue() && !CE->getType()->isFunctionType();
+    return false;
+  }
+}
+
 /// Strip parentheses and qualification conversions from E.
 static const Expr *stripP3100NoOps(const Expr *E) {
   while (true) {
@@ -5231,7 +5324,15 @@ void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
   SkippedChecks.set(SanitizerKind::Vptr, true);
   TypeCheckKind TCK = Virtual ? TCK_MemberAccess : Use.TCK;
   P3100MemberAccessed = TCK == TCK_MemberAccess && (Virtual || Use.Accessed);
+  // A store to an empty non-virtual base (p->E::operator=(e)) writes
+  // nothing of the object (see P3100EmptyCopy).
+  QualType To = Use.Cast->getType();
+  if (const auto *PT = To->getAs<PointerType>())
+    To = PT->getPointeeType();
+  P3100EmptyCopy =
+      (TCK == TCK_Load || TCK == TCK_Store) && isP3100EmptyClass(To);
   EmitTypeCheck(TCK, Use.Loc, Ptr, Ty, CharUnits::Zero(), SkippedChecks);
+  P3100EmptyCopy = false;
   P3100MemberAccessed = false;
 }
 

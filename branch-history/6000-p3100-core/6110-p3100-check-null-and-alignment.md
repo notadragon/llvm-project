@@ -84,8 +84,15 @@ trivial destructor called through a pointer or `*p` (`sp->~S()`,
 conversion.  A trivial assignment called through a pointer,
 `sp->operator=(s)`, is a store through it, `.access`, as `*sp = s` is.  The
 trivial copy of an empty class, loaded or stored, accesses no object, so its
-check is `.indirection`.  `this`, the
-address of an object, an array and a reference are not checked.  **A fold
+check is `.indirection`, and so is that of an empty non-virtual base of the
+object (`P3100EmptyCopy`).  A copy of a class member reads it, `.access`,
+also under a qualification conversion or through `std::move`.  `this`, the
+address of an object, an array and a reference are not checked, and a
+glvalue that is already a reference (`isP3100ReferenceGLValue`: a reference
+variable, a reference member, a call returning a reference) indirects
+through nothing: a binding to it, a conversion of it and an access through
+it get no null guard (`P3100SkipNullGuard`), so one null dereference bound
+to a reference is reported once.  **A fold
 keeps the check:** an evaluation that is not manifestly constant-evaluated
 gives up on an indirection through a null pointer
 (`refuseP3100NullIndirection` in `ExprConstant.cpp`: `*p`, `p->m`, `p[i]`,
@@ -101,8 +108,9 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
 the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
-`P3100SubscriptIndirection` and `P3100NullCheckOnly` flags and
-`isP3100CheckedMemberSubobject`;
+`P3100SubscriptIndirection`, `P3100NullCheckOnly`, `P3100SkipNullGuard`
+and `P3100EmptyCopy` flags, `isP3100CheckedMemberSubobject` and
+`isP3100ReferenceGLValue`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
 declaration, as are `EmitImplicitFunctionIndirectionGuard`,
@@ -126,7 +134,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #12, #13
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #8, #13, #14
 - clang/lib/CodeGen/CGExprComplex.cpp : #0
 - clang/lib/CodeGen/CGBuiltin.cpp : #0
 - clang/lib/AST/ExprConstant.cpp : #11, #39, #40, #41, #42, #46, #47, #48, #49, #50
@@ -183,6 +191,9 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-trivial-member-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-empty-class-copy.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-empty-class-copy-extra.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-binding-read.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-reference-rebind.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *
