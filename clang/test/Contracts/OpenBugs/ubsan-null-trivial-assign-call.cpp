@@ -11,8 +11,8 @@
 // EmitCheckedForStore (the FIXME there), where `(*sp).operator=(s)` and
 // `*sp = s` are checked as stores.  The store faults with no report.  When
 // it is reported, this XFAIL becomes an XPASS, the signal to close the bug.
-// The P3100 check is CLANG-760
-// (OpenBugs/p3100-null-trivial-member-call.cpp).
+// The P3100 check, which is fixed on this branch, is CLANG-760
+// (Runnable/p3100-null-trivial-member-call.cpp).
 // (GCC mirror: owed, gnu_gcc open-issues/README.md; stock GCC
 // -fsanitize=null reports it.)
 

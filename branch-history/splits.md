@@ -261,7 +261,7 @@ a constructor's or destructor's function-try-block handler
 
 - +/^  \/\/ P3100: a member function of \*this called before the bases are$/
 
-## clang/lib/CodeGen/CGExprCXX.cpp#4
+## clang/lib/CodeGen/CGExprCXX.cpp#7
 
 The member call's type check in `EmitCXXMemberOrOperatorMemberCallExpr`:
 the P3100 null check of an object converted to a base class, made by the

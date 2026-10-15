@@ -10,20 +10,14 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc
 // RUN: %t.acc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-762 in this fork's open-issues/).
-//
-// A trivial copy or move of an empty class through a null pointer accesses
-// no object -- the class has no member to read or write -- so by
-// DECISIONS.md E86 the indirection belongs to .indirection, but Clang
-// reports it under .access, as for a class with a member: assigning to
-// `*ep` (`*ep = e`, `*ep = E()`), copying or moving from it (`e = *ep`,
-// `E e2 = *ep`, `E e2 = std::move(*ep)`).  `ep->operator=(e)` is not
-// checked at all (CLANG-760).  Expected: one report each under
-// .indirection and none under .access; the same forms for a class with a
-// member (the controls) stay .access.  When fixed, this XFAIL becomes an
-// XPASS.
+// P3100: a trivial copy or move of an empty class through a null pointer
+// accesses no object -- the class has no member to read or write -- so the
+// indirection is reported once under .indirection, not .access
+// (CLANG-762, DECISIONS.md E86): assigning to `*ep` (`*ep = e`,
+// `*ep = E()`, `ep->operator=(e)`), copying or moving from it (`e = *ep`,
+// `E e2 = *ep`, `E e2 = std::move(*ep)`).  The same forms for a class with
+// a member read or write it, the .access leaf.  A non-null pointer is not
+// reported.
 // (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports the
 // assignments to `*ep` under .indirection, and does not check the copies
 // from it.)

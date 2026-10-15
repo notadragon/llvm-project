@@ -10,29 +10,23 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc
 // RUN: %t.acc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-759 and CLANG-760 in this fork's open-issues/).
-//
-// A trivial special member function called explicitly through a null
-// pointer is not checked.  A trivial destructor call evaluates its object
-// expression and accesses nothing, like a pseudo-destructor call, so
-// `sp->~S()`, `(*sp).~S()`, `sp->S::~S()`, the destructor of a base at a
-// nonzero offset (`dp->S::~S()`, `(*dp).S::~S()`) and one in a template
-// should each report once under .indirection, and a virtual base's
-// (`vp->S::~S()`, which loads the base's offset through vp) under .access
-// (CLANG-759): none is reported.  A trivial assignment called through the
-// pointer, `sp->operator=(s)`, from a temporary, or a base's
-// `dp->S::operator=(s)`, stores through it as `*sp = s` and
-// `(*sp).operator=(s)` do (both reported, the controls), so it should report
-// once under .access (CLANG-760): none is, and the store faults.  `this`, a
-// declared object, the address of an object and a non-null pointer are not
-// checked (the other controls).  A fault is caught as SIGSEGV and resumed
-// with siglongjmp, so one run counts every form.  When both are fixed, this
-// XFAIL becomes an XPASS.
+// P3100: a trivial special member function called explicitly through a null
+// pointer.  A trivial destructor call evaluates its object expression and
+// accesses nothing, like a pseudo-destructor call: `sp->~S()`,
+// `(*sp).~S()`, `sp->S::~S()`, the destructor of a base at a nonzero offset
+// (`dp->S::~S()`, `(*dp).S::~S()`, p checked before the conversion) and one
+// in a template are each reported once under .indirection (CLANG-759); a
+// virtual base's (`vp->S::~S()`) loads the base's offset through vp, the
+// .access leaf.  A trivial assignment called through the pointer,
+// `sp->operator=(s)`, from a temporary, or a base's `dp->S::operator=(s)`,
+// stores through it as `*sp = s` and `(*sp).operator=(s)` do, so it is
+// reported once under .access (CLANG-760).  `this`, a declared object and
+// the address of an object are not checked; neither is a non-null pointer.
+// A fault after the report is caught as SIGSEGV and resumed with
+// siglongjmp, so one run counts every form.
 // (GCC mirror: sdtor / sdtor_star in
-// g++.dg/contracts/cpp26/p3100-null-unaccessed-indirection-edges.h; GCC
-// reports every form here.)
+// g++.dg/contracts/cpp26/p3100-null-unaccessed-indirection-edges.h; the
+// other forms are owed, gnu_gcc open-issues/README.md.)
 
 #include <contracts>
 #include <csetjmp>

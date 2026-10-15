@@ -303,10 +303,21 @@ void CodeGenFunction::EmitIgnoredMemberBase(const Expr *Base, bool IsArrow,
                                             SourceLocation Loc) {
   // P3100: `p->m` is `(*p).m`, and the object expression is evaluated even
   // when the member is static ([expr.ref]); `(*p).m` is checked as a
-  // discarded `*p`.
+  // discarded `*p`.  A conversion of p to a base class (the object of a
+  // trivial destructor called as p->B::~B()) checks p before it converts
+  // (see P3100BaseConversionUse).
   if (IsArrow && getLangOpts().ContractsP3100 &&
       Base->getType()->isPointerType() && !isP3100NonNullPointerOperand(Base)) {
-    EmitImplicitIndirectionGuard(EmitScalarExpr(Base), Loc);
+    P3100BaseConversionUse BaseUse;
+    if (const CastExpr *CE = getP3100BaseConversion(Base)) {
+      BaseUse = {CE, TCK_ReferenceBinding, Loc};
+      BaseUse.GuardOnly = true;
+      P3100BaseConversion = &BaseUse;
+    }
+    llvm::Value *Ptr = EmitScalarExpr(Base);
+    P3100BaseConversion = nullptr;
+    if (!BaseUse.Checked)
+      EmitImplicitIndirectionGuard(Ptr, Loc);
     return;
   }
   EmitIgnoredExpr(Base);
@@ -913,11 +924,15 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // A load or store is the group's .access leaf, and so is a member access
     // that a load or store follows; a reference binding, a member call and a
     // member access whose address alone is used are its .indirection leaf.
+    // The trivial copy of an empty class, loaded or stored, accesses no
+    // object: .indirection.
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
         !IsGuaranteedNonNull &&
         isP3100NullCheck(TCK, Ptr == CXXABIThisValue)) {
-      bool Access = TCK == TCK_Load || TCK == TCK_Store ||
+      const auto *RD = Ty->getAsCXXRecordDecl();
+      bool EmptyClass = RD && RD->hasDefinition() && RD->isEmpty();
+      bool Access = ((TCK == TCK_Load || TCK == TCK_Store) && !EmptyClass) ||
                     (TCK == TCK_MemberAccess && P3100MemberAccessed);
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
     }

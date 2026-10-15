@@ -78,7 +78,13 @@ when the glvalue is an indirection (`isP3100IndirectionGLValue`: `&*p`,
 expression); `&p[i]` checks `p`, as an accessed `p[i]` does; a conversion
 of `*p` to a base checks `p` before converting.  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
-pseudo-destructor named through `->` (`sp->sf()`, `sp->k`).  `this`, the
+pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
+trivial destructor called through a pointer or `*p` (`sp->~S()`,
+`(*sp).~S()`), checking a pointer converted to a base before the
+conversion.  A trivial assignment called through a pointer,
+`sp->operator=(s)`, is a store through it, `.access`, as `*sp = s` is.  The
+trivial copy of an empty class, loaded or stored, accesses no object, so its
+check is `.indirection`.  `this`, the
 address of an object, an array and a reference are not checked.  **A fold
 keeps the check:** an evaluation that is not manifestly constant-evaluated
 gives up on an indirection through a null pointer
@@ -120,7 +126,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4:0, #9, #10
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #12, #13
 - clang/lib/CodeGen/CGExprComplex.cpp : #0
 - clang/lib/CodeGen/CGBuiltin.cpp : #0
 - clang/lib/AST/ExprConstant.cpp : #11, #39, #40, #41, #42, #46, #47, #48, #49, #50
@@ -175,6 +181,8 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-function-indirection-constexpr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-trivial-member-call.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-empty-class-copy.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

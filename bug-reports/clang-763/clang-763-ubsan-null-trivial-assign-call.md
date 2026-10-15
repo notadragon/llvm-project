@@ -1,7 +1,9 @@
 # CLANG-763: `-fsanitize=null` does not check a trivial assignment operator called through a pointer
 
-**Status:** Open here; open upstream.  The P3100 check on this branch is
-CLANG-760 (`../../open-issues/`)
+**Status:** Open here; open upstream.  The P3100 check on this branch,
+CLANG-760, is fixed here (M67-Clang: under `-fcontracts-p3100` only, as
+CLANG-747 was for CLANG-748); whether to fix the stock sanitizer here too is
+owed to the user, as DECISIONS.md E84 was for CLANG-748
 **Component:** clang:codegen
 **Upstream Link:** None found (searched 2026-10-14) -- filing owed; related
 [#203737](https://github.com/llvm/llvm-project/pull/203737) (merged; checks

@@ -343,6 +343,14 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   }
 
   if (isa<CXXDestructorDecl>(MD) && MD->isTrivial()) {
+    // P3100: the call evaluates the object expression and accesses
+    // nothing, as a pseudo-destructor call does
+    // (EmitCXXPseudoDestructorExpr): p->~S() and (*p).~S() are
+    // indirections through p.
+    if (getLangOpts().ContractsP3100) {
+      EmitIgnoredMemberBase(Base, IsArrow, CE->getExprLoc());
+      return RValue::get(nullptr);
+    }
     (void)getLValueForThis(); // Emit LHS for side effects.
     return RValue::get(nullptr);
   }
@@ -350,7 +358,27 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   if (TrivialAssignment) {
     // We don't like to generate the trivial copy/move assignment operator
     // when it isn't necessary; just produce the proper effect here.
+    // P3100: called through a pointer, p->operator=(x) stores through p, as
+    // *p = x does: p is checked as EmitCheckedLValue checks *p, before a
+    // conversion to a base class (see P3100BaseConversionUse).
+    bool P3100Store = IsArrow && getLangOpts().ContractsP3100;
+    P3100BaseConversionUse BaseUse;
+    if (P3100Store)
+      if (const CastExpr *BaseCE = getP3100BaseConversion(Base)) {
+        BaseUse = {BaseCE, TCK_Store, Base->getExprLoc()};
+        P3100BaseConversion = &BaseUse;
+      }
     LValue This = getLValueForThis(/*EmitCheckedForStore=*/true);
+    P3100BaseConversion = nullptr;
+    if (P3100Store) {
+      SanitizerSet SkippedChecks;
+      if (IsWrappedCXXThis(Base))
+        SkippedChecks.set(SanitizerKind::Alignment, true);
+      if (BaseUse.Checked || isP3100NonNullPointerOperand(Base))
+        SkippedChecks.set(SanitizerKind::Null, true);
+      EmitTypeCheck(TCK_Store, Base->getExprLoc(), This, This.getType(),
+                    SkippedChecks);
+    }
 
     // It's important that we use the result of EmitCheckedLValue here rather
     // than emitting call arguments, in order to preserve TBAA information
