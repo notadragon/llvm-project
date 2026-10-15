@@ -3043,6 +3043,13 @@ def fno_sanitize_recover : Flag<["-"], "fno-sanitize-recover">,
 // validated in the driver (SanitizerArgs); the driver re-renders the resolved
 // per-check semantics to cc1 for CodeGen to consume.  RejectNegative:
 // there is no -fno- form (a check can never be silently skipped).
+// Limitation (DECISIONS.md E90 (b)): the local-bounds, address, memory and
+// thread checks are inserted by LLVM passes after optimization.  When one
+// of them is routed to observe or noexcept_observe, which continue after
+// the violation handler returns, the handler's side effects are not
+// guaranteed to be visible to the code after the check at -O1 and above:
+// the program goes on to perform the undefined access anyway.  The checks
+// the front end emits are not affected.
 def fsanitize_semantic_EQ : CommaJoined<["-"], "fsanitize-semantic=">,
                             Group<f_clang_Group>,
                             Visibility<[ClangOption, CC1Option]>,

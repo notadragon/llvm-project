@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-769
+**Next ID:** CLANG-770
 
 ## Layout
 
@@ -150,4 +150,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-764 | Document the DECISIONS.md E90 (b) limitation (CLANG-761) where Clang documents `-fsanitize-semantic=` routing (the contracts / UBSan routing docs this branch ships) and in p3100-clang-implementation.md: after a routed local-bounds, address, memory or thread check reports and continues, the handler's side effects are not guaranteed visible at -O1 and above, since the check is inserted after optimization and the program proceeds into the undefined access | task | `clang/docs/` (routing section) |
+| CLANG-769 | Clang ships no user documentation for `-fsanitize-semantic=` (nor for the other P3100 / contracts options) under `clang/docs/`: the routing, its semantics and the DECISIONS.md E90 (b) limitation (CLANG-761) are described only in the `Options.td` comment and help text and in notadragon's p3100-clang-implementation.md, where GCC documents `-fsanitize-semantic=` in `invoke.texi`.  Found 2026-10-15 (M69-Clang, CLANG-764 having assumed such docs existed) | task | `clang/docs/UsersManual.md` or `UndefinedBehaviorSanitizer.md` |
