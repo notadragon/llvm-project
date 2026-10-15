@@ -37,7 +37,7 @@ declarations share earlier hunks of `CodeGenFunction.h`.
 ## Contents
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitUnconditionalCheck, @isP3100ThisObject, @EmitImplicitHandlerMemberCheck
 - clang/lib/CodeGen/CGException.cpp : #0
-- clang/lib/CodeGen/CGExprCXX.cpp : #1:0
+- clang/lib/CodeGen/CGExprCXX.cpp : #2:0
 - clang/test/Contracts/Runnable/p3100-handler-member-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-handler-member-enforce.cpp : *

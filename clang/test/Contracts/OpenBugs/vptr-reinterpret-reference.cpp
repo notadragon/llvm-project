@@ -13,8 +13,8 @@
 // through the reference are reported (the controls).  When every form is
 // reported, this XFAIL becomes an XPASS, the signal to close the bug.
 // (GCC mirror: g++.dg/ubsan/vptr-reinterpret-reference.C, a passing test
-// there: stock GCC -fsanitize=vptr reports the direct, reference-variable and
-// pointer forms.)
+// there: stock GCC -fsanitize=vptr reports all six forms -- the direct,
+// reference-variable, pointer and member-call forms, `B &&`, `B &` param.)
 
 #include <cstdio>
 

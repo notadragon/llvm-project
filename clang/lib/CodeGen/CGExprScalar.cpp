@@ -752,7 +752,8 @@ public:
     if (isa<MemberPointerType>(E->getType())) // never sugared
       return CGF.CGM.getMemberPointerConstant(E);
 
-    return EmitLValue(E->getSubExpr()).getPointer(CGF);
+    // P3100: `&*p` is an indirection through p.
+    return CGF.EmitUnaccessedLValue(E->getSubExpr()).getPointer(CGF);
   }
   Value *VisitUnaryDeref(const UnaryOperator *E) {
     if (E->getType()->isVoidType())
@@ -2309,13 +2310,13 @@ Value *ScalarExprEmitter::VisitConvertVectorExpr(ConvertVectorExpr *E) {
 
 Value *ScalarExprEmitter::VisitMemberExpr(MemberExpr *E) {
   if (CodeGenFunction::ConstantEmission Constant = CGF.tryEmitAsConstant(E)) {
-    CGF.EmitIgnoredExpr(E->getBase());
+    CGF.EmitIgnoredMemberBase(E->getBase(), E->isArrow(), E->getExprLoc());
     return CGF.emitScalarConstant(Constant, E);
   } else {
     Expr::EvalResult Result;
     if (E->EvaluateAsInt(Result, CGF.getContext(), Expr::SE_AllowSideEffects)) {
       llvm::APSInt Value = Result.Val.getInt();
-      CGF.EmitIgnoredExpr(E->getBase());
+      CGF.EmitIgnoredMemberBase(E->getBase(), E->isArrow(), E->getExprLoc());
       return Builder.getInt(Value);
     }
   }

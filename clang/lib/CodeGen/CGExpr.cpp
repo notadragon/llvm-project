@@ -266,8 +266,50 @@ void CodeGenFunction::EmitIgnoredExpr(const Expr *E) {
       return EmitIgnoredConditionalOperator(CondOp);
   }
 
-  // Just emit it as an l-value and drop the result.
-  EmitLValue(E);
+  // Just emit it as an l-value and drop the result.  P3100: a discarded `*p`
+  // is still an indirection through p.
+  EmitUnaccessedLValue(E);
+}
+
+LValue CodeGenFunction::EmitUnaccessedLValue(const Expr *E,
+                                             KnownNonNull_t IsKnownNonNull) {
+  if (!getLangOpts().ContractsP3100)
+    return EmitLValue(E, IsKnownNonNull);
+  const Expr *Inner = E->IgnoreParens();
+  // p[i]: EmitArraySubscriptExpr checks p, as for an accessed p[i], under
+  // .indirection (see P3100SubscriptIndirection).
+  if (isa<ArraySubscriptExpr>(Inner)) {
+    P3100SubscriptIndirection = true;
+    return EmitLValue(E, IsKnownNonNull);
+  }
+  // A conversion of `*p` to a base class checks p before it converts: the
+  // base may be at a nonzero offset (see P3100BaseConversionUse).
+  P3100BaseConversionUse BaseUse;
+  SourceLocation Loc;
+  if (const CastExpr *CE = getP3100BaseConversion(Inner);
+      CE && CE->isGLValue() && isP3100IndirectionGLValue(CE->getSubExpr(), Loc)) {
+    BaseUse = {CE, TCK_ReferenceBinding, Loc};
+    BaseUse.GuardOnly = true;
+    P3100BaseConversion = &BaseUse;
+  }
+  LValue LV = EmitLValue(E, IsKnownNonNull);
+  P3100BaseConversion = nullptr;
+  if (!BaseUse.Cast && LV.isSimple() && isP3100IndirectionGLValue(E, Loc))
+    EmitImplicitIndirectionGuard(LV.emitRawPointer(*this), Loc);
+  return LV;
+}
+
+void CodeGenFunction::EmitIgnoredMemberBase(const Expr *Base, bool IsArrow,
+                                            SourceLocation Loc) {
+  // P3100: `p->m` is `(*p).m`, and the object expression is evaluated even
+  // when the member is static ([expr.ref]); `(*p).m` is checked as a
+  // discarded `*p`.
+  if (IsArrow && getLangOpts().ContractsP3100 &&
+      Base->getType()->isPointerType() && !isP3100NonNullPointerOperand(Base)) {
+    EmitImplicitIndirectionGuard(EmitScalarExpr(Base), Loc);
+    return;
+  }
+  EmitIgnoredExpr(Base);
 }
 
 /// EmitAnyExpr - Emit code to compute the specified expression which
@@ -1739,7 +1781,7 @@ static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
   // Unary &.
   if (const UnaryOperator *UO = dyn_cast<UnaryOperator>(E)) {
     if (UO->getOpcode() == UO_AddrOf) {
-      LValue LV = CGF.EmitLValue(UO->getSubExpr(), IsKnownNonNull);
+      LValue LV = CGF.EmitUnaccessedLValue(UO->getSubExpr(), IsKnownNonNull);
       if (BaseInfo) *BaseInfo = LV.getBaseInfo();
       if (TBAAInfo) *TBAAInfo = LV.getTBAAInfo();
       return LV.getAddress();
@@ -1754,7 +1796,7 @@ static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
     case Builtin::BIaddressof:
     case Builtin::BI__addressof:
     case Builtin::BI__builtin_addressof: {
-      LValue LV = CGF.EmitLValue(Call->getArg(0), IsKnownNonNull);
+      LValue LV = CGF.EmitUnaccessedLValue(Call->getArg(0), IsKnownNonNull);
       if (BaseInfo) *BaseInfo = LV.getBaseInfo();
       if (TBAAInfo) *TBAAInfo = LV.getTBAAInfo();
       return LV.getAddress();
@@ -5160,12 +5202,18 @@ void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
   Use.Checked = true;
   if (Use.SkipNull)
     return;
+  bool Virtual = isP3100VirtualBaseConversion(Use.Cast);
+  // A use that accesses nothing: the .indirection guard, unless the
+  // conversion itself loads a virtual base's offset through the operand.
+  if (Use.GuardOnly && !Virtual) {
+    EmitImplicitIndirectionGuard(Ptr, Use.Loc);
+    return;
+  }
   // The null check only; the use checks the converted object otherwise.
   SanitizerSet SkippedChecks;
   SkippedChecks.set(SanitizerKind::Alignment, true);
   SkippedChecks.set(SanitizerKind::ObjectSize, true);
   SkippedChecks.set(SanitizerKind::Vptr, true);
-  bool Virtual = isP3100VirtualBaseConversion(Use.Cast);
   TypeCheckKind TCK = Virtual ? TCK_MemberAccess : Use.TCK;
   P3100MemberAccessed = TCK == TCK_MemberAccess && (Virtual || Use.Accessed);
   EmitTypeCheck(TCK, Use.Loc, Ptr, Ty, CharUnits::Zero(), SkippedChecks);
@@ -5807,12 +5855,17 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // P3100: an accessed p[i] is *(p + i), a dereference of p, so check p
     // itself; the element's address is not null for a nonzero i.  The
     // .indirection leaf where only an address is formed from it (&p[i].m).
-    if (Accessed && getLangOpts().ContractsP3100 &&
+    // An unaccessed p[i] (&p[i], a discarded p[i]; EmitUnaccessedLValue) is
+    // an indirection too, the .indirection leaf.
+    if ((Accessed || P3100AddressOnly) && getLangOpts().ContractsP3100 &&
         !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
-      if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts()))
-        SubscriptBaseGuarded = EmitImplicitNullDerefGuard(
+      if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts())) {
+        bool Guarded = EmitImplicitNullDerefGuard(
             BasePtr, E->getExprLoc(), /*Access=*/!P3100AddressOnly);
+        // Only an access type-checks the element's address afterwards.
+        SubscriptBaseGuarded = Accessed && Guarded;
+      }
     }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
     QualType ptrType = E->getBase()->getType();
@@ -6221,7 +6274,7 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
   // object expression sees it.
   bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
   if (DeclRefExpr *DRE = tryToConvertMemberExprToDeclRefExpr(*this, E)) {
-    EmitIgnoredExpr(E->getBase());
+    EmitIgnoredMemberBase(E->getBase(), E->isArrow(), E->getExprLoc());
     return EmitDeclRefLValue(DRE);
   }
 
@@ -7311,7 +7364,7 @@ CGCallee CodeGenFunction::EmitCallee(const Expr *E) {
     }
   } else if (auto ME = dyn_cast<MemberExpr>(E)) {
     if (auto FD = dyn_cast<FunctionDecl>(ME->getMemberDecl())) {
-      EmitIgnoredExpr(ME->getBase());
+      EmitIgnoredMemberBase(ME->getBase(), ME->isArrow(), ME->getExprLoc());
       return EmitDirectCallee(*this, FD);
     }
 

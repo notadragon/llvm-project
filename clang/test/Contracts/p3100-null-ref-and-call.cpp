@@ -39,10 +39,12 @@ int &shape_ref(int *p) {
 // CHECK: llvm.trap
 int shape_load(int *p) { return *p; }
 
-// Taking the address of a dereference accesses nothing and must stay
-// uninstrumented -- see p3100-null-deref-addr-of.cpp.
+// Taking the address of a dereference, &*p, accesses nothing but is an
+// indirection, checked by the .indirection leaf this group includes
+// (CLANG-753, DECISIONS.md E86; p3100-null-deref-addr-of.cpp pins that
+// .access alone leaves it).
 // CHECK-LABEL: define{{.*}} @_Z7addr_ofPi
-// CHECK-NOT: llvm.trap
+// CHECK: llvm.trap
 // CHECK: ret ptr
 int *addr_of(int *p) { return &*p; }
 

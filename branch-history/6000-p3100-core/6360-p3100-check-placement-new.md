@@ -43,7 +43,7 @@ whole, and the flag and the declaration share earlier hunks of
 
 ## Contents
 - clang/lib/CodeGen/CGContracts.cpp : @placementNewStoresNothing, @EmitImplicitPlacementNewGuards
-- clang/lib/CodeGen/CGExprCXX.cpp : #11, #12, #13, #14
+- clang/lib/CodeGen/CGExprCXX.cpp : #12, #13, #14, #15
 - clang/test/Contracts/Runnable/p3100-placement-align-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-enforce.cpp : *

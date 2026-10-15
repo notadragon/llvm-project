@@ -187,7 +187,7 @@ CodeGenFunction::EmitCXXPseudoDestructorExpr(const CXXPseudoDestructorExpr *E) {
     //   operator (), and the result of such a call has type void. The only
     //   effect is the evaluation of the postfix-expression before the dot or
     //   arrow.
-    EmitIgnoredExpr(E->getBase());
+    EmitIgnoredMemberBase(E->getBase(), E->isArrow(), E->getExprLoc());
   }
 
   return RValue::get(nullptr);

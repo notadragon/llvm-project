@@ -950,26 +950,74 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
   return true;
 }
 
+bool CodeGenFunction::isP3100NonNullPointerOperand(const Expr *E) {
+  if (IsWrappedCXXThis(E))
+    return true;
+  E = E->IgnoreParens();
+  while (const auto *CE = dyn_cast<CastExpr>(E)) {
+    switch (CE->getCastKind()) {
+    case CK_ArrayToPointerDecay:
+    case CK_FunctionToPointerDecay:
+    case CK_BuiltinFnToFnPtr:
+      return true;
+    case CK_NoOp:
+    case CK_BitCast:
+      E = CE->getSubExpr()->IgnoreParens();
+      continue;
+    default:
+      return false;
+    }
+  }
+  const auto *UO = dyn_cast<UnaryOperator>(E);
+  return UO && UO->getOpcode() == UO_AddrOf;
+}
+
+bool CodeGenFunction::isP3100IndirectionGLValue(const Expr *E,
+                                                SourceLocation &Loc) {
+  E = E->IgnoreParens();
+  if (const auto *CE = dyn_cast<CastExpr>(E)) {
+    if (CE->getCastKind() != CK_NoOp && CE->getCastKind() != CK_LValueBitCast)
+      return false;
+    return isP3100IndirectionGLValue(CE->getSubExpr(), Loc);
+  }
+  if (const auto *UO = dyn_cast<UnaryOperator>(E)) {
+    if (UO->getOpcode() == UO_Extension)
+      return isP3100IndirectionGLValue(UO->getSubExpr(), Loc);
+    if (UO->getOpcode() != UO_Deref ||
+        isP3100NonNullPointerOperand(UO->getSubExpr()))
+      return false;
+    Loc = UO->getExprLoc();
+    return true;
+  }
+  // The address of the result is the address of the operand chosen.
+  if (const auto *CO = dyn_cast<ConditionalOperator>(E))
+    return isP3100IndirectionGLValue(CO->getTrueExpr(), Loc) ||
+           isP3100IndirectionGLValue(CO->getFalseExpr(), Loc);
+  if (const auto *BO = dyn_cast<BinaryOperator>(E);
+      BO && BO->getOpcode() == BO_Comma)
+    return isP3100IndirectionGLValue(BO->getRHS(), Loc);
+  return false;
+}
+
+void CodeGenFunction::EmitImplicitIndirectionGuard(llvm::Value *Ptr,
+                                                   SourceLocation Loc) {
+  // The address of a local or a global is not null.
+  if (isa<llvm::AllocaInst, llvm::GlobalValue>(Ptr->stripPointerCasts()))
+    return;
+  EmitImplicitNullDerefGuard(Ptr, Loc, /*Access=*/false);
+}
+
 void CodeGenFunction::EmitImplicitFunctionIndirectionGuard(const Expr *E,
                                                            llvm::Value *Ptr) {
   if (!getLangOpts().ContractsP3100)
     return;
   // `*fp` with fp a null pointer to function is an indirection through a null
   // pointer ([expr.unary.op]) whether the function is then called or a
-  // reference is bound to it.  The glvalue's address is fp's value.
-  E = E->IgnoreParens();
-  while (const auto *CE = dyn_cast<CastExpr>(E)) {
-    if (CE->getCastKind() != CK_NoOp)
-      break;
-    E = CE->getSubExpr()->IgnoreParens();
-  }
-  const auto *UO = dyn_cast<UnaryOperator>(E);
-  if (!UO || UO->getOpcode() != UO_Deref)
-    return;
-  // `*fn`, fn a function: its address is never null.
-  if (isa<llvm::GlobalValue>(Ptr->stripPointerCasts()))
-    return;
-  EmitImplicitNullDerefGuard(Ptr, UO->getExprLoc(), /*Access=*/false);
+  // reference is bound to it.  The glvalue's address is fp's value (for a
+  // conditional, the value of the pointer chosen).
+  SourceLocation Loc;
+  if (isP3100IndirectionGLValue(E, Loc))
+    EmitImplicitIndirectionGuard(Ptr, Loc);
 }
 
 bool CodeGenFunction::EmitImplicitMisalignedGuard(llvm::Value *Ptr,

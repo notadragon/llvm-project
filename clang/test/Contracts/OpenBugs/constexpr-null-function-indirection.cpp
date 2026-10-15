@@ -1,4 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify -verify-ignore-unexpected=note -Wno-unused-value %s
+// RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify -verify-ignore-unexpected=note -Wno-unused-value %s \
+// RUN:   -fcontracts -fcontracts-p3100 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:observe
 // XFAIL: *
 
 // OPEN BUG (CLANG-756 in this fork's bug-reports/).  Stock Clang 18 to
@@ -12,8 +15,11 @@
 // object type).  The object forms and a call through the null pointer are
 // rejected (the controls, which pass today).  When the function forms are
 // rejected too, this XFAIL becomes an XPASS, the signal to close the bug.
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC rejects the
-// reference binding and accepts the other two.)
+// (GCC mirror: g++.dg/contracts/cpp26/open-bug-constexpr-null-function-indirection.C;
+// GCC rejects the reference binding and accepts the other two, GCC-801, and
+// accepts the object `&*p`, GCC-749.)  The second RUN line configures the
+// P3100 check of these indirections (CLANG-753), which leaves manifestly
+// constant evaluation unchanged.
 
 using F = int();
 struct S { int m; };

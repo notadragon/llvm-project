@@ -171,7 +171,7 @@ The C side of the predefined contracts macros: P3100's
 `__clang_contracts_p4299`, which rides with the P4299 commit.
 
 - +/^  \/\/ P4299's keywords need no header/
-## clang/lib/AST/ExprConstant.cpp#20
+## clang/lib/AST/ExprConstant.cpp#21
 
 `HandleFunctionCall`'s prologue runs the preconditions and then opens the
 P3098 capture scope.  The two are adjacent and in one segment, but only the
@@ -184,7 +184,7 @@ and `1090-p2900-base-sema-constexpr` keeps only the precondition call.
 
 - +/^  \/\/ P3098: postcondition captures must be destroyed/
 
-## clang/lib/AST/ExprConstant.cpp#23
+## clang/lib/AST/ExprConstant.cpp#24
 
 The same division at the other end of the function: tearing the capture
 scope down is P3098's, returning the contract result is the base's.
@@ -251,7 +251,7 @@ after its postconditions have been evaluated
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
-## clang/lib/CodeGen/CGExprCXX.cpp#1
+## clang/lib/CodeGen/CGExprCXX.cpp#2
 
 Two lexical P3100 checks of a member function called on `*this`, one
 statement each at the head of `EmitCXXMemberOrOperatorMemberCallExpr`: in
@@ -261,7 +261,7 @@ a constructor's or destructor's function-try-block handler
 
 - +/^  \/\/ P3100: a member function of \*this called before the bases are$/
 
-## clang/lib/CodeGen/CGExprCXX.cpp#3
+## clang/lib/CodeGen/CGExprCXX.cpp#4
 
 The member call's type check in `EmitCXXMemberOrOperatorMemberCallExpr`:
 the P3100 null check of an object converted to a base class, made by the

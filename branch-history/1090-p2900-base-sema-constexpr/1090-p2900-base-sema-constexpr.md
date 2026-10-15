@@ -104,7 +104,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #1, #2
-- clang/lib/AST/ExprConstant.cpp : @namespace, #33, #38, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #20:0, #23:1, @EvaluateAsInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, #13, #14, /InPredicate\(/
+- clang/lib/AST/ExprConstant.cpp : @namespace, #34, #43, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #21:0, #24:1, @EvaluateAsInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, #14, #15, /InPredicate\(/
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *

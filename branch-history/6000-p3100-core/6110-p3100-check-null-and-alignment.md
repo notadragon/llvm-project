@@ -68,8 +68,24 @@ reference binding, a `.*` call -- name the conversion in a
 and a reference bound to `*fp` check `fp` under `.indirection`
 (`EmitImplicitFunctionIndirectionGuard`, from `EmitCallee` and
 `EmitReferenceBindingToExpr`, whose type check skips a glvalue of function
-type); a function named directly, `(*fn)()`, is not checked.  Every
-alignment check is at a typed
+type), also through a cast to a reference, a conditional or a comma
+expression yielding `*fp`; a function named directly, `(*fn)()`, is not
+checked.  **An indirection whose result is not accessed** is undefined
+too, and `.indirection`: `EmitUnaccessedLValue` emits the operand of `&`
+and of `std::addressof` and a discarded expression and checks the pointer
+when the glvalue is an indirection (`isP3100IndirectionGLValue`: `&*p`,
+`*p;`, through a cast to a reference, a conditional or a comma
+expression); `&p[i]` checks `p`, as an accessed `p[i]` does; a conversion
+of `*p` to a base checks `p` before converting.  `EmitIgnoredMemberBase`
+checks the object pointer of a static member, an enumerator or a
+pseudo-destructor named through `->` (`sp->sf()`, `sp->k`).  `this`, the
+address of an object, an array and a reference are not checked.  **A fold
+keeps the check:** an evaluation that is not manifestly constant-evaluated
+gives up on an indirection through a null pointer
+(`refuseP3100NullIndirection` in `ExprConstant.cpp`: `*p`, `p->m`, `p[i]`,
+a static member's object expression), so CodeGen does not fold a constexpr
+call whose run-time check would fail; manifestly constant evaluation is
+unchanged.  Every alignment check is at a typed
 access, so it is `ub:basic.align.object.alignment.store`; a creation that
 performs no store (`.nostore`) is not checked.
 
@@ -83,7 +99,13 @@ the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 `isP3100CheckedMemberSubobject`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
-declaration, as is `EmitImplicitFunctionIndirectionGuard`.
+declaration, as are `EmitImplicitFunctionIndirectionGuard`,
+`EmitImplicitIndirectionGuard`, `EmitUnaccessedLValue`,
+`EmitIgnoredMemberBase` and the two predicates, and the `GuardOnly` field.
+The hooks that call `EmitUnaccessedLValue` and `EmitIgnoredMemberBase` in
+`CGExprScalar.cpp` (`&`, a static member's constant) are claimed whole by
+`6000-p3100-core`, which therefore uses them before this commit defines
+them.
 
 None outward.
 
@@ -95,10 +117,13 @@ CodeGen one.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
+- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #2, #3:0, #8, #9
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4:0, #9, #10
+- clang/lib/CodeGen/CGExprComplex.cpp : #0
+- clang/lib/CodeGen/CGBuiltin.cpp : #0
+- clang/lib/AST/ExprConstant.cpp : #11, #39, #40, #41, #42, #46, #47, #48, #49, #50
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.json : *
@@ -147,4 +172,9 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-base-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-function-indirection.cpp : *
 - clang/test/Contracts/p3100-null-function-indirection-codegen.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-function-indirection-constexpr.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
+- clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *

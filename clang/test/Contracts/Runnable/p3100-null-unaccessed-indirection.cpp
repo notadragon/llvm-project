@@ -10,22 +10,21 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc
 // RUN: %t.acc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
-
-// OPEN BUG (CLANG-753 in this fork's open-issues/).
-//
-// An indirection through a null pointer whose result is not accessed is not
-// checked: `&*p` (and `&p[0]`, in a template too), a discarded `*p;` or
-// `(void)*p`, a static member named through a null pointer (`sp->sf()`,
-// `(*sp).sf()`, `sp->k`, `&sp->k`), each of which evaluates `*p`
-// ([expr.unary.op], [expr.ref]), and `&*fp` and `*fp;` for a pointer to
-// function; nor is a constexpr call whose fold drops the check.  Expected
-// (DECISIONS.md E86 (a)): one report each under
-// ub:expr.unary.dereference.nullptr.indirection, as for a reference bound
-// to `*p` (which is reported), none under .access alone; a non-null pointer
-// reports nothing.
+// P3100: an indirection through a null pointer whose result is not accessed
+// is reported by ub:expr.unary.dereference.nullptr.indirection (CLANG-753,
+// DECISIONS.md E86) -- `&*p` (and `&p[0]`, in a template too), a discarded
+// `*p;` or `(void)*p`, a static member named through a null pointer
+// (`sp->sf()`, `(*sp).sf()`, `sp->k`, `&sp->k`), each of which evaluates
+// `*p` ([expr.unary.op], [expr.ref]), and `&*fp` and `*fp;` for a pointer
+// to function -- once each under noexcept_observe, at -O0 and -O2, as a
+// reference bound to `*p` is; .access alone reports none.  A constexpr
+// function's call that is not manifestly constant-evaluated is not folded
+// away when the pointer is null; with a pointer to an object, constant
+// evaluation is unchanged (the static_asserts).  A non-null pointer reports
+// nothing.  More forms: p3100-null-unaccessed-indirection-edges.cpp; folds:
+// p3100-null-unaccessed-indirection-fold.cpp.
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-unaccessed-indirection.C
-// and its -access variant, GCC-799, fixed there.)
+// and its -access variant, GCC-799.)
 
 #include <contracts>
 #include <cstdio>

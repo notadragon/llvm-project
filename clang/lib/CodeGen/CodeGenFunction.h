@@ -4990,11 +4990,47 @@ public:
                                   bool Access);
 
   /// P3100: guard the glvalue E of function type, at address Ptr, that is
-  /// about to be called or bound to a reference, when E is `*fp` (through
-  /// parentheses and no-op casts): ub:expr.unary.dereference.nullptr's
-  /// .indirection leaf, as for a reference bound to `*p` for an object.
-  /// Nothing for any other glvalue, or a function named directly.
+  /// about to be called or bound to a reference, when E performs an
+  /// indirection (isP3100IndirectionGLValue): `*fp`, also through a cast to
+  /// a reference, a conditional or a comma expression.
+  /// ub:expr.unary.dereference.nullptr's .indirection leaf, as for a
+  /// reference bound to `*p` for an object.  Nothing for any other glvalue,
+  /// or a function named directly.
   void EmitImplicitFunctionIndirectionGuard(const Expr *E, llvm::Value *Ptr);
+
+  /// P3100: guard Ptr, the pointer of an indirection whose result is not
+  /// accessed, at Loc: ub:expr.unary.dereference.nullptr's .indirection
+  /// leaf.  Nothing for the address of a local or a global.
+  void EmitImplicitIndirectionGuard(llvm::Value *Ptr, SourceLocation Loc);
+
+  /// P3100: whether the address of the glvalue E is the value of a pointer
+  /// that E is an indirection through: `*p`, through parentheses, a cast to
+  /// a reference (no-op or reinterpreting), and a conditional (either
+  /// operand) or comma expression yielding one.  `*this`, `*&x`, and the
+  /// indirection through an array or a function decayed to a pointer are
+  /// not.  Loc is set to the indirection's location.
+  static bool isP3100IndirectionGLValue(const Expr *E, SourceLocation &Loc);
+
+  /// P3100: whether the pointer expression E is known not to be null from
+  /// its form: `this`, the address of an object, an array or a function
+  /// decayed to a pointer.
+  static bool isP3100NonNullPointerOperand(const Expr *E);
+
+  /// Emit the glvalue E, whose result is not accessed: the operand of `&`
+  /// or of std::addressof, or a discarded expression.  P3100: the
+  /// indirection E performs through a pointer that may be null is checked
+  /// under ub:expr.unary.dereference.nullptr's .indirection leaf -- `&*p`,
+  /// `*p;`, `&p[i]` (which checks p, as an accessed p[i] does), a
+  /// conversion of `*p` to a base class (which checks p before converting).
+  LValue EmitUnaccessedLValue(const Expr *E,
+                              KnownNonNull_t IsKnownNonNull = NotKnownNonNull);
+
+  /// Emit the object expression Base of a member access whose object is not
+  /// otherwise used (a static member, an enumerator, a pseudo-destructor),
+  /// which is evaluated ([expr.ref]).  P3100: for `p->...`, the indirection
+  /// through p is checked at Loc under .indirection.
+  void EmitIgnoredMemberBase(const Expr *Base, bool IsArrow,
+                             SourceLocation Loc);
 
   /// P3100: guard a possibly-misaligned data access (Ptr, required alignment
   /// Align) with an implicit ub:basic.align.object.alignment.store contract
@@ -5027,6 +5063,9 @@ public:
     /// The use would not check the operand for null itself (a member
     /// subobject, a declared object).
     bool SkipNull = false;
+    /// The use accesses nothing (EmitUnaccessedLValue): the operand gets the
+    /// .indirection guard alone, and no sanitizer check.
+    bool GuardOnly = false;
     bool Checked = false;
   };
   P3100BaseConversionUse *P3100BaseConversion = nullptr;
