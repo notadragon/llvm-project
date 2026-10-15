@@ -41,10 +41,8 @@
 // address is the object's, and stored to.
 // Each form reports the same at -O0 and -O2 (CLANG-766, CLANG-767).
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-binding-read*.C, whose
-// header has the forms up to `nonnull` in this order, Clang's extra forms
-// being owed, gnu_gcc GCC-813; GCC also checks the read through the
-// returned reference, reporting `rebind_id` and `rebind_const` twice at
-// -O0.)
+// header has these forms in this order and reports each the same,
+// `rebind_id` and `rebind_const` once since DECISIONS.md E92 (a).)
 
 #include <contracts>
 #include <csetjmp>

@@ -10,6 +10,10 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.ind
 // RUN: %t.ind | FileCheck %s --check-prefix=ALL
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.ind2
+// RUN: %t.ind2 | FileCheck %s --check-prefix=ALL
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc
@@ -19,23 +23,28 @@
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
 // P3100: a glvalue that is already a reference -- a reference variable or
-// parameter, a call returning a reference -- indirects through nothing.
-// One null dereference, `*p` bound to a reference, is reported once, under
-// .indirection, however the reference is then used: bound to another
-// reference (`const int &r2 = r`, `int &&r2 = std::move(r)`,
-// `static_cast<int &&>(r)`, `return r` from a function returning a
-// reference, passed to a reference parameter), converted to a base (also a
-// virtual one), read, copied, stored to, its member read or called through
-// the reference a call returns.  Clang assumes a reference is not null and
-// checks no access through it (CLANG-749), at any optimization level.  A
-// non-null pointer is not reported.
+// parameter, a reference member, a call returning a reference -- indirects
+// through nothing (DECISIONS.md E92 (a)).  One null dereference, `*p` bound
+// to a reference, is reported once, under .indirection, however the
+// reference is then used: bound to another reference (`const int &r2 = r`,
+// `int &&r2 = std::move(r)`, `static_cast<int &&>(r)`, `return r` from a
+// function returning a reference, passed to a reference parameter),
+// converted to a base (also a virtual one, or an empty one at a nonzero
+// offset) or to a pointer to a base, read, copied, stored to, a member
+// function called on it (also through a reference parameter or member, and
+// an empty base's), its member read, discarded or its address taken, or the
+// same through the reference a call returns.  Clang checks no access
+// through a reference (CLANG-749), at any optimization level.  A non-null
+// pointer is not reported.
 // (CLANG-767: the binding of a reference to a reference, the conversion
 // of one to a base, the copy of a class through one and, at -O0, an access
 // through the reference a call returns were checked again.)
-// (GCC mirror: the reference forms of
-// g++.dg/contracts/cpp26/p3100-null-binding-read.h; the others are owed,
-// gnu_gcc GCC-813.  GCC also checks an access through a reference, gnu_gcc
-// GCC-795, and reports `rebind_base` twice, GCC-812.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-reference-rebind.h, these
+// forms in this order.  GCC also checks an access through a reference
+// variable -- `rebind_local`, `rebind_move`, `rebind_cast`, `rebind_vbase`,
+// `iread_ref`, `scopy_ref` report twice there under the group, the second
+// under .access -- the CLANG-749 divergence, gnu_gcc GCC-795; DECISIONS.md
+// E92 (a) asks GCC to stop, gnu_gcc GCC-819.)
 
 #include <contracts>
 #include <csetjmp>
@@ -62,6 +71,13 @@ struct A { int a; };
 struct B { int b; };
 struct D : A, B {};
 struct V : virtual B { int v; };
+// GCC's: an empty base at a nonzero offset (a member of type E is at
+// offset 0).
+struct E {
+  NI void g() {}
+};
+struct F0 { E e; int i; };
+struct DEn : F0, E {};
 
 NI int &id(int &r) { return r; }
 NI S &sid(S &r) { return r; }
@@ -88,6 +104,17 @@ NI int rcall_member(S *sp) { return sid(*sp).m; }
 NI void rcall_call(S *sp) { sid(*sp).f(); }
 NI void rcall_store(int *p) { id(*p) = 1; }
 NI void rcall_copy(S *sp) { S s2 = sid(*sp); (void)s2; }
+// GCC's extra forms: a member function called on a reference, the address
+// of its member, its conversion to a base pointer, a discarded member, an
+// empty base at a nonzero offset.
+NI void rvar_call(S *sp) { S &r = *sp; r.f(); }
+NI int *rvar_addr(S *sp) { S &r = *sp; return &r.m; }
+NI B *rvar_ptr(D *dp) { D &d = *dp; return &d; }
+NI void rparam_call(S &r) { r.f(); }
+NI void rmember_call(S *sp) { struct R { S &r; } x{*sp}; x.r.f(); }
+NI void rvar_disc(S *sp) { S &r = *sp; r.m; }
+NI bool rebind_ebase(DEn *dp) { DEn &d = *dp; E &e = d; return &e; }
+NI void rvar_ebase_call(DEn *dp) { DEn &d = *dp; d.E::g(); }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -105,10 +132,12 @@ int main() {
   S *sp = reinterpret_cast<S *>(vp);
   D *dp = reinterpret_cast<D *>(vp);
   V *vbp = reinterpret_cast<V *>(vp);
+  DEn *denp = reinterpret_cast<DEn *>(vp);
   int i = 0;
   S s{};
   D d{};
   V v;
+  DEn den{};
   COUNT("rret", (void)rret(ip));
   COUNT("rebind_call_arg", rebind_call_arg(ip));
   COUNT("rebind_local", rebind_local(ip));
@@ -128,6 +157,17 @@ int main() {
         rebind_move(&i); rebind_base(&d); rebind_vbase(&v); rcall_base(&d);
         scopy_ref(&s); rcall_member(&s); rcall_call(&s); rcall_store(&i);
         rcall_copy(&s));
+  COUNT("rvar_call", rvar_call(sp));
+  COUNT("rvar_addr", rvar_addr(sp));
+  COUNT("rvar_ptr", rvar_ptr(dp));
+  COUNT("rparam_call", rparam_call(*sp));
+  COUNT("rmember_call", rmember_call(sp));
+  COUNT("rvar_disc", rvar_disc(sp));
+  COUNT("rebind_ebase", rebind_ebase(denp));
+  COUNT("rvar_ebase_call", rvar_ebase_call(denp));
+  COUNT("nonnull_extra", rvar_call(&s); rvar_addr(&s); rvar_ptr(&d);
+        rparam_call(s); rmember_call(&s); rvar_disc(&s); rebind_ebase(&den);
+        rvar_ebase_call(&den));
   return 0;
 }
 
@@ -147,6 +187,15 @@ int main() {
 // ALL-NEXT: rcall_store 1
 // ALL-NEXT: rcall_copy 1
 // ALL-NEXT: nonnull 0
+// ALL-NEXT: rvar_call 1
+// ALL-NEXT: rvar_addr 1
+// ALL-NEXT: rvar_ptr 1
+// ALL-NEXT: rparam_call 1
+// ALL-NEXT: rmember_call 1
+// ALL-NEXT: rvar_disc 1
+// ALL-NEXT: rebind_ebase 1
+// ALL-NEXT: rvar_ebase_call 1
+// ALL-NEXT: nonnull_extra 0
 
 // ACC: rret 0
 // ACC-NEXT: rebind_call_arg 0
@@ -164,3 +213,12 @@ int main() {
 // ACC-NEXT: rcall_store 0
 // ACC-NEXT: rcall_copy 0
 // ACC-NEXT: nonnull 0
+// ACC-NEXT: rvar_call 0
+// ACC-NEXT: rvar_addr 0
+// ACC-NEXT: rvar_ptr 0
+// ACC-NEXT: rparam_call 0
+// ACC-NEXT: rmember_call 0
+// ACC-NEXT: rvar_disc 0
+// ACC-NEXT: rebind_ebase 0
+// ACC-NEXT: rvar_ebase_call 0
+// ACC-NEXT: nonnull_extra 0
