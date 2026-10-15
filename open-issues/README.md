@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-765
+**Next ID:** CLANG-766
 
 ## Layout
 
@@ -151,3 +151,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
 | CLANG-764 | Document the DECISIONS.md E90 (b) limitation (CLANG-761) where Clang documents `-fsanitize-semantic=` routing (the contracts / UBSan routing docs this branch ships) and in p3100-clang-implementation.md: after a routed local-bounds, address, memory or thread check reports and continues, the handler's side effects are not guaranteed visible at -O1 and above, since the check is inserted after optimization and the program proceeds into the undefined access | task | `clang/docs/` (routing section) |
+| CLANG-765 | From M68-GCC (2026-10-15; gnu_gcc GCC-808..810, fixed there).  (1) Mirrors of gnu_gcc's new tests: `g++.dg/contracts/cpp26/p3100-null-binding-read{,-O2,-indirection,-access}.C` (an object bound to a reference and read or written in the same expression -- elided trivial copies from `*sp`, a by-value argument, a reference cast of `*p` read or stored to, `std::move` / `std::as_const` -- one report each, `.access`; the address of a member of a reference cast, `.indirection`) and GCC's extra forms in `p3100-null-empty-class-copy.h` (by value, returned, list-initialized, a reference cast, `e = std::move (*ep)`, an empty base of `*dp`, a virtual one, a template) and `p3100-null-trivial-member-call*.C`.  (2) Measure and fix, or propose a divergence, measured on the installed Clang (`a53ab5a1ea22`) at -O0: `f(hp->s)`, a member passed by value, is reported under `.indirection` (the copy reads it: GCC `.access`); a reference bound to a reference is checked again -- `int &id(int &r) { return r; }` called as `id(*p)` and read reports 3 times under the group (2 under `.indirection`), `const int &r2 = r` twice (GCC: the binding of `*p` once, plus GCC-795's read through the returned reference); `e = *dp` with `E` an empty non-virtual base of `*dp` is reported under `.access` (E86 (a): `.indirection`, as GCC).  (3) The "GCC mirror: owed" comments of `Runnable/p3100-null-trivial-member-call.cpp`, `Runnable/p3100-null-empty-class-copy.cpp`, `OpenBugs/ubsan-null-trivial-assign-call.cpp` (GCC: `g++.dg/ubsan/null-trivial-assign-call.C`) and `OpenBugs/p3100-routed-handler-effects-late.cpp` (GCC-806, deferred by E90; GCC's watch tests `g++.dg/{asan,tsan}/open-bug-routed-handler-effects-late.C`) name the GCC files | task | `clang/test/Contracts/`, `clang/lib/CodeGen/` |
