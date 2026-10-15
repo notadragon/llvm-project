@@ -33,7 +33,10 @@
 // Runnable/p3100-handler-effects-inlined.cpp).  When one is fixed, its RUN
 // line passes; the file XPASSes when all four do.
 // (GCC: the address and thread checks lose the effects the same way,
-// gnu_gcc open-issues/README.md; GCC has no local-bounds or memory.)
+// gnu_gcc GCC-806, watch tests
+// g++.dg/{asan,tsan}/open-bug-routed-handler-effects-late.C; GCC has no
+// local-bounds or memory.  Both are deferred by the user as a documented
+// limitation, DECISIONS.md E90 (b).)
 
 #include <contracts>
 #include <cstdio>

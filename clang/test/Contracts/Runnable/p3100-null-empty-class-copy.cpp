@@ -3,6 +3,14 @@
 // RUN:   %libcxx_flags -o %t.all
 // RUN: %t.all | FileCheck %s --check-prefix=ALL
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.all2
+// RUN: %t.all2 | FileCheck %s --check-prefix=ALL
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.ind0
+// RUN: %t.ind0 | FileCheck %s --check-prefix=IND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.ind
 // RUN: %t.ind | FileCheck %s --check-prefix=IND
@@ -18,9 +26,9 @@
 // `E e2 = *ep`, `E e2 = std::move(*ep)`).  The same forms for a class with
 // a member read or write it, the .access leaf.  A non-null pointer is not
 // reported.
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports the
-// assignments to `*ep` under .indirection, and does not check the copies
-// from it.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-empty-class-copy*.C, the
+// same runs, whose header adds forms Clang tests in
+// Runnable/p3100-null-empty-class-copy-extra.cpp.)
 
 #include <contracts>
 #include <csetjmp>

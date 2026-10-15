@@ -3,6 +3,10 @@
 // RUN:   %libcxx_flags -o %t.all
 // RUN: %t.all | FileCheck %s --check-prefix=ALL
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.all2
+// RUN: %t.all2 | FileCheck %s --check-prefix=ALL
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.ind
 // RUN: %t.ind | FileCheck %s --check-prefix=IND
@@ -24,9 +28,8 @@
 // the address of an object are not checked; neither is a non-null pointer.
 // A fault after the report is caught as SIGSEGV and resumed with
 // siglongjmp, so one run counts every form.
-// (GCC mirror: sdtor / sdtor_star in
-// g++.dg/contracts/cpp26/p3100-null-unaccessed-indirection-edges.h; the
-// other forms are owed, gnu_gcc open-issues/README.md.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-trivial-member-call*.C,
+// the same forms and runs.)
 
 #include <contracts>
 #include <csetjmp>

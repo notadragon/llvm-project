@@ -13,7 +13,7 @@
 // it is reported, this XFAIL becomes an XPASS, the signal to close the bug.
 // The P3100 check, which is fixed on this branch, is CLANG-760
 // (Runnable/p3100-null-trivial-member-call.cpp).
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; stock GCC
+// (GCC mirror: g++.dg/ubsan/null-trivial-assign-call.C; stock GCC
 // -fsanitize=null reports it.)
 
 struct S { int m; };
