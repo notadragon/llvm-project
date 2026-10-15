@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-761
+**Next ID:** CLANG-762
 
 ## Layout
 
@@ -124,6 +124,7 @@ fix looks hard or invasive.
 | CLANG-756 | An indirection through a null pointer to function whose result is bound to a reference, has its address taken or is discarded (`F &r = *fp`, `&*fp`, `*fp;`) is accepted in constant evaluation; the object forms (rejected since 22.1.6) and `(*fp)()` are rejected (stock too, 18.1.0..trunk; not a contracts bug; GCC rejects the binding only).  So a variable whose initializer is manifestly constant-evaluated and calls such a function, `const int r = bind(nullptr);` or a static `int s = bind(nullptr);`, is constant-initialized, and the P3100 `.indirection` check of the binding inside it never runs.  Deferral proposed: notadragon_wg21 DECISIONS.md E88.  Deferred by the user 2026-10-14 (DECISIONS.md E88) | deferred | None found (searched 2026-10-14) -- filing owed | [../bug-reports/clang-756/clang-756-constexpr-null-function-indirection.md](../bug-reports/clang-756/clang-756-constexpr-null-function-indirection.md) |
 | CLANG-759 | A trivial destructor called through a null pointer is not checked by `ub:expr.unary.dereference.nullptr.indirection` (nor the group): `sp->~S()`, `(*sp).~S()`, `sp->S::~S()`, a base's (`dp->S::~S()`, `(*dp).S::~S()`), `p->~T()` in a template; a virtual base's `vp->S::~S()` faults loading the base's offset (`.access`).  `EmitCXXMemberOrOperatorMemberCallExpr` emits the object expression alone, unchecked; a pseudo-destructor call is checked (CLANG-753).  GCC reports each (GCC-804's fix) | defect | -- | [clang-759-null-trivial-destructor-call.md](clang-759/clang-759-null-trivial-destructor-call.md) |
 | CLANG-760 | A trivial copy or move assignment operator called through a null pointer is not checked by `ub:expr.unary.dereference.nullptr.access` (nor the group), and the store faults: `sp->operator=(s)`, `sp->operator=(S())`, a base's `dp->S::operator=(s)`; `(*sp).operator=(s)` and `*sp = s` are reported.  `getLValueForThis` ignores `EmitCheckedForStore` on its `IsArrow` path (an upstream FIXME).  GCC reports each | defect | -- | [clang-760-null-trivial-assignment-call.md](clang-760/clang-760-null-trivial-assignment-call.md) |
+| CLANG-761 | The effects of the contract-violation handler reached from a routed sanitizer check that the middle end inserts after optimizing are not seen by the code after the check at -O1 and above, when the check reports and continues (`observe`, `noexcept_observe`): `-fsanitize=local-bounds` (the `BoundsChecking` pass), `address`, `memory`, `thread` (their instrumentation passes).  The earlier passes saw no call at the access, so a static only the handler changes keeps its old value.  Native implicit checks and routed checks the front end emits are not affected.  GCC the same for address and thread (gnu_gcc GCC-806).  Stopped: no easy fix; options in the writeup, decision owed to the user | defect | -- | [clang-761-handler-effects-late-checks.md](clang-761/clang-761-handler-effects-late-checks.md) |
 
 ## Divergences
 
