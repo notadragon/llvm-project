@@ -1,7 +1,7 @@
 # CLANG-756: An indirection through a null pointer to function is accepted in constant evaluation
 
-**Status:** Open here; open upstream.  Deferral proposed (notadragon_wg21
-DECISIONS.md E88)
+**Status:** Open here; open upstream.  Deferred by the user 2026-10-14
+(notadragon_wg21 DECISIONS.md E88)
 **Component:** clang:frontend (constexpr)
 **Upstream Link:** None found (searched 2026-10-14) -- filing owed; related
 [#77186](https://github.com/llvm/llvm-project/issues/77186) (CWG2823, open)
@@ -11,7 +11,8 @@ object form, rejected since PR #143667)
 the stock trunk nightly `33891afe2ebb` (with and without
 `-fexperimental-new-constant-interpreter`) and this branch's install.  The
 object forms (`S &r = *p`, `&*p`) are rejected since 22.1.6.  GCC rejects
-the reference binding and accepts the other two.
+the reference binding and accepts the other two (gnu_gcc GCC-749, deferred;
+its watch test `open-bug-constexpr-null-indirection-no-read.C`).
 **D4277R1 category:** `ub:expr.unary.dereference.nullptr (.indirection)`
 **Watch test:** `clang/test/Contracts/OpenBugs/constexpr-null-function-indirection.cpp`
 (XFAIL)

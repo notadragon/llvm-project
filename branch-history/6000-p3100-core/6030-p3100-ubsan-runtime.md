@@ -48,4 +48,5 @@ it is easy to miss.
 - compiler-rt/lib/ubsan/ubsan_handlers.cpp : *
 - clang/test/Contracts/Runnable/p3100-ubsan-guardrail-death-callback.cpp : *
 - clang/test/Contracts/Runnable/p3100-ubsan-routed-dedup.cpp : *
+- clang/test/Contracts/Runnable/p3100-routed-handler-effects.cpp : *
 - clang/lib/CodeGen/CodeGenModule.h : #3

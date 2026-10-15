@@ -6,6 +6,10 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.ind
 // RUN: %t.ind | FileCheck %s --check-prefix=IND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.acc
+// RUN: %t.acc | FileCheck %s --check-prefix=ACC
 // P3100: more indirections through a null pointer whose result is not
 // accessed (CLANG-753), each reported once under
 // ub:expr.unary.dereference.nullptr.indirection: `&p[2]` (the subscripted
@@ -14,20 +18,25 @@
 // the address of a conditional or comma expression yielding `*p`, of `*p`
 // cast to a reference (`static_cast<S &>`, `static_cast<const S &>`,
 // `reinterpret_cast<int &>`) or converted to a base class (also at a nonzero
-// offset, where p is checked before the conversion), the same discarded,
-// `std::addressof(*p)` and `__builtin_addressof(*p)`, and the object
-// expression of an enumerator, a static constexpr data member and a
-// pseudo-destructor named through `->`.  `(&*p)->m` reports twice, the
-// indirection of `&*p` and the access through it (the .access leaf, so once
-// under .indirection alone).  Under the group, the conversion of `*p` to a
-// virtual base, which loads the base's offset through p, is the .access
-// leaf.  Not reported: `this`, `*&x`, an array, a reference, `typeid` of a
-// polymorphic `*p` (which throws std::bad_typeid), an unevaluated operand.
-// A fault after the report is caught as SIGSEGV and resumed with
-// siglongjmp, so one run counts every form.
-// (GCC mirror: owed, gnu_gcc open-issues/README.md; GCC reports a
-// discarded `p[0]`, conditional or comma expression, the conversion to a
-// base and `(&*p)->m` twice, and checks `p + 2` for `&p[2]`.)
+// offset, where p is checked before the conversion), the same discarded
+// (also as `(S &)*dp` and `(void)static_cast<S &>(*sp)`),
+// `std::addressof(*p)` and `__builtin_addressof(*p)` (also of a cast or a
+// conditional), and the object expression of an enumerator, a static
+// constexpr data member, a static member function and a pseudo-destructor
+// named through `->` or `.` (also through a cast or a conditional), and of a
+// trivial destructor called through `p` (CLANG-759).  `(&*p)->m` reports
+// twice, the indirection of `&*p` and the access through it (the .access
+// leaf, so once under .indirection alone).  The conversion of `*p` to a
+// virtual base, which loads the base's offset through p, is the .access leaf
+// (also discarded), as is that access of `(&*p)->m`: under .access alone
+// only those report.  Not reported: `this`, `*&x`, an array, a reference
+// (also cast), `typeid` of a polymorphic `*p` (which throws
+// std::bad_typeid), `delete p`, an unevaluated operand.  A fault after the
+// report is caught as SIGSEGV and resumed with siglongjmp, so one run
+// counts every form.  The forms after `addr_vbase` are GCC's extra ones.
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-unaccessed-indirection-edges{,-indirection,-access}.C,
+// sharing p3100-null-unaccessed-indirection-edges.h; GCC reports every form
+// once, as here, except `&p[2]`, for which it checks `p + 2`, GCC-794.)
 
 #include <contracts>
 #include <csetjmp>
@@ -47,6 +56,7 @@ struct S {
   int m;
   enum { E = 5 };
   static constexpr int ck = 6;
+  static int sf() { return 3; }
   int g();
 };
 struct A { int a; };
@@ -77,10 +87,31 @@ NI int sck(S *sp) { return sp->ck; }
 NI void pdtor(int *p) { p->~I(); }
 NI int amem(S *sp) { return (&*sp)->m; }
 NI S *addr_vbase(V *vp) { return &static_cast<S &>(*vp); }
+NI void disc_base(D *dp) { static_cast<A &>(*dp); }
+NI void disc_ccast(S *sp) { static_cast<const S &>(*sp); }
+NI void disc_rcast(long *lp) { reinterpret_cast<int &>(*lp); }
+NI void disc_cbase(D *dp) { (S &)*dp; }
+NI void disc_void_cast(S *sp) { (void)static_cast<S &>(*sp); }
+NI void disc_vbase(V *vp) { static_cast<S &>(*vp); }
+NI int se_star(S *sp) { return (*sp).E; }
+NI int sck_cast(S *sp) { return static_cast<S &>(*sp).ck; }
+NI int sf_cast(D *dp) { return static_cast<S &>(*dp).sf(); }
+NI int se_cond(S *sp, S *sq, bool b) { return (b ? *sp : *sq).E; }
+NI void pdtor_star(int *p) { (*p).~I(); }
+NI void pdtor_cast(long *lp) { reinterpret_cast<int &>(*lp).~I(); }
+NI void sdtor(S *sp) { sp->~S(); }
+NI void sdtor_star(S *sp) { (*sp).~S(); }
+NI S *builtin_addressof_cast(S *sp) {
+  return __builtin_addressof(static_cast<S &>(*sp));
+}
+NI int *std_addressof_cond(int *p, int *q, bool b) {
+  return std::addressof(b ? *p : *q);
+}
 // Controls.
 int S::g() {
   (void)*this;
   S *q = &*this;
+  static_cast<S &>(*this);
   return this->ck + (*this).E + (q == this);
 }
 int gx;
@@ -89,6 +120,7 @@ NI int *addr_obj() { return &*&gx; }
 NI int *addr_arr() { return &*garr; }
 NI int *addr_ref(int &r) { return &r; }
 NI void disc_ref(int &r) { r; }
+NI void disc_ref_cast(int &r) { static_cast<int &>(r); }
 NI bool tid(P *pp) {
   try {
     return typeid(*pp) == typeid(P);
@@ -96,6 +128,7 @@ NI bool tid(P *pp) {
     return false;
   }
 }
+NI void del(S *sp) { delete sp; }
 NI int unevaluated(int *p) { return sizeof(*p) + sizeof(decltype(&*p)); }
 
 #define COUNT(name, ...)                                                       \
@@ -117,6 +150,9 @@ int main() {
   P *pp = reinterpret_cast<P *>(p);
   long *lp = reinterpret_cast<long *>(p);
   int x = 0;
+  S s{};
+  D d{};
+  V v;
   COUNT("addr2", addr2(p));
   COUNT("disc_sub", disc_sub(p));
   COUNT("disc_cond", disc_cond(&x, p, false));
@@ -138,12 +174,28 @@ int main() {
   COUNT("pdtor", pdtor(p));
   COUNT("amem", amem(sp));
   COUNT("addr_vbase", addr_vbase(vbp));
-  S s{};
-  D d{};
+  COUNT("disc_base", disc_base(dp));
+  COUNT("disc_ccast", disc_ccast(sp));
+  COUNT("disc_rcast", disc_rcast(lp));
+  COUNT("disc_cbase", disc_cbase(dp));
+  COUNT("disc_void_cast", disc_void_cast(sp));
+  COUNT("disc_vbase", disc_vbase(vbp));
+  COUNT("se_star", se_star(sp));
+  COUNT("sck_cast", sck_cast(sp));
+  COUNT("sf_cast", sf_cast(dp));
+  COUNT("se_cond", se_cond(&s, sp, false));
+  COUNT("pdtor_star", pdtor_star(p));
+  COUNT("pdtor_cast", pdtor_cast(lp));
+  COUNT("sdtor", sdtor(sp));
+  COUNT("sdtor_star", sdtor_star(sp));
+  COUNT("builtin_addressof_cast", builtin_addressof_cast(sp));
+  COUNT("std_addressof_cond", std_addressof_cond(&x, p, false));
   COUNT("nonnull", addr2(&x); disc_cond(&x, p, true); addr_cond(&x, p, true);
-        addr_base_off(&d); disc_base_off(&d); se(&s); pdtor(&x); amem(&s));
+        addr_base_off(&d); disc_base_off(&d); se(&s); pdtor(&x); amem(&s);
+        disc_vbase(&v); disc_cast(&s); sck_cast(&s);
+        std_addressof_cond(&x, p, true));
   COUNT("controls", s.g(); addr_obj(); addr_arr(); addr_ref(x); disc_ref(x);
-        tid(pp); unevaluated(p));
+        disc_ref_cast(x); tid(pp); del(sp); unevaluated(p));
   return 0;
 }
 
@@ -168,6 +220,22 @@ int main() {
 // ALL-NEXT: pdtor 1
 // ALL-NEXT: amem 2
 // ALL-NEXT: addr_vbase 1
+// ALL-NEXT: disc_base 1
+// ALL-NEXT: disc_ccast 1
+// ALL-NEXT: disc_rcast 1
+// ALL-NEXT: disc_cbase 1
+// ALL-NEXT: disc_void_cast 1
+// ALL-NEXT: disc_vbase 1
+// ALL-NEXT: se_star 1
+// ALL-NEXT: sck_cast 1
+// ALL-NEXT: sf_cast 1
+// ALL-NEXT: se_cond 1
+// ALL-NEXT: pdtor_star 1
+// ALL-NEXT: pdtor_cast 1
+// ALL-NEXT: sdtor 1
+// ALL-NEXT: sdtor_star 1
+// ALL-NEXT: builtin_addressof_cast 1
+// ALL-NEXT: std_addressof_cond 1
 // ALL-NEXT: nonnull 0
 // ALL-NEXT: controls 0
 
@@ -192,5 +260,61 @@ int main() {
 // IND-NEXT: pdtor 1
 // IND-NEXT: amem 1
 // IND-NEXT: addr_vbase 0
+// IND-NEXT: disc_base 1
+// IND-NEXT: disc_ccast 1
+// IND-NEXT: disc_rcast 1
+// IND-NEXT: disc_cbase 1
+// IND-NEXT: disc_void_cast 1
+// IND-NEXT: disc_vbase 0
+// IND-NEXT: se_star 1
+// IND-NEXT: sck_cast 1
+// IND-NEXT: sf_cast 1
+// IND-NEXT: se_cond 1
+// IND-NEXT: pdtor_star 1
+// IND-NEXT: pdtor_cast 1
+// IND-NEXT: sdtor 1
+// IND-NEXT: sdtor_star 1
+// IND-NEXT: builtin_addressof_cast 1
+// IND-NEXT: std_addressof_cond 1
 // IND-NEXT: nonnull 0
 // IND-NEXT: controls 0
+
+// ACC: addr2 0
+// ACC-NEXT: disc_sub 0
+// ACC-NEXT: disc_cond 0
+// ACC-NEXT: disc_comma 0
+// ACC-NEXT: disc_comma_lhs 0
+// ACC-NEXT: addr_cond 0
+// ACC-NEXT: addr_comma 0
+// ACC-NEXT: addr_cast 0
+// ACC-NEXT: addr_ccast 0
+// ACC-NEXT: addr_rcast 0
+// ACC-NEXT: addr_base 0
+// ACC-NEXT: addr_base_off 0
+// ACC-NEXT: disc_cast 0
+// ACC-NEXT: disc_base_off 0
+// ACC-NEXT: std_addressof 0
+// ACC-NEXT: builtin_addressof 0
+// ACC-NEXT: se 0
+// ACC-NEXT: sck 0
+// ACC-NEXT: pdtor 0
+// ACC-NEXT: amem 1
+// ACC-NEXT: addr_vbase 1
+// ACC-NEXT: disc_base 0
+// ACC-NEXT: disc_ccast 0
+// ACC-NEXT: disc_rcast 0
+// ACC-NEXT: disc_cbase 0
+// ACC-NEXT: disc_void_cast 0
+// ACC-NEXT: disc_vbase 1
+// ACC-NEXT: se_star 0
+// ACC-NEXT: sck_cast 0
+// ACC-NEXT: sf_cast 0
+// ACC-NEXT: se_cond 0
+// ACC-NEXT: pdtor_star 0
+// ACC-NEXT: pdtor_cast 0
+// ACC-NEXT: sdtor 0
+// ACC-NEXT: sdtor_star 0
+// ACC-NEXT: builtin_addressof_cast 0
+// ACC-NEXT: std_addressof_cond 0
+// ACC-NEXT: nonnull 0
+// ACC-NEXT: controls 0

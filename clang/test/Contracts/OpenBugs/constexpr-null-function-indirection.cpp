@@ -15,9 +15,9 @@
 // object type).  The object forms and a call through the null pointer are
 // rejected (the controls, which pass today).  When the function forms are
 // rejected too, this XFAIL becomes an XPASS, the signal to close the bug.
-// (GCC mirror: g++.dg/contracts/cpp26/open-bug-constexpr-null-function-indirection.C;
-// GCC rejects the reference binding and accepts the other two, GCC-801, and
-// accepts the object `&*p`, GCC-749.)  The second RUN line configures the
+// (GCC mirror: g++.dg/contracts/cpp26/open-bug-constexpr-null-indirection-no-read.C;
+// GCC rejects the reference binding and accepts the other two, and accepts
+// the object `&*p`: GCC-749, deferred.)  The second RUN line configures the
 // P3100 check of these indirections (CLANG-753), which leaves manifestly
 // constant evaluation unchanged.
 

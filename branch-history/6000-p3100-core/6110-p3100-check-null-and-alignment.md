@@ -185,4 +185,6 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-empty-class-copy.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
+- clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *
+- clang/test/Contracts/Runnable/p3100-handler-effects-inlined.cpp : *
 - clang/test/Contracts/p3100-align-split.cpp : *
