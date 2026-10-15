@@ -84,6 +84,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-unsequenced-modification.cpp : *
 - clang/test/Contracts/OpenBugs/vptr-downcast-during-construction.cpp : *
 - clang/test/Contracts/OpenBugs/vptr-reinterpret-reference.cpp : *
+- clang/test/Contracts/OpenBugs/p3100-null-trivial-member-call.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *
 - clang/test/Contracts/constexpr-create-in-const-object.cpp : *
 - clang/test/Contracts/constexpr-delete-allocator-storage.cpp : *
