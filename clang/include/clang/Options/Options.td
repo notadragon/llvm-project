@@ -3049,7 +3049,9 @@ def fno_sanitize_recover : Flag<["-"], "fno-sanitize-recover">,
 // the violation handler returns, the handler's side effects are not
 // guaranteed to be visible to the code after the check at -O1 and above:
 // the program goes on to perform the undefined access anyway.  The checks
-// the front end emits are not affected.
+// the front end emits are not affected.  User documentation:
+// clang/docs/UsersManual.md, "Routing sanitizer checks to the
+// contract-violation handler".
 def fsanitize_semantic_EQ : CommaJoined<["-"], "fsanitize-semantic=">,
                             Group<f_clang_Group>,
                             Visibility<[ClangOption, CC1Option]>,
