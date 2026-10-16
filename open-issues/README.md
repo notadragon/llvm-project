@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-786
+**Next ID:** CLANG-787
 
 ## Layout
 
@@ -153,3 +153,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-786 | From M78-GCC (2026-10-16).  Mirror gnu_gcc's new forms and runs.  (1) In `Runnable/p3100-null-this-read.cpp`, GCC's forms after `nonnull_extra`: a store through `this->*pm` and through `(*this).*pm`, and a read through each in a lambda capturing `this` (`pmstore`, `pmstored`, `lampm`, `lampmd`, then `nonnull_gcc`), each call once, `.indirection`; and update the test's mirror comment (gnu_gcc GCC-841 done in `ef2ee244939`, GCC-840 fixed in `fbf00e25d7c`).  (2) `.indirection` and `.access` WRAP runs (-O0 and -O2, `ub:expr.add.out.of.bounds.pointer.arithmetic` configured too) of `Runnable/p3100-null-constant-subscript.cpp` and `Runnable/p3100-null-pointer-arith-constant.cpp`, as gnu_gcc's new `p3100-null-{constant-subscript,pointer-arith-constant}-wrap-{indirection,access}{,-O2}.C` (GCC-838's fix, `85a3022fccc`): each form under the leaf it has without the check, a negative offset once more (the wrap).  Measured by M78-GCC on the install of `ac166f66cf43`, compiling gnu_gcc's headers: all pass but `vcall`, `.indirection` here and `.access` in gnu_gcc (CLANG-781, DECISIONS.md E102) | task | `clang/test/Contracts/Runnable/` |
