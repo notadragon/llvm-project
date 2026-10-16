@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-783
+**Next ID:** CLANG-784
 
 ## Layout
 
@@ -152,3 +152,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-783 | From M76-GCC (2026-10-16).  Mirror gnu_gcc `8830cda8173` / `3b7d20e68cb`, measured on the install of `8aa01a99ba27` at -O0 and -O2: (1) new `p3100-null-this-read.h` (DECISIONS.md E100 (a): a read or write through `this` in the member function called is never checked -- by name, `this->a`, `(*this).a`, an array member element, a member of a member, a store, in a lambda capturing `[this]`, `[&]` or `[*this]`, and a copy of `*this`; each call once, `.indirection`; a read through a static member function's pointer parameter `.access`): `(*this).a`, the `[*this]` capture's copy and `T t2 = *this` are reported again under `.access` at -O0 (twice under the group; once at -O2) -- defects to file and fix; (2) GCC's extra forms of `p3100-null-pointer-arith-constant.h` (`(sp + 1)->arr[1] = 1`, `e = *(ep + 1)`, `ebyval (*(ep + 1))`), new `p3100-null-pmf-adjust.h` (a call through a pointer to member function with a nonzero `this` adjustment on `*p`, `p[1]`, `p + 1`: once, `.indirection`; gnu_gcc GCC-835), `p3100-null-constant-subscript-wrap.C` and `p3100-null-pointer-arith-constant-wrap.C` (with `ub:expr.add.out.of.bounds.pointer.arithmetic` configured too: every form once, `sp[-1]` twice; gnu_gcc GCC-838), the base copy `EB b = da[2]` added to `p3100-array-bounds-copy-constexpr.C` (rejected), and the empty-base store and assignment-from forms GCC-831's watch gained (Clang rejects both): all pass. GCC pins `(vp + 1)->h ()` under `.access` (DECISIONS.md E102).  Bindings through `*this` at -O0 are DECISIONS.md E106 (open; Clang checks `T &r = *this` there, not `int &r = this->a` or `&this->a`) | task | `clang/test/Contracts/Runnable/`, `clang/lib/CodeGen/` |
