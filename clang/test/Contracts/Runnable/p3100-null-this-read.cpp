@@ -39,16 +39,15 @@
 // `std::move`) and passed by value, `this[0].a`, and, in a class with a
 // base and a virtual base, a member of each read by name, through
 // `(*this).` and through a cast of `*this` to the base, and the base
-// copied.  An indirection through `this` that reads or writes nothing (a
+// copied.  Then GCC's: a store through `this->*pm` and `(*this).*pm`, and
+// a read through each in a lambda capturing `this`.  An indirection through `this` that reads or writes nothing (a
 // reference bound to `*this`, the address of a member) is not tested:
 // whether it is checked is DECISIONS.md E106 (open, CLANG-785).
 // (CLANG-784: a read or write spelled with an explicit indirection through
 // `this` -- `(*this).`, `this[0]`, `->*`, a copy of `*this` -- was checked
 // again inside the member function at -O0, under .access.)
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-this-read*.C,
-// whose header has the forms up to `nonnull` in this order; Clang's extra
-// forms are owed to it, gnu_gcc GCC-841 (`this->*pm` and `(*this).*pm` are
-// checked again there at -O0, GCC-840).
+// whose header p3100-null-this-read.h has the same forms in this order.
 
 #include <contracts>
 #include <csetjmp>
@@ -100,6 +99,11 @@ struct T {
   NI int stdmove() { T t2 = std::move(*this); return t2.a; }
   NI int byval() { return byvalue(*this); }
   NI int sub0() { return this[0].a; }
+  // GCC's.
+  NI void pmstore(int T::*p) { this->*p = 1; }
+  NI void pmstored(int T::*p) { (*this).*p = 1; }
+  NI int lampm(int T::*p) { return [this, p] { return this->*p; }(); }
+  NI int lampmd(int T::*p) { return [this, p] { return (*this).*p; }(); }
 };
 int T::g() { return a; }
 void T::st() { a = 1; }
@@ -174,6 +178,12 @@ int main() {
         t.sdr(); t.pmarrow(&T::a); t.pmdot(&T::a); t.movecopy();
         t.stdmove(); t.byval(); t.sub0(); u.base(); u.dbase(); u.cbase();
         u.bcopy(); u.vbase(); u.dvbase(); u.cvbase());
+  COUNT("pmstore", tp->pmstore(&T::a));
+  COUNT("pmstored", tp->pmstored(&T::a));
+  COUNT("lampm", tp->lampm(&T::a));
+  COUNT("lampmd", tp->lampmd(&T::a));
+  COUNT("nonnull_gcc", t.pmstore(&T::a); t.pmstored(&T::a);
+        t.lampm(&T::a); t.lampmd(&T::a));
   return 0;
 }
 
@@ -212,6 +222,11 @@ int main() {
 // ALL-NEXT: dvbase 1
 // ALL-NEXT: cvbase 1
 // ALL-NEXT: nonnull_extra 0
+// ALL-NEXT: pmstore 1
+// ALL-NEXT: pmstored 1
+// ALL-NEXT: lampm 1
+// ALL-NEXT: lampmd 1
+// ALL-NEXT: nonnull_gcc 0
 
 // IND: g 1
 // IND-NEXT: st 1
@@ -248,6 +263,11 @@ int main() {
 // IND-NEXT: dvbase 1
 // IND-NEXT: cvbase 1
 // IND-NEXT: nonnull_extra 0
+// IND-NEXT: pmstore 1
+// IND-NEXT: pmstored 1
+// IND-NEXT: lampm 1
+// IND-NEXT: lampmd 1
+// IND-NEXT: nonnull_gcc 0
 
 // ACC: g 0
 // ACC-NEXT: st 0
@@ -284,3 +304,8 @@ int main() {
 // ACC-NEXT: dvbase 0
 // ACC-NEXT: cvbase 0
 // ACC-NEXT: nonnull_extra 0
+// ACC-NEXT: pmstore 0
+// ACC-NEXT: pmstored 0
+// ACC-NEXT: lampm 0
+// ACC-NEXT: lampmd 0
+// ACC-NEXT: nonnull_gcc 0

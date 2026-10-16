@@ -56,6 +56,26 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.wrap2
 // RUN: %t.wrap2 | FileCheck %s --check-prefix=WRAP
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapind
+// RUN: %t.wrapind | FileCheck %s --check-prefix=WRAPIND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapind2
+// RUN: %t.wrapind2 | FileCheck %s --check-prefix=WRAPIND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapacc
+// RUN: %t.wrapacc | FileCheck %s --check-prefix=WRAPACC
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapacc2
+// RUN: %t.wrapacc2 | FileCheck %s --check-prefix=WRAPACC
 
 // P3100: the element at a subscript of a null pointer, `sp[1]` (also
 // negative, `sp[-1]`, and a non-constant index, the NONCONST runs), is
@@ -75,9 +95,12 @@
 // const, captured by a lambda, a non-trivial destructor called, a
 // reference bound to a base of the element and a member function of a
 // base called on it.  With ub:expr.add.out.of.bounds.pointer.arithmetic
-// configured too (the WRAP runs), every form is checked for null on the
-// pointer as without it, once; `sp[-1]` also wraps around the address
-// space, reported by that check too, so its forms report twice.
+// configured too (the WRAP runs, and WRAPIND and WRAPACC with each leaf),
+// every form is checked for null on the pointer as without it, once, under
+// the leaf it has without it; `sp[-1]` also wraps around the address
+// space, reported by that check too, so its forms report once more.  The
+// WRAPIND and WRAPACC runs pin `vcall`'s current leaf, .indirection, which
+// waits on DECISIONS.md E102 (open, CLANG-781).
 // (CLANG-777: a use that checks the element's address -- the reference
 // bindings and member calls -- checked `sp + 1`, so was not reported, and
 // with a non-constant subscript was reported at -O2 only.)
@@ -85,8 +108,9 @@
 // whose header has the forms up to `nonnull` in this order; GCC reports
 // `vcall` under .access, DECISIONS.md E102, and checks a non-constant
 // subscript on the element's address, the CLANG-745 divergence.  Clang's
-// extra forms follow it there, after `nonnull`.  Its -wrap run is gnu_gcc
-// GCC-838's watch test.)
+// extra forms follow it there, after `nonnull`.  Its -wrap runs are the
+// WRAP runs, its -wrap-{indirection,access} runs the WRAPIND and WRAPACC
+// runs.)
 
 #include <contracts>
 #include <csetjmp>
@@ -382,3 +406,79 @@ int main() {
 // WRAP-NEXT: bbind 1
 // WRAP-NEXT: bcall 1
 // WRAP-NEXT: nonnull_extra 0
+
+// WRAPIND: mread 0
+// WRAPIND-NEXT: mstore 0
+// WRAPIND-NEXT: maddr 1
+// WRAPIND-NEXT: mbind 1
+// WRAPIND-NEXT: sbind 1
+// WRAPIND-NEXT: saddr 1
+// WRAPIND-NEXT: scopy 0
+// WRAPIND-NEXT: sfrom 0
+// WRAPIND-NEXT: sstore 0
+// WRAPIND-NEXT: sarg 0
+// WRAPIND-NEXT: scall 1
+// WRAPIND-NEXT: arrread 0
+// WRAPIND-NEXT: arrstore 0
+// WRAPIND-NEXT: iread 0
+// WRAPIND-NEXT: istore 0
+// WRAPIND-NEXT: pm 0
+// WRAPIND-NEXT: efrom 1
+// WRAPIND-NEXT: ecopy 1
+// WRAPIND-NEXT: earg 1
+// WRAPIND-NEXT: estore 1
+// WRAPIND-NEXT: ebind 1
+// WRAPIND-NEXT: vcall 1
+// WRAPIND-NEXT: vread 0
+// WRAPIND-NEXT: mread_neg 1
+// WRAPIND-NEXT: maddr_neg 2
+// WRAPIND-NEXT: sbind_neg 2
+// WRAPIND-NEXT: ecopy_neg 2
+// WRAPIND-NEXT: nonnull 0
+// WRAPIND-NEXT: pmf 1
+// WRAPIND-NEXT: sarg_ref 1
+// WRAPIND-NEXT: sret_ref 1
+// WRAPIND-NEXT: scbind 1
+// WRAPIND-NEXT: slambda 1
+// WRAPIND-NEXT: tdtor 1
+// WRAPIND-NEXT: bbind 1
+// WRAPIND-NEXT: bcall 1
+// WRAPIND-NEXT: nonnull_extra 0
+
+// WRAPACC: mread 1
+// WRAPACC-NEXT: mstore 1
+// WRAPACC-NEXT: maddr 0
+// WRAPACC-NEXT: mbind 0
+// WRAPACC-NEXT: sbind 0
+// WRAPACC-NEXT: saddr 0
+// WRAPACC-NEXT: scopy 1
+// WRAPACC-NEXT: sfrom 1
+// WRAPACC-NEXT: sstore 1
+// WRAPACC-NEXT: sarg 1
+// WRAPACC-NEXT: scall 0
+// WRAPACC-NEXT: arrread 1
+// WRAPACC-NEXT: arrstore 1
+// WRAPACC-NEXT: iread 1
+// WRAPACC-NEXT: istore 1
+// WRAPACC-NEXT: pm 1
+// WRAPACC-NEXT: efrom 0
+// WRAPACC-NEXT: ecopy 0
+// WRAPACC-NEXT: earg 0
+// WRAPACC-NEXT: estore 0
+// WRAPACC-NEXT: ebind 0
+// WRAPACC-NEXT: vcall 0
+// WRAPACC-NEXT: vread 1
+// WRAPACC-NEXT: mread_neg 2
+// WRAPACC-NEXT: maddr_neg 1
+// WRAPACC-NEXT: sbind_neg 1
+// WRAPACC-NEXT: ecopy_neg 1
+// WRAPACC-NEXT: nonnull 0
+// WRAPACC-NEXT: pmf 0
+// WRAPACC-NEXT: sarg_ref 0
+// WRAPACC-NEXT: sret_ref 0
+// WRAPACC-NEXT: scbind 0
+// WRAPACC-NEXT: slambda 0
+// WRAPACC-NEXT: tdtor 0
+// WRAPACC-NEXT: bbind 0
+// WRAPACC-NEXT: bcall 0
+// WRAPACC-NEXT: nonnull_extra 0
