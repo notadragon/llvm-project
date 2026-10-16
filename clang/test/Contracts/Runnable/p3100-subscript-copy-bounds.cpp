@@ -19,14 +19,17 @@
 // ub:expr.add.out.of.bounds.known.subscript, as a read of a scalar element
 // and a store to the element are, reported once.  An element in range is
 // not reported.  An empty class copied from or stored to the element
-// (`E e2 = ea[N]`, `ea[N] = e`) is pinned as it is,
-// ub:expr.unary.dereference.invalid.known and .known.subscript; which leaf
-// it should be is DECISIONS.md E95 (CLANG-774).
+// (`E e2 = ea[N]`, `ea[N] = e`, in parentheses, an empty base of a
+// non-empty element, a subscript of known-bound pointer arithmetic
+// `(ea + 1)[i]`) reads or writes no object, so it is the indirection past
+// the end, ub:expr.unary.dereference.invalid.known, as `&ea[N]` is
+// (DECISIONS.md E95 (a), E86 (a)'s rule), reported once.
 // (CLANG-773: the class copies were reported under .invalid.known, the
 // qualification conversion of the copy's source hiding the subscript from
-// EmitCheckedLValue.)
-// (GCC mirror owed: gnu_gcc GCC-820.  GCC reports the class copies under
-// .known.subscript and neither empty form.)
+// EmitCheckedLValue.  CLANG-774: the empty stores were reported under
+// .known.subscript.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-array-bounds-copy*.C, the class
+// forms; the empty forms are owed, gnu_gcc GCC-820 and GCC-826.)
 
 #include <contracts>
 #include <cstdio>
@@ -40,11 +43,14 @@ void handle_contract_violation(const cs::contract_violation &v) {
 
 struct E {};
 struct S { int a, b; };
+struct EB {};
+struct D : EB { int x; };
 
 #define NI __attribute__((noinline))
 S sa[2];
 E ea[2];
 int ia[2];
+D da[2];
 NI void sbyval(S) {}
 NI void scopy(int i) { S s2 = sa[i]; (void)s2; }
 NI void sfrom(int i, S &s) { s = sa[i]; }
@@ -53,6 +59,11 @@ NI void sstore(int i, S &s) { sa[i] = s; }
 NI int iread(int i) { return ia[i]; }
 NI void ecopy(int i) { E e2 = ea[i]; (void)e2; }
 NI void estore(int i, E &e) { ea[i] = e; }
+NI void eparenstore(int i, E &e) { (ea[i]) = e; }
+NI void bcopy(int i) { EB b = da[i]; (void)b; }
+NI void bstore(int i, EB &b) { static_cast<EB &>(da[i]) = b; }
+NI void earithcopy(int i) { E e2 = (ea + 1)[i]; (void)e2; }
+NI void earithstore(int i, E &e) { (ea + 1)[i] = e; }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -65,6 +76,7 @@ int main() {
   volatile int one = 1, two = 2;
   S s{};
   E e;
+  EB b;
   COUNT("scopy", scopy(two));
   COUNT("sfrom", sfrom(two, s));
   COUNT("sarg", sarg(two));
@@ -72,8 +84,14 @@ int main() {
   COUNT("iread", iread(two));
   COUNT("ecopy", ecopy(two));
   COUNT("estore", estore(two, e));
+  COUNT("eparenstore", eparenstore(two, e));
+  COUNT("bcopy", bcopy(two));
+  COUNT("bstore", bstore(two, b));
+  COUNT("earithcopy", earithcopy(one));
+  COUNT("earithstore", earithstore(one, e));
   COUNT("inrange", scopy(one); sfrom(one, s); sarg(one); sstore(one, s);
-        iread(one); ecopy(one); estore(one, e));
+        iread(one); ecopy(one); estore(one, e); eparenstore(one, e);
+        bcopy(one); bstore(one, b); earithcopy(0); earithstore(0, e));
   return 0;
 }
 
@@ -83,7 +101,12 @@ int main() {
 // SUB-NEXT: sstore 1
 // SUB-NEXT: iread 1
 // SUB-NEXT: ecopy 0
-// SUB-NEXT: estore 1
+// SUB-NEXT: estore 0
+// SUB-NEXT: eparenstore 0
+// SUB-NEXT: bcopy 0
+// SUB-NEXT: bstore 0
+// SUB-NEXT: earithcopy 0
+// SUB-NEXT: earithstore 0
 // SUB-NEXT: inrange 0
 
 // INV: scopy 0
@@ -92,5 +115,10 @@ int main() {
 // INV-NEXT: sstore 0
 // INV-NEXT: iread 0
 // INV-NEXT: ecopy 1
-// INV-NEXT: estore 0
+// INV-NEXT: estore 1
+// INV-NEXT: eparenstore 1
+// INV-NEXT: bcopy 1
+// INV-NEXT: bstore 1
+// INV-NEXT: earithcopy 1
+// INV-NEXT: earithstore 1
 // INV-NEXT: inrange 0

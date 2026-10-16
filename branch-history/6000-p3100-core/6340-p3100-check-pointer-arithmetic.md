@@ -32,8 +32,11 @@ past a violation there gets a pointer to the first element.
 
 `ub:expr.unary.dereference.invalid.known`: an indirection through the
 past-the-end pointer is undefined in C++ even when only its address is
-used.  An unaccessed subscript `&a[N]` (or a reference bound to `a[N]`) is
-checked after the subscript check has redirected its index, and the
+used.  An unaccessed subscript `&a[N]` (or a reference bound to `a[N]`,
+or a trivial copy of an empty class from or to `a[N]`, which reads or
+writes no object -- `BoundsAccessed`, the sanitizer's bounds check still
+treating the store as accessed) is checked after the subscript check has
+redirected its index, and the
 operand of `*` or `->` that is known-bound arithmetic -- `*(a + N)`,
 `&*(a + N)`, `(a + N)->m` -- is marked by `P3100IndirectedArith` for
 `EmitPointerArithmetic` to check after the arithmetic guard, so that an

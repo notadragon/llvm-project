@@ -2014,9 +2014,13 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
        getLangOpts().ContractsP3100) &&
       isa<ArraySubscriptExpr>(E)) {
     // P3100: &q[i].m accesses no element, so q's null check is .indirection;
-    // nor does a copy of an empty class (`q[i] = e`).
+    // nor does a copy of an empty class (`q[i] = e`), whose bounds check is
+    // an unaccessed subscript's too (DECISIONS.md E95 (a); see
+    // P3100SubscriptUse).
     P3100SubscriptIndirection =
         (TCK == TCK_MemberAccess && !MemberAccessed) || EmptyCopy;
+    if (EmptyCopy)
+      P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
   } else if (getLangOpts().ContractsP3100 &&
              (TCK == TCK_Load || TCK == TCK_Store) &&
@@ -5701,6 +5705,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
   if (P3100Use == P3100SubscriptUseKind::Accessed)
     Accessed = true;
   bool NullAccessed = Accessed || P3100Use != P3100SubscriptUseKind::None;
+  // P3100: whether the bounds check is an accessed subscript's: not for a
+  // NullAccessed use, which accesses no element, even where the sanitizer's
+  // array-bounds check treats the subscript as accessed (an empty class
+  // stored to it, DECISIONS.md E95 (a)).
+  bool BoundsAccessed =
+      Accessed && P3100Use != P3100SubscriptUseKind::NullAccessed;
   // The index must always be an integer, which is not an aggregate.  Emit it
   // in lexical order (this complexity is, sadly, required by C++17).
   llvm::Value *IdxPre =
@@ -5736,10 +5746,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if (getLangOpts().ContractsP3100) {
       if (llvm::ConstantInt *Bound = getP3100KnownArrayBound(E->getBase())) {
         Idx = EmitImplicitArrayBoundsGuard(
-            Idx, IdxSigned, Bound, /*AllowEnd=*/!Accessed,
+            Idx, IdxSigned, Bound, /*AllowEnd=*/!BoundsAccessed,
             "ub:expr.add.out.of.bounds.known.subscript",
             "array subscript out of bounds", E->getExprLoc());
-        if (!Accessed)
+        if (!BoundsAccessed)
           Idx = EmitImplicitArrayBoundsGuard(
               Idx, IdxSigned, Bound, /*AllowEnd=*/false,
               "ub:expr.unary.dereference.invalid.known",
@@ -5757,10 +5767,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
             EmitP3100NestedPosition(Base, Idx, IdxSigned, KnownBound);
         llvm::Value *UnguardedPos = Pos;
         Pos = EmitImplicitArrayBoundsGuard(
-            Pos, /*IdxSigned=*/true, KnownBound, /*AllowEnd=*/!Accessed,
+            Pos, /*IdxSigned=*/true, KnownBound, /*AllowEnd=*/!BoundsAccessed,
             "ub:expr.add.out.of.bounds.known.subscript",
             "array subscript out of bounds", E->getExprLoc());
-        if (!Accessed)
+        if (!BoundsAccessed)
           Pos = EmitImplicitArrayBoundsGuard(
               Pos, /*IdxSigned=*/true, KnownBound, /*AllowEnd=*/false,
               "ub:expr.unary.dereference.invalid.known",

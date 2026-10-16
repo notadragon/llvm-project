@@ -4648,6 +4648,14 @@ where the reference was bound.  For `p[i]` the pointer `p` is checked.
 `this` is not checked.  Configuring `.access` alone checks only the
 accessing forms.
 
+**Past the end of an array** (`ub:expr.add.out.of.bounds.known.subscript`,
+`ub:expr.unary.dereference.invalid.known`).  For a subscript `a[i]` of an
+array of `N` elements, an index outside `[0, N]` is `.known.subscript`.
+The index `N` is `.known.subscript` too where an element is read or
+written; where none is -- `&a[N]`, a reference bound to `a[N]`, a trivial
+copy of an empty class from or to `a[N]` -- it is the indirection through
+the past-the-end pointer, `ub:expr.unary.dereference.invalid.known`.
+
 (fsanitize-semantic)=
 
 #### Routing sanitizer checks to the contract-violation handler
