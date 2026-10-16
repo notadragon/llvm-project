@@ -32,10 +32,10 @@
 // not reported.
 // (CLANG-771: each store was reported under .access, and `ep[0] = e` under
 // both leaves.)
-// (GCC mirror: `earray_store` is in gnu_gcc's
-// g++.dg/contracts/cpp26/p3100-null-empty-class-copy-extra.h; the others are
-// owed, gnu_gcc GCC-820.  GCC checks the element's address for `ep[i]`, so it
-// does not report `eptr_store`: the CLANG-745 divergence.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-empty-array-store*.C,
+// these forms in this order.  GCC checks the element's address for `ep[i]`,
+// so it does not report `eptr_store`: the CLANG-745 divergence, which
+// gnu_gcc GCC-825 narrows to non-constant subscripts.)
 
 #include <contracts>
 #include <csetjmp>

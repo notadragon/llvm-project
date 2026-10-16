@@ -31,13 +31,17 @@
 // a copy of an empty class reads no object, .indirection (DECISIONS.md E86
 // (a)); a copy of an empty virtual base of the element reads the base's
 // offset through it, .access (DECISIONS.md E94 (b)).  A non-null pointer is
-// not reported.
+// not reported.  Then GCC's extra forms: a scalar element read or stored to
+// through a reference cast (`static_cast<int &>(p[1])`), .access.
 // (CLANG-773: the qualification conversion hid the subscript from
 // EmitCheckedLValue: `sp[1]` copied was not checked, an element of a member
 // array was .indirection, and the first element was reported twice.)
-// (GCC mirror owed: gnu_gcc GCC-820.  GCC checks the element's address for
-// `sp[i]`, so a nonzero subscript of a null pointer is not reported there:
-// the CLANG-745 divergence.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-subscript-copy*.C, whose
+// header has these forms in this order.  GCC reports a class copied from
+// `sp[1]` on `sp` too; it checks the element's address for an empty one,
+// so `esub_from`, `esub_copy` and `esub_arg` are not reported there: the
+// CLANG-745 divergence, which gnu_gcc GCC-825 narrows to non-constant
+// subscripts.)
 
 #include <contracts>
 #include <csetjmp>
@@ -83,6 +87,9 @@ NI void earray0_from(HE0 *hp, E &e) { e = hp->ea[0]; }
 NI void earray0_copy(HE0 *hp) { E e2 = hp->ea[0]; (void)e2; }
 NI void vsub_from(VE *vp, E &e) { e = vp[1]; }
 NI void hvarray_from(HV *hp, E &e) { e = hp->va[1]; }
+// GCC's: a scalar element read or stored to through a reference cast.
+NI int isub_cast(int *p) { return static_cast<int &>(p[1]); }
+NI void isub_cast_store(int *p) { static_cast<int &>(p[1]) = 2; }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -98,6 +105,7 @@ int main() {
   int *volatile vp = nullptr;
   S *sp = reinterpret_cast<S *>(vp);
   E *ep = reinterpret_cast<E *>(vp);
+  int *ip = vp;
   VE *vep = reinterpret_cast<VE *>(vp);
   HS *hsp = reinterpret_cast<HS *>(vp);
   H0 *h0p = reinterpret_cast<H0 *>(vp);
@@ -110,6 +118,7 @@ int main() {
   H0 h0{};
   HE0 he0{};
   HV hv{};
+  int ia[2]{};
   COUNT("ssub_from", ssub_from(sp, s));
   COUNT("ssub_copy", ssub_copy(sp));
   COUNT("ssub_arg", ssub_arg(sp));
@@ -132,6 +141,9 @@ int main() {
         sarray_copy(&hs); sarray0_from(&h0, s); sarray0_copy(&h0);
         esub_from(ea, e); esub_copy(ea); esub_arg(ea); earray0_from(&he0, e);
         earray0_copy(&he0); vsub_from(va, e); hvarray_from(&hv, e));
+  COUNT("isub_cast", isub_cast(ip));
+  COUNT("isub_cast_store", isub_cast_store(ip));
+  COUNT("nonnull_extra", isub_cast(ia); isub_cast_store(ia));
   return 0;
 }
 
@@ -153,6 +165,9 @@ int main() {
 // ALL-NEXT: vsub_from 1
 // ALL-NEXT: hvarray_from 1
 // ALL-NEXT: nonnull 0
+// ALL-NEXT: isub_cast 1
+// ALL-NEXT: isub_cast_store 1
+// ALL-NEXT: nonnull_extra 0
 
 // IND: ssub_from 0
 // IND-NEXT: ssub_copy 0
@@ -172,6 +187,9 @@ int main() {
 // IND-NEXT: vsub_from 0
 // IND-NEXT: hvarray_from 0
 // IND-NEXT: nonnull 0
+// IND-NEXT: isub_cast 0
+// IND-NEXT: isub_cast_store 0
+// IND-NEXT: nonnull_extra 0
 
 // ACC: ssub_from 1
 // ACC-NEXT: ssub_copy 1
@@ -191,3 +209,6 @@ int main() {
 // ACC-NEXT: vsub_from 1
 // ACC-NEXT: hvarray_from 1
 // ACC-NEXT: nonnull 0
+// ACC-NEXT: isub_cast 1
+// ACC-NEXT: isub_cast_store 1
+// ACC-NEXT: nonnull_extra 0

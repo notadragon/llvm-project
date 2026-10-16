@@ -33,7 +33,8 @@
 // reference, `return r` from a function taking and returning one,
 // indirects through nothing: the binding of `*p` to its parameter is
 // reported once, under .indirection, and the read through the result is a
-// read through a reference, which Clang does not check again (CLANG-749).
+// read through a reference, which is not checked again (DECISIONS.md E92
+// (a)).
 // The address of a member of a reference cast of `*sp` is .indirection.  A
 // non-null pointer is not reported.  Then Clang's extra forms: a class
 // member copied (initialized from, assigned from, returned, in

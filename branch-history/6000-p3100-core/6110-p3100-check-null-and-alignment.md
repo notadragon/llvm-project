@@ -199,6 +199,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-empty-class-copy-extra.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-binding-read.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-reference-rebind.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-reference-read.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-empty-array-store.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vbase-member-bind.cpp : *

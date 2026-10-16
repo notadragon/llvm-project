@@ -38,9 +38,9 @@
 // (CLANG-772: the conversions of a member object, of an element of a
 // member array and through `->*` were reported under .indirection, and
 // `vp[1]` converted was not checked.)
-// (GCC mirror: the first two forms are gnu_gcc's
-// g++.dg/contracts/cpp26/p3100-null-vbase-member-bind.C, xfailed there for
-// gnu_gcc GCC-818; the others are owed, gnu_gcc GCC-820.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-vbase-member-bind*.C, all
+// but `E *q = &hp->ve`, which GCC reports under .indirection by DECISIONS.md
+// E96 (a).)
 
 #include <contracts>
 #include <csetjmp>

@@ -33,18 +33,14 @@
 // offset) or to a pointer to a base, read, copied, stored to, a member
 // function called on it (also through a reference parameter or member, and
 // an empty base's), its member read, discarded or its address taken, or the
-// same through the reference a call returns.  Clang checks no access
-// through a reference (CLANG-749), at any optimization level.  A non-null
-// pointer is not reported.
+// same through the reference a call returns.  No access through a
+// reference is checked, at any optimization level.  A non-null pointer is
+// not reported.
 // (CLANG-767: the binding of a reference to a reference, the conversion
 // of one to a base, the copy of a class through one and, at -O0, an access
 // through the reference a call returns were checked again.)
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-reference-rebind.h, these
-// forms in this order.  GCC also checks an access through a reference
-// variable -- `rebind_local`, `rebind_move`, `rebind_cast`, `rebind_vbase`,
-// `iread_ref`, `scopy_ref` report twice there under the group, the second
-// under .access -- the CLANG-749 divergence, gnu_gcc GCC-795; DECISIONS.md
-// E92 (a) asks GCC to stop, gnu_gcc GCC-819.)
+// forms in this order, each reported the same.)
 
 #include <contracts>
 #include <csetjmp>
