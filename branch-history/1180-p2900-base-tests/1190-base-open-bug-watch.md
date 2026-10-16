@@ -96,6 +96,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-double-destruction-automatic.cpp : *
 - clang/test/Contracts/constexpr-dynamic-cast-past-end-downcast.cpp : *
 - clang/test/Contracts/constexpr-dynamic-cast-typeid-outside-lifetime.cpp : *
+- clang/test/Contracts/constexpr-empty-store-past-end.cpp : *
 - clang/test/Contracts/constexpr-enum-out-of-range.cpp : *
 - clang/test/Contracts/constexpr-function-try-block-handler-member.cpp : *
 - clang/test/Contracts/constexpr-heap-after-dtor.cpp : *
