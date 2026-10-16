@@ -101,7 +101,11 @@ subscript so) or through `std::move`.  A conversion to a virtual base
 reads the base's offset through the object, so it is `.access` whatever
 its result is used for: the member access, or the subscript, that is its
 operand is checked as accessed.  `this`, the
-address of an object, an array and a reference are not checked, and a
+address of an object, an array and a reference are not checked, nor is a
+read or write through `this` spelled with an explicit indirection
+(`isP3100ThisIndirection`: `(*this).m`, `this[i]`, `this->*pm`, a copy
+of `*this`; DECISIONS.md E100 (a)), since a null `this` was reported
+where the member function was called, and a
 glvalue that is already a reference (`isP3100ReferenceGLValue`: a reference
 variable, a reference member, a call returning a reference) indirects
 through nothing: a binding to it, a conversion of it and an access through
@@ -225,6 +229,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pointer-arith-constant.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-adjust.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-this-read.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

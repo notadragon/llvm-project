@@ -4648,7 +4648,10 @@ where the reference was bound.  For `p[i]` the pointer `p` is checked,
 whatever the element is used for, and so it is for an indirection through
 pointer arithmetic with a constant, `*(p + c)`.  A member function call,
 virtual or not, and a `dynamic_cast` to a reference type are
-`.indirection`.  `this` is not checked.  Configuring `.access` alone
+`.indirection`.  `this` is not checked, nor is a read or write through it
+inside the member function (`this->m`, `(*this).m`, `this->*pm`, a copy of
+`*this`): a call through a null pointer is reported once, where the member
+function is called.  Configuring `.access` alone
 checks only the accessing forms.
 
 **Past the end of an array** (`ub:expr.add.out.of.bounds.known.subscript`,

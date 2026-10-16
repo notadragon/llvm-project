@@ -1971,6 +1971,21 @@ static const Expr *getP3100BuiltinMoveArg(const Expr *E) {
   }
 }
 
+/// P3100: whether E, ignoring parentheses and qualification conversions, is
+/// an indirection through `this` -- `*this` or `this[i]` -- whose null check
+/// is a check of `this` itself.  A read or write through it is not checked:
+/// a null `this` was reported where the member function was called
+/// (DECISIONS.md E100 (a)).
+static bool isP3100ThisIndirection(const Expr *E) {
+  E = stripP3100NoOps(E);
+  if (const auto *UO = dyn_cast<UnaryOperator>(E))
+    return UO->getOpcode() == UO_Deref &&
+           CodeGenFunction::IsWrappedCXXThis(UO->getSubExpr());
+  if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(E))
+    return CodeGenFunction::IsWrappedCXXThis(ASE->getBase());
+  return false;
+}
+
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
   bool P3100BaseConverted = false;
@@ -2102,9 +2117,16 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     P3100MemberAccessed = TCK == TCK_MemberAccess && MemberAccessed;
     // P3100: an access through a glvalue that is already a reference (a
     // call returning one, a reference variable under a qualification
-    // conversion) indirects through nothing.
+    // conversion) indirects through nothing.  Nor is a read or write
+    // through `this` checked (`(*this).m`, a copy of `*this`;
+    // isP3100ThisIndirection); an indirection through it that accesses
+    // nothing still is (DECISIONS.md E106, open).
     P3100SkipNullGuard =
-        getLangOpts().ContractsP3100 && isP3100ReferenceGLValue(E);
+        getLangOpts().ContractsP3100 &&
+        (isP3100ReferenceGLValue(E) ||
+         ((((TCK == TCK_Load || TCK == TCK_Store) && !EmptyCopy) ||
+           (TCK == TCK_MemberAccess && MemberAccessed)) &&
+          isP3100ThisIndirection(E)));
     P3100EmptyCopy = EmptyCopy;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
     P3100EmptyCopy = false;
@@ -8107,9 +8129,14 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
       // A virtual base's offset is loaded through p: an access.
       P3100MemberAccessed =
           MemberAccessed || isP3100VirtualBaseConversion(E->getLHS());
+      // A read or write through `this` is not checked (DECISIONS.md E100
+      // (a)); see isP3100ThisIndirection.
+      P3100SkipNullGuard =
+          P3100MemberAccessed && IsWrappedCXXThis(E->getLHS());
       EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
                     getContext().getCanonicalTagType(
                         MPT->getMostRecentCXXRecordDecl()));
+      P3100SkipNullGuard = false;
       P3100MemberAccessed = false;
     }
   } else if (getLangOpts().ContractsP3100) {

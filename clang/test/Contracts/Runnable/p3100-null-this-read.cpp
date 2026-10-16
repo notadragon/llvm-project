@@ -22,18 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-784 in this fork's open-issues/).
-//
-// A read or write through `this` spelled with an explicit indirection --
-// `(*this).a`, `this[0].a`, `this->*pm`, a copy of `*this` (also captured
-// by `[*this]`, passed by value, moved, converted to a base), an
-// assignment to or from `*this` -- is checked for null inside the member
-// function called, so a call through a null pointer is reported a second
-// time, under .access, at -O0 (at -O2 `this` is known not to be null and
-// the check folds away).  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a member function called through a null pointer is reported once,
 // under .indirection, where it is called; a read or write of a member
 // through `this` inside it is not checked (DECISIONS.md E100 (a)), at any
@@ -53,8 +42,13 @@
 // copied.  An indirection through `this` that reads or writes nothing (a
 // reference bound to `*this`, the address of a member) is not tested:
 // whether it is checked is DECISIONS.md E106 (open, CLANG-785).
+// (CLANG-784: a read or write spelled with an explicit indirection through
+// `this` -- `(*this).`, `this[0]`, `->*`, a copy of `*this` -- was checked
+// again inside the member function at -O0, under .access.)
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-this-read*.C,
-// whose header has the forms up to `nonnull` in this order.
+// whose header has the forms up to `nonnull` in this order; Clang's extra
+// forms are owed to it, gnu_gcc GCC-841 (`this->*pm` and `(*this).*pm` are
+// checked again there at -O0, GCC-840).
 
 #include <contracts>
 #include <csetjmp>
