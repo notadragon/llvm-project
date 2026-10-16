@@ -49,3 +49,4 @@ CLANG-748|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERRO
 CLANG-752|clean exit:0 out:[clang-752/clang-752-vptr-reference-variable.cpp:7:53: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: n]|clean exit:0 out:[clang-752/clang-752-vptr-reference-variable.cpp:7:53: runtime error: member access within address 0xADDR which does not point to an object of type 'B' 0xADDR: n]
 CLANG-756|clean|clean
 CLANG-763|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]
+CLANG-779|clean|clean

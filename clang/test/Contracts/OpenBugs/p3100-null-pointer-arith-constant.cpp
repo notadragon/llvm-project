@@ -1,0 +1,228 @@
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.all
+// RUN: %t.all | FileCheck %s --check-prefix=ALL
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.all2
+// RUN: %t.all2 | FileCheck %s --check-prefix=ALL
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.ind
+// RUN: %t.ind | FileCheck %s --check-prefix=IND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.ind2
+// RUN: %t.ind2 | FileCheck %s --check-prefix=IND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.acc
+// RUN: %t.acc | FileCheck %s --check-prefix=ACC
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.acc2
+// RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
+// XFAIL: *
+
+// OPEN BUG (CLANG-778 in this fork's open-issues/).
+//
+// An indirection through pointer arithmetic with a constant, `*(p + c)`, is
+// checked for null on the address `p + c`, which is not null, so none of
+// these forms is reported.  When fixed, this XFAIL becomes an XPASS.
+//
+// P3100: an indirection through pointer arithmetic with a null pointer and
+// a constant, `*(p + c)` (also `*(c + p)`, `*(p - c)`, a constant
+// variable), is checked on the pointer itself, as `p[c]` is (DECISIONS.md
+// E99 (a)): a scalar read or stored to, a member read or stored to
+// (`(p + c)->a`, `(*(p + c)).a`, an element of an array member), a class
+// copied from or stored to, the object of `(p + c)->*pm` and a member read
+// through a vtable pointer are reported once under .access; the address of
+// the element or of its member, a reference bound to either, a member
+// function called on it (a virtual one too, DECISIONS.md E102), an empty
+// class copied from or stored to it and a discarded `*(p + c)` access
+// nothing and are reported once under .indirection.  A non-null pointer is
+// not reported.
+// (GCC mirror owed, gnu_gcc GCC-833; gnu_gcc GCC-828 applies E99 (a).)
+
+#include <contracts>
+#include <csetjmp>
+#include <csignal>
+#include <cstdio>
+namespace cs = std::contracts;
+
+static int reports;
+void handle_contract_violation(const cs::contract_violation &v) {
+  if (v.kind() == cs::assertion_kind::implicit)
+    ++reports;
+}
+
+static sigjmp_buf env;
+static void on_segv(int) { siglongjmp(env, 1); }
+
+struct E {};
+struct S { int a, b; int arr[2]; void f() {} };
+struct V { virtual void h() {} int v; };
+
+#define NI __attribute__((noinline))
+constexpr int k = 1;
+NI void sbyval(S) {}
+NI int iread(int *ip) { return *(ip + 1); }
+NI void istore(int *ip) { *(ip + 1) = 2; }
+NI int iread_rev(int *ip) { return *(1 + ip); }
+NI int iread_neg(int *ip) { return *(ip - 1); }
+NI int iread_k(int *ip) { return *(ip + k); }
+NI int mread(S *sp) { return (sp + 1)->a; }
+NI void mstore(S *sp) { (sp + 1)->a = 1; }
+NI int mread_dot(S *sp) { return (*(sp + 1)).a; }
+NI int *maddr(S *sp) { return &(sp + 1)->a; }
+NI void mbind(S *sp) { int &r = (sp + 1)->a; (void)r; }
+NI void sbind(S *sp) { S &r = *(sp + 1); (void)r; }
+NI S *saddr(S *sp) { return &*(sp + 1); }
+NI void scopy(S *sp) { S s2 = *(sp + 1); (void)s2; }
+NI void sfrom(S *sp, S &s) { s = *(sp + 1); }
+NI void sstore(S *sp, S &s) { *(sp + 1) = s; }
+NI void sarg(S *sp) { sbyval(*(sp + 1)); }
+NI void scall(S *sp) { (sp + 1)->f(); }
+NI int arrread(S *sp) { return (sp + 1)->arr[1]; }
+NI int pm(S *sp, int S::*p) { return (sp + 1)->*p; }
+NI void ecopy(E *ep) { E e2 = *(ep + 1); (void)e2; }
+NI void estore(E *ep, E &e) { *(ep + 1) = e; }
+NI void ebind(E *ep) { E &r = *(ep + 1); (void)r; }
+NI void vcall(V *vp) { (vp + 1)->h(); }
+NI int vread(V *vp) { return (vp + 1)->v; }
+NI void disc(S *sp) { *(sp + 1); }
+
+#define COUNT(name, ...)                                                       \
+  do {                                                                         \
+    int before = reports;                                                      \
+    if (!sigsetjmp(env, 1)) {                                                  \
+      __VA_ARGS__;                                                             \
+    }                                                                          \
+    std::printf(name " %d\n", reports - before);                               \
+  } while (0)
+
+int main() {
+  std::signal(SIGSEGV, on_segv);
+  int *volatile nv = nullptr;
+  S *sp = reinterpret_cast<S *>(nv);
+  E *ep = reinterpret_cast<E *>(nv);
+  V *vp = reinterpret_cast<V *>(nv);
+  int *ip = nv;
+  S s{}, sa[3]{};
+  E e, ea[3];
+  V va[3];
+  int ia[3]{};
+  COUNT("iread", iread(ip));
+  COUNT("istore", istore(ip));
+  COUNT("iread_rev", iread_rev(ip));
+  COUNT("iread_neg", iread_neg(ip));
+  COUNT("iread_k", iread_k(ip));
+  COUNT("mread", mread(sp));
+  COUNT("mstore", mstore(sp));
+  COUNT("mread_dot", mread_dot(sp));
+  COUNT("maddr", maddr(sp));
+  COUNT("mbind", mbind(sp));
+  COUNT("sbind", sbind(sp));
+  COUNT("saddr", saddr(sp));
+  COUNT("scopy", scopy(sp));
+  COUNT("sfrom", sfrom(sp, s));
+  COUNT("sstore", sstore(sp, s));
+  COUNT("sarg", sarg(sp));
+  COUNT("scall", scall(sp));
+  COUNT("arrread", arrread(sp));
+  COUNT("pm", pm(sp, &S::b));
+  COUNT("ecopy", ecopy(ep));
+  COUNT("estore", estore(ep, e));
+  COUNT("ebind", ebind(ep));
+  COUNT("vcall", vcall(vp));
+  COUNT("vread", vread(vp));
+  COUNT("disc", disc(sp));
+  COUNT("nonnull", iread(ia); istore(ia); iread_rev(ia); iread_neg(ia + 1);
+        iread_k(ia); mread(sa); mstore(sa); mread_dot(sa); maddr(sa);
+        mbind(sa); sbind(sa); saddr(sa); scopy(sa); sfrom(sa, s);
+        sstore(sa, s); sarg(sa); scall(sa); arrread(sa); pm(sa, &S::b);
+        ecopy(ea); estore(ea, e); ebind(ea); vcall(va); vread(va);
+        disc(sa));
+  return 0;
+}
+
+// ALL: iread 1
+// ALL-NEXT: istore 1
+// ALL-NEXT: iread_rev 1
+// ALL-NEXT: iread_neg 1
+// ALL-NEXT: iread_k 1
+// ALL-NEXT: mread 1
+// ALL-NEXT: mstore 1
+// ALL-NEXT: mread_dot 1
+// ALL-NEXT: maddr 1
+// ALL-NEXT: mbind 1
+// ALL-NEXT: sbind 1
+// ALL-NEXT: saddr 1
+// ALL-NEXT: scopy 1
+// ALL-NEXT: sfrom 1
+// ALL-NEXT: sstore 1
+// ALL-NEXT: sarg 1
+// ALL-NEXT: scall 1
+// ALL-NEXT: arrread 1
+// ALL-NEXT: pm 1
+// ALL-NEXT: ecopy 1
+// ALL-NEXT: estore 1
+// ALL-NEXT: ebind 1
+// ALL-NEXT: vcall 1
+// ALL-NEXT: vread 1
+// ALL-NEXT: disc 1
+// ALL-NEXT: nonnull 0
+
+// IND: iread 0
+// IND-NEXT: istore 0
+// IND-NEXT: iread_rev 0
+// IND-NEXT: iread_neg 0
+// IND-NEXT: iread_k 0
+// IND-NEXT: mread 0
+// IND-NEXT: mstore 0
+// IND-NEXT: mread_dot 0
+// IND-NEXT: maddr 1
+// IND-NEXT: mbind 1
+// IND-NEXT: sbind 1
+// IND-NEXT: saddr 1
+// IND-NEXT: scopy 0
+// IND-NEXT: sfrom 0
+// IND-NEXT: sstore 0
+// IND-NEXT: sarg 0
+// IND-NEXT: scall 1
+// IND-NEXT: arrread 0
+// IND-NEXT: pm 0
+// IND-NEXT: ecopy 1
+// IND-NEXT: estore 1
+// IND-NEXT: ebind 1
+// IND-NEXT: vcall 1
+// IND-NEXT: vread 0
+// IND-NEXT: disc 1
+// IND-NEXT: nonnull 0
+
+// ACC: iread 1
+// ACC-NEXT: istore 1
+// ACC-NEXT: iread_rev 1
+// ACC-NEXT: iread_neg 1
+// ACC-NEXT: iread_k 1
+// ACC-NEXT: mread 1
+// ACC-NEXT: mstore 1
+// ACC-NEXT: mread_dot 1
+// ACC-NEXT: maddr 0
+// ACC-NEXT: mbind 0
+// ACC-NEXT: sbind 0
+// ACC-NEXT: saddr 0
+// ACC-NEXT: scopy 1
+// ACC-NEXT: sfrom 1
+// ACC-NEXT: sstore 1
+// ACC-NEXT: sarg 1
+// ACC-NEXT: scall 0
+// ACC-NEXT: arrread 1
+// ACC-NEXT: pm 1
+// ACC-NEXT: ecopy 0
+// ACC-NEXT: estore 0
+// ACC-NEXT: ebind 0
+// ACC-NEXT: vcall 0
+// ACC-NEXT: vread 1
+// ACC-NEXT: disc 0
+// ACC-NEXT: nonnull 0
