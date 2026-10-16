@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-778
+**Next ID:** CLANG-779
 
 ## Layout
 
@@ -149,5 +149,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-778 | Apply DECISIONS.md E99 (a): an indirection through explicit pointer arithmetic with a constant, `*(p + c)`, checks `p` itself in every form (read, class copy, store, member read, address, binding), as GCC does for E97 (c)'s constant subscripts (GCC-828); Clang checks none of these forms today.  File the measured misses as a defect with a watch test, fix, convert; mirror GCC's tests | task | `clang/lib/CodeGen/CGExpr.cpp` |
 | CLANG-776 | From M74-GCC (2026-10-15).  Mirrors, measured passing on the installed Clang (`4d44363fadf3`): (1) gnu_gcc's extra empty forms of `p3100-array-bounds-copy.h` in `Runnable/p3100-subscript-copy-bounds.cpp` -- an empty element one past the end passed by value, returned, moved (`E e2 = static_cast<E &&> (ea[i])`), move-stored, `ea[i].operator= (e)` (each `.invalid.known` once, none `.known.subscript`) and one further past, `E e2 = ea[3]`, `ea[3] = e` (once under either leaf, as `&ea[3]`); update its "GCC mirror" comment (gnu_gcc's empty forms done, `bcbedb2c2f2`, but the E98 base forms, GCC-830); (2) gnu_gcc's `p3100-array-bounds-copy-constexpr.C` (with the bounds checks configured, `E e2 = a[2]` and its move still rejected in constant evaluation); (3) gnu_gcc's watch test `open-bug-constexpr-empty-store-past-end.C` for the stock bug GCC-831 (an empty class stored to a past-the-end element accepted in constant evaluation by GCC; Clang rejects it, so the mirror passes) | task | `clang/test/Contracts/Runnable/p3100-subscript-copy-bounds.cpp`, `clang/test/Contracts/` |
 | CLANG-777 | From M74-GCC (2026-10-15).  Mirror gnu_gcc's new `p3100-null-constant-subscript.h` (27 forms of the element at a constant subscript of a null pointer, `sp[1]` and `sp[-1]`, under the group and each leaf at -O0 and -O2; gnu_gcc checks every form on the pointer, DECISIONS.md E97 (c), `bcbedb2c2f2`).  Measured on the installed Clang (`4d44363fadf3`): every form matches but five, reported under no leaf at -O0 or -O2 where gnu_gcc reports once -- `S &r = sp[1]`, `S &r = sp[-1]`, `E &r = ep[1]` (`.indirection`), `sp[1].f ()` (`.indirection`) and the virtual call `vp[1].h ()` (`.access`).  With a non-constant subscript (`i == 1`) the same four forms report nothing at -O0 and once at -O2.  By CLANG-745 (Clang checks `p` for `p[i]`) these are Clang defects: file them with writeups and XFAIL watch tests, then fix | task | `clang/lib/CodeGen/CGExpr.cpp`, `clang/lib/CodeGen/CGExprCXX.cpp` |
