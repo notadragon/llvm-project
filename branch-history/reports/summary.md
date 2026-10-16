@@ -40,7 +40,7 @@
 | 6050 | 6050-p3100-tsan-runtime | +151/-0 | +444/-0 | 12 | 6000-p3100-core |
 | 6060 | 6060-p3100-msan-runtime | +199/-59 | +327/-0 | 14 | 6000-p3100-core |
 | 6100 | 6100-p3100-check-vptr | +0/-0 | +811/-0 | 17 | 6000-p3100-core |
-| 6110 | 6110-p3100-check-null-and-alignment | +1270/-53 | +6383/-0 | 80 | 6000-p3100-core |
+| 6110 | 6110-p3100-check-null-and-alignment | +1270/-53 | +6606/-0 | 80 | 6000-p3100-core |
 | 6120 | 6120-p3100-check-object-size | +0/-0 | +63/-0 | 2 | 6000-p3100-core |
 | 6130 | 6130-p3100-check-nonnull-attribute | +0/-0 | +62/-0 | 2 | 6000-p3100-core |
 | 6140 | 6140-p3100-check-returns-nonnull-attribute | +0/-0 | +68/-0 | 2 | 6000-p3100-core |
