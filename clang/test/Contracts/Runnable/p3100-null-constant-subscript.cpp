@@ -46,6 +46,16 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2nc
 // RUN: %t.acc2nc | FileCheck %s --check-prefix=ACC
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrap
+// RUN: %t.wrap | FileCheck %s --check-prefix=WRAP
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrap2
+// RUN: %t.wrap2 | FileCheck %s --check-prefix=WRAP
 
 // P3100: the element at a subscript of a null pointer, `sp[1]` (also
 // negative, `sp[-1]`, and a non-constant index, the NONCONST runs), is
@@ -64,7 +74,10 @@
 // function, a reference bound to the element as an argument, returned,
 // const, captured by a lambda, a non-trivial destructor called, a
 // reference bound to a base of the element and a member function of a
-// base called on it.
+// base called on it.  With ub:expr.add.out.of.bounds.pointer.arithmetic
+// configured too (the WRAP runs), every form is checked for null on the
+// pointer as without it, once; `sp[-1]` also wraps around the address
+// space, reported by that check too, so its forms report twice.
 // (CLANG-777: a use that checks the element's address -- the reference
 // bindings and member calls -- checked `sp + 1`, so was not reported, and
 // with a non-constant subscript was reported at -O2 only.)
@@ -72,7 +85,8 @@
 // whose header has the forms up to `nonnull` in this order; GCC reports
 // `vcall` under .access, DECISIONS.md E102, and checks a non-constant
 // subscript on the element's address, the CLANG-745 divergence.  Clang's
-// extra forms are owed to it, gnu_gcc GCC-832.)
+// extra forms follow it there, after `nonnull`.  Its -wrap run is gnu_gcc
+// GCC-838's watch test.)
 
 #include <contracts>
 #include <csetjmp>
@@ -330,3 +344,41 @@ int main() {
 // ACC-NEXT: bbind 0
 // ACC-NEXT: bcall 0
 // ACC-NEXT: nonnull_extra 0
+
+// WRAP: mread 1
+// WRAP-NEXT: mstore 1
+// WRAP-NEXT: maddr 1
+// WRAP-NEXT: mbind 1
+// WRAP-NEXT: sbind 1
+// WRAP-NEXT: saddr 1
+// WRAP-NEXT: scopy 1
+// WRAP-NEXT: sfrom 1
+// WRAP-NEXT: sstore 1
+// WRAP-NEXT: sarg 1
+// WRAP-NEXT: scall 1
+// WRAP-NEXT: arrread 1
+// WRAP-NEXT: arrstore 1
+// WRAP-NEXT: iread 1
+// WRAP-NEXT: istore 1
+// WRAP-NEXT: pm 1
+// WRAP-NEXT: efrom 1
+// WRAP-NEXT: ecopy 1
+// WRAP-NEXT: earg 1
+// WRAP-NEXT: estore 1
+// WRAP-NEXT: ebind 1
+// WRAP-NEXT: vcall 1
+// WRAP-NEXT: vread 1
+// WRAP-NEXT: mread_neg 2
+// WRAP-NEXT: maddr_neg 2
+// WRAP-NEXT: sbind_neg 2
+// WRAP-NEXT: ecopy_neg 2
+// WRAP-NEXT: nonnull 0
+// WRAP-NEXT: pmf 1
+// WRAP-NEXT: sarg_ref 1
+// WRAP-NEXT: sret_ref 1
+// WRAP-NEXT: scbind 1
+// WRAP-NEXT: slambda 1
+// WRAP-NEXT: tdtor 1
+// WRAP-NEXT: bbind 1
+// WRAP-NEXT: bcall 1
+// WRAP-NEXT: nonnull_extra 0

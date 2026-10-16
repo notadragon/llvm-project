@@ -22,6 +22,16 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrap
+// RUN: %t.wrap | FileCheck %s --check-prefix=WRAP
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrap2
+// RUN: %t.wrap2 | FileCheck %s --check-prefix=WRAP
 
 // P3100: an indirection through pointer arithmetic with a null pointer and
 // a constant, `*(p + c)` (also `*(c + p)`, `*(p - c)`, a constant
@@ -38,9 +48,17 @@
 // `(p + c)->operator=(s)` (.access, a store), and, each .indirection, a
 // trivial destructor, a static member function named through it, a call
 // through a pointer to member function and a base's member function.
+// Then gnu_gcc's extra forms: an element of an array member stored to
+// (.access), an empty class assigned from and passed by value
+// (.indirection).  With ub:expr.add.out.of.bounds.pointer.arithmetic
+// configured too (the WRAP runs), every form is checked for null on the
+// pointer as without it, once; `*(p - c)` also wraps around the address
+// space, reported by that check too.
 // (CLANG-778: each form checked the address `p + c`, so none was
 // reported.)
-// (GCC mirror owed, gnu_gcc GCC-833; gnu_gcc GCC-828 applies E99 (a).)
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-pointer-arith-constant*.C
+// (but `*(c + p)`, `*(p - c)` and a constant variable, DECISIONS.md E105;
+// its -wrap run is gnu_gcc GCC-838's watch test).
 
 #include <contracts>
 #include <csetjmp>
@@ -66,6 +84,7 @@ struct V { virtual void h() {} int v; };
 #define NI __attribute__((noinline))
 constexpr int k = 1;
 NI void sbyval(S) {}
+NI void ebyval(E) {}
 NI int iread(int *ip) { return *(ip + 1); }
 NI void istore(int *ip) { *(ip + 1) = 2; }
 NI int iread_rev(int *ip) { return *(1 + ip); }
@@ -97,6 +116,11 @@ NI void sdtor(S *sp) { (sp + 1)->~S(); }
 NI void sstatic(S *sp) { (sp + 1)->sf(); }
 NI void pmf(S *sp, void (S::*p)()) { ((sp + 1)->*p)(); }
 NI void bcall(D *dp) { (dp + 1)->g(); }
+// GCC's: an array member element stored to, an empty class assigned from,
+// passed by value.
+NI void arrstore(S *sp) { (sp + 1)->arr[1] = 1; }
+NI void efrom(E *ep, E &e) { e = *(ep + 1); }
+NI void earg(E *ep) { ebyval(*(ep + 1)); }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -158,6 +182,10 @@ int main() {
   COUNT("bcall", bcall(dp));
   COUNT("nonnull_extra", sassign(sa, s); sdtor(sa); sstatic(sa);
         pmf(sa, &S::f); bcall(da));
+  COUNT("arrstore", arrstore(sp));
+  COUNT("efrom", efrom(ep, e));
+  COUNT("earg", earg(ep));
+  COUNT("nonnull_gcc", arrstore(sa); efrom(ea, e); earg(ea));
   return 0;
 }
 
@@ -193,6 +221,10 @@ int main() {
 // ALL-NEXT: pmf 1
 // ALL-NEXT: bcall 1
 // ALL-NEXT: nonnull_extra 0
+// ALL-NEXT: arrstore 1
+// ALL-NEXT: efrom 1
+// ALL-NEXT: earg 1
+// ALL-NEXT: nonnull_gcc 0
 
 // IND: iread 0
 // IND-NEXT: istore 0
@@ -226,6 +258,10 @@ int main() {
 // IND-NEXT: pmf 1
 // IND-NEXT: bcall 1
 // IND-NEXT: nonnull_extra 0
+// IND-NEXT: arrstore 0
+// IND-NEXT: efrom 1
+// IND-NEXT: earg 1
+// IND-NEXT: nonnull_gcc 0
 
 // ACC: iread 1
 // ACC-NEXT: istore 1
@@ -259,3 +295,44 @@ int main() {
 // ACC-NEXT: pmf 0
 // ACC-NEXT: bcall 0
 // ACC-NEXT: nonnull_extra 0
+// ACC-NEXT: arrstore 1
+// ACC-NEXT: efrom 0
+// ACC-NEXT: earg 0
+// ACC-NEXT: nonnull_gcc 0
+
+// WRAP: iread 1
+// WRAP-NEXT: istore 1
+// WRAP-NEXT: iread_rev 1
+// WRAP-NEXT: iread_neg 2
+// WRAP-NEXT: iread_k 1
+// WRAP-NEXT: mread 1
+// WRAP-NEXT: mstore 1
+// WRAP-NEXT: mread_dot 1
+// WRAP-NEXT: maddr 1
+// WRAP-NEXT: mbind 1
+// WRAP-NEXT: sbind 1
+// WRAP-NEXT: saddr 1
+// WRAP-NEXT: scopy 1
+// WRAP-NEXT: sfrom 1
+// WRAP-NEXT: sstore 1
+// WRAP-NEXT: sarg 1
+// WRAP-NEXT: scall 1
+// WRAP-NEXT: arrread 1
+// WRAP-NEXT: pm 1
+// WRAP-NEXT: ecopy 1
+// WRAP-NEXT: estore 1
+// WRAP-NEXT: ebind 1
+// WRAP-NEXT: vcall 1
+// WRAP-NEXT: vread 1
+// WRAP-NEXT: disc 1
+// WRAP-NEXT: nonnull 0
+// WRAP-NEXT: sassign 1
+// WRAP-NEXT: sdtor 1
+// WRAP-NEXT: sstatic 1
+// WRAP-NEXT: pmf 1
+// WRAP-NEXT: bcall 1
+// WRAP-NEXT: nonnull_extra 0
+// WRAP-NEXT: arrstore 1
+// WRAP-NEXT: efrom 1
+// WRAP-NEXT: earg 1
+// WRAP-NEXT: nonnull_gcc 0

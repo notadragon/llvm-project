@@ -220,9 +220,11 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-vbase-member-bind.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-subscript-copy.cpp : *
 - clang/test/Contracts/Runnable/p3100-subscript-copy-bounds.cpp : *
+- clang/test/Contracts/p3100-array-bounds-copy-constexpr-base.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-constant-subscript.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pointer-arith-constant.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-pmf-adjust.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *
