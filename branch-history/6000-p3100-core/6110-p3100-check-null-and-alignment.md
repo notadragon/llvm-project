@@ -76,7 +76,16 @@ and of `std::addressof` and a discarded expression and checks the pointer
 when the glvalue is an indirection (`isP3100IndirectionGLValue`: `&*p`,
 `*p;`, through a cast to a reference, a conditional or a comma
 expression); `&p[i]` checks `p`, as an accessed `p[i]` does; a conversion
-of `*p` to a base checks `p` before converting.  `EmitIgnoredMemberBase`
+of `*p` to a base checks `p` before converting.  **The element's address
+checks the pointer:** a use of `p[i]` that null-checks the element's
+address -- a reference bound to it, a member function called on it, a
+conversion of it to a base -- and every use of `*(p + c)`, `c` a
+constant, check `p` instead (`P3100ElementBase`, written by
+`EmitArraySubscriptExpr` and `EmitPointerArithmetic`, read by
+`EmitImplicitNullDerefGuard`), since `p + i` is not null even where `p`
+is, and the optimizer would otherwise fold the check of an inbounds `p + i`
+into one of `p` at -O2 only.  A `dynamic_cast` to a reference type emits
+its operand as an unaccessed glvalue.  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
 pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
 trivial destructor called through a pointer or `*p` (`sp->~S()`,
@@ -114,7 +123,7 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
 the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 `P3100SubscriptIndirection`, `P3100SubscriptUse`, `P3100NullCheckOnly`,
-`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `isP3100CheckedMemberSubobject` and
+`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `P3100ElementBase`, `isP3100CheckedMemberSubobject` and
 `isP3100ReferenceGLValue`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
@@ -125,6 +134,12 @@ The hooks that call `EmitUnaccessedLValue` and `EmitIgnoredMemberBase` in
 `CGExprScalar.cpp` (`&`, a static member's constant) are claimed whole by
 `6000-p3100-core`, which therefore uses them before this commit defines
 them.
+
+`P3100ElementBase` is declared in the `CodeGenFunction.h` hunk
+`6340-p3100-check-pointer-arithmetic` claims (beside `P3100KnownArith`),
+and the member-call and pointer-to-member paths in `CGExprCXX.cpp` set
+that commit's `P3100IndirectedArith`; both are used here before that
+commit declares them.
 
 None outward.
 
@@ -205,6 +220,9 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-vbase-member-bind.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-subscript-copy.cpp : *
 - clang/test/Contracts/Runnable/p3100-subscript-copy-bounds.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-constant-subscript.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-pointer-arith-constant.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

@@ -368,8 +368,16 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
         BaseUse = {BaseCE, TCK_Store, Base->getExprLoc()};
         P3100BaseConversion = &BaseUse;
       }
+    // P3100: (a + i)->operator=(x) is an indirection through a + i.
+    const BinaryOperator *SavedIndirected = std::exchange(
+        P3100IndirectedArith,
+        P3100Store ? dyn_cast<BinaryOperator>(
+                         (BaseUse.Cast ? BaseUse.Cast->getSubExpr() : Base)
+                             ->IgnoreParens())
+                   : nullptr);
     LValue This = getLValueForThis(/*EmitCheckedForStore=*/true);
     P3100BaseConversion = nullptr;
+    P3100IndirectedArith = SavedIndirected;
     if (P3100Store) {
       SanitizerSet SkippedChecks;
       if (IsWrappedCXXThis(Base))
@@ -453,8 +461,18 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
            isP3100CheckedMemberSubobject(Obj));
       P3100BaseConversion = &BaseUse;
     }
+  // P3100: (a + i)->f() is an indirection through a + i, before a conversion
+  // to the base whose member f is (see P3100IndirectedArith).
+  const BinaryOperator *SavedIndirected = std::exchange(
+      P3100IndirectedArith,
+      IsArrow && getLangOpts().ContractsP3100
+          ? dyn_cast<BinaryOperator>(
+                (BaseUse.Cast ? BaseUse.Cast->getSubExpr() : Base)
+                    ->IgnoreParens())
+          : nullptr);
   LValue This = getLValueForThis();
   P3100BaseConversion = nullptr;
+  P3100IndirectedArith = SavedIndirected;
   if (BaseUse.Checked)
     SkippedChecks.set(SanitizerKind::Null, true);
   // P3100: a member function called on a reference (a call returning one)
@@ -602,6 +620,13 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       BaseUse.SkipNull = isP3100CheckedMemberSubobject(BaseCE->getSubExpr());
       P3100BaseConversion = &BaseUse;
     }
+  // P3100: ((a + i)->*pmf)() is an indirection through a + i (see
+  // P3100IndirectedArith).
+  const BinaryOperator *SavedIndirected = std::exchange(
+      P3100IndirectedArith,
+      BO->getOpcode() == BO_PtrMemI && getLangOpts().ContractsP3100
+          ? dyn_cast<BinaryOperator>(BaseExpr->IgnoreParens())
+          : nullptr);
   if (BO->getOpcode() == BO_PtrMemI)
     This = EmitPointerWithAlignment(BaseExpr, nullptr, nullptr, KnownNonNull);
   else
@@ -609,6 +634,7 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
 
   CanQualType ClassType = CGM.getContext().getCanonicalTagType(RD);
   P3100BaseConversion = nullptr;
+  P3100IndirectedArith = SavedIndirected;
   // P3100: a member subobject's object pointer was checked by its member
   // access (see isP3100CheckedMemberSubobject), and the operand of a
   // conversion to a base class by the conversion.

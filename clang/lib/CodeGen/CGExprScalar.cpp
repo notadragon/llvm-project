@@ -4966,6 +4966,15 @@ llvm::Value *CodeGenFunction::EmitPointerArithmetic(
   // P3100: where in its array of known bound the result points.
   if (KnownBound)
     P3100KnownArith[BO] = {Result, KnownPosition, KnownBound};
+  // P3100: an indirection through p + c, c a constant (p - c, c + p), is
+  // checked for null on p itself, as p[c] is (DECISIONS.md E99 (a); see
+  // P3100ElementBase).
+  if (getLangOpts().ContractsP3100 && BO == P3100IndirectedArith &&
+      isa<llvm::ConstantInt>(UnguardedIndex) &&
+      isa<llvm::Instruction>(Result) &&
+      !isP3100NonNullPointerOperand(pointerOperand) &&
+      !isa<llvm::AllocaInst>(pointer->stripPointerCasts()))
+    P3100ElementBase[Result] = {Result, pointer};
   return Result;
 }
 

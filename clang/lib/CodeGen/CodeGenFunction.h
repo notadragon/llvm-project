@@ -833,6 +833,21 @@ public:
     llvm::ConstantInt *Bound;
   };
   llvm::DenseMap<const Expr *, P3100KnownArithInfo> P3100KnownArith;
+  /// P3100: the address of an element, mapped to the pointer it was formed
+  /// from -- `p + i` for a subscript p[i] that did not check p itself, `p + c`
+  /// for an indirection through pointer arithmetic with a constant, *(p + c)
+  /// -- so that the null check a use of the element makes on its address (a
+  /// reference bound to it, a member function called on it, a load or store)
+  /// checks p instead: the address is not null for a nonzero offset, even
+  /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a)).  Written by
+  /// EmitArraySubscriptExpr and EmitPointerArithmetic, read by
+  /// EmitImplicitNullDerefGuard.  Each entry holds its key in a WeakVH, so
+  /// an entry whose address was deleted (and its memory reused) is ignored.
+  struct P3100ElementBaseInfo {
+    llvm::WeakVH Element;
+    llvm::WeakVH Base;
+  };
+  llvm::DenseMap<const llvm::Value *, P3100ElementBaseInfo> P3100ElementBase;
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate

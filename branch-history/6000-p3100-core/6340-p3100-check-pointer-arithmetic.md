@@ -38,7 +38,8 @@ writes no object -- `BoundsAccessed`, the sanitizer's bounds check still
 treating the store as accessed) is checked after the subscript check has
 redirected its index, and the
 operand of `*` or `->` that is known-bound arithmetic -- `*(a + N)`,
-`&*(a + N)`, `(a + N)->m` -- is marked by `P3100IndirectedArith` for
+`&*(a + N)`, `(a + N)->m`, `(a + N)->f()`, `(a + N)->*pm` -- is marked
+by `P3100IndirectedArith` for
 `EmitPointerArithmetic` to check after the arithmetic guard, so that an
 index either earlier check reported is not reported twice.
 
@@ -83,6 +84,7 @@ hunks of `CodeGenFunction.h`.
 - clang/test/Contracts/Runnable/p3100-arith-bounds-nested-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-edges.cpp : *
+- clang/test/Contracts/Runnable/p3100-invalid-known-member-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-ignore.cpp : *
 - clang/test/Contracts/Runnable/p3100-invalid-known-noexcept-enforce.cpp : *

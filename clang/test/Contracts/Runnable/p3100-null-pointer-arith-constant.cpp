@@ -22,14 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-778 in this fork's open-issues/).
-//
-// An indirection through pointer arithmetic with a constant, `*(p + c)`, is
-// checked for null on the address `p + c`, which is not null, so none of
-// these forms is reported.  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: an indirection through pointer arithmetic with a null pointer and
 // a constant, `*(p + c)` (also `*(c + p)`, `*(p - c)`, a constant
 // variable), is checked on the pointer itself, as `p[c]` is (DECISIONS.md
@@ -41,7 +34,12 @@
 // function called on it (a virtual one too, DECISIONS.md E102), an empty
 // class copied from or stored to it and a discarded `*(p + c)` access
 // nothing and are reported once under .indirection.  A non-null pointer is
-// not reported.
+// not reported.  Then a trivial assignment called through it,
+// `(p + c)->operator=(s)` (.access, a store), and, each .indirection, a
+// trivial destructor, a static member function named through it, a call
+// through a pointer to member function and a base's member function.
+// (CLANG-778: each form checked the address `p + c`, so none was
+// reported.)
 // (GCC mirror owed, gnu_gcc GCC-833; gnu_gcc GCC-828 applies E99 (a).)
 
 #include <contracts>
@@ -60,7 +58,9 @@ static sigjmp_buf env;
 static void on_segv(int) { siglongjmp(env, 1); }
 
 struct E {};
-struct S { int a, b; int arr[2]; void f() {} };
+struct S { int a, b; int arr[2]; void f() {} static void sf() {} };
+struct B { int x; void g() {} };
+struct D : B { int y; };
 struct V { virtual void h() {} int v; };
 
 #define NI __attribute__((noinline))
@@ -91,6 +91,12 @@ NI void ebind(E *ep) { E &r = *(ep + 1); (void)r; }
 NI void vcall(V *vp) { (vp + 1)->h(); }
 NI int vread(V *vp) { return (vp + 1)->v; }
 NI void disc(S *sp) { *(sp + 1); }
+// Calls through the arithmetic.
+NI void sassign(S *sp, S &s) { (sp + 1)->operator=(s); }
+NI void sdtor(S *sp) { (sp + 1)->~S(); }
+NI void sstatic(S *sp) { (sp + 1)->sf(); }
+NI void pmf(S *sp, void (S::*p)()) { ((sp + 1)->*p)(); }
+NI void bcall(D *dp) { (dp + 1)->g(); }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -107,8 +113,10 @@ int main() {
   S *sp = reinterpret_cast<S *>(nv);
   E *ep = reinterpret_cast<E *>(nv);
   V *vp = reinterpret_cast<V *>(nv);
+  D *dp = reinterpret_cast<D *>(nv);
   int *ip = nv;
   S s{}, sa[3]{};
+  D da[3]{};
   E e, ea[3];
   V va[3];
   int ia[3]{};
@@ -143,6 +151,13 @@ int main() {
         sstore(sa, s); sarg(sa); scall(sa); arrread(sa); pm(sa, &S::b);
         ecopy(ea); estore(ea, e); ebind(ea); vcall(va); vread(va);
         disc(sa));
+  COUNT("sassign", sassign(sp, s));
+  COUNT("sdtor", sdtor(sp));
+  COUNT("sstatic", sstatic(sp));
+  COUNT("pmf", pmf(sp, &S::f));
+  COUNT("bcall", bcall(dp));
+  COUNT("nonnull_extra", sassign(sa, s); sdtor(sa); sstatic(sa);
+        pmf(sa, &S::f); bcall(da));
   return 0;
 }
 
@@ -172,6 +187,12 @@ int main() {
 // ALL-NEXT: vread 1
 // ALL-NEXT: disc 1
 // ALL-NEXT: nonnull 0
+// ALL-NEXT: sassign 1
+// ALL-NEXT: sdtor 1
+// ALL-NEXT: sstatic 1
+// ALL-NEXT: pmf 1
+// ALL-NEXT: bcall 1
+// ALL-NEXT: nonnull_extra 0
 
 // IND: iread 0
 // IND-NEXT: istore 0
@@ -199,6 +220,12 @@ int main() {
 // IND-NEXT: vread 0
 // IND-NEXT: disc 1
 // IND-NEXT: nonnull 0
+// IND-NEXT: sassign 0
+// IND-NEXT: sdtor 1
+// IND-NEXT: sstatic 1
+// IND-NEXT: pmf 1
+// IND-NEXT: bcall 1
+// IND-NEXT: nonnull_extra 0
 
 // ACC: iread 1
 // ACC-NEXT: istore 1
@@ -226,3 +253,9 @@ int main() {
 // ACC-NEXT: vread 1
 // ACC-NEXT: disc 0
 // ACC-NEXT: nonnull 0
+// ACC-NEXT: sassign 1
+// ACC-NEXT: sdtor 0
+// ACC-NEXT: sstatic 0
+// ACC-NEXT: pmf 0
+// ACC-NEXT: bcall 0
+// ACC-NEXT: nonnull_extra 0

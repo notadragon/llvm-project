@@ -314,7 +314,13 @@ void CodeGenFunction::EmitIgnoredMemberBase(const Expr *Base, bool IsArrow,
       BaseUse.GuardOnly = true;
       P3100BaseConversion = &BaseUse;
     }
+    // (a + i)->m is an indirection through a + i (see P3100IndirectedArith).
+    const BinaryOperator *SavedIndirected = std::exchange(
+        P3100IndirectedArith,
+        dyn_cast<BinaryOperator>(
+            (BaseUse.Cast ? BaseUse.Cast->getSubExpr() : Base)->IgnoreParens()));
     llvm::Value *Ptr = EmitScalarExpr(Base);
+    P3100IndirectedArith = SavedIndirected;
     P3100BaseConversion = nullptr;
     if (!BaseUse.Checked)
       EmitImplicitIndirectionGuard(Ptr, Loc);
@@ -6004,8 +6010,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // .indirection leaf where only an address is formed from it (&p[i].m).
     // An unaccessed p[i] (&p[i], a discarded p[i]; EmitUnaccessedLValue) is
     // an indirection too, the .indirection leaf.
-    if ((NullAccessed || P3100AddressOnly) && getLangOpts().ContractsP3100 &&
-        !BaseAddr.isKnownNonNull() && !IsWrappedCXXThis(E->getBase())) {
+    bool P3100CheckBase = getLangOpts().ContractsP3100 &&
+                          !BaseAddr.isKnownNonNull() &&
+                          !IsWrappedCXXThis(E->getBase());
+    if ((NullAccessed || P3100AddressOnly) && P3100CheckBase) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
       if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts())) {
         bool Guarded = EmitImplicitNullDerefGuard(
@@ -6020,6 +6028,15 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
                                  !getLangOpts().PointerOverflowDefined,
                                  SignedIndices, E->getExprLoc(), &ptrType,
                                  E->getBase());
+    // P3100: a use that checks the element's address for null -- a reference
+    // bound to the element, a member function called on it, a conversion of
+    // it to a base -- checks p instead, whatever i is (see P3100ElementBase).
+    if (!NullAccessed && !P3100AddressOnly && P3100CheckBase &&
+        !BaseAddr.hasOffset() && !Addr.hasOffset() &&
+        isa<llvm::Instruction>(Addr.getBasePointer()) &&
+        !isa<llvm::AllocaInst>(BaseAddr.getBasePointer()->stripPointerCasts()))
+      P3100ElementBase[Addr.getBasePointer()] = {Addr.getBasePointer(),
+                                                 BaseAddr.getBasePointer()};
 
     // If the field wasn't loaded through ScalarExprEmitter (e.g. it was
     // constant folded), EmitCountedByBoundsChecking re-emits the field's
@@ -7106,7 +7123,12 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
     return EmitAggExprToLValue(E);
 
   case CK_Dynamic: {
-    LValue LV = EmitLValue(E->getSubExpr());
+    // P3100: dynamic_cast<T &>(*p) is an indirection through p, checked as a
+    // member function called on *p is, under .indirection: its operand is
+    // emitted as an unaccessed glvalue, as that of `&*p` is.
+    LValue LV = getLangOpts().ContractsP3100
+                    ? EmitUnaccessedLValue(E->getSubExpr())
+                    : EmitLValue(E->getSubExpr());
     Address V = LV.getAddress();
     const auto *DCE = cast<CXXDynamicCastExpr>(E);
     return MakeNaturalAlignRawAddrLValue(EmitDynamicCast(V, DCE), E->getType());
@@ -8075,7 +8097,11 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
   if (E->getOpcode() == BO_PtrMemI) {
     // P3100: whether a load or store follows (see P3100MemberAccessed).
     bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
+    // P3100: (a + i)->*pm is an indirection through a + i.
+    const BinaryOperator *SavedIndirected = std::exchange(
+        P3100IndirectedArith, getP3100IndirectedArith(*this, E->getLHS()));
     BaseAddr = EmitPointerWithAlignment(E->getLHS());
+    P3100IndirectedArith = SavedIndirected;
     // P3100: p->*pm is (*p).*pm ([expr.mptr.oper]), a dereference of p.
     if (getLangOpts().ContractsP3100) {
       // A virtual base's offset is loaded through p: an access.

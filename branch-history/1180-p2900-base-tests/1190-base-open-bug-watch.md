@@ -86,9 +86,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/vptr-reinterpret-reference.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-routed-handler-effects-late.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-trivial-assign-call.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-constant-subscript.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-pointer-arith-constant.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-empty-copy-past-end.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *
 - clang/test/Contracts/constexpr-create-in-const-object.cpp : *

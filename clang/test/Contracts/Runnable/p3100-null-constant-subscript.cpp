@@ -46,19 +46,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2nc
 // RUN: %t.acc2nc | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-777 in this fork's open-issues/).
-//
-// A use of the element at a subscript of a null pointer that checks the
-// element's address rather than the pointer -- a reference bound to it
-// (also to `sp[-1]`, `ep[1]`, as an argument, returned, captured, of a
-// base), a member function called on it (virtually, through a pointer to
-// member function, its destructor, a base's) -- is not reported: the
-// address `sp + 1` is not null.  With a non-constant subscript the same
-// forms are reported at -O2 only, where the optimizer folds the check of
-// `sp + i` into one of `sp`.  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: the element at a subscript of a null pointer, `sp[1]` (also
 // negative, `sp[-1]`, and a non-constant index, the NONCONST runs), is
 // checked on the pointer itself, as `sp[0]` is, once whatever the
@@ -77,6 +65,9 @@
 // const, captured by a lambda, a non-trivial destructor called, a
 // reference bound to a base of the element and a member function of a
 // base called on it.
+// (CLANG-777: a use that checks the element's address -- the reference
+// bindings and member calls -- checked `sp + 1`, so was not reported, and
+// with a non-constant subscript was reported at -O2 only.)
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-constant-subscript*.C,
 // whose header has the forms up to `nonnull` in this order; GCC reports
 // `vcall` under .access, DECISIONS.md E102, and checks a non-constant

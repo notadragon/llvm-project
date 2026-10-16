@@ -22,14 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-780 in this fork's open-issues/).
-//
-// A dynamic_cast to a reference type of `*vp` or `vp[1]`, `vp` null, is
-// not checked: its operand is emitted as an lvalue and the cast's own type
-// check allows a null pointer.  When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a dynamic_cast to a reference type of the object a null pointer
 // points to (`dynamic_cast<W &>(*vp)`, to a const reference, of an element
 // `vp[1]`) is an indirection through the pointer, checked as a member
@@ -39,6 +32,7 @@
 // reported once; one of a reference parameter is not checked again (the
 // null reference is reported once, where it is bound), nor one of an
 // object.
+// (CLANG-780: none of these was checked.)
 // (GCC mirror owed, gnu_gcc GCC-832; GCC reports the same forms.)
 
 #include <contracts>
