@@ -14,7 +14,7 @@
 | 1160 | 1160-p2900-base-libcxx | +815/-1 | +1384/-3 | 27 | -- |
 | 1170 | 1170-p2900-base-lambdas | +677/-74 | +3068/-0 | 73 | -- |
 | 1180 | 1180-p2900-base-tests | +0/-0 | +6603/-0 | 137 | -- |
-| 1190 | 1190-base-open-bug-watch | +0/-0 | +1843/-0 | 65 | 1180-p2900-base-tests |
+| 1190 | 1190-base-open-bug-watch | +0/-0 | +1916/-0 | 67 | 1180-p2900-base-tests |
 | 2200 | 2200-libcontracts | +1819/-6 | +413/-0 | 35 | -- |
 | 2400 | 2400-p3595 | +1711/-0 | +2809/-0 | 170 | -- |
 | 2900 | 2900-umbrella-option | +6/-0 | +0/-0 | 1 | -- |
@@ -34,13 +34,13 @@
 | 4800 | 4800-p4298 | +65/-0 | +801/-0 | 30 | -- |
 | 5000 | 5000-p4299 | +37/-0 | +1817/-0 | 83 | -- |
 | 5200 | 5200-p4301 | +8/-0 | +155/-0 | 8 | -- |
-| 6000 | 6000-p3100-core | +1629/-65 | +2017/-0 | 86 | -- |
+| 6000 | 6000-p3100-core | +1638/-65 | +2017/-0 | 86 | -- |
 | 6030 | 6030-p3100-ubsan-runtime | +426/-1 | +118/-0 | 8 | 6000-p3100-core |
 | 6040 | 6040-p3100-asan-runtime | +387/-13 | +859/-0 | 23 | 6000-p3100-core |
 | 6050 | 6050-p3100-tsan-runtime | +151/-0 | +444/-0 | 12 | 6000-p3100-core |
 | 6060 | 6060-p3100-msan-runtime | +199/-59 | +327/-0 | 14 | 6000-p3100-core |
 | 6100 | 6100-p3100-check-vptr | +0/-0 | +811/-0 | 17 | 6000-p3100-core |
-| 6110 | 6110-p3100-check-null-and-alignment | +1168/-52 | +5082/-0 | 74 | 6000-p3100-core |
+| 6110 | 6110-p3100-check-null-and-alignment | +1243/-53 | +5834/-0 | 77 | 6000-p3100-core |
 | 6120 | 6120-p3100-check-object-size | +0/-0 | +63/-0 | 2 | 6000-p3100-core |
 | 6130 | 6130-p3100-check-nonnull-attribute | +0/-0 | +62/-0 | 2 | 6000-p3100-core |
 | 6140 | 6140-p3100-check-returns-nonnull-attribute | +0/-0 | +68/-0 | 2 | 6000-p3100-core |
@@ -61,7 +61,7 @@
 | 6310 | 6310-p3100-check-enum-cast | +0/-0 | +278/-0 | 17 | 6000-p3100-core |
 | 6320 | 6320-p3100-check-coroutine-flow-off | +51/-3 | +168/-0 | 10 | 6000-p3100-core |
 | 6330 | 6330-p3100-check-assume-attribute | +198/-8 | +613/-0 | 33 | 6000-p3100-core |
-| 6340 | 6340-p3100-check-pointer-arithmetic | +33/-0 | +1369/-0 | 46 | 6000-p3100-core, 6110-p3100-check-null-and-alignment, 6220-p3100-check-bounds |
+| 6340 | 6340-p3100-check-pointer-arithmetic | +33/-0 | +1407/-0 | 47 | 6000-p3100-core, 6110-p3100-check-null-and-alignment, 6220-p3100-check-bounds |
 | 6350 | 6350-p3100-check-null-member-pointer | +31/-0 | +629/-0 | 21 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6360 | 6360-p3100-check-placement-new | +87/-0 | +687/-0 | 24 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6380 | 6380-p3100-check-noreturn | +76/-0 | +421/-0 | 14 | 6000-p3100-core |
@@ -69,6 +69,6 @@
 | 6400 | 6400-p3100-check-base-init-mem-fun | +91/-0 | +524/-0 | 16 | 6000-p3100-core, 6390-p3100-check-handler-member |
 | 6410 | 6410-p3100-check-assign-overlap | +162/-0 | +644/-0 | 15 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6900 | 6900-cross-paper-options | +91/-0 | +79/-0 | 5 | 2900-umbrella-option, 3000-p3097, 3300-p3290, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283, 4800-p4298, 5000-p4299, 5200-p4301, 6000-p3100-core |
-| 6990 | 6990-p3100-user-docs | +178/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
-| 9900 | 9900-fork-metadata | +9400/-0 | +0/-0 | 142 | -- |
+| 6990 | 6990-p3100-user-docs | +181/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
+| 9900 | 9900-fork-metadata | +9577/-0 | +0/-0 | 146 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
