@@ -1237,8 +1237,8 @@ static llvm::Value *getArrayIndexingBound(CodeGenFunction &CGF,
 }
 
 /// P3100: the pointer arithmetic a + i or a - i that E, the operand of an
-/// indirection (*E, E->m), is, so that EmitPointerArithmetic checks it for
-/// ub:expr.unary.dereference.invalid.known; null otherwise.
+/// indirection (*E, E->m) or the pointer of a subscript (E[i]), is, for
+/// P3100IndirectedArith or P3100SubscriptBaseArith; null otherwise.
 static const BinaryOperator *
 getP3100IndirectedArith(const CodeGenFunction &CGF, const Expr *E) {
   if (!CGF.getLangOpts().ContractsP3100)
@@ -6017,6 +6017,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     {
       llvm::SaveAndRestore SavedCapture(CurLoadedLValueCapture,
                                         CountedByME ? &FieldCapture : nullptr);
+      // P3100: (p + 1)[i] checks p (see P3100SubscriptBaseArith).
+      llvm::SaveAndRestore SavedSubscriptArith(
+          P3100SubscriptBaseArith,
+          getP3100IndirectedArith(*this, E->getBase()));
       // The base must be a pointer; emit it with an estimate of its alignment.
       BaseAddr =
           EmitPointerWithAlignment(E->getBase(), &EltBaseInfo, &EltTBAAInfo);

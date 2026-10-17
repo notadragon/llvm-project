@@ -32,16 +32,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.wrap2
 // RUN: %t.wrap2 | FileCheck %s --check-prefix=WRAP
-// XFAIL: *
 
-// OPEN BUG (CLANG-782 in this fork's open-issues/).
-//
-// An indirection through pointer arithmetic beyond `*(p + c)`, with `p`
-// null: a chain with constants, `*(p + 1 + 2)`, `(p + 1)[1]`, is checked
-// on the inner sum and not reported; one with a non-constant offset,
-// `*(p + i)`, is checked on `p + i` and reported at -O2 only.  When fixed,
-// this XFAIL becomes an XPASS.
-//
 // P3100: an indirection through a chain of pointer arithmetic on a null
 // pointer, `*(p + 1 + 2)`, `(p + 1)[1]`, `p + k + 1`, is checked on the
 // innermost pointer (DECISIONS.md E103 (a)), as `*(p + c)` is (E99 (a)): a

@@ -921,12 +921,16 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
                                                  bool Access) {
   using CES = ContractEvaluationSemantic;
 
-  // The address of an element checks the pointer it was formed from (see
-  // P3100ElementBase).
-  if (auto It = P3100ElementBase.find(Ptr); It != P3100ElementBase.end() &&
-                                             It->second.Element == Ptr &&
-                                             It->second.Base)
+  // The address of an element checks the pointer it was formed from, and
+  // that pointer the one it was formed from in turn, for a chain such as
+  // *(p + 1 + 2) (see P3100ElementBase).
+  while (true) {
+    auto It = P3100ElementBase.find(Ptr);
+    if (It == P3100ElementBase.end() || It->second.Element != Ptr ||
+        !It->second.Base)
+      break;
     Ptr = It->second.Base;
+  }
 
   // Resolve the semantic for ub:expr.unary.dereference.nullptr at this site:
   // its .access leaf when a load or store follows the indirection, its

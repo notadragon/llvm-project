@@ -799,6 +799,17 @@ public:
   /// indirection being emitted (*(a + i), (a + i)->m), so EmitPointerArithmetic
   /// also checks it for ub:expr.unary.dereference.invalid.known.
   const BinaryOperator *P3100IndirectedArith = nullptr;
+  /// P3100: the pointer arithmetic that is the pointer operand of the
+  /// subscript being emitted, (p + 1)[i], so that EmitPointerArithmetic maps
+  /// it (and each inner sum of a chain) to its innermost pointer for the null
+  /// check (see P3100ElementBase); no ub:expr.unary.dereference.invalid.known
+  /// check is made of it, the subscript checking the element's position.
+  const BinaryOperator *P3100SubscriptBaseArith = nullptr;
+  /// P3100: whether BO is Root (P3100IndirectedArith or
+  /// P3100SubscriptBaseArith) or a sum in the chain of pointer operands
+  /// under it.
+  static bool isP3100NullCheckedArith(const BinaryOperator *BO,
+                                      const BinaryOperator *Root);
   /// P3100: set by EmitCtorPrologue while a constructor's base-class or
   /// delegating mem-initializers are emitted, where an operation on *this is
   /// undefined because its bases are not yet initialized
@@ -834,15 +845,17 @@ public:
   };
   llvm::DenseMap<const Expr *, P3100KnownArithInfo> P3100KnownArith;
   /// P3100: the address of an element, mapped to the pointer it was formed
-  /// from -- `p + i` for a subscript p[i] that did not check p itself, `p + c`
-  /// for an indirection through pointer arithmetic with a constant, *(p + c)
-  /// -- so that the null check a use of the element makes on its address (a
+  /// from -- `p + i` for a subscript p[i] that did not check p itself, `p + i`
+  /// for an indirection through pointer arithmetic, *(p + i), constant or
+  /// not, and each sum of a chain such as *(p + 1 + 2) or (p + 1)[i] -- so
+  /// that the null check a use of the element makes on its address (a
   /// reference bound to it, a member function called on it, a load or store)
   /// checks p instead: the address is not null for a nonzero offset, even
-  /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a)).  Written by
-  /// EmitArraySubscriptExpr and EmitPointerArithmetic, read by
-  /// EmitImplicitNullDerefGuard.  Each entry holds its key in a WeakVH, so
-  /// an entry whose address was deleted (and its memory reused) is ignored.
+  /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a), E103 (a)).  Written
+  /// by EmitArraySubscriptExpr and EmitPointerArithmetic, read (following a
+  /// chain to its innermost pointer) by EmitImplicitNullDerefGuard.  Each
+  /// entry holds its key in a WeakVH, so an entry whose address was deleted
+  /// (and its memory reused) is ignored.
   struct P3100ElementBaseInfo {
     llvm::WeakVH Element;
     llvm::WeakVH Base;

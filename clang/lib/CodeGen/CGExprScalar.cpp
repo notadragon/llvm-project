@@ -4966,16 +4966,45 @@ llvm::Value *CodeGenFunction::EmitPointerArithmetic(
   // P3100: where in its array of known bound the result points.
   if (KnownBound)
     P3100KnownArith[BO] = {Result, KnownPosition, KnownBound};
-  // P3100: an indirection through p + c, c a constant (p - c, c + p), is
-  // checked for null on p itself, as p[c] is (DECISIONS.md E99 (a); see
-  // P3100ElementBase).
-  if (getLangOpts().ContractsP3100 && BO == P3100IndirectedArith &&
-      isa<llvm::ConstantInt>(UnguardedIndex) &&
-      isa<llvm::Instruction>(Result) &&
-      !isP3100NonNullPointerOperand(pointerOperand) &&
-      !isa<llvm::AllocaInst>(pointer->stripPointerCasts()))
-    P3100ElementBase[Result] = {Result, pointer};
+  // P3100: an indirection through pointer arithmetic, p + i (p - i, i + p),
+  // constant or not, is checked for null on p itself, as p[i] is; so is one
+  // through a chain, *(p + 1 + 2) or (p + 1)[i], each sum mapped to the one
+  // it was formed from (DECISIONS.md E99 (a), E103 (a); see
+  // P3100ElementBase).  A chain whose innermost pointer is not null (an
+  // array, &x) is not mapped.
+  if (getLangOpts().ContractsP3100 && isa<llvm::Instruction>(Result) &&
+      (isP3100NullCheckedArith(BO, P3100IndirectedArith) ||
+       isP3100NullCheckedArith(BO, P3100SubscriptBaseArith))) {
+    const Expr *Inner = pointerOperand->IgnoreParens();
+    const auto *InnerBO = dyn_cast<BinaryOperator>(Inner);
+    if (InnerBO && InnerBO->isAdditiveOp() &&
+        InnerBO->getType()->isPointerType()) {
+      if (auto It = P3100ElementBase.find(pointer);
+          It != P3100ElementBase.end() && It->second.Element == pointer)
+        P3100ElementBase[Result] = {Result, pointer};
+    } else if (!isP3100NonNullPointerOperand(pointerOperand) &&
+               !isa<llvm::AllocaInst>(pointer->stripPointerCasts())) {
+      P3100ElementBase[Result] = {Result, pointer};
+    }
+  }
   return Result;
+}
+
+/// P3100: whether BO is Root, the operand of an indirection or the pointer of
+/// a subscript, or a sum in the chain of pointer operands under it, the
+/// p + 1 of (p + 1) + 2 (see P3100ElementBase).
+bool CodeGenFunction::isP3100NullCheckedArith(const BinaryOperator *BO,
+                                              const BinaryOperator *Root) {
+  for (const Expr *E = Root; E;) {
+    const auto *Sum = dyn_cast<BinaryOperator>(E->IgnoreParens());
+    if (!Sum || !Sum->isAdditiveOp() || !Sum->getType()->isPointerType())
+      return false;
+    if (Sum == BO)
+      return true;
+    E = Sum->getLHS()->getType()->isPointerType() ? Sum->getLHS()
+                                                   : Sum->getRHS();
+  }
+  return false;
 }
 
 // Construct an fmuladd intrinsic to represent a fused mul-add of MulOp and

@@ -79,12 +79,15 @@ expression); `&p[i]` checks `p`, as an accessed `p[i]` does; a conversion
 of `*p` to a base checks `p` before converting.  **The element's address
 checks the pointer:** a use of `p[i]` that null-checks the element's
 address -- a reference bound to it, a member function called on it, a
-conversion of it to a base -- and every use of `*(p + c)`, `c` a
-constant, check `p` instead (`P3100ElementBase`, written by
-`EmitArraySubscriptExpr` and `EmitPointerArithmetic`, read by
-`EmitImplicitNullDerefGuard`), since `p + i` is not null even where `p`
-is, and the optimizer would otherwise fold the check of an inbounds `p + i`
-into one of `p` at -O2 only.  A `dynamic_cast` to a reference type emits
+conversion of it to a base -- and every use of an indirection through
+pointer arithmetic, `*(p + i)`, constant or not, and through a chain of it,
+`*(p + 1 + 2)`, `(p + 1)[i]` (`P3100SubscriptBaseArith`), check `p`
+instead (`P3100ElementBase`, written by `EmitArraySubscriptExpr` and
+`EmitPointerArithmetic`, each sum of a chain mapped to the one it was
+formed from, read by `EmitImplicitNullDerefGuard` to the innermost
+pointer), since `p + i` is not null even where `p` is, and the optimizer
+would otherwise fold the check of an inbounds `p + i` into one of `p` at
+-O2 only (DECISIONS.md E99 (a), E103 (a)).  A `dynamic_cast` to a reference type emits
 its operand as an unaccessed glvalue.  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
 pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
@@ -127,8 +130,9 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
 the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 `P3100SubscriptIndirection`, `P3100SubscriptUse`, `P3100NullCheckOnly`,
-`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `P3100ElementBase`, `isP3100CheckedMemberSubobject` and
-`isP3100ReferenceGLValue`;
+`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `P3100ElementBase`,
+`P3100SubscriptBaseArith`, `isP3100NullCheckedArith`,
+`isP3100CheckedMemberSubobject` and `isP3100ReferenceGLValue`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
 claimed by `1100-p2900-base-codegen`, next to the null guard's
 declaration, as are `EmitImplicitFunctionIndirectionGuard`,
@@ -137,7 +141,9 @@ declaration, as are `EmitImplicitFunctionIndirectionGuard`,
 The hooks that call `EmitUnaccessedLValue` and `EmitIgnoredMemberBase` in
 `CGExprScalar.cpp` (`&`, a static member's constant) are claimed whole by
 `6000-p3100-core`, which therefore uses them before this commit defines
-them.
+them; so is `EmitPointerArithmetic`, which defines `isP3100NullCheckedArith`
+and maps the arithmetic an indirection or subscript goes through for the
+null check (`P3100SubscriptBaseArith`, `P3100ElementBase`).
 
 `P3100ElementBase` is declared in the `CodeGenFunction.h` hunk
 `6340-p3100-check-pointer-arithmetic` claims (beside `P3100KnownArith`),
@@ -230,6 +236,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-adjust.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-this-read.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-pointer-arith-chain.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

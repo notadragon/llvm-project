@@ -88,7 +88,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/ubsan-null-trivial-assign-call.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-empty-copy-past-end.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-virtual-call.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-pointer-arith-chain.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-this-indirection.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *

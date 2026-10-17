@@ -4646,7 +4646,8 @@ parameter or member, a call returning a reference) is not checked again
 when it is read, rebound or converted -- the null dereference was reported
 where the reference was bound.  For `p[i]` the pointer `p` is checked,
 whatever the element is used for, and so it is for an indirection through
-pointer arithmetic with a constant, `*(p + c)`.  A member function call,
+pointer arithmetic, constant or not, `*(p + i)`, and through a chain of
+it, `*(p + 1 + 2)`, `(p + 1)[i]`.  A member function call,
 virtual or not, and a `dynamic_cast` to a reference type are
 `.indirection`.  `this` is not checked, nor is a read or write through it
 inside the member function (`this->m`, `(*this).m`, `this->*pm`, a copy of
