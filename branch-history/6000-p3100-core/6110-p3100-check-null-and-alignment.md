@@ -273,6 +273,10 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *
+- clang/test/Contracts/Runnable/p3100-handler-effects-ipa.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
