@@ -40,9 +40,12 @@
 // base and a virtual base, a member of each read by name, through
 // `(*this).` and through a cast of `*this` to the base, and the base
 // copied.  Then GCC's: a store through `this->*pm` and `(*this).*pm`, and
-// a read through each in a lambda capturing `this`.  An indirection through `this` that reads or writes nothing (a
-// reference bound to `*this`, the address of a member) is not tested:
-// whether it is checked is DECISIONS.md E106 (open, CLANG-785).
+// a read through each in a lambda capturing `this`; and a read or write
+// through a non-zero subscript of `this` (DECISIONS.md E108 (a)):
+// `this[1].a` read and stored to, `this[i].a` read and stored to, an
+// element of an array member, in a lambda capturing `this`, and a copy of
+// `this[1]`.  The indirections through `this` that read or write nothing
+// (DECISIONS.md E106 (a)) are Runnable/p3100-null-this-indirection.cpp.
 // (CLANG-784: a read or write spelled with an explicit indirection through
 // `this` -- `(*this).`, `this[0]`, `->*`, a copy of `*this` -- was checked
 // again inside the member function at -O0, under .access.)
@@ -104,6 +107,14 @@ struct T {
   NI void pmstored(int T::*p) { (*this).*p = 1; }
   NI int lampm(int T::*p) { return [this, p] { return this->*p; }(); }
   NI int lampmd(int T::*p) { return [this, p] { return (*this).*p; }(); }
+  // GCC's: a read or write through a non-zero subscript of `this`.
+  NI int sub1() { return this[1].a; }
+  NI void sub1st() { this[1].a = 1; }
+  NI int subi(int i) { return this[i].a; }
+  NI void subist(int i) { this[i].a = 1; }
+  NI int sub1arr() { return this[1].arr[1]; }
+  NI int lamsub1() { return [this] { return this[1].a; }(); }
+  NI int sub1copy() { T t2 = this[1]; return t2.a; }
 };
 int T::g() { return a; }
 void T::st() { a = 1; }
@@ -136,7 +147,7 @@ int main() {
   int *volatile nv = nullptr;
   T *tp = reinterpret_cast<T *>(nv);
   U *up = reinterpret_cast<U *>(nv);
-  T t{}, t2{};
+  T t{}, t2{}, ta[2]{};
   U u;
   COUNT("g", tp->g());
   COUNT("st", tp->st());
@@ -184,6 +195,16 @@ int main() {
   COUNT("lampmd", tp->lampmd(&T::a));
   COUNT("nonnull_gcc", t.pmstore(&T::a); t.pmstored(&T::a);
         t.lampm(&T::a); t.lampmd(&T::a));
+  COUNT("sub1", tp->sub1());
+  COUNT("sub1st", tp->sub1st());
+  COUNT("subi", tp->subi(1));
+  COUNT("subist", tp->subist(1));
+  COUNT("sub1arr", tp->sub1arr());
+  COUNT("lamsub1", tp->lamsub1());
+  COUNT("sub1copy", tp->sub1copy());
+  COUNT("nonnull_sub", ta[0].sub1(); ta[0].sub1st(); ta[0].subi(1);
+        ta[0].subist(1); ta[0].sub1arr(); ta[0].lamsub1();
+        ta[0].sub1copy());
   return 0;
 }
 
@@ -227,6 +248,14 @@ int main() {
 // ALL-NEXT: lampm 1
 // ALL-NEXT: lampmd 1
 // ALL-NEXT: nonnull_gcc 0
+// ALL-NEXT: sub1 1
+// ALL-NEXT: sub1st 1
+// ALL-NEXT: subi 1
+// ALL-NEXT: subist 1
+// ALL-NEXT: sub1arr 1
+// ALL-NEXT: lamsub1 1
+// ALL-NEXT: sub1copy 1
+// ALL-NEXT: nonnull_sub 0
 
 // IND: g 1
 // IND-NEXT: st 1
@@ -268,6 +297,14 @@ int main() {
 // IND-NEXT: lampm 1
 // IND-NEXT: lampmd 1
 // IND-NEXT: nonnull_gcc 0
+// IND-NEXT: sub1 1
+// IND-NEXT: sub1st 1
+// IND-NEXT: subi 1
+// IND-NEXT: subist 1
+// IND-NEXT: sub1arr 1
+// IND-NEXT: lamsub1 1
+// IND-NEXT: sub1copy 1
+// IND-NEXT: nonnull_sub 0
 
 // ACC: g 0
 // ACC-NEXT: st 0
@@ -309,3 +346,11 @@ int main() {
 // ACC-NEXT: lampm 0
 // ACC-NEXT: lampmd 0
 // ACC-NEXT: nonnull_gcc 0
+// ACC-NEXT: sub1 0
+// ACC-NEXT: sub1st 0
+// ACC-NEXT: subi 0
+// ACC-NEXT: subist 0
+// ACC-NEXT: sub1arr 0
+// ACC-NEXT: lamsub1 0
+// ACC-NEXT: sub1copy 0
+// ACC-NEXT: nonnull_sub 0

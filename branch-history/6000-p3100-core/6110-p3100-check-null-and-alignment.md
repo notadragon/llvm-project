@@ -252,6 +252,8 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pointer-arith-chain.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-this-indirection.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-constant-subscript-variable.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-virtual-pmf.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

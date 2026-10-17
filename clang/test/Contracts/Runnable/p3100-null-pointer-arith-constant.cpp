@@ -71,18 +71,25 @@
 // through a pointer to member function and a base's member function.
 // Then gnu_gcc's extra forms: an element of an array member stored to
 // (.access), an empty class assigned from and passed by value
-// (.indirection).  With ub:expr.add.out.of.bounds.pointer.arithmetic
-// configured too (the WRAP runs, and WRAPIND and WRAPACC with each leaf),
+// (.indirection); and the other spellings of a pointer plus or minus an
+// integral constant expression (DECISIONS.md E105 (a)): `1 + p`, `p - 1`
+// and `p + k` stored to, a member read, stored to and its address through
+// each, a `const` variable as `c` (a scalar and a member read),
+// `(sp - k)->a`, `(kc + sp)->a`, a reference bound to `*(1 + sp)`, a class
+// copied from `*(sp - 1)`, a member function called through `sp + k` and
+// the object of `(sp + kc)->*pm`.  With
+// ub:expr.add.out.of.bounds.pointer.arithmetic configured too (the WRAP
+// runs, and WRAPIND and WRAPACC with each leaf),
 // every form is checked for null on the pointer as without it, once, under
 // the leaf it has without it; `*(p - c)` also wraps around the address
 // space, reported by that check too.  (CLANG-781: `vcall` was
 // .indirection.)
 // (CLANG-778: each form checked the address `p + c`, so none was
 // reported.)
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-pointer-arith-constant*.C
-// (but `*(c + p)`, `*(p - c)` and a constant variable, DECISIONS.md E105;
-// its -wrap runs are the WRAP runs, its -wrap-{indirection,access} runs
-// the WRAPIND and WRAPACC runs).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
+// p3100-null-pointer-arith-constant*.C, whose header has the same forms
+// in this order (its -wrap runs are the WRAP runs, its
+// -wrap-{indirection,access} runs the WRAPIND and WRAPACC runs).
 
 #include <contracts>
 #include <csetjmp>
@@ -107,6 +114,7 @@ struct V { virtual void h() {} int v; };
 
 #define NI __attribute__((noinline))
 constexpr int k = 1;
+const int kc = 1;
 NI void sbyval(S) {}
 NI void ebyval(E) {}
 NI int iread(int *ip) { return *(ip + 1); }
@@ -145,6 +153,29 @@ NI void bcall(D *dp) { (dp + 1)->g(); }
 NI void arrstore(S *sp) { (sp + 1)->arr[1] = 1; }
 NI void efrom(E *ep, E &e) { e = *(ep + 1); }
 NI void earg(E *ep) { ebyval(*(ep + 1)); }
+// gnu_gcc's: the other spellings (DECISIONS.md E105 (a)), stored to, a
+// member read, stored to and its address, a const variable, a reference
+// bound, a class copied, a member function called and a pointer to member.
+NI void istore_rev(int *ip) { *(1 + ip) = 2; }
+NI void istore_neg(int *ip) { *(ip - 1) = 2; }
+NI void istore_k(int *ip) { *(ip + k) = 2; }
+NI int mread_rev(S *sp) { return (1 + sp)->a; }
+NI int mread_neg(S *sp) { return (sp - 1)->a; }
+NI int mread_k(S *sp) { return (sp + k)->a; }
+NI void mstore_rev(S *sp) { (1 + sp)->a = 1; }
+NI void mstore_neg(S *sp) { (sp - 1)->a = 1; }
+NI void mstore_k(S *sp) { (sp + k)->a = 1; }
+NI int *maddr_rev(S *sp) { return &(1 + sp)->a; }
+NI int *maddr_neg(S *sp) { return &(sp - 1)->a; }
+NI int *maddr_k(S *sp) { return &(sp + k)->a; }
+NI int iread_kc(int *ip) { return *(ip + kc); }
+NI int mread_kc(S *sp) { return (sp + kc)->a; }
+NI int mread_negk(S *sp) { return (sp - k)->a; }
+NI int mread_revk(S *sp) { return (kc + sp)->a; }
+NI void sbind_rev(S *sp) { S &r = *(1 + sp); (void)r; }
+NI void scopy_neg(S *sp) { S s2 = *(sp - 1); (void)s2; }
+NI void scall_k(S *sp) { (sp + k)->f(); }
+NI int pm_kc(S *sp, int S::*p) { return (sp + kc)->*p; }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -210,6 +241,32 @@ int main() {
   COUNT("efrom", efrom(ep, e));
   COUNT("earg", earg(ep));
   COUNT("nonnull_gcc", arrstore(sa); efrom(ea, e); earg(ea));
+  COUNT("istore_rev", istore_rev(ip));
+  COUNT("istore_neg", istore_neg(ip));
+  COUNT("istore_k", istore_k(ip));
+  COUNT("mread_rev", mread_rev(sp));
+  COUNT("mread_neg", mread_neg(sp));
+  COUNT("mread_k", mread_k(sp));
+  COUNT("mstore_rev", mstore_rev(sp));
+  COUNT("mstore_neg", mstore_neg(sp));
+  COUNT("mstore_k", mstore_k(sp));
+  COUNT("maddr_rev", maddr_rev(sp));
+  COUNT("maddr_neg", maddr_neg(sp));
+  COUNT("maddr_k", maddr_k(sp));
+  COUNT("iread_kc", iread_kc(ip));
+  COUNT("mread_kc", mread_kc(sp));
+  COUNT("mread_negk", mread_negk(sp));
+  COUNT("mread_revk", mread_revk(sp));
+  COUNT("sbind_rev", sbind_rev(sp));
+  COUNT("scopy_neg", scopy_neg(sp));
+  COUNT("scall_k", scall_k(sp));
+  COUNT("pm_kc", pm_kc(sp, &S::b));
+  COUNT("nonnull_e105", istore_rev(ia); istore_neg(ia + 1); istore_k(ia);
+        mread_rev(sa); mread_neg(sa + 1); mread_k(sa); mstore_rev(sa);
+        mstore_neg(sa + 1); mstore_k(sa); maddr_rev(sa); maddr_neg(sa + 1);
+        maddr_k(sa); iread_kc(ia); mread_kc(sa); mread_negk(sa + 1);
+        mread_revk(sa); sbind_rev(sa); scopy_neg(sa + 1); scall_k(sa);
+        pm_kc(sa, &S::b));
   return 0;
 }
 
@@ -249,6 +306,27 @@ int main() {
 // ALL-NEXT: efrom 1
 // ALL-NEXT: earg 1
 // ALL-NEXT: nonnull_gcc 0
+// ALL-NEXT: istore_rev 1
+// ALL-NEXT: istore_neg 1
+// ALL-NEXT: istore_k 1
+// ALL-NEXT: mread_rev 1
+// ALL-NEXT: mread_neg 1
+// ALL-NEXT: mread_k 1
+// ALL-NEXT: mstore_rev 1
+// ALL-NEXT: mstore_neg 1
+// ALL-NEXT: mstore_k 1
+// ALL-NEXT: maddr_rev 1
+// ALL-NEXT: maddr_neg 1
+// ALL-NEXT: maddr_k 1
+// ALL-NEXT: iread_kc 1
+// ALL-NEXT: mread_kc 1
+// ALL-NEXT: mread_negk 1
+// ALL-NEXT: mread_revk 1
+// ALL-NEXT: sbind_rev 1
+// ALL-NEXT: scopy_neg 1
+// ALL-NEXT: scall_k 1
+// ALL-NEXT: pm_kc 1
+// ALL-NEXT: nonnull_e105 0
 
 // IND: iread 0
 // IND-NEXT: istore 0
@@ -286,6 +364,27 @@ int main() {
 // IND-NEXT: efrom 1
 // IND-NEXT: earg 1
 // IND-NEXT: nonnull_gcc 0
+// IND-NEXT: istore_rev 0
+// IND-NEXT: istore_neg 0
+// IND-NEXT: istore_k 0
+// IND-NEXT: mread_rev 0
+// IND-NEXT: mread_neg 0
+// IND-NEXT: mread_k 0
+// IND-NEXT: mstore_rev 0
+// IND-NEXT: mstore_neg 0
+// IND-NEXT: mstore_k 0
+// IND-NEXT: maddr_rev 1
+// IND-NEXT: maddr_neg 1
+// IND-NEXT: maddr_k 1
+// IND-NEXT: iread_kc 0
+// IND-NEXT: mread_kc 0
+// IND-NEXT: mread_negk 0
+// IND-NEXT: mread_revk 0
+// IND-NEXT: sbind_rev 1
+// IND-NEXT: scopy_neg 0
+// IND-NEXT: scall_k 1
+// IND-NEXT: pm_kc 0
+// IND-NEXT: nonnull_e105 0
 
 // ACC: iread 1
 // ACC-NEXT: istore 1
@@ -323,6 +422,27 @@ int main() {
 // ACC-NEXT: efrom 0
 // ACC-NEXT: earg 0
 // ACC-NEXT: nonnull_gcc 0
+// ACC-NEXT: istore_rev 1
+// ACC-NEXT: istore_neg 1
+// ACC-NEXT: istore_k 1
+// ACC-NEXT: mread_rev 1
+// ACC-NEXT: mread_neg 1
+// ACC-NEXT: mread_k 1
+// ACC-NEXT: mstore_rev 1
+// ACC-NEXT: mstore_neg 1
+// ACC-NEXT: mstore_k 1
+// ACC-NEXT: maddr_rev 0
+// ACC-NEXT: maddr_neg 0
+// ACC-NEXT: maddr_k 0
+// ACC-NEXT: iread_kc 1
+// ACC-NEXT: mread_kc 1
+// ACC-NEXT: mread_negk 1
+// ACC-NEXT: mread_revk 1
+// ACC-NEXT: sbind_rev 0
+// ACC-NEXT: scopy_neg 1
+// ACC-NEXT: scall_k 0
+// ACC-NEXT: pm_kc 1
+// ACC-NEXT: nonnull_e105 0
 
 // WRAP: iread 1
 // WRAP-NEXT: istore 1
@@ -360,6 +480,27 @@ int main() {
 // WRAP-NEXT: efrom 1
 // WRAP-NEXT: earg 1
 // WRAP-NEXT: nonnull_gcc 0
+// WRAP-NEXT: istore_rev 1
+// WRAP-NEXT: istore_neg 2
+// WRAP-NEXT: istore_k 1
+// WRAP-NEXT: mread_rev 1
+// WRAP-NEXT: mread_neg 2
+// WRAP-NEXT: mread_k 1
+// WRAP-NEXT: mstore_rev 1
+// WRAP-NEXT: mstore_neg 2
+// WRAP-NEXT: mstore_k 1
+// WRAP-NEXT: maddr_rev 1
+// WRAP-NEXT: maddr_neg 2
+// WRAP-NEXT: maddr_k 1
+// WRAP-NEXT: iread_kc 1
+// WRAP-NEXT: mread_kc 1
+// WRAP-NEXT: mread_negk 2
+// WRAP-NEXT: mread_revk 1
+// WRAP-NEXT: sbind_rev 1
+// WRAP-NEXT: scopy_neg 2
+// WRAP-NEXT: scall_k 1
+// WRAP-NEXT: pm_kc 1
+// WRAP-NEXT: nonnull_e105 0
 
 // WRAPIND: iread 0
 // WRAPIND-NEXT: istore 0
@@ -397,6 +538,27 @@ int main() {
 // WRAPIND-NEXT: efrom 1
 // WRAPIND-NEXT: earg 1
 // WRAPIND-NEXT: nonnull_gcc 0
+// WRAPIND-NEXT: istore_rev 0
+// WRAPIND-NEXT: istore_neg 1
+// WRAPIND-NEXT: istore_k 0
+// WRAPIND-NEXT: mread_rev 0
+// WRAPIND-NEXT: mread_neg 1
+// WRAPIND-NEXT: mread_k 0
+// WRAPIND-NEXT: mstore_rev 0
+// WRAPIND-NEXT: mstore_neg 1
+// WRAPIND-NEXT: mstore_k 0
+// WRAPIND-NEXT: maddr_rev 1
+// WRAPIND-NEXT: maddr_neg 2
+// WRAPIND-NEXT: maddr_k 1
+// WRAPIND-NEXT: iread_kc 0
+// WRAPIND-NEXT: mread_kc 0
+// WRAPIND-NEXT: mread_negk 1
+// WRAPIND-NEXT: mread_revk 0
+// WRAPIND-NEXT: sbind_rev 1
+// WRAPIND-NEXT: scopy_neg 1
+// WRAPIND-NEXT: scall_k 1
+// WRAPIND-NEXT: pm_kc 0
+// WRAPIND-NEXT: nonnull_e105 0
 
 // WRAPACC: iread 1
 // WRAPACC-NEXT: istore 1
@@ -434,3 +596,24 @@ int main() {
 // WRAPACC-NEXT: efrom 0
 // WRAPACC-NEXT: earg 0
 // WRAPACC-NEXT: nonnull_gcc 0
+// WRAPACC-NEXT: istore_rev 1
+// WRAPACC-NEXT: istore_neg 2
+// WRAPACC-NEXT: istore_k 1
+// WRAPACC-NEXT: mread_rev 1
+// WRAPACC-NEXT: mread_neg 2
+// WRAPACC-NEXT: mread_k 1
+// WRAPACC-NEXT: mstore_rev 1
+// WRAPACC-NEXT: mstore_neg 2
+// WRAPACC-NEXT: mstore_k 1
+// WRAPACC-NEXT: maddr_rev 0
+// WRAPACC-NEXT: maddr_neg 1
+// WRAPACC-NEXT: maddr_k 0
+// WRAPACC-NEXT: iread_kc 1
+// WRAPACC-NEXT: mread_kc 1
+// WRAPACC-NEXT: mread_negk 2
+// WRAPACC-NEXT: mread_revk 1
+// WRAPACC-NEXT: sbind_rev 0
+// WRAPACC-NEXT: scopy_neg 2
+// WRAPACC-NEXT: scall_k 0
+// WRAPACC-NEXT: pm_kc 1
+// WRAPACC-NEXT: nonnull_e105 0
