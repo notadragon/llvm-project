@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-795
+**Next ID:** CLANG-796
 
 ## Layout
 
@@ -152,3 +152,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-795 | From M86-GCC (2026-10-17).  Mirror gnu_gcc's new tests, measured on the install of `babedfbfeb89` compiling gnu_gcc's headers (all pass unless noted): (1) `gcc/testsuite/g++.dg/ubsan/p3100-null-vptr-call.h` (GCC-856: 24 member call/access forms -- `vp->nv ()`, `fp->h ()` (`final`), `dp->v`, `hp->arr[1].h ()`, `mp->w2 ()`, a downcast to a reference, virtual-base forms ... -- with `-fsanitize=vptr` routed, every leaf, -O0/-O2: each as without `-fsanitize=vptr`); (2) `g++.dg/contracts/cpp26/p3100-null-virtual-call-vbase.h` (GCC-859: calls through a virtual base, every leaf, -O0/-O2); (3) `p3100-handler-effects-ipa.h` (GCC-857: the caller sees the handler's effects of a check in a function whose only call is a const member call; -O1, -O2, the routed `-fsanitize=null` case; -flto not measured, no LLVMgold in the install); (4) `g++.dg/ubsan/open-bug-p3100-routed-handler-effects-builtin.C` as a regression test (GCC-858: routed shift and signed-overflow checks, the handler's effects seen at -O2 -- Clang once); (5) `open-bug-p3100-null-vptr-vbase-subscript.C` as a regression test (GCC-861: `vbp[1].v` with `-fsanitize=vptr`, Clang once).  And measure and file: with `-fsanitize=null` routed, `static_cast<D &> (*vp)` and a read through it, `static_cast<D &> (*vp).d`, are reported twice at -O0 and -O2 (DECISIONS.md E112's shape; gnu_gcc twice for the read only, GCC-860); `vbp[1].h ()` with only `.indirection` configured is not reported (E115's shape, CLANG-793) | task | `clang/test/Contracts/` |
