@@ -59,11 +59,12 @@
 // E99 (a)): a scalar read or stored to, a member read or stored to
 // (`(p + c)->a`, `(*(p + c)).a`, an element of an array member), a class
 // copied from or stored to, the object of `(p + c)->*pm` and a member read
-// through a vtable pointer are reported once under .access; the address of
-// the element or of its member, a reference bound to either, a member
-// function called on it (a virtual one too, DECISIONS.md E102), an empty
-// class copied from or stored to it and a discarded `*(p + c)` access
-// nothing and are reported once under .indirection.  A non-null pointer is
+// through a vtable pointer, and a virtual member function called (which
+// reads the vtable pointer, DECISIONS.md E102 (a)) are reported once under
+// .access; the address of the element or of its member, a reference bound
+// to either, a member function called on it, an empty class copied from or
+// stored to it and a discarded `*(p + c)` access nothing and are reported
+// once under .indirection.  A non-null pointer is
 // not reported.  Then a trivial assignment called through it,
 // `(p + c)->operator=(s)` (.access, a store), and, each .indirection, a
 // trivial destructor, a static member function named through it, a call
@@ -74,9 +75,8 @@
 // configured too (the WRAP runs, and WRAPIND and WRAPACC with each leaf),
 // every form is checked for null on the pointer as without it, once, under
 // the leaf it has without it; `*(p - c)` also wraps around the address
-// space, reported by that check too.  The WRAPIND and WRAPACC runs pin
-// `vcall`'s current leaf, .indirection, which waits on DECISIONS.md E102
-// (open, CLANG-781).
+// space, reported by that check too.  (CLANG-781: `vcall` was
+// .indirection.)
 // (CLANG-778: each form checked the address `p + c`, so none was
 // reported.)
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-pointer-arith-constant*.C
@@ -272,7 +272,7 @@ int main() {
 // IND-NEXT: ecopy 1
 // IND-NEXT: estore 1
 // IND-NEXT: ebind 1
-// IND-NEXT: vcall 1
+// IND-NEXT: vcall 0
 // IND-NEXT: vread 0
 // IND-NEXT: disc 1
 // IND-NEXT: nonnull 0
@@ -309,7 +309,7 @@ int main() {
 // ACC-NEXT: ecopy 0
 // ACC-NEXT: estore 0
 // ACC-NEXT: ebind 0
-// ACC-NEXT: vcall 0
+// ACC-NEXT: vcall 1
 // ACC-NEXT: vread 1
 // ACC-NEXT: disc 0
 // ACC-NEXT: nonnull 0
@@ -383,7 +383,7 @@ int main() {
 // WRAPIND-NEXT: ecopy 1
 // WRAPIND-NEXT: estore 1
 // WRAPIND-NEXT: ebind 1
-// WRAPIND-NEXT: vcall 1
+// WRAPIND-NEXT: vcall 0
 // WRAPIND-NEXT: vread 0
 // WRAPIND-NEXT: disc 1
 // WRAPIND-NEXT: nonnull 0
@@ -420,7 +420,7 @@ int main() {
 // WRAPACC-NEXT: ecopy 0
 // WRAPACC-NEXT: estore 0
 // WRAPACC-NEXT: ebind 0
-// WRAPACC-NEXT: vcall 0
+// WRAPACC-NEXT: vcall 1
 // WRAPACC-NEXT: vread 1
 // WRAPACC-NEXT: disc 0
 // WRAPACC-NEXT: nonnull 0

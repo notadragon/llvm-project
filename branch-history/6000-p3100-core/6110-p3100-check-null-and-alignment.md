@@ -87,8 +87,15 @@ instead (`P3100ElementBase`, written by `EmitArraySubscriptExpr` and
 formed from, read by `EmitImplicitNullDerefGuard` to the innermost
 pointer), since `p + i` is not null even where `p` is, and the optimizer
 would otherwise fold the check of an inbounds `p + i` into one of `p` at
--O2 only (DECISIONS.md E99 (a), E103 (a)).  A `dynamic_cast` to a reference type emits
-its operand as an unaccessed glvalue.  `EmitIgnoredMemberBase`
+-O2 only (DECISIONS.md E99 (a), E103 (a)).  **Reading the vtable pointer
+is an access** (DECISIONS.md E102 (a)): a virtual call that is not
+devirtualized checks the object under `.access` (`P3100VTableRead`, also
+through a base conversion and for a member subobject's access); a
+`dynamic_cast` to a reference type emits its operand with
+`EmitP3100VTableReadLValue`, `.access`; a call through a pointer to member
+function of a polymorphic class checks the object after the pointer is
+evaluated, under the leaf its virtual bit selects
+(`CGCXXABI::EmitMemberFunctionPointerIsVirtual`).  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
 pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
 trivial destructor called through a pointer or `*p` (`sp->~S()`,
@@ -137,6 +144,7 @@ the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 claimed by `1100-p2900-base-codegen`, next to the null guard's
 declaration, as are `EmitImplicitFunctionIndirectionGuard`,
 `EmitImplicitIndirectionGuard`, `EmitUnaccessedLValue`,
+`EmitP3100VTableReadLValue`,
 `EmitIgnoredMemberBase` and the two predicates, and the `GuardOnly` field.
 The hooks that call `EmitUnaccessedLValue` and `EmitIgnoredMemberBase` in
 `CGExprScalar.cpp` (`&`, a static member's constant) are claimed whole by
@@ -164,6 +172,8 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
+- clang/lib/CodeGen/CGCXXABI.h : *
+- clang/lib/CodeGen/ItaniumCXXABI.cpp : *
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #8, #13, #14
 - clang/lib/CodeGen/CGExprComplex.cpp : #0
 - clang/lib/CodeGen/CGBuiltin.cpp : #0
@@ -237,6 +247,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pmf-adjust.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-this-read.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pointer-arith-chain.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-virtual-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

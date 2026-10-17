@@ -83,12 +83,13 @@
 // optimization level (DECISIONS.md E97 (c) for a constant subscript, E83
 // (c) for any): a member read or stored to (`sp[1].a`, an element of an
 // array member), a scalar element read or stored to, a class copied from or
-// stored to, the object of `sp[1].*pm` and a member read through a vtable
-// pointer are reported once under .access; the address of the element or
-// of its member, a reference bound to either, a member function called on
-// it (a virtual one too: which leaf reading the vtable pointer is, is
-// DECISIONS.md E102) and an empty class copied from or stored to it access
-// nothing and are reported once under .indirection (DECISIONS.md E86 (a)).
+// stored to, the object of `sp[1].*pm`, a member read through a vtable
+// pointer and a virtual member function called (which reads the vtable
+// pointer, DECISIONS.md E102 (a)) are reported once under .access; the
+// address of the element or of its member, a reference bound to either, a
+// member function called on it and an empty class copied from or stored
+// to it access nothing and are reported once under .indirection
+// (DECISIONS.md E86 (a)).
 // A non-null pointer is not reported.  Then Clang's extra forms, each
 // .indirection: a member function called through a pointer to member
 // function, a reference bound to the element as an argument, returned,
@@ -98,16 +99,15 @@
 // configured too (the WRAP runs, and WRAPIND and WRAPACC with each leaf),
 // every form is checked for null on the pointer as without it, once, under
 // the leaf it has without it; `sp[-1]` also wraps around the address
-// space, reported by that check too, so its forms report once more.  The
-// WRAPIND and WRAPACC runs pin `vcall`'s current leaf, .indirection, which
-// waits on DECISIONS.md E102 (open, CLANG-781).
+// space, reported by that check too, so its forms report once more.
+// (CLANG-781: `vcall` was .indirection.)
 // (CLANG-777: a use that checks the element's address -- the reference
 // bindings and member calls -- checked `sp + 1`, so was not reported, and
 // with a non-constant subscript was reported at -O2 only.)
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-null-constant-subscript*.C,
-// whose header has the forms up to `nonnull` in this order; GCC reports
-// `vcall` under .access, DECISIONS.md E102, and checks a non-constant
-// subscript on the element's address, the CLANG-745 divergence.  Clang's
+// whose header has the forms up to `nonnull` in this order; GCC checks a
+// non-constant subscript on the element's address, the CLANG-745
+// divergence.  Clang's
 // extra forms follow it there, after `nonnull`.  Its -wrap runs are the
 // WRAP runs, its -wrap-{indirection,access} runs the WRAPIND and WRAPACC
 // runs.)
@@ -314,7 +314,7 @@ int main() {
 // IND-NEXT: earg 1
 // IND-NEXT: estore 1
 // IND-NEXT: ebind 1
-// IND-NEXT: vcall 1
+// IND-NEXT: vcall 0
 // IND-NEXT: vread 0
 // IND-NEXT: mread_neg 0
 // IND-NEXT: maddr_neg 1
@@ -352,7 +352,7 @@ int main() {
 // ACC-NEXT: earg 0
 // ACC-NEXT: estore 0
 // ACC-NEXT: ebind 0
-// ACC-NEXT: vcall 0
+// ACC-NEXT: vcall 1
 // ACC-NEXT: vread 1
 // ACC-NEXT: mread_neg 1
 // ACC-NEXT: maddr_neg 0
@@ -428,7 +428,7 @@ int main() {
 // WRAPIND-NEXT: earg 1
 // WRAPIND-NEXT: estore 1
 // WRAPIND-NEXT: ebind 1
-// WRAPIND-NEXT: vcall 1
+// WRAPIND-NEXT: vcall 0
 // WRAPIND-NEXT: vread 0
 // WRAPIND-NEXT: mread_neg 1
 // WRAPIND-NEXT: maddr_neg 2
@@ -466,7 +466,7 @@ int main() {
 // WRAPACC-NEXT: earg 0
 // WRAPACC-NEXT: estore 0
 // WRAPACC-NEXT: ebind 0
-// WRAPACC-NEXT: vcall 0
+// WRAPACC-NEXT: vcall 1
 // WRAPACC-NEXT: vread 1
 // WRAPACC-NEXT: mread_neg 2
 // WRAPACC-NEXT: maddr_neg 1

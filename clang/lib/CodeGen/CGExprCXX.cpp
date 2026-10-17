@@ -461,6 +461,29 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
            isP3100CheckedMemberSubobject(Obj));
       P3100BaseConversion = &BaseUse;
     }
+  // P3100: a virtual call reads the vtable pointer through the object
+  // pointer, so the object's null check is the .access leaf (DECISIONS.md
+  // E102 (a)): the member call's own, the base conversion's, or that of the
+  // member access whose subobject the object is (p->s.f(), p->arr[i].f(),
+  // p->arr->f()).  A devirtualized call reads no vtable pointer.
+  bool P3100VTableCall = getLangOpts().ContractsP3100 && CanUseVirtualCall &&
+                         !DevirtualizedMethod;
+  if (P3100VTableCall) {
+    BaseUse.Accessed = true;
+    const Expr *Unconverted = BaseUse.Cast ? BaseUse.Cast->getSubExpr() : Base;
+    const Expr *Obj = Unconverted;
+    if (IsArrow)
+      if (const auto *ICE = dyn_cast<ImplicitCastExpr>(Obj->IgnoreParens());
+          ICE && ICE->getCastKind() == CK_ArrayToPointerDecay)
+        Obj = ICE->getSubExpr();
+    if ((!IsArrow || Obj != Unconverted) &&
+        isP3100CheckedMemberSubobject(Obj)) {
+      if (isa<ArraySubscriptExpr>(Obj->IgnoreParenNoopCasts(getContext())))
+        P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
+      else
+        P3100MemberAccessed = true;
+    }
+  }
   // P3100: (a + i)->f() is an indirection through a + i, before a conversion
   // to the base whose member f is (see P3100IndirectedArith).
   const BinaryOperator *SavedIndirected = std::exchange(
@@ -473,17 +496,20 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   LValue This = getLValueForThis();
   P3100BaseConversion = nullptr;
   P3100IndirectedArith = SavedIndirected;
+  P3100MemberAccessed = false;
   if (BaseUse.Checked)
     SkippedChecks.set(SanitizerKind::Null, true);
   // P3100: a member function called on a reference (a call returning one)
   // indirects through nothing (see isP3100ReferenceGLValue).
   P3100SkipNullGuard = getLangOpts().ContractsP3100 && !IsArrow &&
                        isP3100ReferenceGLValue(Base);
+  P3100VTableRead = P3100VTableCall;
   if (sanitizePerformTypeCheck() || getLangOpts().ContractsP3100)
     EmitTypeCheck(CodeGenFunction::TCK_MemberCall, CallLoc,
                   This.emitRawPointer(*this),
                   C.getCanonicalTagType(CalleeDecl->getParent()),
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  P3100VTableRead = false;
   P3100SkipNullGuard = false;
 
   // C++ [class.virtual]p12:
@@ -647,16 +673,52 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   bool P3100VirtualBase = getLangOpts().ContractsP3100 &&
                           BO->getOpcode() == BO_PtrMemI &&
                           isP3100VirtualBaseConversion(BaseExpr);
+  // P3100: a call through a pointer to a virtual member function reads the
+  // vtable pointer through the object pointer, .access (DECISIONS.md E102
+  // (a)); through a non-virtual one it reads nothing, .indirection.  Which
+  // it is, for a polymorphic class, only the pointer to member's value says,
+  // so the object pointer's null check is made once that is evaluated, under
+  // the leaf its virtual bit selects.  The sanitizer checks stay here.
+  llvm::Value *ThisPtr = This.emitRawPointer(*this);
+  bool P3100LeafByValue =
+      getLangOpts().ContractsP3100 && !P3100VirtualBase &&
+      !SkippedChecks.has(SanitizerKind::Null) &&
+      (!RD->hasDefinition() || RD->isPolymorphic()) &&
+      ThisPtr != CXXABIThisValue &&
+      !isa<llvm::AllocaInst>(ThisPtr->stripPointerCasts());
   P3100MemberAccessed = P3100VirtualBase;
+  P3100SkipNullGuard = P3100LeafByValue;
   EmitTypeCheck(P3100VirtualBase ? TCK_MemberAccess : TCK_MemberCall,
-                E->getExprLoc(), This.emitRawPointer(*this), ClassType,
+                E->getExprLoc(), ThisPtr, ClassType,
                 /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  P3100SkipNullGuard = false;
   P3100MemberAccessed = false;
 
   // Get the member function pointer.
   llvm::Value *MemFnPtr = EmitScalarExpr(MemFnExpr);
   // P3100: a call through a null pointer to member function.
   EmitImplicitNullMemberPointerGuard(MemFnPtr, MPT, E->getExprLoc());
+  if (P3100LeafByValue) {
+    llvm::Value *IsVirtual =
+        CGM.getCXXABI().EmitMemberFunctionPointerIsVirtual(*this, MemFnPtr,
+                                                           MPT);
+    if (!IsVirtual) {
+      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/false);
+    } else {
+      llvm::BasicBlock *VirtualBB = createBasicBlock("p3100.memptr.virtual");
+      llvm::BasicBlock *NonVirtualBB =
+          createBasicBlock("p3100.memptr.nonvirtual");
+      llvm::BasicBlock *EndBB = createBasicBlock("p3100.memptr.end");
+      Builder.CreateCondBr(IsVirtual, VirtualBB, NonVirtualBB);
+      EmitBlock(VirtualBB);
+      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/true);
+      EmitBranch(EndBB);
+      EmitBlock(NonVirtualBB);
+      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/false);
+      EmitBranch(EndBB);
+      EmitBlock(EndBB);
+    }
+  }
 
   // Ask the ABI to load the callee.  Note that This is modified.
   llvm::Value *ThisPtrForCall = nullptr;

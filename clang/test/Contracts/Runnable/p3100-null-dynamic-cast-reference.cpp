@@ -25,15 +25,19 @@
 
 // P3100: a dynamic_cast to a reference type of the object a null pointer
 // points to (`dynamic_cast<W &>(*vp)`, to a const reference, of an element
-// `vp[1]`) is an indirection through the pointer, checked as a member
-// function called on the object is: once, under .indirection (whether
-// reading the vtable pointer makes it .access is DECISIONS.md E102).  One
-// of a member through a null pointer is the member access's indirection,
-// reported once; one of a reference parameter is not checked again (the
-// null reference is reported once, where it is bound), nor one of an
-// object.
-// (CLANG-780: none of these was checked.)
-// (GCC mirror owed, gnu_gcc GCC-832; GCC reports the same forms.)
+// `vp[1]`) reads the vtable pointer through the pointer: it is reported
+// once, under .access (DECISIONS.md E102 (a)).  One of a member through a
+// null pointer is the member access's, reported once, under .access too;
+// one of a reference parameter is not checked again (the null reference is
+// reported once, where it is bound, under .indirection), nor one of an
+// object.  Then Clang's: one at an offset, `*(vp + 1)`, and of `*xp`
+// converted to a polymorphic base at a nonzero offset, each once under
+// .access.
+// (CLANG-780: none of these was checked.  CLANG-781: they were
+// .indirection.)
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
+// p3100-null-dynamic-cast-reference*.C, whose header has the forms up to
+// `nonnull` in this order.
 
 #include <contracts>
 #include <csetjmp>
@@ -53,6 +57,8 @@ static void on_segv(int) { siglongjmp(env, 1); }
 struct V { virtual void h() {} int v; };
 struct W : V {};
 struct H { int x; V m; };
+struct P { int p; };
+struct X : P, V {};
 
 #define NI __attribute__((noinline))
 NI void star(V *vp) {
@@ -69,6 +75,13 @@ NI void member(H *hp) {
 }
 NI void refparam(V &r) {
   try { (void)dynamic_cast<W &>(r); } catch (...) {}
+}
+// Clang's.
+NI void arith(V *vp) {
+  try { (void)dynamic_cast<W &>(*(vp + 1)); } catch (...) {}
+}
+NI void base(X *xp) {
+  try { (void)dynamic_cast<W &>(static_cast<V &>(*xp)); } catch (...) {}
 }
 
 #define COUNT(name, ...)                                                       \
@@ -88,12 +101,16 @@ int main() {
   W w;
   V va[2];
   H h{};
+  X x;
   COUNT("star", star(vp));
   COUNT("cstar", cstar(vp));
   COUNT("sub", sub(vp));
   COUNT("member", member(hp));
   COUNT("refparam", refparam(*vp));
   COUNT("nonnull", star(&w); cstar(&w); sub(va); member(&h); refparam(w));
+  COUNT("arith", arith(vp));
+  COUNT("base", base(reinterpret_cast<X *>(nv)));
+  COUNT("nonnull_clang", arith(va); base(&x));
   return 0;
 }
 
@@ -103,17 +120,26 @@ int main() {
 // ALL-NEXT: member 1
 // ALL-NEXT: refparam 1
 // ALL-NEXT: nonnull 0
+// ALL-NEXT: arith 1
+// ALL-NEXT: base 1
+// ALL-NEXT: nonnull_clang 0
 
-// IND: star 1
-// IND-NEXT: cstar 1
-// IND-NEXT: sub 1
-// IND-NEXT: member 1
+// IND: star 0
+// IND-NEXT: cstar 0
+// IND-NEXT: sub 0
+// IND-NEXT: member 0
 // IND-NEXT: refparam 1
 // IND-NEXT: nonnull 0
+// IND-NEXT: arith 0
+// IND-NEXT: base 0
+// IND-NEXT: nonnull_clang 0
 
-// ACC: star 0
-// ACC-NEXT: cstar 0
-// ACC-NEXT: sub 0
-// ACC-NEXT: member 0
+// ACC: star 1
+// ACC-NEXT: cstar 1
+// ACC-NEXT: sub 1
+// ACC-NEXT: member 1
 // ACC-NEXT: refparam 0
 // ACC-NEXT: nonnull 0
+// ACC-NEXT: arith 1
+// ACC-NEXT: base 1
+// ACC-NEXT: nonnull_clang 0

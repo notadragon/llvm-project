@@ -38,7 +38,7 @@
 // Runnable/p3100-null-virtual-pmf.cpp); through a non-virtual one once
 // under .indirection.  A non-null pointer is not reported.
 // (GCC mirror owed: gnu_gcc reports the virtual forms under .indirection
-// too.)
+// too, GCC-846.)
 
 #include <contracts>
 #include <csetjmp>

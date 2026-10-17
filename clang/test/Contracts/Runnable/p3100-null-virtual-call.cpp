@@ -22,15 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-781 in this fork's open-issues/).
-//
-// A virtual call through a null pointer reads the vtable pointer through
-// it but is reported under .indirection, as every member function call;
-// DECISIONS.md E102 (a) says .access.  When fixed, this XFAIL becomes an
-// XPASS.
-//
 // P3100: a virtual call through a null pointer reads the vtable pointer
 // through it, so it is reported once under .access (DECISIONS.md E102
 // (a)): `vp->h()`, `(*vp).h()`, on an element `vp[1]` or `vp[i]` and at
@@ -46,7 +38,10 @@
 // dynamic_cast to a reference is in
 // Runnable/p3100-null-dynamic-cast-reference.cpp, a call through a pointer
 // to member function in Runnable/p3100-null-virtual-pmf.cpp.
-// (GCC mirror owed: gnu_gcc reports the virtual call under .access.)
+// (GCC mirror owed, gnu_gcc GCC-847: gnu_gcc reports the virtual calls
+// under .access but a base's virtual function at a nonzero offset and an
+// element of a member array twice, GCC-845, and does not check a
+// non-constant offset on `vp`, the CLANG-745 divergence.)
 
 #include <contracts>
 #include <csetjmp>

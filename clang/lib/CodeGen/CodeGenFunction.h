@@ -810,6 +810,11 @@ public:
   /// under it.
   static bool isP3100NullCheckedArith(const BinaryOperator *BO,
                                       const BinaryOperator *Root);
+  /// P3100: set around the type check of a member function call that reads
+  /// the vtable pointer through the object pointer -- a virtual call, not
+  /// devirtualized -- whose null check is then the .access leaf
+  /// (DECISIONS.md E102 (a)).
+  bool P3100VTableRead = false;
   /// P3100: set by EmitCtorPrologue while a constructor's base-class or
   /// delegating mem-initializers are emitted, where an operation on *this is
   /// undefined because its bases are not yet initialized
@@ -5085,6 +5090,13 @@ public:
   LValue EmitUnaccessedLValue(const Expr *E,
                               KnownNonNull_t IsKnownNonNull = NotKnownNonNull);
 
+  /// P3100: emit the glvalue E, the operand of a dynamic_cast to a reference
+  /// type, whose vtable pointer is read: the indirection E performs through
+  /// a pointer that may be null is checked under the .access leaf
+  /// (DECISIONS.md E102 (a)) -- `*p`, `p[i]` (which checks p), `p->m`, a
+  /// conversion of `*p` to a base class.
+  LValue EmitP3100VTableReadLValue(const Expr *E);
+
   /// Emit the object expression Base of a member access whose object is not
   /// otherwise used (a static member, an enumerator, a pseudo-destructor),
   /// which is evaluated ([expr.ref]).  P3100: for `p->...`, the indirection
@@ -5119,6 +5131,7 @@ public:
     TypeCheckKind TCK = TCK_MemberAccess;
     SourceLocation Loc;
     /// For TCK_MemberAccess: a load or store follows (P3100MemberAccessed).
+    /// For TCK_MemberCall: the call is virtual (P3100VTableRead).
     bool Accessed = false;
     /// The use would not check the operand for null itself (a member
     /// subobject, a declared object).

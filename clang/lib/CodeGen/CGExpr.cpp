@@ -299,6 +299,41 @@ LValue CodeGenFunction::EmitUnaccessedLValue(const Expr *E,
   return LV;
 }
 
+static const Expr *stripP3100NoOps(const Expr *E);
+
+LValue CodeGenFunction::EmitP3100VTableReadLValue(const Expr *E) {
+  // The innermost operand of conversions to base classes: p->m, p[i] and
+  // p->*pm check p as accessed; so does the conversion of *p, before it
+  // converts.
+  const Expr *Op = E;
+  P3100BaseConversionUse BaseUse;
+  SourceLocation Loc;
+  if (const CastExpr *CE = getP3100BaseConversion(E); CE && CE->isGLValue()) {
+    Op = CE->getSubExpr();
+    if (isP3100IndirectionGLValue(Op, Loc)) {
+      BaseUse = {CE, TCK_MemberAccess, Loc, /*Accessed=*/true};
+      P3100BaseConversion = &BaseUse;
+    }
+  }
+  Op = stripP3100NoOps(Op);
+  const auto *OpBO = dyn_cast<BinaryOperator>(Op);
+  if ((isa<MemberExpr>(Op) && !isP3100ReferenceGLValue(Op)) ||
+      (OpBO && OpBO->isPtrMemOp()))
+    P3100MemberAccessed = true;
+  else if (isa<ArraySubscriptExpr>(Op))
+    P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
+  LValue LV = EmitLValue(E);
+  P3100MemberAccessed = false;
+  P3100BaseConversion = nullptr;
+  if (!BaseUse.Cast && LV.isSimple() && isP3100IndirectionGLValue(E, Loc)) {
+    llvm::Value *Ptr = LV.emitRawPointer(*this);
+    // The address of a local or a global is not null.
+    if (!isa<llvm::AllocaInst, llvm::GlobalValue>(Ptr->stripPointerCasts()))
+      EmitImplicitNullDerefGuard(Ptr, Loc, /*Access=*/true);
+  }
+  return LV;
+}
+
 void CodeGenFunction::EmitIgnoredMemberBase(const Expr *Base, bool IsArrow,
                                             SourceLocation Loc) {
   // P3100: `p->m` is `(*p).m`, and the object expression is evaluated even
@@ -948,14 +983,16 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // The trivial copy of an empty class, loaded or stored, accesses no
     // object (nor does that of an empty base, P3100EmptyCopy): .indirection.
     // An access through a glvalue that is already a reference gets no guard
-    // (P3100SkipNullGuard).
+    // (P3100SkipNullGuard).  A virtual call reads the vtable pointer through
+    // the object pointer: .access (P3100VTableRead).
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
         !P3100SkipNullGuard && !IsGuaranteedNonNull &&
         isP3100NullCheck(TCK, Ptr == CXXABIThisValue)) {
       bool EmptyClass = isP3100EmptyClass(Ty) || P3100EmptyCopy;
       bool Access = ((TCK == TCK_Load || TCK == TCK_Store) && !EmptyClass) ||
-                    (TCK == TCK_MemberAccess && P3100MemberAccessed);
+                    (TCK == TCK_MemberAccess && P3100MemberAccessed) ||
+                    (TCK == TCK_MemberCall && P3100VTableRead);
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
     }
 
@@ -1949,8 +1986,6 @@ static LValue emitP3100DerivedToBaseLValue(CodeGenFunction &CGF,
   return CGF.MakeAddrLValue(Base, E->getType(), LV.getBaseInfo(),
                             CGF.CGM.getTBAAInfoForSubobject(LV, E->getType()));
 }
-
-static const Expr *stripP3100NoOps(const Expr *E);
 
 /// P3100: the argument of E if E is a call to std::move, std::forward,
 /// std::forward_like, std::move_if_noexcept or std::as_const that Clang
@@ -5369,6 +5404,8 @@ void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
   SkippedChecks.set(SanitizerKind::Vptr, true);
   TypeCheckKind TCK = Virtual ? TCK_MemberAccess : Use.TCK;
   P3100MemberAccessed = TCK == TCK_MemberAccess && (Virtual || Use.Accessed);
+  // A virtual call reads the vtable pointer through the converted object.
+  P3100VTableRead = TCK == TCK_MemberCall && Use.Accessed;
   // A store to an empty non-virtual base (p->E::operator=(e)) writes
   // nothing of the object (see P3100EmptyCopy).
   QualType To = Use.Cast->getType();
@@ -5379,6 +5416,7 @@ void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
   EmitTypeCheck(TCK, Use.Loc, Ptr, Ty, CharUnits::Zero(), SkippedChecks);
   P3100EmptyCopy = false;
   P3100MemberAccessed = false;
+  P3100VTableRead = false;
 }
 
 static llvm::Value *emitArraySubscriptGEP(CodeGenFunction &CGF,
@@ -7149,11 +7187,10 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
     return EmitAggExprToLValue(E);
 
   case CK_Dynamic: {
-    // P3100: dynamic_cast<T &>(*p) is an indirection through p, checked as a
-    // member function called on *p is, under .indirection: its operand is
-    // emitted as an unaccessed glvalue, as that of `&*p` is.
+    // P3100: dynamic_cast<T &>(*p) reads the vtable pointer through p, so p
+    // is checked under .access (DECISIONS.md E102 (a)).
     LValue LV = getLangOpts().ContractsP3100
-                    ? EmitUnaccessedLValue(E->getSubExpr())
+                    ? EmitP3100VTableReadLValue(E->getSubExpr())
                     : EmitLValue(E->getSubExpr());
     Address V = LV.getAddress();
     const auto *DCE = cast<CXXDynamicCastExpr>(E);
