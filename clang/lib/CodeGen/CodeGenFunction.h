@@ -821,6 +821,17 @@ public:
   struct P3100DeferredNullCheck {
     llvm::Value *Ptr = nullptr;
     SourceLocation Loc;
+    /// The -fsanitize=null check of the same object that the type check
+    /// the P3100 check is taken from would have made (its pointer, type,
+    /// TypeCheckKind and location): moved with it, and made after the
+    /// pointer to member function is evaluated only where the P3100 check
+    /// is not (its leaf resolves to assume or ignore), so that the null
+    /// dereference is reported once (DECISIONS.md E111 (a)).  See
+    /// EmitP3100MovedSanitizerNullCheck.
+    llvm::Value *SanPtr = nullptr;
+    QualType SanTy;
+    unsigned SanTCK = 0;
+    SourceLocation SanLoc;
   };
   /// P3100: set while the object expression of a call through a pointer to
   /// member function of a polymorphic class on a member subobject is
@@ -833,6 +844,13 @@ public:
   /// thing, and EmitImplicitNullDerefGuard records the pointer instead of
   /// checking it.
   P3100DeferredNullCheck *P3100DeferNull = nullptr;
+  /// P3100: set around the type check of the object of a call through a
+  /// pointer to member function of a polymorphic class whose P3100 null
+  /// check is made once the pointer to member function is evaluated
+  /// (P3100LeafByValue in EmitCXXMemberPointerCallExpr): the type check
+  /// records its -fsanitize=null check here instead of making it (see
+  /// P3100DeferredNullCheck::SanPtr).
+  P3100DeferredNullCheck *P3100MoveSanitizerNull = nullptr;
   /// P3100: set by EmitCtorPrologue while a constructor's base-class or
   /// delegating mem-initializers are emitted, where an operation on *this is
   /// undefined because its bases are not yet initialized
@@ -5073,6 +5091,10 @@ public:
   /// P3100DeferNull defers is recorded there instead (returns true).
   bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc,
                                   bool Access);
+  /// P3100: make the -fsanitize=null check D carries (D.SanPtr, if any),
+  /// alone, where a P3100 null check moved after the pointer to member
+  /// function is evaluated is not made (DECISIONS.md E111 (a)).
+  void EmitP3100MovedSanitizerNullCheck(const P3100DeferredNullCheck &D);
 
   /// P3100: guard the glvalue E of function type, at address Ptr, that is
   /// about to be called or bound to a reference, when E performs an

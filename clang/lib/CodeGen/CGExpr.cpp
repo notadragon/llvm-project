@@ -993,12 +993,28 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
       bool Access = ((TCK == TCK_Load || TCK == TCK_Store) && !EmptyClass) ||
                     (TCK == TCK_MemberAccess && P3100MemberAccessed) ||
                     (TCK == TCK_MemberCall && P3100VTableRead);
-      bool Deferring = P3100DeferNull;
+      P3100DeferredNullCheck *Deferred = P3100DeferNull;
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
-      // A deferred check (P3100DeferNull) leaves the sanitizer's here, as
-      // the call through a pointer to member function's own does.
-      if (Deferring && !P3100DeferNull)
-        P3100NullHandled = false;
+      // A deferred check (P3100DeferNull) takes the sanitizer's with it, as
+      // the call through a pointer to member function's own does
+      // (P3100MoveSanitizerNull): made only where the P3100 check is not
+      // (DECISIONS.md E111 (a)).
+      if (Deferred && !P3100DeferNull && Deferred->Ptr &&
+          SanOpts.has(SanitizerKind::Null) && !AllowNullPointers) {
+        Deferred->SanPtr = Ptr;
+        Deferred->SanTy = Ty;
+        Deferred->SanTCK = TCK;
+        Deferred->SanLoc = Loc;
+      }
+    }
+    // The call through a pointer to member function's own sanitizer check,
+    // likewise moved (see P3100MoveSanitizerNull).
+    if (!P3100NullHandled && P3100MoveSanitizerNull &&
+        SanOpts.has(SanitizerKind::Null) && !AllowNullPointers &&
+        !IsGuaranteedNonNull) {
+      *P3100MoveSanitizerNull = {nullptr, SourceLocation(), Ptr, Ty,
+                                 static_cast<unsigned>(TCK), Loc};
+      P3100NullHandled = true;
     }
 
     if (!P3100NullHandled &&

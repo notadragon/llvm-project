@@ -2,12 +2,22 @@
 // RUN:   -fsanitize=vptr -fsanitize-semantic=vptr:noexcept_observe \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
 // RUN:   %libcxx_flags -o %t
-// RUN: %t | FileCheck %s
+// RUN: %t | FileCheck %s --check-prefixes=CHECK,ONE
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -w -O2 \
 // RUN:   -fsanitize=vptr -fsanitize-semantic=vptr:noexcept_observe \
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
 // RUN:   %libcxx_flags -o %t2
-// RUN: %t2 | FileCheck %s
+// RUN: %t2 | FileCheck %s --check-prefixes=CHECK,ONE
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -w \
+// RUN:   -fsanitize=null,vptr -fsanitize-semantic=null:noexcept_observe,vptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.n
+// RUN: %t.n | FileCheck %s --check-prefixes=CHECK,TWO
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -w -O2 \
+// RUN:   -fsanitize=null,vptr -fsanitize-semantic=null:noexcept_observe,vptr:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.n2
+// RUN: %t.n2 | FileCheck %s --check-prefixes=CHECK,ONE
 
 // P3100: a call through a pointer to member function of a polymorphic
 // class on a member subobject of the object a null pointer points to,
@@ -21,7 +31,11 @@
 // member of a base at a nonzero offset, an element at a constant
 // subscript; virtual and non-virtual pointers to member functions.  A call
 // on `*vp` itself, `(vp->*p)()`, whose vptr check tests for null first, is
-// the control.
+// the control.  With -fsanitize=null too, each is still reported once
+// (DECISIONS.md E111 (a)), but for the call through a pointer to a
+// non-virtual member function on `*vp` at -O0, which the sanitizer's check
+// of `this` in the member function's prologue reports again (CLANG-792,
+// DECISIONS.md E114, open).
 // (GCC mirror owed.)
 
 #include <contracts>
@@ -88,7 +102,8 @@ int main() {
 }
 
 // CHECK: ptrv 1
-// CHECK-NEXT: ptrnv 1
+// ONE-NEXT: ptrnv 1
+// TWO-NEXT: ptrnv 2
 // CHECK-NEXT: memv 1
 // CHECK-NEXT: memnv 1
 // CHECK-NEXT: memarrv 1

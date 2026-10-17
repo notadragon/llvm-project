@@ -704,7 +704,10 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   // it is, for a polymorphic class, only the pointer to member's value says,
   // so the object pointer's null check is made once that is evaluated, under
   // the leaf its virtual bit selects; so is a member access's deferred one
-  // (DeferredNull).  The sanitizer checks stay here.
+  // (DeferredNull).  The other sanitizer checks stay here; the
+  // -fsanitize=null one moves with the P3100 check, made in an arm only if
+  // that is not (its leaf resolves to assume or ignore), so the null
+  // dereference is reported once (DECISIONS.md E111 (a)).
   llvm::Value *ThisPtr = This.emitRawPointer(*this);
   bool P3100LeafByValue =
       getLangOpts().ContractsP3100 && !P3100VirtualBase &&
@@ -712,6 +715,7 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       (!RD->hasDefinition() || RD->isPolymorphic()) &&
       ThisPtr != CXXABIThisValue &&
       !isa<llvm::AllocaInst>(ThisPtr->stripPointerCasts());
+  P3100DeferredNullCheck MovedSanitizerNull;
   // P3100: the vptr check of a member subobject whose member access's null
   // check is deferred (DeferredNull) loads through p, so it is made after
   // that check, once the pointer to member function is evaluated (it
@@ -723,9 +727,11 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
     SkippedChecks.set(SanitizerKind::Vptr, true);
   P3100MemberAccessed = P3100VirtualBase;
   P3100SkipNullGuard = P3100LeafByValue;
+  P3100MoveSanitizerNull = P3100LeafByValue ? &MovedSanitizerNull : nullptr;
   EmitTypeCheck(P3100VirtualBase ? TCK_MemberAccess : TCK_MemberCall,
                 E->getExprLoc(), ThisPtr, ClassType,
                 /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+  P3100MoveSanitizerNull = nullptr;
   P3100SkipNullGuard = false;
   P3100MemberAccessed = false;
 
@@ -737,11 +743,17 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   if (P3100LeafPtr) {
     SourceLocation Loc =
         P3100LeafByValue ? E->getExprLoc() : DeferredNull.Loc;
+    const P3100DeferredNullCheck &Moved =
+        P3100LeafByValue ? MovedSanitizerNull : DeferredNull;
+    auto EmitGuard = [&](bool Access) {
+      if (!EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, Access))
+        EmitP3100MovedSanitizerNullCheck(Moved);
+    };
     llvm::Value *IsVirtual =
         CGM.getCXXABI().EmitMemberFunctionPointerIsVirtual(*this, MemFnPtr,
                                                            MPT);
     if (!IsVirtual) {
-      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/false);
+      EmitGuard(/*Access=*/false);
     } else {
       llvm::BasicBlock *VirtualBB = createBasicBlock("p3100.memptr.virtual");
       llvm::BasicBlock *NonVirtualBB =
@@ -749,10 +761,10 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       llvm::BasicBlock *EndBB = createBasicBlock("p3100.memptr.end");
       Builder.CreateCondBr(IsVirtual, VirtualBB, NonVirtualBB);
       EmitBlock(VirtualBB);
-      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/true);
+      EmitGuard(/*Access=*/true);
       EmitBranch(EndBB);
       EmitBlock(NonVirtualBB);
-      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/false);
+      EmitGuard(/*Access=*/false);
       EmitBranch(EndBB);
       EmitBlock(EndBB);
     }

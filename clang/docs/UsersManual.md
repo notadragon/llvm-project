@@ -4659,7 +4659,14 @@ inside the member function -- a read or write (`this->m`, `(*this).m`,
 `*this` or a member, a member's address, a member function called, also
 in a lambda capturing `this`: a call through a null pointer is reported
 once, where the member function is called.  Configuring `.access` alone
-checks only the accessing forms.
+checks only the accessing forms.  With `-fsanitize=null` too, the
+contract's check replaces the sanitizer's check of the same pointer, also
+for a call through a pointer to member function, whose check waits for the
+pointer's value; the sanitizer's is made only where the contract's
+resolves to `assume` or `ignore`.  The sanitizer's check of `this` in the
+called member function is not replaced: at `-O0`, where the optimizer does
+not remove it, a call through a null pointer to a member function that is
+not inlined is reported again there.
 
 **Past the end of an array** (`ub:expr.add.out.of.bounds.known.subscript`,
 `ub:expr.unary.dereference.invalid.known`).  For a subscript `a[i]` of an

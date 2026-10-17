@@ -974,6 +974,21 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
   return true;
 }
 
+void CodeGenFunction::EmitP3100MovedSanitizerNullCheck(
+    const P3100DeferredNullCheck &D) {
+  if (!D.SanPtr)
+    return;
+  // The sanitizer's null check alone: every other check of the type check
+  // it was moved from was made there, and no P3100 check is wanted here.
+  SanitizerSet Skipped;
+  Skipped.set(SanitizerKind::All);
+  Skipped.set(SanitizerKind::Null, false);
+  bool SavedSkipGuard = std::exchange(P3100SkipNullGuard, true);
+  EmitTypeCheck(static_cast<TypeCheckKind>(D.SanTCK), D.SanLoc, D.SanPtr,
+                D.SanTy, CharUnits::Zero(), Skipped);
+  P3100SkipNullGuard = SavedSkipGuard;
+}
+
 bool CodeGenFunction::isP3100NonNullPointerOperand(const Expr *E) {
   if (IsWrappedCXXThis(E))
     return true;
