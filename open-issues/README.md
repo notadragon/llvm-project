@@ -28,7 +28,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-791
+**Next ID:** CLANG-792
 
 ## Layout
 
@@ -151,3 +151,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-791 | From M84-GCC (2026-10-16).  (1) Mirror gnu_gcc's further forms of `gcc/testsuite/g++.dg/ubsan/p3100-null-pmf-sanitize-null.h` (after `rd`: `ptrnv`, `memptrv`/`memptrnv` -- `((hp->*pm).*p) ()` --, `submemv`/`submemnv`, `vbasememv`/`vbasememnv`, `fin` (a `final` class), `decay` (`hp->arr->h ()`), `memarr` (`hp->arr[1].h ()`), `base` (a base's virtual function at a nonzero offset), `pmd`/`pmd0` (`sp->*pm`, the member at offset 4 and 0), `pmdmem` (`hp->s.*pm`)) into `OpenBugs/p3100-null-pmf-sanitize-null.cpp` (CLANG-790's watch), with gnu_gcc's `.indirection` and `.access` runs (`-indirection`, `-access`, -O0/-O2): gnu_gcc reports every form once in every run (DECISIONS.md E111 (a), gnu_gcc GCC-852 fixed); file a defect for any form Clang reports twice beyond CLANG-790's.  (2) Update the mirror comments M84-GCC made stale: `Runnable/p3100-null-virtual-call.cpp` (gnu_gcc now reports the devirtualized calls under `.access`, GCC-849 done), `Runnable/p3100-null-virtual-pmf-member.cpp` (gnu_gcc's `p3100-null-virtual-pmf-member.h` now has Clang's base-class forms, all passing; GCC-850/851 done), `OpenBugs/p3100-null-pmf-sanitize-null.cpp` (gnu_gcc's mirror is `g++.dg/ubsan/p3100-null-pmf-sanitize-null*.C`, GCC-852 fixed).  (3) Measure gnu_gcc's new defects and mirror their tests: GCC-853 (`-fsanitize=null` alone, `sp->*pm` read through a null pointer with the member at offset zero, gnu_gcc reports twice, stock GCC once; `g++.dg/ubsan/open-bug-ptrmem-null-twice.C`) and GCC-854 (a member call returning a class with a non-trivial copy constructor or destructor by value through a null pointer, unchecked by gnu_gcc's `-fsanitize=null` and P3100 null check, stock GCC too; `g++.dg/ubsan/open-bug-null-member-call-class-return.C`, and under each P3100 null leaf, virtual or not, `final` or not): a watch test and defect row where Clang reproduces, a regression test where it does not | task | `clang/test/Contracts/` |
