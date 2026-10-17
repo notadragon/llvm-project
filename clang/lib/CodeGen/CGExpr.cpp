@@ -984,7 +984,7 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // object (nor does that of an empty base, P3100EmptyCopy): .indirection.
     // An access through a glvalue that is already a reference gets no guard
     // (P3100SkipNullGuard).  A virtual call reads the vtable pointer through
-    // the object pointer: .access (P3100VTableRead).
+    // the object pointer: .access, devirtualized or not (P3100VTableRead).
     bool P3100NullHandled = false;
     if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
         !P3100SkipNullGuard && !IsGuaranteedNonNull &&

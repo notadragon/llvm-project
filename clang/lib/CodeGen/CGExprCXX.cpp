@@ -465,9 +465,11 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   // pointer, so the object's null check is the .access leaf (DECISIONS.md
   // E102 (a)): the member call's own, the base conversion's, or that of the
   // member access whose subobject the object is (p->s.f(), p->arr[i].f(),
-  // p->arr->f()).  A devirtualized call reads no vtable pointer.
-  bool P3100VTableCall = getLangOpts().ContractsP3100 && CanUseVirtualCall &&
-                         !DevirtualizedMethod;
+  // p->arr->f()).  The leaf follows the source, not the optimizer: a call
+  // to a virtual function that is not qualified is .access even where it is
+  // devirtualized (a final class or overrider, a member subobject's known
+  // dynamic type; DECISIONS.md E110 (a)).
+  bool P3100VTableCall = getLangOpts().ContractsP3100 && CanUseVirtualCall;
   if (P3100VTableCall) {
     BaseUse.Accessed = true;
     const Expr *Unconverted = BaseUse.Cast ? BaseUse.Cast->getSubExpr() : Base;

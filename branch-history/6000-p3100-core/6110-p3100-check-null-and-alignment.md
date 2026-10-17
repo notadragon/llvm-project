@@ -88,9 +88,10 @@ formed from, read by `EmitImplicitNullDerefGuard` to the innermost
 pointer), since `p + i` is not null even where `p` is, and the optimizer
 would otherwise fold the check of an inbounds `p + i` into one of `p` at
 -O2 only (DECISIONS.md E99 (a), E103 (a)).  **Reading the vtable pointer
-is an access** (DECISIONS.md E102 (a)): a virtual call that is not
-devirtualized checks the object under `.access` (`P3100VTableRead`, also
-through a base conversion and for a member subobject's access); a
+is an access** (DECISIONS.md E102 (a)): a call to a virtual function that
+is not qualified, devirtualized or not (the leaf follows the source,
+DECISIONS.md E110 (a)), checks the object under `.access`
+(`P3100VTableRead`, also through a base conversion and for a member subobject's access); a
 `dynamic_cast` to a reference type emits its operand with
 `EmitP3100VTableReadLValue`, `.access`; a call through a pointer to member
 function of a polymorphic class checks the object after the pointer is

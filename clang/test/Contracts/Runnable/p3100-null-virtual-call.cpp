@@ -29,12 +29,14 @@
 // an offset `vp + 1` or `vp + i` (which check `vp`), a virtual function of
 // a polymorphic base at a nonzero offset, on an element of a member array
 // `hp->arr[1]` and its first element through `hp->arr->`, and a virtual
-// destructor called explicitly.  A call that reads no vtable pointer --
-// devirtualized, on a member subobject `hp->m` (whose dynamic type is
-// known), through a `final` class or a `final` overrider, qualified, or
-// non-virtual -- is reported once under .indirection.  A non-null pointer
-// is not reported.
-// (CLANG-781: every member function call was .indirection.)  The
+// destructor called explicitly.  The leaf follows the source: so is a
+// call to a virtual function that is devirtualized, on a member subobject
+// `hp->m` (whose dynamic type is known), through a `final` class or a
+// `final` overrider (DECISIONS.md E110 (a)).  A qualified call and a
+// non-virtual one are reported once under .indirection.  A non-null
+// pointer is not reported.
+// (CLANG-781: every member function call was .indirection; the
+// devirtualized calls were until E110 (a).)  The
 // dynamic_cast to a reference is in
 // Runnable/p3100-null-dynamic-cast-reference.cpp, a call through a pointer
 // to member function in Runnable/p3100-null-virtual-pmf.cpp.  Then
@@ -47,9 +49,8 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-virtual-call*.C,
 // whose header p3100-null-virtual-call.h has the same forms in this order.
 // gnu_gcc does not check a non-constant offset on `vp` (the CLANG-745
-// divergence), and devirtualizes `hp->arr->h()`, .indirection (gnu_gcc
-// GCC-848, which waits on DECISIONS.md E110: whether a virtual call's leaf
-// depends on devirtualization).
+// divergence), and reports the devirtualized calls under .indirection
+// (gnu_gcc GCC-849, E110 (a)).
 
 #include <contracts>
 #include <csetjmp>
@@ -204,10 +205,10 @@ int main() {
 // IND-NEXT: vmemarr 0
 // IND-NEXT: vmemdecay 0
 // IND-NEXT: vdtor 0
-// IND-NEXT: vmember 1
-// IND-NEXT: final 1
+// IND-NEXT: vmember 0
+// IND-NEXT: final 0
 // IND-NEXT: qual 1
-// IND-NEXT: dfinal 1
+// IND-NEXT: dfinal 0
 // IND-NEXT: nonvirt 1
 // IND-NEXT: nonnull 0
 // IND-NEXT: vdbase 0
@@ -229,10 +230,10 @@ int main() {
 // ACC-NEXT: vmemarr 1
 // ACC-NEXT: vmemdecay 1
 // ACC-NEXT: vdtor 1
-// ACC-NEXT: vmember 0
-// ACC-NEXT: final 0
+// ACC-NEXT: vmember 1
+// ACC-NEXT: final 1
 // ACC-NEXT: qual 0
-// ACC-NEXT: dfinal 0
+// ACC-NEXT: dfinal 1
 // ACC-NEXT: nonvirt 0
 // ACC-NEXT: nonnull 0
 // ACC-NEXT: vdbase 1

@@ -811,9 +811,10 @@ public:
   static bool isP3100NullCheckedArith(const BinaryOperator *BO,
                                       const BinaryOperator *Root);
   /// P3100: set around the type check of a member function call that reads
-  /// the vtable pointer through the object pointer -- a virtual call, not
-  /// devirtualized -- whose null check is then the .access leaf
-  /// (DECISIONS.md E102 (a)).
+  /// the vtable pointer through the object pointer -- a call to a virtual
+  /// function that is not qualified, devirtualized or not (DECISIONS.md
+  /// E110 (a)) -- whose null check is then the .access leaf (DECISIONS.md
+  /// E102 (a)).
   bool P3100VTableRead = false;
   /// P3100: an object pointer's null check deferred by P3100DeferNull: the
   /// pointer EmitImplicitNullDerefGuard would have checked, and where.
