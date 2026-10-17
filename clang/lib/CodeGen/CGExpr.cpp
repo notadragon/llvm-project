@@ -2006,21 +2006,6 @@ static const Expr *getP3100BuiltinMoveArg(const Expr *E) {
   }
 }
 
-/// P3100: whether E, ignoring parentheses and qualification conversions, is
-/// an indirection through `this` -- `*this` or `this[i]` -- whose null check
-/// is a check of `this` itself.  A read or write through it is not checked:
-/// a null `this` was reported where the member function was called
-/// (DECISIONS.md E100 (a)).
-static bool isP3100ThisIndirection(const Expr *E) {
-  E = stripP3100NoOps(E);
-  if (const auto *UO = dyn_cast<UnaryOperator>(E))
-    return UO->getOpcode() == UO_Deref &&
-           CodeGenFunction::IsWrappedCXXThis(UO->getSubExpr());
-  if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(E))
-    return CodeGenFunction::IsWrappedCXXThis(ASE->getBase());
-  return false;
-}
-
 LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
   bool P3100BaseConverted = false;
@@ -2152,16 +2137,11 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     P3100MemberAccessed = TCK == TCK_MemberAccess && MemberAccessed;
     // P3100: an access through a glvalue that is already a reference (a
     // call returning one, a reference variable under a qualification
-    // conversion) indirects through nothing.  Nor is a read or write
-    // through `this` checked (`(*this).m`, a copy of `*this`;
-    // isP3100ThisIndirection); an indirection through it that accesses
-    // nothing still is (DECISIONS.md E106, open).
+    // conversion) indirects through nothing.  (Nothing through `this` is
+    // checked either, `(*this).m`, `this[i].m`, a copy of `*this`: see
+    // EmitImplicitNullDerefGuard.)
     P3100SkipNullGuard =
-        getLangOpts().ContractsP3100 &&
-        (isP3100ReferenceGLValue(E) ||
-         ((((TCK == TCK_Load || TCK == TCK_Store) && !EmptyCopy) ||
-           (TCK == TCK_MemberAccess && MemberAccessed)) &&
-          isP3100ThisIndirection(E)));
+        getLangOpts().ContractsP3100 && isP3100ReferenceGLValue(E);
     P3100EmptyCopy = EmptyCopy;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
     P3100EmptyCopy = false;
@@ -6095,7 +6075,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // P3100: a use that checks the element's address for null -- a reference
     // bound to the element, a member function called on it, a conversion of
     // it to a base -- checks p instead, whatever i is (see P3100ElementBase).
-    if (!NullAccessed && !P3100AddressOnly && P3100CheckBase &&
+    // An element of `this[i]`, accessed or not, is mapped to `this`, which
+    // is never checked (DECISIONS.md E106 (a), E108 (a)).
+    bool P3100ThisBase =
+        getLangOpts().ContractsP3100 && IsWrappedCXXThis(E->getBase());
+    if (((!NullAccessed && !P3100AddressOnly && P3100CheckBase) ||
+         P3100ThisBase) &&
         !BaseAddr.hasOffset() && !Addr.hasOffset() &&
         isa<llvm::Instruction>(Addr.getBasePointer()) &&
         !isa<llvm::AllocaInst>(BaseAddr.getBasePointer()->stripPointerCasts()))
@@ -8170,14 +8155,9 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
       // A virtual base's offset is loaded through p: an access.
       P3100MemberAccessed =
           MemberAccessed || isP3100VirtualBaseConversion(E->getLHS());
-      // A read or write through `this` is not checked (DECISIONS.md E100
-      // (a)); see isP3100ThisIndirection.
-      P3100SkipNullGuard =
-          P3100MemberAccessed && IsWrappedCXXThis(E->getLHS());
       EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
                     getContext().getCanonicalTagType(
                         MPT->getMostRecentCXXRecordDecl()));
-      P3100SkipNullGuard = false;
       P3100MemberAccessed = false;
     }
   } else if (getLangOpts().ContractsP3100) {

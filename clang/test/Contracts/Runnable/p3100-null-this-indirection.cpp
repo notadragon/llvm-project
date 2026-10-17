@@ -22,18 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-785 in this fork's open-issues/).
-//
-// An indirection through `this` that reads or writes nothing, inside a
-// member function called through a null pointer, is checked again at -O0
-// (not at -O2), under .indirection, so the call is reported twice at -O0:
-// a reference bound to `*this` (also const, to a base, an argument, a
-// non-trivial copy constructor's parameter, in a lambda), `&(*this).a`,
-// `int &r = (*this).a`, `&(this->*pm)`, `&((*this).*pm)`, `&this[0].a`.
-// When fixed, this XFAIL becomes an XPASS.
-//
 // P3100: a member function called through a null pointer is reported once,
 // under .indirection, where it is called, at every optimization level; an
 // indirection through `this` inside it that reads or writes nothing is not

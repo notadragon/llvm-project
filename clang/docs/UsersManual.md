@@ -4651,10 +4651,12 @@ it, `*(p + 1 + 2)`, `(p + 1)[i]`.  A virtual call, through a pointer to a
 virtual member function too, and a `dynamic_cast` to a reference type read
 the vtable pointer through the object: `.access`; any other member
 function call (non-virtual, qualified, or devirtualized through a `final`
-class or overrider) is `.indirection`.  `this` is not checked, nor is a
-read or write through it inside the member function (`this->m`,
-`(*this).m`, `this->*pm`, a copy of `*this`): a call through a null
-pointer is reported once, where the member function is called.  Configuring `.access` alone
+class or overrider) is `.indirection`.  Nothing is checked through `this`
+inside the member function -- a read or write (`this->m`, `(*this).m`,
+`this->*pm`, `this[i].m`, a copy of `*this`), a reference bound to
+`*this` or a member, a member's address, a member function called, also
+in a lambda capturing `this`: a call through a null pointer is reported
+once, where the member function is called.  Configuring `.access` alone
 checks only the accessing forms.
 
 **Past the end of an array** (`ub:expr.add.out.of.bounds.known.subscript`,

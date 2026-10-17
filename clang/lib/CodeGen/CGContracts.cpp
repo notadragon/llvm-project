@@ -932,6 +932,12 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
     Ptr = It->second.Base;
   }
 
+  // Nothing is checked through `this`: a null `this` was reported where the
+  // member function was called (DECISIONS.md E100 (a), E106 (a)).  In a
+  // lambda, CXXThisValue is the captured `this`.
+  if (Ptr == CXXThisValue || Ptr == CXXABIThisValue)
+    return false;
+
   // Resolve the semantic for ub:expr.unary.dereference.nullptr at this site:
   // its .access leaf when a load or store follows the indirection, its
   // .indirection leaf when nothing is accessed.  See

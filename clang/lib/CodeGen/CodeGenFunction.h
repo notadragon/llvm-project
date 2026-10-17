@@ -5050,7 +5050,8 @@ public:
   /// dereference (report then proceed).
   /// ACCESS selects the leaf reported: .access for a load or store,
   /// .indirection for an indirection that accesses nothing (a reference
-  /// binding, a member call, the address of a member).
+  /// binding, a member call, the address of a member).  `this` is never
+  /// checked (DECISIONS.md E106 (a)): returns false for it.
   bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc,
                                   bool Access);
 
