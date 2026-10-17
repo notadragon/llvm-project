@@ -1134,6 +1134,18 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     SanitizerDebugLocation SanScope(this, {SanitizerKind::SO_Vptr},
                                     SanitizerHandler::DynamicTypeCacheMiss);
 
+    // P3100: a null check skipped because the P3100 check of the pointer, or
+    // of the pointer it was reached from, was made elsewhere (a conversion to
+    // a base, a member subobject's access) is no guarantee: that check may
+    // continue (observe) or be ignored.  The vptr check keeps its null guard,
+    // as without -fcontracts-p3100, but for `this` and an alloca.
+    if (getLangOpts().ContractsP3100 && IsGuaranteedNonNull && !IsNonNull &&
+        !PtrToAlloca && Ptr != CXXABIThisValue) {
+      IsNonNull = Builder.CreateIsNotNull(Ptr);
+      IsGuaranteedNonNull =
+          IsNonNull == llvm::ConstantInt::getTrue(getLLVMContext());
+    }
+
     // Ensure that the pointer is non-null before loading it. If there is no
     // compile-time guarantee, reuse the run-time null check or emit a new one.
     if (!IsGuaranteedNonNull) {

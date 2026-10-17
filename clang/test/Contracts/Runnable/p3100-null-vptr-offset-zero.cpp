@@ -13,25 +13,19 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:ignore \
 // RUN:   %libcxx_flags -o %t.i
 // RUN: %t.i | FileCheck %s --check-prefix=NONE
-// XFAIL: *
 
-// OPEN BUG (CLANG-797 in this fork's open-issues/).
-//
-// With -fsanitize=vptr routed to the contract-violation handler and
+// P3100: with -fsanitize=vptr routed to the contract-violation handler and
 // -fcontracts-p3100, the vptr check of a member call or member access on
 // an object at offset zero from a null pointer -- a function or member of
 // a primary base (`mp->W2::w2()`, `mp->nw()`, `&mp->r`, `((*mp).*p)()`) or
-// of a member subobject at offset zero (`hp->m.nv()`, `&hp->m.v`) -- loads
-// the vtable pointer through the null pointer and faults: the type check
-// skips its null check because the P3100 check of the pointer was made
-// elsewhere (by the conversion to the base or the member access), and
-// EmitTypeCheck takes a skipped null check to mean the pointer is non-null,
-// so the vptr check loses its null guard.  It faults whether the P3100
-// check reports and continues or is ignored, where the same program built
-// with -fsanitize=vptr alone, without -fcontracts-p3100, does not fault (nor
-// without -fsanitize=vptr).  When none faults, this XFAIL becomes an
-// XPASS.  A call through `->*` on the base, which keeps its null guard, is
-// the control.
+// of a member subobject at offset zero (`hp->m.nv()`, `&hp->m.v`) -- tests
+// the pointer for null before it reads the vtable pointer, as without
+// -fcontracts-p3100: the program does not fault, whether the P3100 check
+// of the pointer, made by the conversion to the base or the member access,
+// reports and continues or is ignored.  (CLANG-797: the type check skips
+// its null check because that P3100 check was made elsewhere, and the vptr
+// check took the skip for a non-null guarantee and faulted.)  A call
+// through `->*` on the base is the control.
 // (GCC mirror owed: gnu_gcc does not fault in any of these forms.)
 
 #include <contracts>

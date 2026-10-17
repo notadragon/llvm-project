@@ -58,7 +58,9 @@ conversion of the object to the base, which for a virtual base loads the
 base's offset through the object and for a base at a nonzero offset is not
 at a null address; so the object is checked before the conversion, as it
 would be unconverted but for null only, and the converted address is not
-checked for null again (its alignment, object-size and vptr checks stay):
+checked for null again (its alignment, object-size and vptr checks stay;
+the vptr check keeps its own null test, `EmitTypeCheck` taking a null
+check skipped under P3100 as no guarantee, but for `this` and an alloca):
 `EmitCheckedLValue` checks a glvalue conversion's operand itself, and the
 other uses -- a member access through a pointer, a member call, a
 reference binding, a `.*` call -- name the conversion in a
@@ -270,6 +272,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
