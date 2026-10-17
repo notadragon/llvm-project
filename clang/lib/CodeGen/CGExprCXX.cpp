@@ -712,6 +712,15 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       (!RD->hasDefinition() || RD->isPolymorphic()) &&
       ThisPtr != CXXABIThisValue &&
       !isa<llvm::AllocaInst>(ThisPtr->stripPointerCasts());
+  // P3100: the vptr check of a member subobject whose member access's null
+  // check is deferred (DeferredNull) loads through p, so it is made after
+  // that check, once the pointer to member function is evaluated (it
+  // faulted before any report).
+  bool P3100DeferVptr = DeferredNull.Ptr && SanOpts.has(SanitizerKind::Vptr) &&
+                        !SkippedChecks.has(SanitizerKind::Vptr) &&
+                        SkippedChecks.has(SanitizerKind::Null);
+  if (P3100DeferVptr)
+    SkippedChecks.set(SanitizerKind::Vptr, true);
   P3100MemberAccessed = P3100VirtualBase;
   P3100SkipNullGuard = P3100LeafByValue;
   EmitTypeCheck(P3100VirtualBase ? TCK_MemberAccess : TCK_MemberCall,
@@ -747,6 +756,13 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       EmitBranch(EndBB);
       EmitBlock(EndBB);
     }
+  }
+  if (P3100DeferVptr) {
+    SanitizerSet VptrOnly;
+    VptrOnly.set(SanitizerKind::All);
+    VptrOnly.set(SanitizerKind::Vptr, false);
+    EmitTypeCheck(TCK_MemberCall, E->getExprLoc(), ThisPtr, ClassType,
+                  /*Alignment=*/CharUnits::Zero(), VptrOnly);
   }
 
   // Ask the ABI to load the callee.  Note that This is modified.

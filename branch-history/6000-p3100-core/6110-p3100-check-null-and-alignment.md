@@ -100,7 +100,8 @@ evaluated, under the leaf its virtual bit selects
 subobject (`(p->m.*pmf)()`), is the member access's check of `p`, which
 `P3100DeferNull` defers: the member access, subscript or base conversion
 it is passed down to records the pointer in `EmitImplicitNullDerefGuard`
-instead of checking it.  `EmitIgnoredMemberBase`
+instead of checking it; the call's `-fsanitize=vptr` check of the
+subobject, which reads through `p`, follows it.  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
 pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
 trivial destructor called through a pointer or `*p` (`sp->~S()`,
@@ -262,6 +263,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-constant-subscript-variable.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *
