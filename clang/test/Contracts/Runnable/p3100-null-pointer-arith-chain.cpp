@@ -32,6 +32,26 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.wrap2
 // RUN: %t.wrap2 | FileCheck %s --check-prefix=WRAP
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapind
+// RUN: %t.wrapind | FileCheck %s --check-prefix=WRAPIND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapind2
+// RUN: %t.wrapind2 | FileCheck %s --check-prefix=WRAPIND
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapacc
+// RUN: %t.wrapacc | FileCheck %s --check-prefix=WRAPACC
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -w -O2 \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.add.out.of.bounds.pointer.arithmetic:noexcept_observe \
+// RUN:   %libcxx_flags -o %t.wrapacc2
+// RUN: %t.wrapacc2 | FileCheck %s --check-prefix=WRAPACC
 
 // P3100: an indirection through a chain of pointer arithmetic on a null
 // pointer, `*(p + 1 + 2)`, `(p + 1)[1]`, `p + k + 1`, is checked on the
@@ -45,10 +65,14 @@
 // called and a pointer to member through `p + i`, `*(i + p)`, `*(p - i)`,
 // `(p + 1)[i]`, `*(p + i + 1)`, `*(p + 1 + i)`, `*(p + i - 1)`, a
 // reference bound to `*(p + 1 + i)` and a member function called through
-// `p + 1 + i`.  A non-null pointer is not reported.  With the
-// pointer-arithmetic check configured too, each is reported as without it,
-// and a negative offset also wraps around the address space and is
-// reported once more, by that check.
+// `p + 1 + i`.  Then gnu_gcc's further uses of a chain with constants: a
+// reference bound, a class copied, a member function called, a pointer to
+// member, a discarded indirection, a negative chain `*(p - 1 - 2)`, a
+// member of an element of a sum and its address.  A non-null pointer is
+// not reported.  With the pointer-arithmetic check configured too, under
+// either leaf or both, each is reported as without it, and a negative
+// offset also wraps around the address space and is reported once more by
+// that check, for each sum that wraps.
 // (CLANG-782: the chains with constants were checked on the inner sum and
 // not reported; a non-constant offset was checked on `p + i`, reported at
 // -O2 only, where the optimizer folds that check into one of `p`.)
@@ -56,8 +80,7 @@
 // divergence, extended by E103 (a).
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
 // p3100-null-pointer-arith-chain*.C, whose header
-// p3100-null-pointer-arith-chain.h has the forms up to `nonnull` in this
-// order.
+// p3100-null-pointer-arith-chain.h has the same forms in this order.
 
 #include <contracts>
 #include <csetjmp>
@@ -105,6 +128,15 @@ NI int chainnc2(int *ip, int i) { return *(ip + 1 + i); }
 NI int chainneg(int *ip, int i) { return *(ip + i - 1); }
 NI void chainbind(S *sp, int i) { S &r = *(sp + 1 + i); (void)r; }
 NI void chaincall(S *sp, int i) { (sp + 1 + i)->f(); }
+// gnu_gcc's: more uses of a chain with constants.
+NI void cbind(S *sp) { S &r = *(sp + 1 + 2); (void)r; }
+NI void ccopy(S *sp) { S s2 = *(sp + 1 + 2); (void)s2; }
+NI void ccall(S *sp) { (sp + 1 + 2)->f(); }
+NI int cpm(S *sp, int S::*p) { return (sp + 1 + 2)->*p; }
+NI void cdisc(S *sp) { (void)*(sp + 1 + 2); }
+NI int cneg(int *ip) { return *(ip - 1 - 2); }
+NI int csubm(S *sp) { return (sp + 1)[1].b; }
+NI int *caddrsub(S *sp) { return &(sp + 1)[1].a; }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -157,6 +189,16 @@ int main() {
         negnc(ia + 1, one); subnc(ia, one); chainnc(ia, one);
         chainnc2(ia, one); chainneg(ia, two); chainbind(sa, one);
         chaincall(sa, one));
+  COUNT("cbind", cbind(sp));
+  COUNT("ccopy", ccopy(sp));
+  COUNT("ccall", ccall(sp));
+  COUNT("cpm", cpm(sp, &S::b));
+  COUNT("cdisc", cdisc(sp));
+  COUNT("cneg", cneg(ip));
+  COUNT("csubm", csubm(sp));
+  COUNT("caddrsub", caddrsub(sp));
+  COUNT("nonnull_gcc", cbind(sa); ccopy(sa); ccall(sa); cpm(sa, &S::b);
+        cdisc(sa); cneg(ia + 3); csubm(sa); caddrsub(sa));
   return 0;
 }
 
@@ -188,6 +230,15 @@ int main() {
 // ALL-NEXT: chainbind 1
 // ALL-NEXT: chaincall 1
 // ALL-NEXT: nonnull_clang 0
+// ALL-NEXT: cbind 1
+// ALL-NEXT: ccopy 1
+// ALL-NEXT: ccall 1
+// ALL-NEXT: cpm 1
+// ALL-NEXT: cdisc 1
+// ALL-NEXT: cneg 1
+// ALL-NEXT: csubm 1
+// ALL-NEXT: caddrsub 1
+// ALL-NEXT: nonnull_gcc 0
 
 // IND: iread 0
 // IND-NEXT: isub 0
@@ -217,6 +268,15 @@ int main() {
 // IND-NEXT: chainbind 1
 // IND-NEXT: chaincall 1
 // IND-NEXT: nonnull_clang 0
+// IND-NEXT: cbind 1
+// IND-NEXT: ccopy 0
+// IND-NEXT: ccall 1
+// IND-NEXT: cpm 0
+// IND-NEXT: cdisc 1
+// IND-NEXT: cneg 0
+// IND-NEXT: csubm 0
+// IND-NEXT: caddrsub 1
+// IND-NEXT: nonnull_gcc 0
 
 // ACC: iread 1
 // ACC-NEXT: isub 1
@@ -246,6 +306,15 @@ int main() {
 // ACC-NEXT: chainbind 0
 // ACC-NEXT: chaincall 0
 // ACC-NEXT: nonnull_clang 0
+// ACC-NEXT: cbind 0
+// ACC-NEXT: ccopy 1
+// ACC-NEXT: ccall 0
+// ACC-NEXT: cpm 1
+// ACC-NEXT: cdisc 0
+// ACC-NEXT: cneg 1
+// ACC-NEXT: csubm 1
+// ACC-NEXT: caddrsub 0
+// ACC-NEXT: nonnull_gcc 0
 
 // WRAP: iread 1
 // WRAP-NEXT: isub 1
@@ -275,3 +344,88 @@ int main() {
 // WRAP-NEXT: chainbind 1
 // WRAP-NEXT: chaincall 1
 // WRAP-NEXT: nonnull_clang 0
+// WRAP-NEXT: cbind 1
+// WRAP-NEXT: ccopy 1
+// WRAP-NEXT: ccall 1
+// WRAP-NEXT: cpm 1
+// WRAP-NEXT: cdisc 1
+// WRAP-NEXT: cneg 3
+// WRAP-NEXT: csubm 1
+// WRAP-NEXT: caddrsub 1
+// WRAP-NEXT: nonnull_gcc 0
+
+// WRAPIND: iread 0
+// WRAPIND-NEXT: isub 0
+// WRAPIND-NEXT: iread_k 0
+// WRAPIND-NEXT: istore 0
+// WRAPIND-NEXT: isubstore 0
+// WRAPIND-NEXT: mread 0
+// WRAPIND-NEXT: mstore 0
+// WRAPIND-NEXT: msub 0
+// WRAPIND-NEXT: maddr 1
+// WRAPIND-NEXT: nonnull 0
+// WRAPIND-NEXT: inc 0
+// WRAPIND-NEXT: incst 0
+// WRAPIND-NEXT: mnc 0
+// WRAPIND-NEXT: mncst 0
+// WRAPIND-NEXT: maddrnc 1
+// WRAPIND-NEXT: bindnc 1
+// WRAPIND-NEXT: copync 0
+// WRAPIND-NEXT: callnc 1
+// WRAPIND-NEXT: pmnc 0
+// WRAPIND-NEXT: revnc 0
+// WRAPIND-NEXT: negnc 1
+// WRAPIND-NEXT: subnc 0
+// WRAPIND-NEXT: chainnc 0
+// WRAPIND-NEXT: chainnc2 0
+// WRAPIND-NEXT: chainneg 0
+// WRAPIND-NEXT: chainbind 1
+// WRAPIND-NEXT: chaincall 1
+// WRAPIND-NEXT: nonnull_clang 0
+// WRAPIND-NEXT: cbind 1
+// WRAPIND-NEXT: ccopy 0
+// WRAPIND-NEXT: ccall 1
+// WRAPIND-NEXT: cpm 0
+// WRAPIND-NEXT: cdisc 1
+// WRAPIND-NEXT: cneg 2
+// WRAPIND-NEXT: csubm 0
+// WRAPIND-NEXT: caddrsub 1
+// WRAPIND-NEXT: nonnull_gcc 0
+
+// WRAPACC: iread 1
+// WRAPACC-NEXT: isub 1
+// WRAPACC-NEXT: iread_k 1
+// WRAPACC-NEXT: istore 1
+// WRAPACC-NEXT: isubstore 1
+// WRAPACC-NEXT: mread 1
+// WRAPACC-NEXT: mstore 1
+// WRAPACC-NEXT: msub 1
+// WRAPACC-NEXT: maddr 0
+// WRAPACC-NEXT: nonnull 0
+// WRAPACC-NEXT: inc 1
+// WRAPACC-NEXT: incst 1
+// WRAPACC-NEXT: mnc 1
+// WRAPACC-NEXT: mncst 1
+// WRAPACC-NEXT: maddrnc 0
+// WRAPACC-NEXT: bindnc 0
+// WRAPACC-NEXT: copync 1
+// WRAPACC-NEXT: callnc 0
+// WRAPACC-NEXT: pmnc 1
+// WRAPACC-NEXT: revnc 1
+// WRAPACC-NEXT: negnc 2
+// WRAPACC-NEXT: subnc 1
+// WRAPACC-NEXT: chainnc 1
+// WRAPACC-NEXT: chainnc2 1
+// WRAPACC-NEXT: chainneg 1
+// WRAPACC-NEXT: chainbind 0
+// WRAPACC-NEXT: chaincall 0
+// WRAPACC-NEXT: nonnull_clang 0
+// WRAPACC-NEXT: cbind 0
+// WRAPACC-NEXT: ccopy 1
+// WRAPACC-NEXT: ccall 0
+// WRAPACC-NEXT: cpm 1
+// WRAPACC-NEXT: cdisc 0
+// WRAPACC-NEXT: cneg 3
+// WRAPACC-NEXT: csubm 1
+// WRAPACC-NEXT: caddrsub 0
+// WRAPACC-NEXT: nonnull_gcc 0

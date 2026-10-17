@@ -37,11 +37,19 @@
 // (CLANG-781: every member function call was .indirection.)  The
 // dynamic_cast to a reference is in
 // Runnable/p3100-null-dynamic-cast-reference.cpp, a call through a pointer
-// to member function in Runnable/p3100-null-virtual-pmf.cpp.
-// (GCC mirror owed, gnu_gcc GCC-847: gnu_gcc reports the virtual calls
-// under .access but a base's virtual function at a nonzero offset and an
-// element of a member array twice, GCC-845, and does not check a
-// non-constant offset on `vp`, the CLANG-745 divergence.)
+// to member function in Runnable/p3100-null-virtual-pmf.cpp.  Then
+// gnu_gcc's: a base's virtual function at a nonzero offset through `*mp`,
+// on `mp[1]` and `mp + 1`, and one on an element of a member array of a
+// member, each once under .access; one called through `this` in a member
+// function or a lambda called through a null pointer (DECISIONS.md E106
+// (a)) or through a reference bound to `*mp`: only the call or the binding
+// is reported, once under .indirection.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-virtual-call*.C,
+// whose header p3100-null-virtual-call.h has the same forms in this order.
+// gnu_gcc does not check a non-constant offset on `vp` (the CLANG-745
+// divergence), and devirtualizes `hp->arr->h()`, .indirection (gnu_gcc
+// GCC-848, which waits on DECISIONS.md E110: whether a virtual call's leaf
+// depends on devirtualization).
 
 #include <contracts>
 #include <csetjmp>
@@ -66,8 +74,13 @@ struct V {
 };
 struct P { int p; };
 struct W2 { virtual void w2() {} int r; };
-struct MW : P, W2 { int z; };
+struct MW : P, W2 {
+  int z;
+  NI void g() { w2(); }
+  NI void gl() { [this] { w2(); }(); }
+};
 struct H { int x; V m; V arr[2]; };
+struct HH { int y; H h; };
 struct VD { virtual ~VD() {} int d; };
 struct F final { virtual void h() {} int f; };
 struct D : V { void h() final {} };
@@ -86,6 +99,18 @@ NI void final(F *fp) { fp->h(); }
 NI void qual(V *vp) { vp->V::h(); }
 NI void dfinal(D *dp) { dp->h(); }
 NI void nonvirt(V *vp) { vp->nv(); }
+// gnu_gcc's: a base's virtual function at a nonzero offset through `*mp`,
+// an element at a constant subscript or offset, `this` (DECISIONS.md E106
+// (a)) or a reference, and one on an element of a member array of a
+// member.
+NI void vdbase(MW *mp) { (*mp).w2(); }
+NI void vsubbase(MW *mp) { mp[1].w2(); }
+NI void varithbase(MW *mp) { (mp + 1)->w2(); }
+NI void vthis(MW *mp) { mp->g(); }
+NI void vlambda(MW *mp) { mp->gl(); }
+NI void vrefbody(MW &r) { r.w2(); }
+NI void vref(MW *mp) { vrefbody(*mp); }
+NI void vnested(HH *hp) { hp->h.arr[1].h(); }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -105,12 +130,15 @@ int main() {
   VD *vdp = reinterpret_cast<VD *>(nv);
   F *fp = reinterpret_cast<F *>(nv);
   D *dp = reinterpret_cast<D *>(nv);
+  HH *hhp = reinterpret_cast<HH *>(nv);
   volatile int one = 1;
   V va[2];
   MW m;
   H h;
   F f;
   D d;
+  MW ma[2];
+  HH hh;
   COUNT("vcall", vcall(vp));
   COUNT("vdcall", vdcall(vp));
   COUNT("vsub", vsub(vp));
@@ -129,6 +157,15 @@ int main() {
   COUNT("nonnull", vcall(va); vdcall(va); vsub(va); vsubi(va, one);
         varith(va); varithi(va, one); vbase(&m); vmemarr(&h); vmemdecay(&h);
         vmember(&h); final(&f); qual(va); dfinal(&d); nonvirt(va));
+  COUNT("vdbase", vdbase(mp));
+  COUNT("vsubbase", vsubbase(mp));
+  COUNT("varithbase", varithbase(mp));
+  COUNT("vthis", vthis(mp));
+  COUNT("vlambda", vlambda(mp));
+  COUNT("vref", vref(mp));
+  COUNT("vnested", vnested(hhp));
+  COUNT("nonnull_gcc", vdbase(ma); vsubbase(ma); varithbase(ma); vthis(ma);
+        vlambda(ma); vref(ma); vnested(&hh));
   return 0;
 }
 
@@ -148,6 +185,14 @@ int main() {
 // ALL-NEXT: dfinal 1
 // ALL-NEXT: nonvirt 1
 // ALL-NEXT: nonnull 0
+// ALL-NEXT: vdbase 1
+// ALL-NEXT: vsubbase 1
+// ALL-NEXT: varithbase 1
+// ALL-NEXT: vthis 1
+// ALL-NEXT: vlambda 1
+// ALL-NEXT: vref 1
+// ALL-NEXT: vnested 1
+// ALL-NEXT: nonnull_gcc 0
 
 // IND: vcall 0
 // IND-NEXT: vdcall 0
@@ -165,6 +210,14 @@ int main() {
 // IND-NEXT: dfinal 1
 // IND-NEXT: nonvirt 1
 // IND-NEXT: nonnull 0
+// IND-NEXT: vdbase 0
+// IND-NEXT: vsubbase 0
+// IND-NEXT: varithbase 0
+// IND-NEXT: vthis 1
+// IND-NEXT: vlambda 1
+// IND-NEXT: vref 1
+// IND-NEXT: vnested 0
+// IND-NEXT: nonnull_gcc 0
 
 // ACC: vcall 1
 // ACC-NEXT: vdcall 1
@@ -182,3 +235,11 @@ int main() {
 // ACC-NEXT: dfinal 0
 // ACC-NEXT: nonvirt 0
 // ACC-NEXT: nonnull 0
+// ACC-NEXT: vdbase 1
+// ACC-NEXT: vsubbase 1
+// ACC-NEXT: varithbase 1
+// ACC-NEXT: vthis 0
+// ACC-NEXT: vlambda 0
+// ACC-NEXT: vref 0
+// ACC-NEXT: vnested 1
+// ACC-NEXT: nonnull_gcc 0
