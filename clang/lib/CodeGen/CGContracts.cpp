@@ -938,6 +938,13 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
   if (Ptr == CXXThisValue || Ptr == CXXABIThisValue)
     return false;
 
+  // A check deferred to the call through a pointer to member function whose
+  // object expression is being emitted: record it (see P3100DeferNull).
+  if (P3100DeferNull && !P3100DeferNull->Ptr) {
+    *std::exchange(P3100DeferNull, nullptr) = {Ptr, Loc};
+    return true;
+  }
+
   // Resolve the semantic for ub:expr.unary.dereference.nullptr at this site:
   // its .access leaf when a load or store follows the indirection, its
   // .indirection leaf when nothing is accessed.  See

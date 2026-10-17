@@ -815,6 +815,23 @@ public:
   /// devirtualized -- whose null check is then the .access leaf
   /// (DECISIONS.md E102 (a)).
   bool P3100VTableRead = false;
+  /// P3100: an object pointer's null check deferred by P3100DeferNull: the
+  /// pointer EmitImplicitNullDerefGuard would have checked, and where.
+  struct P3100DeferredNullCheck {
+    llvm::Value *Ptr = nullptr;
+    SourceLocation Loc;
+  };
+  /// P3100: set while the object expression of a call through a pointer to
+  /// member function of a polymorphic class on a member subobject is
+  /// emitted, (p->m.*pmf)(): whether the call reads the vtable pointer
+  /// through p only pmf's value says, so the member access's null check of
+  /// p is made once pmf is evaluated, under the leaf its virtual bit selects
+  /// (DECISIONS.md E102 (a)).  Passed down, as P3100MemberAccessed and
+  /// P3100SubscriptUse are, to the one member access, subscript or base
+  /// conversion whose check of p it takes over; each consumes it first
+  /// thing, and EmitImplicitNullDerefGuard records the pointer instead of
+  /// checking it.
+  P3100DeferredNullCheck *P3100DeferNull = nullptr;
   /// P3100: set by EmitCtorPrologue while a constructor's base-class or
   /// delegating mem-initializers are emitted, where an operation on *this is
   /// undefined because its bases are not yet initialized
@@ -5051,7 +5068,8 @@ public:
   /// ACCESS selects the leaf reported: .access for a load or store,
   /// .indirection for an indirection that accesses nothing (a reference
   /// binding, a member call, the address of a member).  `this` is never
-  /// checked (DECISIONS.md E106 (a)): returns false for it.
+  /// checked (DECISIONS.md E106 (a)): returns false for it.  A check
+  /// P3100DeferNull defers is recorded there instead (returns true).
   bool EmitImplicitNullDerefGuard(llvm::Value *Ptr, SourceLocation Loc,
                                   bool Access);
 
@@ -5141,6 +5159,10 @@ public:
     /// .indirection guard alone, and no sanitizer check.
     bool GuardOnly = false;
     bool Checked = false;
+    /// The member access's deferred null check (P3100DeferNull), unless
+    /// the conversion is to a virtual base, which reads through the operand
+    /// first.
+    P3100DeferredNullCheck *DeferNull = nullptr;
   };
   P3100BaseConversionUse *P3100BaseConversion = nullptr;
   /// P3100: the conversion to a base class that E is (ignoring parentheses

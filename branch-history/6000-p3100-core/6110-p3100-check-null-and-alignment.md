@@ -95,7 +95,11 @@ through a base conversion and for a member subobject's access); a
 `EmitP3100VTableReadLValue`, `.access`; a call through a pointer to member
 function of a polymorphic class checks the object after the pointer is
 evaluated, under the leaf its virtual bit selects
-(`CGCXXABI::EmitMemberFunctionPointerIsVirtual`).  `EmitIgnoredMemberBase`
+(`CGCXXABI::EmitMemberFunctionPointerIsVirtual`), and so, on a member
+subobject (`(p->m.*pmf)()`), is the member access's check of `p`, which
+`P3100DeferNull` defers: the member access, subscript or base conversion
+it is passed down to records the pointer in `EmitImplicitNullDerefGuard`
+instead of checking it.  `EmitIgnoredMemberBase`
 checks the object pointer of a static member, an enumerator or a
 pseudo-destructor named through `->` (`sp->sf()`, `sp->k`), and of a
 trivial destructor called through a pointer or `*p` (`sp->~S()`,
@@ -140,7 +144,8 @@ Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
 `CodeGenFunction.h`'s changes are the two `sanitizePerformTypeCheck` gates,
 the `P3100SubscriptBaseGuarded`, `P3100MemberAccessed`,
 `P3100SubscriptIndirection`, `P3100SubscriptUse`, `P3100NullCheckOnly`,
-`P3100SkipNullGuard` and `P3100EmptyCopy` flags, `P3100ElementBase`,
+`P3100SkipNullGuard`, `P3100EmptyCopy` and `P3100DeferNull` flags (with
+`P3100DeferredNullCheck`), `P3100ElementBase`,
 `P3100SubscriptBaseArith`, `isP3100NullCheckedArith`,
 `isP3100CheckedMemberSubobject` and `isP3100ReferenceGLValue`;
 `P3100BaseConversionUse` and its helpers are declared in a later hunk
@@ -148,7 +153,8 @@ claimed by `1100-p2900-base-codegen`, next to the null guard's
 declaration, as are `EmitImplicitFunctionIndirectionGuard`,
 `EmitImplicitIndirectionGuard`, `EmitUnaccessedLValue`,
 `EmitP3100VTableReadLValue`,
-`EmitIgnoredMemberBase` and the two predicates, and the `GuardOnly` field.
+`EmitIgnoredMemberBase` and the two predicates, and the `GuardOnly` and
+`DeferNull` fields.
 The hooks that call `EmitUnaccessedLValue` and `EmitIgnoredMemberBase` in
 `CGExprScalar.cpp` (`&`, a static member's constant) are claimed whole by
 `6000-p3100-core`, which therefore uses them before this commit defines
@@ -254,6 +260,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-this-indirection.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-constant-subscript-variable.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *

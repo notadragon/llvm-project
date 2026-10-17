@@ -993,7 +993,12 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
       bool Access = ((TCK == TCK_Load || TCK == TCK_Store) && !EmptyClass) ||
                     (TCK == TCK_MemberAccess && P3100MemberAccessed) ||
                     (TCK == TCK_MemberCall && P3100VTableRead);
+      bool Deferring = P3100DeferNull;
       P3100NullHandled = EmitImplicitNullDerefGuard(Ptr, Loc, Access);
+      // A deferred check (P3100DeferNull) leaves the sanitizer's here, as
+      // the call through a pointer to member function's own does.
+      if (Deferring && !P3100DeferNull)
+        P3100NullHandled = false;
     }
 
     if (!P3100NullHandled &&
@@ -2010,6 +2015,11 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
   LValue LV;
   bool P3100BaseConverted = false;
   bool NullCheckOnly = std::exchange(P3100NullCheckOnly, false);
+  // P3100: a member access's deferred null check (see P3100DeferNull),
+  // passed on with MemberAccessed below, or made by the type check here.
+  P3100DeferredNullCheck *DeferNull = std::exchange(P3100DeferNull, nullptr);
+  if (TCK != TCK_MemberAccess)
+    DeferNull = nullptr;
   // P3100: a load or store that copies an empty class -- E's own, or an
   // empty non-virtual base of E's class that E is converted to -- reads or
   // writes no object (DECISIONS.md E86 (a)), so its null check is the
@@ -2062,7 +2072,9 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
         (TCK == TCK_MemberAccess && !MemberAccessed) || EmptyCopy;
     if (EmptyCopy)
       P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
+    P3100DeferNull = std::exchange(DeferNull, nullptr);
     LV = EmitArraySubscriptExpr(cast<ArraySubscriptExpr>(E), /*Accessed*/true);
+    P3100DeferNull = nullptr;
   } else if (getLangOpts().ContractsP3100 &&
              (TCK == TCK_Load || TCK == TCK_Store) &&
              isa<ArraySubscriptExpr>(Inner)) {
@@ -2089,16 +2101,23 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     // A copy of an empty non-virtual base reads or writes nothing of the
     // object; a virtual one reads the base's offset through it.
     P3100EmptyCopy = EmptyCopy && !isP3100VirtualBaseConversion(CE);
+    P3100DeferNull = isP3100VirtualBaseConversion(CE)
+                         ? nullptr
+                         : std::exchange(DeferNull, nullptr);
     LV = emitP3100DerivedToBaseLValue(
         *this, CE, EmitCheckedLValue(CE->getSubExpr(), TCK));
     P3100MemberAccessed = false;
+    P3100DeferNull = nullptr;
     P3100BaseConverted = true;
   } else {
     // The member access consumes the flag first thing, so it reaches no
     // other one.
     P3100MemberAccessed = MemberAccessed && IsMemberAccess;
+    if (IsMemberAccess)
+      P3100DeferNull = std::exchange(DeferNull, nullptr);
     LV = EmitLValue(E);
     P3100MemberAccessed = false;
+    P3100DeferNull = nullptr;
   }
   // Under P3100 the object expression of a member access (and the pointer of
   // an accessed subscript) was already checked for null; the member's address
@@ -2143,7 +2162,9 @@ LValue CodeGenFunction::EmitCheckedLValue(const Expr *E, TypeCheckKind TCK) {
     P3100SkipNullGuard =
         getLangOpts().ContractsP3100 && isP3100ReferenceGLValue(E);
     P3100EmptyCopy = EmptyCopy;
+    P3100DeferNull = DeferNull;
     EmitTypeCheck(TCK, E->getExprLoc(), LV, E->getType(), SkippedChecks);
+    P3100DeferNull = nullptr;
     P3100EmptyCopy = false;
     P3100SkipNullGuard = false;
     P3100MemberAccessed = false;
@@ -5393,7 +5414,10 @@ void CodeGenFunction::EmitP3100BaseConversionCheck(P3100BaseConversionUse &Use,
     To = PT->getPointeeType();
   P3100EmptyCopy =
       (TCK == TCK_Load || TCK == TCK_Store) && isP3100EmptyClass(To);
+  // The member access's deferred null check (see P3100DeferNull).
+  P3100DeferNull = Virtual ? nullptr : Use.DeferNull;
   EmitTypeCheck(TCK, Use.Loc, Ptr, Ty, CharUnits::Zero(), SkippedChecks);
+  P3100DeferNull = nullptr;
   P3100EmptyCopy = false;
   P3100MemberAccessed = false;
   P3100VTableRead = false;
@@ -5748,6 +5772,9 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
   // accessed subscript's.
   P3100SubscriptUseKind P3100Use =
       std::exchange(P3100SubscriptUse, P3100SubscriptUseKind::None);
+  // P3100: the deferred null check of the pointer or the member access this
+  // subscript's null check is (see P3100DeferNull).
+  P3100DeferredNullCheck *DeferNull = std::exchange(P3100DeferNull, nullptr);
   if (P3100Use == P3100SubscriptUseKind::Accessed)
     Accessed = true;
   bool NullAccessed = Accessed || P3100Use != P3100SubscriptUseKind::None;
@@ -5949,7 +5976,9 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Array)) {
       // P3100: the inner subscript's null check takes this one's leaf.
       P3100SubscriptIndirection = P3100AddressOnly || !NullAccessed;
+      P3100DeferNull = DeferNull;
       ArrayLV = EmitArraySubscriptExpr(ASE, /*Accessed*/ true);
+      P3100DeferNull = nullptr;
     } else {
       // P3100: an accessed p->arr[i], (p->*pa)[i] or ((*p).*pa)[i] accesses
       // *p (see P3100MemberAccessed).
@@ -5958,7 +5987,9 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
       P3100MemberAccessed =
           NullAccessed && !P3100AddressOnly &&
           (isa<MemberExpr>(ArrayE) || (ArrayBO && ArrayBO->isPtrMemOp()));
+      P3100DeferNull = DeferNull;
       ArrayLV = EmitLValue(Array);
+      P3100DeferNull = nullptr;
       P3100MemberAccessed = false;
     }
     // P3100: the member access checked the object pointer of an element of a
@@ -6060,8 +6091,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     if ((NullAccessed || P3100AddressOnly) && P3100CheckBase) {
       llvm::Value *BasePtr = BaseAddr.emitRawPointer(*this);
       if (!isa<llvm::AllocaInst>(BasePtr->stripPointerCasts())) {
+        P3100DeferNull = DeferNull;
         bool Guarded = EmitImplicitNullDerefGuard(
             BasePtr, E->getExprLoc(), /*Access=*/!P3100AddressOnly);
+        P3100DeferNull = nullptr;
         // Only an access type-checks the element's address afterwards.
         SubscriptBaseGuarded = NullAccessed && Guarded;
       }
@@ -6486,6 +6519,8 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
   // P3100MemberAccessed), consumed first so that nothing emitted for the
   // object expression sees it.
   bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
+  // P3100: this access's deferred null check (see P3100DeferNull), likewise.
+  P3100DeferredNullCheck *DeferNull = std::exchange(P3100DeferNull, nullptr);
   if (DeclRefExpr *DRE = tryToConvertMemberExprToDeclRefExpr(*this, E)) {
     EmitIgnoredMemberBase(E->getBase(), E->isArrow(), E->getExprLoc());
     return EmitDeclRefLValue(DRE);
@@ -6527,6 +6562,7 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
     if (getLangOpts().ContractsP3100)
       if (const CastExpr *CE = getP3100BaseConversion(BaseExpr)) {
         BaseUse = {CE, TCK_MemberAccess, E->getExprLoc(), MemberAccessed};
+        BaseUse.DeferNull = std::exchange(DeferNull, nullptr);
         P3100BaseConversion = &BaseUse;
       }
     // P3100: (a + i)->m is an indirection through a + i.
@@ -6546,13 +6582,17 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
     if (IsBaseCXXThis || isa<DeclRefExpr>(BaseExpr) || BaseUse.Checked)
       SkippedChecks.set(SanitizerKind::Null, true);
     P3100MemberAccessed = MemberAccessed;
+    P3100DeferNull = DeferNull;
     EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), Addr, PtrTy,
                   /*Alignment=*/CharUnits::Zero(), SkippedChecks);
+    P3100DeferNull = nullptr;
     P3100MemberAccessed = false;
     BaseLV = MakeAddrLValue(Addr, PtrTy, BaseInfo, TBAAInfo);
   } else {
     P3100MemberAccessed = MemberAccessed;
+    P3100DeferNull = DeferNull;
     BaseLV = EmitCheckedLValue(BaseExpr, TCK_MemberAccess);
+    P3100DeferNull = nullptr;
   }
 
   NamedDecl *ND = E->getMemberDecl();
@@ -8145,6 +8185,11 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
   if (E->getOpcode() == BO_PtrMemI) {
     // P3100: whether a load or store follows (see P3100MemberAccessed).
     bool MemberAccessed = std::exchange(P3100MemberAccessed, false);
+    // P3100: this access's deferred null check (see P3100DeferNull), unless
+    // a virtual base's offset is loaded through p first.
+    P3100DeferredNullCheck *DeferNull = std::exchange(P3100DeferNull, nullptr);
+    if (isP3100VirtualBaseConversion(E->getLHS()))
+      DeferNull = nullptr;
     // P3100: (a + i)->*pm is an indirection through a + i.
     const BinaryOperator *SavedIndirected = std::exchange(
         P3100IndirectedArith, getP3100IndirectedArith(*this, E->getLHS()));
@@ -8155,15 +8200,18 @@ EmitPointerToDataMemberBinaryExpr(const BinaryOperator *E) {
       // A virtual base's offset is loaded through p: an access.
       P3100MemberAccessed =
           MemberAccessed || isP3100VirtualBaseConversion(E->getLHS());
+      P3100DeferNull = DeferNull;
       EmitTypeCheck(TCK_MemberAccess, E->getExprLoc(), BaseAddr,
                     getContext().getCanonicalTagType(
                         MPT->getMostRecentCXXRecordDecl()));
+      P3100DeferNull = nullptr;
       P3100MemberAccessed = false;
     }
   } else if (getLangOpts().ContractsP3100) {
     // P3100: o.*pm is a member access of o, checked like o.m: the object
     // expression's own indirection or subscript (*p, p[i]) checks p, with
-    // the leaf P3100MemberAccessed gives, which EmitCheckedLValue consumes.
+    // the leaf P3100MemberAccessed gives, which EmitCheckedLValue consumes,
+    // as it does P3100DeferNull.
     BaseAddr = EmitCheckedLValue(E->getLHS(), TCK_MemberAccess).getAddress();
     P3100MemberAccessed = false;
   } else {

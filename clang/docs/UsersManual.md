@@ -4648,10 +4648,11 @@ where the reference was bound.  For `p[i]` the pointer `p` is checked,
 whatever the element is used for, and so it is for an indirection through
 pointer arithmetic, constant or not, `*(p + i)`, and through a chain of
 it, `*(p + 1 + 2)`, `(p + 1)[i]`.  A virtual call, through a pointer to a
-virtual member function too, and a `dynamic_cast` to a reference type read
-the vtable pointer through the object: `.access`; any other member
-function call (non-virtual, qualified, or devirtualized through a `final`
-class or overrider) is `.indirection`.  Nothing is checked through `this`
+virtual member function too (also on a member subobject,
+`(p->m.*pmf)()`), and a `dynamic_cast` to a reference type read the vtable
+pointer through the object: `.access`; any other member function call
+(non-virtual, qualified, or devirtualized through a `final` class or
+overrider) is `.indirection`.  Nothing is checked through `this`
 inside the member function -- a read or write (`this->m`, `(*this).m`,
 `this->*pm`, `this[i].m`, a copy of `*this`), a reference bound to
 `*this` or a member, a member's address, a member function called, also

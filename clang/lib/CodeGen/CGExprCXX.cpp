@@ -646,6 +646,26 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       BaseUse.SkipNull = isP3100CheckedMemberSubobject(BaseCE->getSubExpr());
       P3100BaseConversion = &BaseUse;
     }
+  // P3100: (p->m.*pmf)(), m a member subobject of a polymorphic class (an
+  // element of a member array, p->arr[i]; through a pointer to data member,
+  // p->*pm; of *p, (*p).m): only pmf's value says whether the call reads
+  // the vtable pointer of m through p, so the member access's null check of
+  // p waits until pmf is evaluated (see P3100DeferNull), with its leaf
+  // passed down as for a virtual call on m (EmitP3100VTableReadLValue).  A
+  // conversion of m to a virtual base reads through p first, .access.
+  P3100DeferredNullCheck DeferredNull;
+  if (getLangOpts().ContractsP3100 && BO->getOpcode() == BO_PtrMemD &&
+      (!RD->hasDefinition() || RD->isPolymorphic()) &&
+      !isP3100VirtualBaseConversion(BaseExpr)) {
+    const Expr *Obj = BaseUse.Cast ? BaseUse.Cast->getSubExpr() : BaseExpr;
+    if (isP3100CheckedMemberSubobject(Obj)) {
+      if (isa<ArraySubscriptExpr>(Obj->IgnoreParenNoopCasts(getContext())))
+        P3100SubscriptUse = P3100SubscriptUseKind::NullAccessed;
+      else
+        P3100MemberAccessed = true;
+      P3100DeferNull = &DeferredNull;
+    }
+  }
   // P3100: ((a + i)->*pmf)() is an indirection through a + i (see
   // P3100IndirectedArith).
   const BinaryOperator *SavedIndirected = std::exchange(
@@ -661,6 +681,9 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   CanQualType ClassType = CGM.getContext().getCanonicalTagType(RD);
   P3100BaseConversion = nullptr;
   P3100IndirectedArith = SavedIndirected;
+  P3100DeferNull = nullptr;
+  P3100MemberAccessed = false;
+  P3100SubscriptUse = P3100SubscriptUseKind::None;
   // P3100: a member subobject's object pointer was checked by its member
   // access (see isP3100CheckedMemberSubobject), and the operand of a
   // conversion to a base class by the conversion.
@@ -678,7 +701,8 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   // (a)); through a non-virtual one it reads nothing, .indirection.  Which
   // it is, for a polymorphic class, only the pointer to member's value says,
   // so the object pointer's null check is made once that is evaluated, under
-  // the leaf its virtual bit selects.  The sanitizer checks stay here.
+  // the leaf its virtual bit selects; so is a member access's deferred one
+  // (DeferredNull).  The sanitizer checks stay here.
   llvm::Value *ThisPtr = This.emitRawPointer(*this);
   bool P3100LeafByValue =
       getLangOpts().ContractsP3100 && !P3100VirtualBase &&
@@ -698,12 +722,15 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   llvm::Value *MemFnPtr = EmitScalarExpr(MemFnExpr);
   // P3100: a call through a null pointer to member function.
   EmitImplicitNullMemberPointerGuard(MemFnPtr, MPT, E->getExprLoc());
-  if (P3100LeafByValue) {
+  llvm::Value *P3100LeafPtr = P3100LeafByValue ? ThisPtr : DeferredNull.Ptr;
+  if (P3100LeafPtr) {
+    SourceLocation Loc =
+        P3100LeafByValue ? E->getExprLoc() : DeferredNull.Loc;
     llvm::Value *IsVirtual =
         CGM.getCXXABI().EmitMemberFunctionPointerIsVirtual(*this, MemFnPtr,
                                                            MPT);
     if (!IsVirtual) {
-      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/false);
+      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/false);
     } else {
       llvm::BasicBlock *VirtualBB = createBasicBlock("p3100.memptr.virtual");
       llvm::BasicBlock *NonVirtualBB =
@@ -711,10 +738,10 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       llvm::BasicBlock *EndBB = createBasicBlock("p3100.memptr.end");
       Builder.CreateCondBr(IsVirtual, VirtualBB, NonVirtualBB);
       EmitBlock(VirtualBB);
-      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/true);
+      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/true);
       EmitBranch(EndBB);
       EmitBlock(NonVirtualBB);
-      EmitImplicitNullDerefGuard(ThisPtr, E->getExprLoc(), /*Access=*/false);
+      EmitImplicitNullDerefGuard(P3100LeafPtr, Loc, /*Access=*/false);
       EmitBranch(EndBB);
       EmitBlock(EndBB);
     }
