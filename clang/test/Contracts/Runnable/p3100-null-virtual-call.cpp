@@ -49,8 +49,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-virtual-call*.C,
 // whose header p3100-null-virtual-call.h has the same forms in this order.
 // gnu_gcc does not check a non-constant offset on `vp` (the CLANG-745
-// divergence), and reports the devirtualized calls under .indirection
-// (gnu_gcc GCC-849, E110 (a)).
+// divergence); it reports the devirtualized calls under .access too.
 
 #include <contracts>
 #include <csetjmp>

@@ -46,9 +46,8 @@
 // read through vp first (DECISIONS.md E94 (b)).
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
 // p3100-null-virtual-pmf-member*.C, whose header
-// p3100-null-virtual-pmf-member.h has the same forms in this order, but
-// Clang's (GCC mirror owed, gnu_gcc GCC-851: gnu_gcc does not check a
-// virtual base's, GCC-850).
+// p3100-null-virtual-pmf-member.h has the same forms in this order,
+// Clang's included.
 
 #include <contracts>
 #include <csetjmp>

@@ -271,6 +271,8 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-sanitize-null.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
+- clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-edges-codegen.cpp : *
