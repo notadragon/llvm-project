@@ -1,12 +1,12 @@
 # CLANG-781: which leaf a virtual call through a null pointer is
 
 **Status:** Open here (branch-only: the checks are a P3850 extension); the
-expected behaviour is DECISIONS.md E102 (open)
+expected behaviour is DECISIONS.md E102 (a)
 **Kind:** defect
 **Upstream:** `--` (the checks are ours)
 **Measured:** this branch's install of 2026-10-15 (`4d44363fadf3`) and
 gnu_gcc's install of `b8315f1159b`, at -O0 and -O2
-**Watch test:** owed once DECISIONS.md E102 says what to expect
+**Watch test:** `clang/test/Contracts/OpenBugs/p3100-null-virtual-call.cpp`
 
 ## Symptom
 

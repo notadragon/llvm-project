@@ -1,12 +1,12 @@
 # CLANG-785: an indirection through `this` that accesses nothing is checked at -O0
 
 **Status:** Open here (branch-only: the checks are a P3850 extension); the
-expected behaviour is DECISIONS.md E106 (open)
+expected behaviour is DECISIONS.md E106 (a)
 **Kind:** defect
 **Upstream:** `--` (the checks are ours)
 **Measured:** this branch's install of 2026-10-16 (`8aa01a99ba27`) and
 gnu_gcc's install of `3b7d20e68cb`, at -O0 and -O2, under `.indirection`
-**Watch test:** owed once DECISIONS.md E106 says what to expect
+**Watch test:** `clang/test/Contracts/OpenBugs/p3100-null-this-indirection.cpp`
 
 ## Symptom
 

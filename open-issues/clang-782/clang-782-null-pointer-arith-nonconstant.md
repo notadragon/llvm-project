@@ -1,12 +1,12 @@
 # CLANG-782: explicit pointer arithmetic beyond `*(p + c)`
 
 **Status:** Open here (branch-only: the checks are a P3850 extension); the
-expected behaviour is DECISIONS.md E103 (open)
+expected behaviour is DECISIONS.md E103 (a)
 **Kind:** defect
 **Upstream:** `--` (the checks are ours)
 **Measured:** this branch's install of 2026-10-15 (`4d44363fadf3`) and
 gnu_gcc's install of `b8315f1159b`, under the whole null group
-**Watch test:** owed once DECISIONS.md E103 says what to expect
+**Watch test:** `clang/test/Contracts/OpenBugs/p3100-null-pointer-arith-chain.cpp`
 
 ## Symptom
 
