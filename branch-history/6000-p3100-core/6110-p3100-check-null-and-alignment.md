@@ -284,6 +284,8 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pmf-base.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-prologue.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-downcast-ref-sanitize-null.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-sanitize-null-once.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-vptr-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *

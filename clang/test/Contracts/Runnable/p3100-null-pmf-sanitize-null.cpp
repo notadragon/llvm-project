@@ -45,28 +45,31 @@
 // constant subscript as the object, a member of a virtual base; the
 // virtual calls -- devirtualized through a `final` class or on the first
 // element of a member array (DECISIONS.md E110 (a)), on an element of a
-// member array, a base's virtual function at a nonzero offset; and a
+// member array, a primary base's virtual function (offset zero); and a
 // pointer to data member applied through a null pointer, at offset zero
 // too, and to a member.  These non-pmf forms were each reported once
-// before E111 (a) too: whether E111 (a) covers them is DECISIONS.md E112
-// (open); they are pinned at Clang's counts.  Then Clang's: on an element
-// of a member array, of `*hp`, and on a member of a base at a nonzero
-// offset, through `->` and `*`.
+// before E111 (a) too, and are once under E112 (a).  Then Clang's: on an
+// element of a member array, of `*hp`, and on a member of a base at a
+// nonzero offset, through `->` and `*`.  Then gnu_gcc's M88 forms: a
+// pointer to member function of a base class, at offset zero and not,
+// through `->*` and `.*`, on an element at a constant subscript (GCC-864).
 //
 // Each is reported once in every run, except:
-// * at -O0, a call that reaches the member function, `ptrnv` and `fin`,
-//   is reported again by the sanitizer's check of `this` in the member
-//   function's prologue (CLANG-792, DECISIONS.md E114, open; watch test
-//   OpenBugs/p3100-null-member-call-prologue.cpp); the optimizer deletes
-//   that check at -O2 (`this` is nonnull);
-// * on an element at a constant subscript, `(hp[1].m.*p)()`, where the
-//   P3100 check is ignored (`submemv` with only .indirection configured,
-//   `submemnv` with only .access) the sanitizer checks the element's
-//   address, `hp + 1`, which is not null, and reports nothing; gnu_gcc's
-//   checks `hp` and reports it (CLANG-793, DECISIONS.md E115, open).
+// * at -O0, a call that reaches the member function -- `ptrnv`, `fin`,
+//   and the non-virtual calls through a pointer to member function of a
+//   base on a null object pointer -- is reported again by the sanitizer's
+//   check of `this` in the member function's prologue (CLANG-792,
+//   accepted, DECISIONS.md E114 (b)); the optimizer deletes that check at
+//   -O2 (`this` is nonnull);
+// * on an element at a constant subscript, `(hp[1].m.*p)()` and
+//   `(mp[1].*p)()`, where the P3100 check is ignored (`submemv` and
+//   `mwsubv` with only .indirection configured, `submemnv` and `mwsubnv`
+//   with only .access) the sanitizer checks the element's address, which
+//   is not null, and reports nothing; gnu_gcc's checks `hp` (`mp`) and
+//   reports it (CLANG-793, accepted, DECISIONS.md E115 (a)).
 // Mirror: gcc/testsuite/g++.dg/ubsan/p3100-null-pmf-sanitize-null*.C,
-// whose header p3100-null-pmf-sanitize-null.h has gnu_gcc's forms in this
-// order (Clang's: GCC mirror owed).
+// whose header p3100-null-pmf-sanitize-null.h has these forms in this
+// order.
 
 #include <contracts>
 #include <csetjmp>
@@ -95,7 +98,7 @@ NI int rd(H *hp) { return hp->m.v; }
 // gnu_gcc's.
 struct F final { virtual void h() {} int f; };
 struct P { int p; };
-struct W2 { virtual void w2() {} int r; };
+struct W2 { virtual void w2() {} void nw() {} int r; };
 struct MW : P, W2 { int z; };
 struct B { int y; V m; };
 struct VD : virtual B { int z; };
@@ -118,6 +121,17 @@ NI void memarrp(H *hp, VPM p) { (hp->arr[1].*p)(); }
 NI void dmem(H *hp, VPM p) { ((*hp).m.*p)(); }
 NI void basemem(D *dp, VPM p) { (dp->m.*p)(); }
 NI void dbasemem(D *dp, VPM p) { ((*dp).m.*p)(); }
+// gnu_gcc's M88 forms: a pointer to member function of a base class, the
+// object converted to the base first: `MW`'s `W2`, its primary base, at
+// offset zero, `MV`'s at a nonzero offset, on an element at a constant
+// subscript (GCC-864).
+struct W1 { virtual void w1() {} int q; };
+struct MV : W1, W2 { int z; };
+typedef void (W2::*WPM)();
+NI void mwpmf(MW *mp, WPM p) { (mp->*p)(); }
+NI void mwdpmf(MW *mp, WPM p) { ((*mp).*p)(); }
+NI void mvpmf(MV *mp, WPM p) { (mp->*p)(); }
+NI void mwsub(MW *mp, WPM p) { (mp[1].*p)(); }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -139,6 +153,7 @@ int main() {
   S *sp = reinterpret_cast<S *>(nv);
   HS *hsp = reinterpret_cast<HS *>(nv);
   D *dp = reinterpret_cast<D *>(nv);
+  MV *mvp = reinterpret_cast<MV *>(nv);
   COUNT("ptrv", ptr(vp, &V::h));
   COUNT("memv", mem(hp, &V::h));
   COUNT("memnv", mem(hp, &V::nv));
@@ -166,6 +181,14 @@ int main() {
   COUNT("basememnv", basemem(dp, &V::nv));
   COUNT("dbasememv", dbasemem(dp, &V::h));
   COUNT("dbasememnv", dbasemem(dp, &V::nv));
+  COUNT("mwpmfv", mwpmf(mp, &W2::w2));
+  COUNT("mwpmfnv", mwpmf(mp, &W2::nw));
+  COUNT("mwdpmfv", mwdpmf(mp, &W2::w2));
+  COUNT("mwdpmfnv", mwdpmf(mp, &W2::nw));
+  COUNT("mvpmfv", mvpmf(mvp, &W2::w2));
+  COUNT("mvpmfnv", mvpmf(mvp, &W2::nw));
+  COUNT("mwsubv", mwsub(mp, &W2::w2));
+  COUNT("mwsubnv", mwsub(mp, &W2::nw));
   return 0;
 }
 
@@ -198,6 +221,17 @@ int main() {
 // ALL-NEXT: basememnv 1
 // ALL-NEXT: dbasememv 1
 // ALL-NEXT: dbasememnv 1
+// ALL-NEXT: mwpmfv 1
+// ALL0-NEXT: mwpmfnv 2
+// ALL2-NEXT: mwpmfnv 1
+// ALL-NEXT: mwdpmfv 1
+// ALL0-NEXT: mwdpmfnv 2
+// ALL2-NEXT: mwdpmfnv 1
+// ALL-NEXT: mvpmfv 1
+// ALL0-NEXT: mvpmfnv 2
+// ALL2-NEXT: mvpmfnv 1
+// ALL-NEXT: mwsubv 1
+// ALL-NEXT: mwsubnv 1
 
 // IND: ptrv 1
 // IND-NEXT: memv 1
@@ -228,6 +262,17 @@ int main() {
 // IND-NEXT: basememnv 1
 // IND-NEXT: dbasememv 1
 // IND-NEXT: dbasememnv 1
+// IND-NEXT: mwpmfv 1
+// IND0-NEXT: mwpmfnv 2
+// IND2-NEXT: mwpmfnv 1
+// IND-NEXT: mwdpmfv 1
+// IND0-NEXT: mwdpmfnv 2
+// IND2-NEXT: mwdpmfnv 1
+// IND-NEXT: mvpmfv 1
+// IND0-NEXT: mvpmfnv 2
+// IND2-NEXT: mvpmfnv 1
+// IND-NEXT: mwsubv 0
+// IND-NEXT: mwsubnv 1
 
 // ACC: ptrv 1
 // ACC-NEXT: memv 1
@@ -258,3 +303,14 @@ int main() {
 // ACC-NEXT: basememnv 1
 // ACC-NEXT: dbasememv 1
 // ACC-NEXT: dbasememnv 1
+// ACC-NEXT: mwpmfv 1
+// ACC0-NEXT: mwpmfnv 2
+// ACC2-NEXT: mwpmfnv 1
+// ACC-NEXT: mwdpmfv 1
+// ACC0-NEXT: mwdpmfnv 2
+// ACC2-NEXT: mwdpmfnv 1
+// ACC-NEXT: mvpmfv 1
+// ACC0-NEXT: mvpmfnv 2
+// ACC2-NEXT: mvpmfnv 1
+// ACC-NEXT: mwsubv 1
+// ACC-NEXT: mwsubnv 0

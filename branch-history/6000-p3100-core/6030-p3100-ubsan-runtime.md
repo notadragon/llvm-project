@@ -50,4 +50,7 @@ it is easy to miss.
 - clang/test/Contracts/Runnable/p3100-ubsan-routed-dedup.cpp : *
 - clang/test/Contracts/Runnable/p3100-routed-handler-effects.cpp : *
 - clang/test/Contracts/Runnable/p3100-routed-handler-effects-callee.cpp : *
+- clang/test/Contracts/Runnable/p3100-routed-handler-effects-builtin.cpp : *
+- clang/test/Contracts/Runnable/p3100-routed-handler-effects-bitint.c : *
+- clang/test/Contracts/Runnable/p3100-routed-bitint.c : *
 - clang/lib/CodeGen/CodeGenModule.h : #3

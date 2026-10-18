@@ -48,11 +48,12 @@
 // a virtual and a non-virtual call through a virtual base; a call on
 // `*vp`, on `vp[1]`, and a reference bound to `*vp`; a downcast of `*vp`
 // to a reference and a read through it; a reference to the virtual base
-// bound to `*vbp` and a virtual call on `vbp[1]`.  Added here: the same
-// three forms of a base at a nonzero offset, `MV`'s `W2` after the
-// polymorphic `W1`.
-// (GCC mirror: g++.dg/ubsan/p3100-null-vptr-call*.C, GCC-856, whose header
-// says `W2` is at a nonzero offset; the MV forms are owed there.)
+// bound to `*vbp` and a virtual call on `vbp[1]`.  Then the same three
+// forms of a base at a nonzero offset, `MV`'s `W2` after the polymorphic
+// `W1`; and a read of `vbp[1]`'s member of the virtual base, which loads
+// the base's offset through the element (.access; gnu_gcc's GCC-861).
+// Mirror: gcc/testsuite/g++.dg/ubsan/p3100-null-vptr-call*.C (GCC-856),
+// whose header p3100-null-vptr-call.h has these forms in this order.
 
 #include <contracts>
 #include <csetjmp>
@@ -117,6 +118,7 @@ NI void vbsub(VB *p) { p[1].h(); }
 NI void mvh(MV *mp) { mp->w2(); }
 NI int mvrd(MV *mp) { return mp->r; }
 NI void mvq(MV *mp) { mp->W2::w2(); }
+NI int vbsubrd(VB *p) { return p[1].v; }
 
 #define COUNT(name, ...)                                                       \
   do {                                                                         \
@@ -164,6 +166,7 @@ int main() {
   COUNT("mvh", mvh(mvp));
   COUNT("mvrd", mvrd(mvp));
   COUNT("mvq", mvq(mvp));
+  COUNT("vbsubrd", vbsubrd(vbp));
   return 0;
 }
 
@@ -194,6 +197,7 @@ int main() {
 // ALL-NEXT: mvh 1
 // ALL-NEXT: mvrd 1
 // ALL-NEXT: mvq 1
+// ALL-NEXT: vbsubrd 1
 // ACC: vh 1
 // ACC-NEXT: vnv 0
 // ACC-NEXT: vrd 1
@@ -221,6 +225,7 @@ int main() {
 // ACC-NEXT: mvh 1
 // ACC-NEXT: mvrd 1
 // ACC-NEXT: mvq 0
+// ACC-NEXT: vbsubrd 1
 // IND: vh 0
 // IND-NEXT: vnv 1
 // IND-NEXT: vrd 0
@@ -248,3 +253,4 @@ int main() {
 // IND-NEXT: mvh 0
 // IND-NEXT: mvrd 0
 // IND-NEXT: mvq 1
+// IND-NEXT: vbsubrd 0

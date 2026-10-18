@@ -21,10 +21,12 @@
 // handler changes, is read again after it, at -O0, -O1 and -O2.  The
 // forms: a shift and a signed addition in functions that are not inlined,
 // and in the caller.  (Inline forms at -O2 alone are in
-// p3100-routed-handler-effects.cpp.)
-// (GCC mirror: g++.dg/ubsan/open-bug-p3100-routed-handler-effects-builtin.C,
-// GCC-858's watch: there the shift check calls a __ubsan_handle_* function
-// declared a leaf and the signed overflow check is a const internal call.)
+// p3100-routed-handler-effects.cpp; the whole set of gnu_gcc's forms in
+// p3100-routed-handler-effects-builtin.cpp.)
+// (GCC mirror: g++.dg/ubsan/p3100-routed-handler-effects-builtin*.C, once
+// GCC-858's watch: there the shift check called a __ubsan_handle_*
+// function declared a leaf and the signed overflow check was a const
+// internal call, fixed in M88-GCC.)
 
 #include <contracts>
 #include <cstdio>
