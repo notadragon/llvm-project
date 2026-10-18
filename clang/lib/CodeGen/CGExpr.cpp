@@ -7352,6 +7352,14 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
     Address Derived = GetAddressOfDerivedClass(
         LV.getAddress(), DerivedClassDecl, E->path_begin(), E->path_end(),
         /*NullCheckValue=*/false);
+    // P3100: the null check a use of the downcast object makes -- a member
+    // access, a member call, a reference binding -- is that of the operand,
+    // static_cast<D &>(*p) checking p: with the base at a nonzero offset in
+    // D, the object's address is not null where p is (see
+    // P3100ElementBase).
+    if (getLangOpts().ContractsP3100 && LV.isSimple())
+      mapP3100ElementBase(Derived.emitRawPointer(*this),
+                          LV.emitRawPointer(*this));
 
     // C++11 [expr.static.cast]p2: Behavior is undefined if a downcast is
     // performed and the object is not of the derived type.

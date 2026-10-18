@@ -894,7 +894,9 @@ public:
   /// checks p instead: the address is not null for a nonzero offset, even
   /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a), E103 (a)).  Also a
   /// conversion's result, mapped to its operand: `a + i` converted to a base
-  /// as the object pointer of `->*`, ((a + i)->*pm) (see
+  /// as the object pointer of `->*`, ((a + i)->*pm), and the object a
+  /// downcast to a reference forms, static_cast<D &>(*p), whose address is
+  /// not null where p is if the base is at a nonzero offset in D (see
   /// mapP3100ElementBase).  Written by EmitArraySubscriptExpr,
   /// EmitPointerArithmetic and mapP3100ElementBase, read (following a chain
   /// to its innermost pointer) by EmitImplicitNullDerefGuard.  Each entry

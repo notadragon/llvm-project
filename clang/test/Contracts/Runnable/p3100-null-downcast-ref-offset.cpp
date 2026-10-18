@@ -32,14 +32,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.san2
 // RUN: %t.san2 | FileCheck %s --check-prefix=SAN
-// XFAIL: *
 
-// OPEN BUG (CLANG-802 in this fork's open-issues/).  A downcast of `*p`
-// to a reference with the base at a nonzero offset in the derived class:
-// the use's null check tests the derived object's address, not null, so
-// nothing is reported.  When each form is reported, this XFAIL becomes an
-// XPASS.
-//
 // P3100: a downcast of `*p` to a reference, `p` null, is checked by the
 // use of the downcast object -- a read of its member (.access), a
 // reference bound to it, a non-virtual member call on it (.indirection)

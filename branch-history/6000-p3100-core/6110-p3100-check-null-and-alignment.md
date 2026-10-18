@@ -85,11 +85,13 @@ conversion of it to a base -- and every use of an indirection through
 pointer arithmetic, `*(p + i)`, constant or not, and through a chain of it,
 `*(p + 1 + 2)`, `(p + 1)[i]` (`P3100SubscriptBaseArith`), and through a
 conversion of the sum to the base whose member a pointer to member is,
-`(p + i)->*pm`, check `p` instead (`P3100ElementBase`, written by
+`(p + i)->*pm`, and every use of a downcast of `*p` to a reference,
+`static_cast<D &>(*p)`, check `p` instead (`P3100ElementBase`, written by
 `EmitArraySubscriptExpr` and `EmitPointerArithmetic`, each sum of a chain
-mapped to the one it was formed from, and by `mapP3100ElementBase` for the
+mapped to the one it was formed from, and by `mapP3100ElementBase` for a
 conversion's result, read by `EmitImplicitNullDerefGuard` to the innermost
-pointer), since `p + i` is not null even where `p` is, and the optimizer
+pointer), since `p + i` (the derived object, its base at a nonzero
+offset) is not null even where `p` is, and the optimizer
 would otherwise fold the check of an inbounds `p + i` into one of `p` at
 -O2 only (DECISIONS.md E99 (a), E103 (a)).  **Reading the vtable pointer
 is an access** (DECISIONS.md E102 (a)): a call to a virtual function that
@@ -276,6 +278,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-ptrmem-base-arith.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-downcast-ref-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *
