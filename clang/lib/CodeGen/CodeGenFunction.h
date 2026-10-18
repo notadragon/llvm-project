@@ -901,16 +901,32 @@ public:
   /// EmitPointerArithmetic and mapP3100ElementBase, read (following a chain
   /// to its innermost pointer) by EmitImplicitNullDerefGuard.  Each entry
   /// holds its key in a WeakVH, so an entry whose address was deleted (and
-  /// its memory reused) is ignored.
+  /// its memory reused) is ignored.  Downcast marks the object a downcast to
+  /// a reference forms (see getP3100DowncastOperand).
   struct P3100ElementBaseInfo {
     llvm::WeakVH Element;
     llvm::WeakVH Base;
+    bool Downcast = false;
   };
   llvm::DenseMap<const llvm::Value *, P3100ElementBaseInfo> P3100ElementBase;
   /// P3100: map To, an address a conversion formed from From, to From in
   /// P3100ElementBase, so that a null check of To checks From (and what From
-  /// is mapped to in turn).
-  void mapP3100ElementBase(llvm::Value *To, llvm::Value *From);
+  /// is mapped to in turn).  Downcast: To is the object a downcast to a
+  /// reference forms.
+  void mapP3100ElementBase(llvm::Value *To, llvm::Value *From,
+                           bool Downcast = false);
+  /// P3100: if Ptr is the address of the object a downcast to a reference
+  /// formed, static_cast<D &>(*p), with the base at a nonzero offset in D
+  /// (mapped in P3100ElementBase), and a leaf of
+  /// ub:expr.unary.dereference.nullptr is checked at Loc, the pointer p it
+  /// was formed from (followed through P3100ElementBase); otherwise null.
+  /// The vptr check of the downcast and of its use tests p for null, not the
+  /// object's address, which is not null where p is (DECISIONS.md E116 (a)).
+  llvm::Value *getP3100DowncastOperand(llvm::Value *Ptr, SourceLocation Loc);
+  /// P3100: whether a null check of ub:expr.unary.dereference.nullptr is made
+  /// at LOC under either leaf (.access or .indirection: its semantic there is
+  /// neither assume nor ignore).
+  bool isP3100NullCheckMade(SourceLocation Loc);
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate

@@ -23,22 +23,16 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:ignore \
 // RUN:   %libcxx_flags -o %t.ign0
 // RUN: %t.ign0 | FileCheck %s --check-prefix=IGN
-// XFAIL: *
 
-// OPEN BUG (CLANG-806 in this fork's open-issues/).  With -fsanitize=vptr
-// routed, a downcast of `*p` to a reference, `p` null, with the base at a
-// nonzero offset in a polymorphic derived class: the downcast's vptr check
-// reads the vtable pointer through the derived object's address, `p` minus
-// the offset, which is not null, and faults before the use's P3100 null
-// check reports.  When each form is reported, this XFAIL becomes an XPASS.
-//
 // P3100: with -fsanitize=vptr routed to the contract-violation handler as
 // well as ub:expr.unary.dereference.nullptr configured (and
 // -fsanitize=null too), a downcast of `*p` to a reference, `p` null, with
 // the base at a nonzero offset in the derived class, used -- read, stored
 // to, bound, its member's address taken, called through -- is reported
 // once, its vptr checks (the downcast's and the use's) skipped on the null
-// pointer (DECISIONS.md E116 (a)).  The forms are those of
+// pointer (DECISIONS.md E116 (a); CLANG-806: they read the vtable
+// pointer through the derived object's address, not null, and faulted
+// before any report).  The forms are those of
 // p3100-null-downcast-ref-offset.cpp; gnu_gcc's mirror is
 // g++.dg/ubsan/p3100-null-downcast-ref-offset-vptr*.C (GCC-872).  With
 // -fsanitize=null too, the forms at offset zero are reported twice

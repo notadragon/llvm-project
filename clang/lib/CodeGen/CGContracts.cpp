@@ -974,6 +974,20 @@ bool CodeGenFunction::EmitImplicitNullDerefGuard(llvm::Value *Ptr,
   return true;
 }
 
+bool CodeGenFunction::isP3100NullCheckMade(SourceLocation Loc) {
+  using CES = ContractEvaluationSemantic;
+  if (!getLangOpts().ContractsP3100)
+    return false;
+  const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
+  for (StringRef Leaf : {"ub:expr.unary.dereference.nullptr.access",
+                         "ub:expr.unary.dereference.nullptr.indirection"}) {
+    CES Sem = resolveImplicitContractSemantic(CGM, Leaf, FD, Loc);
+    if (Sem != CES::Assume && Sem != CES::Ignore)
+      return true;
+  }
+  return false;
+}
+
 void CodeGenFunction::EmitP3100MovedSanitizerNullCheck(
     const P3100DeferredNullCheck &D) {
   if (!D.SanPtr)

@@ -1145,6 +1145,18 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
       IsGuaranteedNonNull =
           IsNonNull == llvm::ConstantInt::getTrue(getLLVMContext());
     }
+    // P3100: the object a downcast to a reference forms, static_cast<D &>(*p)
+    // with the base at a nonzero offset in D, is not null where p is: its
+    // vptr check, the downcast's or a use's, skips a null p, which the
+    // use's P3100 null check reports, where a leaf of the group is checked
+    // (DECISIONS.md E116 (a)).  Reading through the object's address faulted
+    // first, before any report (CLANG-806).
+    if (getLangOpts().ContractsP3100)
+      if (llvm::Value *Operand = getP3100DowncastOperand(Ptr, Loc)) {
+        IsNonNull = Builder.CreateIsNotNull(Operand);
+        IsGuaranteedNonNull =
+            IsNonNull == llvm::ConstantInt::getTrue(getLLVMContext());
+      }
 
     // Ensure that the pointer is non-null before loading it. If there is no
     // compile-time guarantee, reuse the run-time null check or emit a new one.
@@ -5414,12 +5426,33 @@ const CastExpr *CodeGenFunction::getP3100BaseConversion(const Expr *E) {
   return CE;
 }
 
-void CodeGenFunction::mapP3100ElementBase(llvm::Value *To, llvm::Value *From) {
+void CodeGenFunction::mapP3100ElementBase(llvm::Value *To, llvm::Value *From,
+                                          bool Downcast) {
   // An address the conversion did not change needs no entry, and a constant
   // cannot be held in one.
   if (To == From || !isa<llvm::Instruction>(To))
     return;
-  P3100ElementBase[To] = {To, From};
+  P3100ElementBase[To] = {To, From, Downcast};
+}
+
+llvm::Value *CodeGenFunction::getP3100DowncastOperand(llvm::Value *Ptr,
+                                                      SourceLocation Loc) {
+  auto It = P3100ElementBase.find(Ptr);
+  if (It == P3100ElementBase.end() || It->second.Element != Ptr ||
+      !It->second.Base || !It->second.Downcast)
+    return nullptr;
+  if (!isP3100NullCheckMade(Loc))
+    return nullptr;
+  // The pointer the operand was formed from in turn, as
+  // EmitImplicitNullDerefGuard follows it.
+  while (true) {
+    It = P3100ElementBase.find(Ptr);
+    if (It == P3100ElementBase.end() || It->second.Element != Ptr ||
+        !It->second.Base)
+      break;
+    Ptr = It->second.Base;
+  }
+  return Ptr;
 }
 
 bool CodeGenFunction::isP3100VirtualBaseConversion(const Expr *E) {
@@ -7359,7 +7392,7 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
     // P3100ElementBase).
     if (getLangOpts().ContractsP3100 && LV.isSimple())
       mapP3100ElementBase(Derived.emitRawPointer(*this),
-                          LV.emitRawPointer(*this));
+                          LV.emitRawPointer(*this), /*Downcast=*/true);
 
     // C++11 [expr.static.cast]p2: Behavior is undefined if a downcast is
     // performed and the object is not of the derived type.

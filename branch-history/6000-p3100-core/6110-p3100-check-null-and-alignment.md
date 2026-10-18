@@ -93,7 +93,12 @@ conversion's result, read by `EmitImplicitNullDerefGuard` to the innermost
 pointer), since `p + i` (the derived object, its base at a nonzero
 offset) is not null even where `p` is, and the optimizer
 would otherwise fold the check of an inbounds `p + i` into one of `p` at
--O2 only (DECISIONS.md E99 (a), E103 (a)).  **Reading the vtable pointer
+-O2 only (DECISIONS.md E99 (a), E103 (a)); the downcast's entry is marked,
+and the vptr check of the downcast object, the downcast's or a use's,
+tests `p` for null where a leaf of the group is checked
+(`getP3100DowncastOperand`, `isP3100NullCheckMade`; DECISIONS.md
+E116 (a)), rather than read through the object's address and fault before
+the report.  **Reading the vtable pointer
 is an access** (DECISIONS.md E102 (a)): a call to a virtual function that
 is not qualified, devirtualized or not (the leaf follows the source,
 DECISIONS.md E110 (a)), checks the object under `.access`
@@ -194,7 +199,7 @@ CodeGen one.
 
 ## Contents
 
-- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
+- clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NullCheckMade, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
 - clang/lib/CodeGen/CGCXXABI.h : *
@@ -281,6 +286,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-ptrmem-base-arith.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-downcast-ref-offset.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-downcast-ref-offset-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-base.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-prologue.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-downcast-ref-sanitize-null.cpp : *
