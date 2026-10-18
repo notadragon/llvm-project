@@ -1,14 +1,16 @@
 # CLANG-792: a member call through a null pointer is reported again in the callee's prologue
 
-**Status:** Open here (branch-only: the double report needs the P3100
-check); the expected behaviour is DECISIONS.md E114 (open)
-**Kind:** defect
+**Status:** Accepted by the user 2026-10-17 (DECISIONS.md E114 (b), by the
+general rule E120): twice at -O0 stays (branch-only: the double report
+needs the P3100 check)
+**Kind:** divergence (gnu_gcc reports once)
 **Upstream:** `--` (the P3100 checks are ours; the prologue check itself is
 stock -fsanitize=null behaviour)
 **Measured:** this branch's install of `3b0d6532ef4f` and of the M85-Clang
 tree (DECISIONS.md E111 (a) applied), gnu_gcc's install of the
 `333467f4592` tree, at -O0 and -O2
-**Watch test:** `clang/test/Contracts/OpenBugs/p3100-null-member-call-prologue.cpp`
+**Pinned by:** `clang/test/Contracts/Runnable/p3100-null-member-call-prologue.cpp`
+(the former watch test, 2 at -O0 and 1 at -O2)
 
 ## Symptom
 

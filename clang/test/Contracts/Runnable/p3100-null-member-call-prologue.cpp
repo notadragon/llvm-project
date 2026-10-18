@@ -3,24 +3,26 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
 // RUN:   %libcxx_flags -o %t
 // RUN: %t | FileCheck %s
-// XFAIL: *
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3100 -fcontracts-p4298 -w -O2 \
+// RUN:   -fsanitize=null -fsanitize-semantic=null:noexcept_observe \
+// RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
+// RUN:   %libcxx_flags -o %t2
+// RUN: %t2 | FileCheck %s --check-prefix=O2
 
-// OPEN BUG (CLANG-792 in this fork's open-issues/; DECISIONS.md E114).
-//
-// A call to a member function that is not inlined, through a null
+// P3100: a call to a member function that is not inlined, through a null
 // pointer, with -fsanitize=null routed to the handler as well as the P3100
 // null check: the P3100 check at the call replaces the sanitizer's there,
-// but the sanitizer's check of `this` in the member function's prologue
+// and the sanitizer's check of `this` in the member function's prologue
 // (stock Clang's, which -fsanitize=null alone makes as well as the one at
-// the call) reports the same null dereference again.  At -O0 here; at -O2
-// the optimizer deletes the prologue check, `this` being nonnull.  Forms:
-// a non-virtual member function of a class that is not polymorphic, and
-// of one that is, a call through a pointer to a non-virtual member
-// function (DECISIONS.md E111 (a) says once), and a call devirtualized
-// through a `final` class.  When each is reported once, this XFAIL
-// becomes an XPASS.
-// (GCC mirror owed: gnu_gcc makes no prologue check and reports each
-// once.)
+// the call) reports the same null dereference again at -O0; at -O2 the
+// optimizer deletes the prologue check, `this` being nonnull: once.
+// CLANG-792, accepted (DECISIONS.md E114 (b), by the general rule E120):
+// the prologue check is the only check for a caller compiled without the
+// P3100 check or with its leaf ignored.  Forms: a non-virtual member
+// function of a class that is not polymorphic, and of one that is, a call
+// through a pointer to a non-virtual member function, and a call
+// devirtualized through a `final` class.
+// (GCC: gnu_gcc makes no prologue check and reports each once.)
 
 #include <contracts>
 #include <cstdio>
@@ -62,7 +64,12 @@ int main() {
   return 0;
 }
 
-// CHECK: plain 1
-// CHECK-NEXT: poly 1
-// CHECK-NEXT: ptrnv 1
-// CHECK-NEXT: fin 1
+// CHECK: plain 2
+// CHECK-NEXT: poly 2
+// CHECK-NEXT: ptrnv 2
+// CHECK-NEXT: fin 2
+
+// O2: plain 1
+// O2-NEXT: poly 1
+// O2-NEXT: ptrnv 1
+// O2-NEXT: fin 1

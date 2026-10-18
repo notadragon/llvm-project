@@ -282,6 +282,8 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-ptrmem-base-arith.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-downcast-ref-offset.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-base.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-member-call-prologue.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-downcast-ref-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *
