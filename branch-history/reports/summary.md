@@ -40,7 +40,7 @@
 | 6050 | 6050-p3100-tsan-runtime | +151/-0 | +444/-0 | 12 | 6000-p3100-core |
 | 6060 | 6060-p3100-msan-runtime | +199/-59 | +327/-0 | 14 | 6000-p3100-core |
 | 6100 | 6100-p3100-check-vptr | +0/-0 | +811/-0 | 17 | 6000-p3100-core |
-| 6110 | 6110-p3100-check-null-and-alignment | +1610/-54 | +10637/-0 | 104 | 6000-p3100-core |
+| 6110 | 6110-p3100-check-null-and-alignment | +1673/-54 | +10910/-0 | 105 | 6000-p3100-core |
 | 6120 | 6120-p3100-check-object-size | +0/-0 | +63/-0 | 2 | 6000-p3100-core |
 | 6130 | 6130-p3100-check-nonnull-attribute | +0/-0 | +62/-0 | 2 | 6000-p3100-core |
 | 6140 | 6140-p3100-check-returns-nonnull-attribute | +0/-0 | +68/-0 | 2 | 6000-p3100-core |
@@ -70,5 +70,5 @@
 | 6410 | 6410-p3100-check-assign-overlap | +162/-0 | +644/-0 | 15 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6900 | 6900-cross-paper-options | +91/-0 | +79/-0 | 5 | 2900-umbrella-option, 3000-p3097, 3300-p3290, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283, 4800-p4298, 5000-p4299, 5200-p4301, 6000-p3100-core |
 | 6990 | 6990-p3100-user-docs | +198/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
-| 9900 | 9900-fork-metadata | +9835/-0 | +0/-0 | 148 | -- |
+| 9900 | 9900-fork-metadata | +9841/-0 | +0/-0 | 148 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
