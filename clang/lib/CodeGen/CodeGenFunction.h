@@ -892,16 +892,23 @@ public:
   /// that the null check a use of the element makes on its address (a
   /// reference bound to it, a member function called on it, a load or store)
   /// checks p instead: the address is not null for a nonzero offset, even
-  /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a), E103 (a)).  Written
-  /// by EmitArraySubscriptExpr and EmitPointerArithmetic, read (following a
-  /// chain to its innermost pointer) by EmitImplicitNullDerefGuard.  Each
-  /// entry holds its key in a WeakVH, so an entry whose address was deleted
-  /// (and its memory reused) is ignored.
+  /// where p is (DECISIONS.md E83 (c), E97 (c), E99 (a), E103 (a)).  Also a
+  /// conversion's result, mapped to its operand: `a + i` converted to a base
+  /// as the object pointer of `->*`, ((a + i)->*pm) (see
+  /// mapP3100ElementBase).  Written by EmitArraySubscriptExpr,
+  /// EmitPointerArithmetic and mapP3100ElementBase, read (following a chain
+  /// to its innermost pointer) by EmitImplicitNullDerefGuard.  Each entry
+  /// holds its key in a WeakVH, so an entry whose address was deleted (and
+  /// its memory reused) is ignored.
   struct P3100ElementBaseInfo {
     llvm::WeakVH Element;
     llvm::WeakVH Base;
   };
   llvm::DenseMap<const llvm::Value *, P3100ElementBaseInfo> P3100ElementBase;
+  /// P3100: map To, an address a conversion formed from From, to From in
+  /// P3100ElementBase, so that a null check of To checks From (and what From
+  /// is mapped to in turn).
+  void mapP3100ElementBase(llvm::Value *To, llvm::Value *From);
   FieldDecl *LambdaThisCaptureField = nullptr;
 
   /// A mapping from NRVO variables to the flags used to indicate

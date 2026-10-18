@@ -1308,11 +1308,17 @@ static llvm::Value *getArrayIndexingBound(CodeGenFunction &CGF,
 
 /// P3100: the pointer arithmetic a + i or a - i that E, the operand of an
 /// indirection (*E, E->m) or the pointer of a subscript (E[i]), is, for
-/// P3100IndirectedArith or P3100SubscriptBaseArith; null otherwise.
+/// P3100IndirectedArith or P3100SubscriptBaseArith; null otherwise.  The
+/// object pointer of `->*` may be converted to the base whose member the
+/// pointer to member is first, ((a + i)->*pm).
 static const BinaryOperator *
 getP3100IndirectedArith(const CodeGenFunction &CGF, const Expr *E) {
   if (!CGF.getLangOpts().ContractsP3100)
     return nullptr;
+  E = E->IgnoreParens();
+  if (const auto *ICE = dyn_cast<ImplicitCastExpr>(E);
+      ICE && ICE->getCastKind() == CK_DerivedToBase)
+    E = ICE->getSubExpr();
   const auto *BO = dyn_cast<BinaryOperator>(E->IgnoreParens());
   if (!BO || !BO->isAdditiveOp() || !BO->getType()->isPointerType())
     return nullptr;
@@ -1873,9 +1879,17 @@ static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
             *P3100Use, Addr.emitRawPointer(CGF),
             CE->getSubExpr()->getType()->getPointeeType());
       auto Derived = CE->getSubExpr()->getType()->getPointeeCXXRecordDecl();
-      return CGF.GetAddressOfBaseClass(
+      Address Base = CGF.GetAddressOfBaseClass(
           Addr, Derived, CE->path_begin(), CE->path_end(),
           CGF.ShouldNullCheckClassCastValue(CE), CE->getExprLoc());
+      // P3100: a + i converted to a base, the operand of an indirection
+      // ((a + i)->*pm): the null check of the converted pointer is that of
+      // a + i, which checks a (see P3100ElementBase).
+      if (CGF.getLangOpts().ContractsP3100 && CGF.P3100IndirectedArith &&
+          CE->getSubExpr()->IgnoreParens() == CGF.P3100IndirectedArith)
+        CGF.mapP3100ElementBase(Base.emitRawPointer(CGF),
+                                Addr.emitRawPointer(CGF));
+      return Base;
     }
 
     // TODO: Is there any reason to treat base-to-derived conversions
@@ -5398,6 +5412,14 @@ const CastExpr *CodeGenFunction::getP3100BaseConversion(const Expr *E) {
   if (!CE->isGLValue() && ShouldNullCheckClassCastValue(CE))
     return nullptr;
   return CE;
+}
+
+void CodeGenFunction::mapP3100ElementBase(llvm::Value *To, llvm::Value *From) {
+  // An address the conversion did not change needs no entry, and a constant
+  // cannot be held in one.
+  if (To == From || !isa<llvm::Instruction>(To))
+    return;
+  P3100ElementBase[To] = {To, From};
 }
 
 bool CodeGenFunction::isP3100VirtualBaseConversion(const Expr *E) {

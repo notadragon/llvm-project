@@ -668,12 +668,16 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       P3100DeferNull = &DeferredNull;
     }
   }
-  // P3100: ((a + i)->*pmf)() is an indirection through a + i (see
-  // P3100IndirectedArith).
+  // P3100: ((a + i)->*pmf)() is an indirection through a + i, converted to
+  // the base whose member pmf is or not (see P3100IndirectedArith).
+  const Expr *ArithExpr = BaseExpr->IgnoreParens();
+  if (const auto *ICE = dyn_cast<ImplicitCastExpr>(ArithExpr);
+      ICE && ICE->getCastKind() == CK_DerivedToBase)
+    ArithExpr = ICE->getSubExpr()->IgnoreParens();
   const BinaryOperator *SavedIndirected = std::exchange(
       P3100IndirectedArith,
       BO->getOpcode() == BO_PtrMemI && getLangOpts().ContractsP3100
-          ? dyn_cast<BinaryOperator>(BaseExpr->IgnoreParens())
+          ? dyn_cast<BinaryOperator>(ArithExpr)
           : nullptr);
   if (BO->getOpcode() == BO_PtrMemI)
     This = EmitPointerWithAlignment(BaseExpr, nullptr, nullptr, KnownNonNull);

@@ -32,14 +32,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.san2
 // RUN: %t.san2 | FileCheck %s --check-prefix=SAN
-// XFAIL: *
 
-// OPEN BUG (CLANG-801 in this fork's open-issues/).  `(a + i)->*pm` with
-// a + i converted to the base class whose member pm is: the conversion
-// hides the arithmetic, and the null check tests the converted pointer,
-// not null, so nothing is reported.  When each form is reported, this
-// XFAIL becomes an XPASS.
-//
 // P3100: `(a + i)->*pm` is an indirection through a + i, checked for null
 // on a itself (DECISIONS.md E99 (a)) -- also where a + i is converted to
 // the base class whose member the pointer to member is first, a null

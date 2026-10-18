@@ -83,10 +83,12 @@ checks the pointer:** a use of `p[i]` that null-checks the element's
 address -- a reference bound to it, a member function called on it, a
 conversion of it to a base -- and every use of an indirection through
 pointer arithmetic, `*(p + i)`, constant or not, and through a chain of it,
-`*(p + 1 + 2)`, `(p + 1)[i]` (`P3100SubscriptBaseArith`), check `p`
-instead (`P3100ElementBase`, written by `EmitArraySubscriptExpr` and
-`EmitPointerArithmetic`, each sum of a chain mapped to the one it was
-formed from, read by `EmitImplicitNullDerefGuard` to the innermost
+`*(p + 1 + 2)`, `(p + 1)[i]` (`P3100SubscriptBaseArith`), and through a
+conversion of the sum to the base whose member a pointer to member is,
+`(p + i)->*pm`, check `p` instead (`P3100ElementBase`, written by
+`EmitArraySubscriptExpr` and `EmitPointerArithmetic`, each sum of a chain
+mapped to the one it was formed from, and by `mapP3100ElementBase` for the
+conversion's result, read by `EmitImplicitNullDerefGuard` to the innermost
 pointer), since `p + i` is not null even where `p` is, and the optimizer
 would otherwise fold the check of an inbounds `p + i` into one of `p` at
 -O2 only (DECISIONS.md E99 (a), E103 (a)).  **Reading the vtable pointer
@@ -273,6 +275,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-virtual-pmf-member.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-member-vptr.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-ptrmem-base-arith.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *
