@@ -653,8 +653,10 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
   // p->*pm; of *p, (*p).m): only pmf's value says whether the call reads
   // the vtable pointer of m through p, so the member access's null check of
   // p waits until pmf is evaluated (see P3100DeferNull), with its leaf
-  // passed down as for a virtual call on m (EmitP3100VTableReadLValue).  A
-  // conversion of m to a virtual base reads through p first, .access.
+  // passed down as for a virtual call on m (EmitP3100VTableReadLValue).  So
+  // does the null check of o by its conversion to the base whose member pmf
+  // is, ((*p).*pmf)(), (p[1].*pmf)().  A conversion to a virtual base reads
+  // through its operand first, .access.
   P3100DeferredNullCheck DeferredNull;
   if (getLangOpts().ContractsP3100 && BO->getOpcode() == BO_PtrMemD &&
       (!RD->hasDefinition() || RD->isPolymorphic()) &&
@@ -666,6 +668,8 @@ CodeGenFunction::EmitCXXMemberPointerCallExpr(const CXXMemberCallExpr *E,
       else
         P3100MemberAccessed = true;
       P3100DeferNull = &DeferredNull;
+    } else if (BaseUse.Cast && !BaseUse.SkipNull) {
+      BaseUse.DeferNull = &DeferredNull;
     }
   }
   // P3100: ((a + i)->*pmf)() is an indirection through a + i, converted to

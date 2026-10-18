@@ -22,16 +22,7 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.access:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.acc2
 // RUN: %t.acc2 | FileCheck %s --check-prefix=ACC
-// XFAIL: *
 
-// OPEN BUG (CLANG-800 in this fork's open-issues/; the `mp + 1` forms are
-// CLANG-801's).  A call through a pointer to member function of a base
-// class through `.*` or on `mp[1]`, the object converted to the base
-// first, is checked by the conversion under .indirection whatever the
-// pointer: a virtual one is reported under .indirection, not .access
-// (DECISIONS.md E102 (a)).  When each form is reported under its leaf,
-// this XFAIL becomes an XPASS.
-//
 // P3100: a call through a pointer to member function of a base class on
 // the object a null pointer points to, converted to the base first --
 // `(mp->*p)()`, `((*mp).*p)()` with p a `void (W2::*)()` and W2 a base of

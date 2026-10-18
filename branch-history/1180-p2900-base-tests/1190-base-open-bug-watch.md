@@ -89,7 +89,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-empty-copy-past-end.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-member-call-prologue.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-downcast-ref-sanitize-null.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-null-pmf-base.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-downcast-ref-offset.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *
 - clang/test/Contracts/constexpr-create-in-const-object.cpp : *

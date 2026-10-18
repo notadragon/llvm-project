@@ -103,7 +103,9 @@ DECISIONS.md E110 (a)), checks the object under `.access`
 function of a polymorphic class checks the object after the pointer is
 evaluated, under the leaf its virtual bit selects
 (`CGCXXABI::EmitMemberFunctionPointerIsVirtual`), and so, on a member
-subobject (`(p->m.*pmf)()`), is the member access's check of `p`, which
+subobject (`(p->m.*pmf)()`), is the member access's check of `p`, and,
+through `.*` on the object converted to the base whose member `pmf` is
+(`((*p).*pmf)()`, `(p[1].*pmf)()`), the conversion's, which
 `P3100DeferNull` defers: the member access, subscript or base conversion
 it is passed down to records the pointer in `EmitImplicitNullDerefGuard`
 instead of checking it; the call's `-fsanitize=vptr` check of the
@@ -279,6 +281,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-vptr-offset-zero.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-ptrmem-base-arith.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-downcast-ref-offset.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-pmf-base.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-call.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-virtual-call-vbase.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-vptr-vbase-subscript.cpp : *
