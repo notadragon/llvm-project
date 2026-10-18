@@ -60,3 +60,4 @@ CLANG-752 | clang-752/clang-752-vptr-reference-variable.cpp | run    | -fsanitiz
 CLANG-756 | clang-756/clang-756-constexpr-null-function-indirection.cpp | syntax | -std=c++26 -Wno-unused-value
 CLANG-763 | clang-763/clang-763-ubsan-null-trivial-assign-call.cpp | run    | -fsanitize=null
 CLANG-779 | clang-779/clang-779-constexpr-empty-copy-past-end.cpp | syntax | -std=c++26
+CLANG-803 | clang-803/clang-803-ubsan-null-downcast-ref-offset.cpp | run    | -std=c++17 -fsanitize=null
