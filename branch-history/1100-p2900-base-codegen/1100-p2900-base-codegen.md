@@ -81,7 +81,7 @@ configuration, rather than failing to build.
 ## Contents
 - clang/lib/CodeGen/CGClass.cpp : #0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2
-- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic
+- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2
 - clang/lib/CodeGen/CGDecl.cpp : *
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #2, #4

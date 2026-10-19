@@ -17,10 +17,14 @@ header layer that lets the AST, parser, Sema and CodeGen commits that follow
 refer to the same types.
 
 One thing in here is worth a reviewer's attention: the
-`AllContractSemanticsMask*` constants name P3100's `assume` and P4298's
-noexcept-terminating semantics even though neither paper has landed at this
-point in the series.  They are masks over the base enumeration, and the
-comment says explicitly that the gates are applied elsewhere.
+`AllContractSemanticsMask*` constants name P3100's `assume`, P4298's
+noexcept-terminating semantics and P4405's `prove` and `diagnose` even
+though none of those papers has landed at this point in the series.  They
+are masks over the base enumeration, and the comment says explicitly that
+the gates are applied elsewhere.  `isProvingContractSemantic` names the
+P4405 pair for the places that must treat them as `ignore`, and
+`InvalidContractEvaluationSemantic` is what the best fit yields when no
+semantic is valid.
 
 ## Compile gap
 `LANGOPT(Contracts, ...)` defaults to 0, and must: the driver gates on the
@@ -33,7 +37,7 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
 - clang/include/clang/Basic/Builtins.td : *
-- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, @ContractEvaluationSema*, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions
+- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, @ContractEvaluationSema*, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions, @InvalidContractEvaluationSemantic, @ProvingContractSemanticsMask, @isProvingContractSemantic
 - clang/include/clang/Basic/DiagnosticGroups.td : #0:0
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.def : *

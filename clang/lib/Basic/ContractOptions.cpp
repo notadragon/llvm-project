@@ -17,6 +17,7 @@
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/SourceManager.h"
 #include "llvm/ADT/Hashing.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringSet.h"
@@ -623,6 +624,20 @@ void ContractOptions::initConfig(DiagnosticsEngine &Diags,
     }
   }
 
+  // P4405: without -fcontracts-p4405 the prove and diagnose semantics are in
+  // no allowed set, so the best fit resolves an entry asking for one as
+  // ignore.  Say so, once per semantic, for the configuration files and
+  // -fcontract-group-evaluation-semantic= alike.
+  if (!ProvingSemanticsAvailable)
+    for (ContractEvaluationSemantic Sem :
+         {ContractEvaluationSemantic::Prove,
+          ContractEvaluationSemantic::Diagnose})
+      if (llvm::any_of(Data.Entries, [&](const ContractConfigEntry &E) {
+            return E.HasSemantic && E.Semantic == Sem;
+          }))
+        Diags.Report(diag::warn_contract_proving_semantic_needs_p4405)
+            << 1 << contractSemanticName(Sem);
+
   // P3100: implicit contract assertions guarding core-language UB default to
   // the "assume" semantic (today's behaviour: no check, the UB is preserved).
   // This builtin entry is placed after any user-provided sources (so a user
@@ -677,9 +692,12 @@ bool ContractOptions::configRequestsCallerSideChecks() const {
     // A dynamic-only entry (no explicit "semantic") has no compile-time
     // Semantic to read; conservatively treat it as "not ignore" rather than
     // reading the field's default-initialized value.
+    // Caller-side prove and diagnose are implemented: they have no run-time
+    // effect, and are diagnosed at the call (CodeGen).
     if (Entry.CallerSide == 1 &&
         (!Entry.HasSemantic ||
-         Entry.Semantic != ContractEvaluationSemantic::Ignore))
+         (Entry.Semantic != ContractEvaluationSemantic::Ignore &&
+          !isProvingContractSemantic(Entry.Semantic))))
       return true;
   }
   return false;
@@ -787,12 +805,16 @@ static bool configEntryMatches(const ContractConfigEntry &Entry,
 }
 
 // The safety level of a semantic: higher is "safer" (more checking).  Two
-// semantics share a level when they differ only in throwing-ness.
-static int semanticLevel(ContractEvaluationSemantic S) {
+// semantics share a level when they differ only in throwing-ness, and the
+// P4405 prove and diagnose share ignore's: none of the three has a run-time
+// effect.  -1 for a value that is not a semantic.
+static constexpr int semanticLevel(ContractEvaluationSemantic S) {
   switch (S) {
   case ContractEvaluationSemantic::Assume:
     return 0;
   case ContractEvaluationSemantic::Ignore:
+  case ContractEvaluationSemantic::Prove:
+  case ContractEvaluationSemantic::Diagnose:
     return 1;
   case ContractEvaluationSemantic::Observe:
   case ContractEvaluationSemantic::NoexceptObserve:
@@ -806,74 +828,104 @@ static int semanticLevel(ContractEvaluationSemantic S) {
   return -1;
 }
 
-// Return the semantic present in Mask at safety level Lvl, trying the two
-// variants (levels 2 and 3) in an order that prefers the throwing variant when
-// PreferThrowing, else the noexcept one.  Value 0 (not a valid semantic) means
-// the level has nothing in Mask.
-static ContractEvaluationSemantic semanticAtLevel(int Lvl, unsigned Mask,
-                                                  bool PreferThrowing) {
+static constexpr int MaxSemanticLevel = 4;
+
+// Every semantic has a level, so a new one cannot slip past the allowed set
+// by having none: clampToAllowed returns the invalid value for a candidate
+// without a level.
+static constexpr bool everySemanticHasALevel() {
+  for (unsigned V = FirstContractEvaluationSemantic;
+       V <= LastContractEvaluationSemantic; ++V)
+    if (semanticLevel(static_cast<ContractEvaluationSemantic>(V)) < 0 ||
+        semanticLevel(static_cast<ContractEvaluationSemantic>(V)) >
+            MaxSemanticLevel)
+      return false;
+  return true;
+}
+static_assert(everySemanticHasALevel(),
+              "a contract evaluation semantic has no best-fit level");
+
+// Return the first semantic present in Mask at safety level Lvl for a walk
+// that started from Candidate.  At the two-variant levels (2 and 3) the
+// variant matching Candidate's throwing-ness is tried first (the throwing one
+// for observe/enforce, else the noexcept one).  At level 1 a prove Candidate
+// tries prove, diagnose, then ignore, a diagnose Candidate diagnose then
+// ignore, and any other only ignore: prove and diagnose are never reached
+// from another semantic.  InvalidContractEvaluationSemantic means the level
+// has nothing in Mask.
+static ContractEvaluationSemantic
+semanticAtLevel(int Lvl, unsigned Mask, ContractEvaluationSemantic Candidate) {
   using CES = ContractEvaluationSemantic;
-  CES A = static_cast<CES>(0), B = static_cast<CES>(0);
+  const CES None = InvalidContractEvaluationSemantic;
+  bool PreferThrowing =
+      (Candidate == CES::Observe || Candidate == CES::Enforce);
+  CES Order[3] = {None, None, None};
   switch (Lvl) {
   case 0:
-    A = CES::Assume;
+    Order[0] = CES::Assume;
     break;
   case 1:
-    A = CES::Ignore;
+    if (Candidate == CES::Prove) {
+      Order[0] = CES::Prove;
+      Order[1] = CES::Diagnose;
+      Order[2] = CES::Ignore;
+    } else if (Candidate == CES::Diagnose) {
+      Order[0] = CES::Diagnose;
+      Order[1] = CES::Ignore;
+    } else {
+      Order[0] = CES::Ignore;
+    }
     break;
   case 2:
-    A = PreferThrowing ? CES::Observe : CES::NoexceptObserve;
-    B = PreferThrowing ? CES::NoexceptObserve : CES::Observe;
+    Order[0] = PreferThrowing ? CES::Observe : CES::NoexceptObserve;
+    Order[1] = PreferThrowing ? CES::NoexceptObserve : CES::Observe;
     break;
   case 3:
-    A = PreferThrowing ? CES::Enforce : CES::NoexceptEnforce;
-    B = PreferThrowing ? CES::NoexceptEnforce : CES::Enforce;
+    Order[0] = PreferThrowing ? CES::Enforce : CES::NoexceptEnforce;
+    Order[1] = PreferThrowing ? CES::NoexceptEnforce : CES::Enforce;
     break;
   case 4:
-    A = CES::QuickEnforce;
+    Order[0] = CES::QuickEnforce;
     break;
   default:
-    return static_cast<CES>(0);
+    return None;
   }
-  if (static_cast<unsigned>(A) && (Mask & (1u << static_cast<unsigned>(A))))
-    return A;
-  if (static_cast<unsigned>(B) && (Mask & (1u << static_cast<unsigned>(B))))
-    return B;
-  return static_cast<CES>(0);
+  for (CES S : Order)
+    if (S != None && (Mask & (1u << static_cast<unsigned>(S))))
+      return S;
+  return None;
 }
 
 ContractEvaluationSemantic
 ContractOptions::clampToAllowed(ContractEvaluationSemantic Candidate,
                                 unsigned AllowedMask) {
   // Walk the safety levels outward from Candidate's own level -- same level,
-  // then upward (nearest safer), then downward (safest available) -- returning
-  // the first semantic present in AllowedMask, preferring at each two-variant
-  // level the variant matching Candidate's throwing-ness (a
-  // potentially-throwing Candidate prefers observe/enforce; a non-throwing one
-  // prefers the noexcept_ variant).  This subsumes the old assume->ignore
-  // special case (assume is level 0, so the upward walk reaches ignore first).
+  // then upward (nearest safer), then downward (safest available) --
+  // returning the first semantic present in AllowedMask, with the per-level
+  // order of semanticAtLevel.  This subsumes the old assume->ignore special
+  // case (assume is level 0, so the upward walk reaches ignore first).
   using CES = ContractEvaluationSemantic;
+  const CES None = InvalidContractEvaluationSemantic;
   int L = semanticLevel(Candidate);
+  // A value that is not a semantic is never adjusted into the allowed set.
   if (L < 0)
-    return Candidate;
-  bool PreferThrowing =
-      (Candidate == CES::Observe || Candidate == CES::Enforce);
-  const CES None = static_cast<CES>(0);
+    return None;
 
-  if (CES R = semanticAtLevel(L, AllowedMask, PreferThrowing); R != None)
+  if (CES R = semanticAtLevel(L, AllowedMask, Candidate); R != None)
     return R;
-  for (int Lvl = L + 1; Lvl <= 4; ++Lvl)
-    if (CES R = semanticAtLevel(Lvl, AllowedMask, PreferThrowing); R != None)
+  for (int Lvl = L + 1; Lvl <= MaxSemanticLevel; ++Lvl)
+    if (CES R = semanticAtLevel(Lvl, AllowedMask, Candidate); R != None)
       return R;
   for (int Lvl = L - 1; Lvl >= 0; --Lvl)
-    if (CES R = semanticAtLevel(Lvl, AllowedMask, PreferThrowing); R != None)
+    if (CES R = semanticAtLevel(Lvl, AllowedMask, Candidate); R != None)
       return R;
 
-  // Empty allowed set: an empty label mask is diagnosed in Sema
-  // (applyLabelFacets) before resolution, and every other mask contains a
-  // semantic, so this is unreachable in practice.  Return the candidate rather
-  // than inventing an out-of-set semantic.
-  return Candidate;
+  // No semantic the walk reaches is allowed: an empty allowed set (an empty
+  // label mask is diagnosed in Sema before resolution), or one holding only
+  // prove and diagnose for a candidate that is neither.  Never invent a
+  // semantic outside the set; the caller diagnoses "no valid evaluation
+  // semantic".
+  return None;
 }
 
 ContractEvaluationSemantic

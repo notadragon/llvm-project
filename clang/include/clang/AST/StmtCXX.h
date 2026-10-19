@@ -1176,8 +1176,17 @@ private:
   StringRef TransformedComment;
   StringRef TransformedMessage;
 
+  // Bitmask of semantics allowed by the label's allowed_semantics facet.
+  // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
+  // (when no label restricts) is AllContractSemanticsMaskWithExtensions.  A
+  // member rather than a ContractStmtBits field, so it has a bit for every
+  // semantic value (NumContractAllowedMaskBits).
+  uint16_t AllowedMask = AllContractSemanticsMaskWithExtensions;
+  static_assert(NumContractAllowedMaskBits == 16,
+                "AllowedMask holds NumContractAllowedMaskBits bits");
+
   // Lazily-resolved evaluation semantics.  0 = not yet resolved;
-  // 1-4 = ContractEvaluationSemantic enum value (cached).
+  // otherwise a ContractEvaluationSemantic enum value (cached).
   mutable uint8_t CachedRuntimeSemantic = 0;
   mutable uint8_t CachedCESemantic = 0;
   mutable uint8_t CachedCallerSemantic = 0;
@@ -1204,7 +1213,7 @@ private:
   // Sema::BuildInvalidContractStmt).  The specifier sequence holding it is
   // invalid exactly when one of its assertions is.
   bool Invalid = false;
-  // T(R) for each raw selector value R in Ignore..NoexceptEnforce (1..7),
+  // T(R) for each raw selector value R in Ignore..Diagnose (1..9),
   // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
   // the sentinel 0 when R's transform is disallowed (codegen maps 0 to a
   // runtime enforced violation).  An R the contract does not allow is first
@@ -1314,7 +1323,6 @@ private:
     ContractStmtBits.HasLabel = Label != nullptr;
     ContractStmtBits.HasCaptures = Captures != nullptr;
     ContractStmtBits.HasRequiresClause = HasRequiresClause;
-    ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
     ContractStmtBits.PredicateCanThrow = true;
@@ -1344,7 +1352,6 @@ private:
     ContractStmtBits.HasLabel = HasLabel;
     ContractStmtBits.HasCaptures = HasCaptures;
     ContractStmtBits.HasRequiresClause = HasRequiresClause;
-    ContractStmtBits.AllowedMask = AllContractSemanticsMaskWithExtensions;
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
     ContractStmtBits.PredicateCanThrow = true;
@@ -1430,14 +1437,14 @@ public:
   }
 
   /// The semantics the label allows (bit N for semantic N): the
-  /// flag-independent restriction, which may include the assume bit and the
-  /// P4298 noexcept_enforce/noexcept_observe bits.  The
-  /// -fcontracts-allow-assume / -fcontracts-p4298 gates are applied at query
-  /// time.
-  unsigned getAllowedMask() const { return ContractStmtBits.AllowedMask; }
+  /// flag-independent restriction, which may include the assume bit, the
+  /// P4298 noexcept_enforce/noexcept_observe bits and the P4405
+  /// prove/diagnose bits.  The -fcontracts-allow-assume / -fcontracts-p4298
+  /// / -fcontracts-p4405 gates are applied at query time.
+  unsigned getAllowedMask() const { return AllowedMask; }
   void setAllowedMask(unsigned Mask) {
-    ContractStmtBits.AllowedMask =
-        Mask & AllContractSemanticsMaskWithExtensions;
+    AllowedMask =
+        static_cast<uint16_t>(Mask & AllContractSemanticsMaskWithExtensions);
   }
 
   /// The runtime callee-side semantic, once resolved: by the label's
@@ -1543,11 +1550,13 @@ public:
   /// returns the compile-time default semantic (design "provideweak").
   bool getDynProvideWeak() const { return DynProvideWeak; }
 
-  /// T(rawSem) for rawSem in Ignore..NoexceptEnforce (1..7): the effective
+  /// T(rawSem) for rawSem in Ignore..Diagnose (1..9): the effective
   /// evaluation semantic to dispatch to when the selector returns rawSem, or
   /// the sentinel (ContractEvaluationSemantic)0 when its transform is
   /// disallowed (codegen turns 0 into a runtime enforced violation).  rawSem
-  /// outside 1..7 also yields the sentinel.
+  /// outside 1..9 also yields the sentinel.  Never prove or diagnose: a
+  /// dynamically selected contract is never diagnosed at compile time, so
+  /// they are recorded as ignore.
   ContractEvaluationSemantic getDynTransform(unsigned rawSem) const {
     if (rawSem < 1 || rawSem > NumDynRawSemantics)
       return static_cast<ContractEvaluationSemantic>(0);

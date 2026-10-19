@@ -2093,9 +2093,13 @@ def ContractInvalidLabelFacet : DiagGroup<"contract-invalid-label-facet">;
 // Warnings about problems in the P3595 contract configuration.
 def ContractConfiguration : DiagGroup<"contract-configuration">;
 
+// P4405: an evaluation with the diagnose semantic whose predicate cannot be
+// proven.
+def ContractUnproven : DiagGroup<"contract-unproven">;
+
 def ContractWarning : DiagGroup<"contracts",
                                 [ContractViolation, ContractInvalidLabelFacet,
-                                 ContractConfiguration]>;
+                                 ContractConfiguration, ContractUnproven]>;
 
 
 // A warning for options that enable a feature that is not yet complete

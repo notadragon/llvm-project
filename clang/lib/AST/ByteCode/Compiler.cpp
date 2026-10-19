@@ -7067,9 +7067,11 @@ bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
   const FunctionDecl *F = this->CompilingFunction;
   CES Sem = S->ensureCESemantic(Ctx.getASTContext(),
                                 F ? F->getDeclContext() : nullptr);
-  // An assumption is not evaluated in constant evaluation either; see
-  // EvaluateContract in ExprConstant.cpp, which this follows.
-  if (Sem == CES::Ignore || Sem == CES::Assume)
+  // An assumption is not evaluated in constant evaluation either, nor are the
+  // P4405 prove and diagnose; see EvaluateContract in ExprConstant.cpp, which
+  // this follows.
+  if (Sem == CES::Ignore || Sem == CES::Assume ||
+      isProvingContractSemantic(Sem))
     return true;
   bool NonTerminating = Sem == CES::Observe || Sem == CES::NoexceptObserve;
 
@@ -7104,9 +7106,13 @@ bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
     if (!visitContractStmt(S))
       return false;
   for (const ContractStmt *S : Contracts->postconditions()) {
-    if (!S->hasCaptures() ||
-        S->ensureCESemantic(Ctx.getASTContext(), F->getDeclContext()) ==
-            ContractEvaluationSemantic::Ignore)
+    if (!S->hasCaptures())
+      continue;
+    // As EvaluatePostconditionCaptures in ExprConstant.cpp.
+    ContractEvaluationSemantic CESem =
+        S->ensureCESemantic(Ctx.getASTContext(), F->getDeclContext());
+    if (CESem == ContractEvaluationSemantic::Ignore ||
+        isProvingContractSemantic(CESem))
       continue;
     if (!visitDeclStmt(S->getCapturesDeclStmt()))
       return false;

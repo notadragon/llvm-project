@@ -533,6 +533,53 @@ void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
   EmitContractStmtAsFullStmt(S);
 }
 
+void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
+                                             ContractEvaluationSemantic Sem,
+                                             const Expr *CallSite) {
+  assert(isProvingContractSemantic(Sem) && "not prove or diagnose");
+  // An invalid assertion has been diagnosed already.
+  if (S.isInvalid() ||
+      !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
+    return;
+  unsigned ID = Sem == ContractEvaluationSemantic::Prove
+                    ? diag::err_contract_unproven
+                    : diag::warn_contract_unproven;
+  SourceRange PredRange = S.getCond()->getSourceRange();
+  if (!CallSite) {
+    getDiags().Report(S.getKeywordLoc(), ID) << PredRange;
+    return;
+  }
+  getDiags().Report(CallSite->getExprLoc(), ID) << CallSite->getSourceRange();
+  // The note follows the diagnostic, so it is dropped with a silenced warning.
+  getDiags().Report(PredRange.getBegin(),
+                    diag::note_contract_unproven_predicate)
+      << PredRange;
+}
+
+void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
+                                                         const Expr *CallSite) {
+  if (!FD || !getLangOpts().ContractsP4405)
+    return;
+  const FunctionDecl *WithContracts = nullptr;
+  for (const FunctionDecl *R : FD->redecls())
+    if (R->hasContracts()) {
+      WithContracts = R;
+      break;
+    }
+  if (!WithContracts)
+    return;
+  for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
+    // Only a precondition or a postcondition has a caller-side evaluation.
+    if (CS->getContractKind() != ContractKind::Pre &&
+        CS->getContractKind() != ContractKind::Post)
+      continue;
+    ContractEvaluationSemantic Sem =
+        CS->ensureCallerSemantic(getContext(), WithContracts->getDeclContext());
+    if (isProvingContractSemantic(Sem))
+      CGM.diagnoseUnprovenContract(*CS, Sem, CallSite);
+  }
+}
+
 // Build a synthetic try/catch whose sole handler is a catch-all with an empty
 // body.  The empty bodies are placeholders: this node is only used to drive the
 // EH-scope machinery (EnterCXXTryStmt / ExitCXXTryStmtWithCatchIR).  The
@@ -609,7 +656,9 @@ static llvm::Constant *BuildContractViolationInfo(CodeGenFunction &CGF,
 // set of the four C++26 semantics + "assume" ALWAYS (implicit-assume introduces
 // no new UB, so it is not gated on -fcontracts-allow-assume) + the P4298
 // noexcept variants when -fcontracts-p4298 is in effect -- unless the check
-// supplies its own ALLOWEDMASK.
+// supplies its own ALLOWEDMASK.  Never the P4405 prove and diagnose: no
+// implicit allowed set holds them, so a configuration naming one is adjusted
+// to ignore.
 static ContractEvaluationSemantic resolveImplicitContractSemantic(
     CodeGenModule &CGM, StringRef Group, const DeclContext *FnContext,
     SourceLocation Loc, std::optional<unsigned> AllowedMask = {}) {
@@ -631,7 +680,14 @@ static ContractEvaluationSemantic resolveImplicitContractSemantic(
       Q.AllowedMask |= (1u << unsigned(CES::NoexceptEnforce)) |
                        (1u << unsigned(CES::NoexceptObserve));
   }
-  return CGM.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  assert(!(Q.AllowedMask & ProvingContractSemanticsMask) &&
+         "an implicit contract assertion allows prove or diagnose");
+  CES Sem = CGM.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  // Every implicit allowed set holds ignore or assume, which the best fit
+  // reaches from any semantic.
+  assert(Sem != InvalidContractEvaluationSemantic &&
+         "no valid semantic for an implicit contract assertion");
+  return Sem;
 }
 
 // P3100: at the point a value-returning function can fall off its end
@@ -2191,9 +2247,11 @@ bool CodeGenFunction::EmitPostconditionCaptures(const ContractStmt *CS,
   }
   // 'assume' lowers to 'ignore' (no check emitted, see emitCheckForSemantic):
   // the capture must not be constructed either, since the whole postcondition
-  // is gated as a unit.
+  // is gated as a unit.  The same goes for the P4405 prove and diagnose,
+  // which never evaluate the predicate.
   if (Sem == ContractEvaluationSemantic::Ignore ||
-      Sem == ContractEvaluationSemantic::Assume)
+      Sem == ContractEvaluationSemantic::Assume ||
+      isProvingContractSemantic(Sem))
     return false;
   EmitPostconditionCaptureInit(CS, Sem);
   return true;
@@ -2344,10 +2402,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     // semantic so each distinct check body is emitted at most once.
     llvm::DenseMap<int, llvm::BasicBlock *> SemToBlock;
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
-      // A stored selection is already the effective semantic.
+      // A stored selection is already the effective semantic, which is never
+      // prove or diagnose (getDynTransform records them as ignore).
       ContractEvaluationSemantic Eff =
           StoredSel.isValid() ? static_cast<ContractEvaluationSemantic>(R)
                               : S.getDynTransform(R);
+      if (isProvingContractSemantic(Eff))
+        Eff = ContractEvaluationSemantic::Ignore;
       if (static_cast<int>(Eff) == 0) {
         // Sentinel: disallowed transform -> enforced violation.
         Switch->addCase(llvm::ConstantInt::get(IntTy, R), EnforceBB);
@@ -3178,6 +3239,18 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     return;
   }
 
+  // P4405: prove and diagnose have no run-time effect -- the predicate is not
+  // evaluated -- but the evaluation is diagnosed, here where the check would
+  // have been.  A callee-side evaluation is diagnosed in the function's body
+  // (no P3097 wrapper is built just for one); a caller-side one at the call,
+  // by DiagnoseCallerSideProvingContracts.  A dynamically selected contract
+  // never gets here with either: its table records them as ignore.
+  if (isProvingContractSemantic(Semantic)) {
+    assert(!ContinueBlock && "a dynamic selection is never prove or diagnose");
+    CGM.diagnoseUnprovenContract(S, Semantic);
+    return;
+  }
+
   const auto Style = [&]() {
     switch (Semantic) {
     case Enforce: {
@@ -3193,6 +3266,8 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
       return ContractEmissionStyle::Shared;
     case ContractEvaluationSemantic::Ignore:
     case ContractEvaluationSemantic::Assume:
+    case ContractEvaluationSemantic::Prove:
+    case ContractEvaluationSemantic::Diagnose:
       llvm_unreachable("unhandled semantic");
     }
     llvm_unreachable("unhandled contract evaluation semantic");
@@ -3400,8 +3475,12 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   bool AnyActive = false;
   if (getLangOpts().ContractsP3097 && Dtor->hasContracts())
     for (auto *CS : Dtor->getContracts()->contracts())
-      if (CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext()) !=
-          ContractEvaluationSemantic::Ignore) {
+      // As for EmitCXXMemberOrOperatorMemberCallExpr's wrapper: the P4405
+      // prove and diagnose have no run-time effect, so they need no wrapper.
+      if (ContractEvaluationSemantic Sem =
+              CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext());
+          Sem != ContractEvaluationSemantic::Ignore &&
+          !isProvingContractSemantic(Sem)) {
         AnyActive = true;
         break;
       }

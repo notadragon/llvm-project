@@ -6252,8 +6252,11 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
       S->ensureCESemantic(Ctx, Callee ? Callee->getDeclContext() : nullptr);
   // An assumption is not evaluated in constant evaluation either: a false or
   // non-constant predicate must never make the evaluation non-constant (and
-  // so turn into a silent substitution failure).
-  if (Sem == CES::Ignore || Sem == CES::Assume)
+  // so turn into a silent substitution failure).  Nor are the P4405 prove
+  // and diagnose, which never evaluate the predicate: they are diagnosed
+  // where a check would be emitted, and constant evaluation emits none.
+  if (Sem == CES::Ignore || Sem == CES::Assume ||
+      isProvingContractSemantic(Sem))
     return true;
 
   const Expr *E = S->getCond();
@@ -7730,8 +7733,12 @@ static bool EvaluatePostconditionCaptures(EvalInfo &Info,
   for (auto *CS : Contracts->postconditions()) {
     if (!CS->hasCaptures())
       continue;
-    if (CS->ensureCESemantic(Info.Ctx, Callee->getDeclContext()) ==
-        ContractEvaluationSemantic::Ignore)
+    // No capture is initialized for a postcondition that is not evaluated:
+    // ignore, and the P4405 prove and diagnose.
+    ContractEvaluationSemantic CESem =
+        CS->ensureCESemantic(Info.Ctx, Callee->getDeclContext());
+    if (CESem == ContractEvaluationSemantic::Ignore ||
+        isProvingContractSemantic(CESem))
       continue;
     for (Decl *D : CS->getCapturesDeclStmt()->decls()) {
       auto *Cap = cast<PostconditionCaptureDecl>(D);

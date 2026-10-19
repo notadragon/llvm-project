@@ -209,7 +209,7 @@ CodeGen one.
 ## Contents
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NullCheckMade, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
-- clang/lib/CodeGen/CGExpr.cpp : *
+- clang/lib/CodeGen/CGExpr.cpp : /^(?!\s*$)(?!.*\bP4405\b)(?!\s*DiagnoseCallerSideProvingContracts\()/
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
 - clang/lib/CodeGen/CGStmt.cpp : #1
 - clang/lib/CodeGen/CGCXXABI.h : *

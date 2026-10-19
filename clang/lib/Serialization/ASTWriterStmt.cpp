@@ -510,14 +510,13 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLabel);
-  CurrentPackingBits.addBits(S->ContractStmtBits.AllowedMask,
-                             /*BitsWidth=*/NumContractAllowedMaskBits);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLocalHandler);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasRequiresClause);
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
   Record.push_back(S->getAttrs().size());
+  Record.push_back(S->getAllowedMask());
 
   Record.AddSourceLocation(S->getKeywordLoc());
   Record.AddSourceLocation(S->getRParenLoc());

@@ -1,0 +1,4 @@
+[
+  {"match": {"constexpr": true}, "output": {"semantic": "prove"}},
+  {"match": {"constexpr": false}, "output": {"semantic": "ignore"}}
+]

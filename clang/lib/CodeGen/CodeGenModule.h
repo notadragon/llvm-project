@@ -2285,6 +2285,26 @@ private:
   /// Emit deactivation symbols for any PFP fields whose offset is taken with
   /// offsetof.
   void emitPFPFieldsWithEvaluatedOffset();
+
+public:
+  /// P4405: diagnose an evaluation of contract \p S with \p Sem, prove or
+  /// diagnose, whose predicate cannot be proven -- an error for prove, a
+  /// -Wcontract-unproven warning for diagnose -- once per evaluation.
+  /// \p CallSite is the call for a caller-side evaluation, which is
+  /// diagnosed there with a note at the predicate, and null for a
+  /// callee-side one.  Nothing is proven yet, so every evaluation is
+  /// diagnosed; the predicate is never evaluated.
+  void diagnoseUnprovenContract(const ContractStmt &S,
+                                ContractEvaluationSemantic Sem,
+                                const Expr *CallSite = nullptr);
+
+private:
+  /// P4405: the evaluations with prove or diagnose already diagnosed, as
+  /// (contract, call) -- the call null for a callee-side evaluation -- so
+  /// that code emitted more than once (a constructor's complete and base
+  /// variants, say) diagnoses each evaluation once.
+  llvm::DenseSet<std::pair<const ContractStmt *, const Expr *>>
+      DiagnosedUnprovenContracts;
 };
 
 }  // end namespace CodeGen

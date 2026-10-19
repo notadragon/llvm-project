@@ -1831,10 +1831,10 @@ defm contracts : BoolFOption<"contracts",
 
 def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-semantic=">,
   HelpText<"Specify contract evaluation semantic. The default value is 'enforce'.">,
-  Values<"ignore,enforce,observe,quick_enforce,assume,noexcept_enforce,noexcept_observe">,
+  Values<"ignore,enforce,observe,quick_enforce,assume,noexcept_enforce,noexcept_observe,prove,diagnose">,
   Visibility<[ClangOption, CC1Option]>,
   NormalizedValuesScope<"LangOptions::ContractEvaluationSemantic">,
-  NormalizedValues<["Ignore", "Enforce", "Observe", "QuickEnforce", "Assume", "NoexceptEnforce", "NoexceptObserve"]>,
+  NormalizedValues<["Ignore", "Enforce", "Observe", "QuickEnforce", "Assume", "NoexceptEnforce", "NoexceptObserve", "Prove", "Diagnose"]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
 def fcontract_group_evaluation_semantic_EQ : CommaJoined<["-"], "fcontract-group-evaluation-semantic=">,
@@ -1909,7 +1909,7 @@ defm contracts_p4283 : BoolFOption<"contracts-p4283",
 defm contracts_p3850 : BoolFOption<"contracts-p3850",
   LangOpts<"ContractsP3850">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301)">,
+          "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301, -fcontracts-p4405)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3100 : BoolFOption<"contracts-p3100",
@@ -1928,6 +1928,12 @@ defm contracts_p4301 : BoolFOption<"contracts-p4301",
   LangOpts<"ContractsP4301">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable P4301 contract_violation::report() ASan/UBSan diagnostic accessor">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
+defm contracts_p4405 : BoolFOption<"contracts-p4405",
+  LangOpts<"ContractsP4405">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Enable P4405 prove and diagnose evaluation semantics">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contract_bypass_rethrowing_local_handler :

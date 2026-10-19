@@ -44,13 +44,17 @@ static_assert(allowed<L::always_observe> == evaluation_semantic_set{observe});
 static_assert(allowed<L::always_ignore> == evaluation_semantic_set{ignore});
 
 static_assert(allowed<L::never_enforce> ==
-              evaluation_semantic_set{ignore, observe, quick_enforce, assume, noexcept_observe, noexcept_enforce});
+              evaluation_semantic_set{
+                  ignore, observe, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 static_assert(allowed<L::never_quick_enforce> ==
-              evaluation_semantic_set{ignore, observe, enforce, assume, noexcept_observe, noexcept_enforce});
+              evaluation_semantic_set{
+                  ignore, observe, enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 static_assert(allowed<L::never_observe> ==
-              evaluation_semantic_set{ignore, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce});
+              evaluation_semantic_set{
+                  ignore, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 static_assert(allowed<L::never_ignore> ==
-              evaluation_semantic_set{observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce});
+              evaluation_semantic_set{
+                  observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 
 static_assert(L::is_assertion_control_object<L::never_ignore>);
 static_assert(L::is_allowed_semantics_label<L::terminating>);

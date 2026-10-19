@@ -546,6 +546,16 @@ def warn_contract_noexcept_semantic_needs_p4298 : Warning<
   "%select{'-fcontract-evaluation-semantic=%1'|'%1' in contract configuration}0 "
   "requires '-fcontracts-p4298'; '%2' is used instead">,
   InGroup<ContractConfiguration>;
+def warn_contract_proving_semantic_needs_p4405 : Warning<
+  "%select{'-fcontract-evaluation-semantic=%1' requires|the contract "
+  "configuration asks for '%1', which requires}0 '-fcontracts-p4405'; "
+  "'ignore' is used instead">,
+  InGroup<ContractConfiguration>;
+def err_contract_unproven : Error<"contract assertion cannot be proven">;
+def warn_contract_unproven : Warning<"contract assertion cannot be proven">,
+  InGroup<ContractUnproven>;
+def note_contract_unproven_predicate : Note<
+  "the predicate of the contract assertion">;
 def warn_contract_config_unknown_key : Warning<
   "unknown key '%0' in '%1' object in contract configuration from %2">,
   InGroup<ContractConfiguration>;

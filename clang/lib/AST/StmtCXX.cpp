@@ -462,7 +462,8 @@ void ContractStmt::lookupDynamicSelector(
 static unsigned applyAssumeGate(unsigned Mask, const ASTContext &Ctx) {
   return Mask &
          gatedContractSemanticsMask(Ctx.getLangOpts().ContractOpts.AllowAssume,
-                                    Ctx.getLangOpts().ContractsP4298);
+                                    Ctx.getLangOpts().ContractsP4298,
+                                    Ctx.getLangOpts().ContractsP4405);
 }
 
 ContractEvaluationSemantic
@@ -473,7 +474,14 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   Q.Kind = getContractKind();
   Q.CallerSide = false;
   Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
-  return Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  ContractEvaluationSemantic Sem =
+      Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  // No valid semantic: the allowed set holds none the best fit reaches.  Only
+  // a label's allowed_semantics narrows it that far, and Sema diagnoses that
+  // (applyLabelFacets); after the error, behave as ignore.
+  return Sem == InvalidContractEvaluationSemantic
+             ? ContractEvaluationSemantic::Ignore
+             : Sem;
 }
 
 ArrayRef<std::string>
@@ -519,6 +527,9 @@ ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
       Ctx, FnCtx, applyAssumeGate(getAllowedMask(), Ctx),
       getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
   auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  // As in getSemantic: no valid semantic has been diagnosed in Sema.
+  if (Sem == InvalidContractEvaluationSemantic)
+    Sem = ContractEvaluationSemantic::Ignore;
   Cache = static_cast<uint8_t>(Sem);
   return Sem;
 }

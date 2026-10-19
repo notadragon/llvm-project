@@ -13342,6 +13342,8 @@ def err_contract_on_deleted_or_defaulted : Error<
   "declaration}0 cannot have a function-contract-specifier">;
 def err_contract_label_no_semantics : Error<
   "assertion-control label of type %0 allows no evaluation semantics">;
+def err_contract_no_valid_semantic : Error<
+  "no valid evaluation semantic for contract assertion">;
 def err_contract_compute_semantic_disallowed : Error<
   "compute_semantic result is not in the allowed evaluation semantics of "
   "assertion-control label of type %0">;

@@ -5507,6 +5507,12 @@ public:
                             llvm::CallBase **CallOrInvoke = nullptr);
   CGCallee EmitCallee(const Expr *E);
 
+  /// P4405: diagnose, at the call \p CallSite, each caller-side evaluation
+  /// with prove or diagnose of the contracts of the callee \p FD.  They have
+  /// no run-time effect, so nothing else is emitted for them.
+  void DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
+                                          const Expr *CallSite);
+
   void checkTargetFeatures(const CallExpr *E, const FunctionDecl *TargetDecl);
   void checkTargetFeatures(SourceLocation Loc, const FunctionDecl *TargetDecl);
 

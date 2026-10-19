@@ -926,14 +926,6 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasLabel : 1;
 
-    // Bitmask of semantics allowed by the label's allowed_semantics facet.
-    // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
-    // (when no label restricts) is AllContractSemanticsMask.  The field is
-    // wide enough to hold every semantic value, including QuickEnforce (bit 4),
-    // the P3100 "assume" semantic (bit 5), and the P4298 NoexceptEnforce /
-    // NoexceptObserve semantics (bits 6 and 7).
-    unsigned AllowedMask : 8;
-
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasLocalHandler : 1;
 
@@ -952,7 +944,7 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned PredicateCanThrow : 1;
 
-    enum { NumContractStmtBits = 18 };
+    enum { NumContractStmtBits = 10 };
 
     unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };

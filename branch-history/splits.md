@@ -140,7 +140,7 @@ rather than breakage.
 
 ## clang/lib/Frontend/InitPreprocessor.cpp#0
 
-Eleven feature-test macros in one hunk, one per paper.  Section 3.2's rule
+Twelve feature-test macros in one hunk, one per paper.  Section 3.2's rule
 is that a per-paper feature-test macro rides with the commit implementing
 that paper, so this is cut once per macro.
 
@@ -161,6 +161,7 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP3100\)$/
 - +/^  if \(LangOpts\.ContractsP4298\)$/
 - +/^  if \(LangOpts\.ContractsP4301\)$/
+- +/^  if \(LangOpts\.ContractsP4405\)$/
 - +/^  if \(LangOpts\.ContractOpts\.AllowAssume\)$/
 
 
@@ -270,3 +271,13 @@ conversion, drops the null check that follows
 widened for P3100 (`3000-p3097`).
 
 - +/^  if \(sanitizePerformTypeCheck\(\) \|\| getLangOpts\(\)\.ContractsP3100\)$/ -/^  if \(sanitizePerformTypeCheck\(\)\)$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.105
+
+`emitCheckForSemantic`, the per-semantic check body, is the base
+facility's, and the point where a P4405 prove or diagnose evaluation is
+diagnosed instead of checked.  That early exit, which calls
+`diagnoseUnprovenContract`, is `4900-p4405`'s.
+
+- +/^  \/\/ P4405: prove and diagnose have no run-time effect -- the predicate is not$/
+- +/^  const auto Style = \[&\]\(\) \{$/

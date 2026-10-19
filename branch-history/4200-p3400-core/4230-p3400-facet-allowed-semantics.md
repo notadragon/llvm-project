@@ -43,7 +43,7 @@ there is no error to check for.
 
 ## Contents
 
-- clang/lib/Basic/ContractOptions.cpp : @semanticLevel, @semanticAtLevel, /ContractOptions::clampToAllowed/
+- clang/lib/Basic/ContractOptions.cpp : @semanticLevel, @MaxSemanticLevel, @everySemanticHasALevel, /^static_assert\(everySemanticHasALevel\(\),$/, /^semanticAtLevel\(int Lvl, unsigned Mask, ContractEvaluationSemantic Candidate\) \{$/, /ContractOptions::clampToAllowed/
 - clang/lib/Sema/SemaContract.cpp : @extractAllowedMask
 - clang/test/Contracts/Runnable/allowed-mask-quick-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-allowed-const.cpp : *

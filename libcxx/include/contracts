@@ -68,7 +68,9 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   quick_enforce    = 4,
   assume           = 5, // P3100 "assume" evaluation semantic
   noexcept_observe = 6,
-  noexcept_enforce = 7 // P4298
+  noexcept_enforce = 7, // P4298
+  prove            = 8, // P4405
+  diagnose         = 9  // P4405
 };
 enum class detection_mode : unsigned char {
   unspecified          = 0,
@@ -82,10 +84,11 @@ class evaluation_semantic_set {
   _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set(unsigned __b) : __bits_(__b) {}
 
   // Every semantic this implementation provides: the P3400 standard four and
-  // the extensions assume, noexcept_observe and noexcept_enforce.  unspecified
-  // is a "no semantic" sentinel, not a semantic, so all(), ~ and the never_X
-  // labels leave it out, although a set can contain it.
-  static constexpr unsigned __all_ = 0xfeu;
+  // the extensions assume, noexcept_observe, noexcept_enforce, prove and
+  // diagnose.  unspecified is a "no semantic" sentinel, not a semantic, so
+  // all(), ~ and the never_X labels leave it out, although a set can contain
+  // it.
+  static constexpr unsigned __all_ = 0x3feu;
 
 public:
   _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set()                               = default;
@@ -142,8 +145,9 @@ public:
 
 // P3400 [support.contract.control.semfun].  The extensions are classified by
 // behaviour: noexcept_observe and noexcept_enforce check the predicate, and
-// noexcept_enforce terminates on a violation; assume and unspecified check
-// nothing.
+// noexcept_enforce terminates on a violation; assume, prove, diagnose and
+// unspecified check nothing (prove and diagnose have no run-time effect; they
+// are diagnosed at compile time instead).
 _LIBCPP_HIDE_FROM_ABI constexpr bool is_checked(evaluation_semantic __s) {
   return __s == evaluation_semantic::observe || __s == evaluation_semantic::enforce ||
          __s == evaluation_semantic::quick_enforce || __s == evaluation_semantic::noexcept_observe ||
@@ -269,7 +273,9 @@ _LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS
 _LIBCPP_HIDE_FROM_ABI inline constexpr bool is_nonthrowing(evaluation_semantic __s) noexcept {
   return __s == evaluation_semantic::ignore || __s == evaluation_semantic::quick_enforce ||
          __s == evaluation_semantic::assume || __s == evaluation_semantic::noexcept_enforce ||
-         __s == evaluation_semantic::noexcept_observe;
+         __s == evaluation_semantic::noexcept_observe ||
+         // P4405: no run-time effect, so nothing to throw.
+         __s == evaluation_semantic::prove || __s == evaluation_semantic::diagnose;
 }
 
 _LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS

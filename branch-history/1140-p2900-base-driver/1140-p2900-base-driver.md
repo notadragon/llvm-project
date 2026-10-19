@@ -47,10 +47,10 @@ this branch does add there forwards the per-paper flags and belongs to
 Needs `1000-p2900-base-basic` for `LangOpts<"Contracts">` and the
 behaviour LangOpt; it precedes this commit.
 
-**`wantsCxxContracts` names ten options that do not exist yet** -- the nine
-per-paper flags, each introduced by its own paper's commit from
+**`wantsCxxContracts` names eleven options that do not exist yet** -- the
+ten per-paper flags, each introduced by its own paper's commit from
 `3000-p3097` through `5200-p4301`, and the umbrella `-fcontracts-p3850`
-from `2900-umbrella-option`.  All ten come later.  Standing alone this
+from `2900-umbrella-option`.  All eleven come later.  Standing alone this
 needs each `OPT_fcontracts_pNNNN` and `OPT_fcontracts_p3850` declared in
 `Options.td`; each of those commits then replaces its stub with the real
 option definition and its `LangOpts<>` binding.

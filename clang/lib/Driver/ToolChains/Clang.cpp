@@ -8147,6 +8147,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_p4298);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4301,
                     options::OPT_fno_contracts_p4301);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4405,
+                    options::OPT_fno_contracts_p4405);
     Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                       options::OPT_fno_contracts_allow_assume);
     Args.addOptOutFlag(
@@ -8167,6 +8169,9 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
       RenderContractConfigurationArgs(Args, CmdArgs);
       Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                         options::OPT_fno_contracts_allow_assume);
+      // P4405's prove and diagnose are supported in C too.
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4405,
+                      options::OPT_fno_contracts_p4405);
     }
   }
 

@@ -520,6 +520,7 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   // trailing objects are present) before the object exists to visit.
   Record.skipInts(1);
   unsigned NumAttrs = Record.readInt();
+  S->setAllowedMask(Record.readInt());
 
   S->KeywordLoc = Record.readSourceLocation();
   S->RParenLoc = Record.readSourceLocation();
@@ -4693,8 +4694,6 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       bool HasResultName = ContractBits.getNextBit();
       bool HasMessage = ContractBits.getNextBit();
       bool HasLabel = ContractBits.getNextBit();
-      unsigned AllowedMask =
-          ContractBits.getNextBits(NumContractAllowedMaskBits);
       bool HasLocalHandler = ContractBits.getNextBit();
       bool HasQuery = ContractBits.getNextBit();
       bool HasCaptures = ContractBits.getNextBit();
@@ -4706,7 +4705,6 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       S = ContractStmt::CreateEmpty(Context, CK, HasResultName, HasMessage,
                                     HasLabel, HasCaptures, HasRequiresClause,
                                     NumAttrs);
-      cast<ContractStmt>(S)->setAllowedMask(AllowedMask);
       if (HasLocalHandler)
         cast<ContractStmt>(S)->setHasLocalHandler(true);
       if (HasQuery)

@@ -16,9 +16,9 @@
 // P3400 [support.contract.control.semset]: every member of
 // evaluation_semantic_set, in constant evaluation.  all(), ~ and the never_X
 // labels cover every semantic this implementation provides, including the
-// extensions assume, noexcept_observe and noexcept_enforce, but not
-// unspecified, which is not a semantic (notadragon_wg21 DECISIONS-resolved.md
-// E65).
+// extensions assume, noexcept_observe, noexcept_enforce, prove and diagnose,
+// but not unspecified, which is not a semantic (notadragon_wg21
+// DECISIONS-resolved.md E65).
 //
 // Mirror: libstdc++-v3/testsuite/18_support/contracts/evaluation_semantic_set.cc
 // in the gnu_gcc fork.
@@ -30,7 +30,7 @@ using std::contracts::evaluation_semantic_set;
 using enum evaluation_semantic;
 
 constexpr evaluation_semantic every[] = {
-    ignore, observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce};
+    ignore, observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose};
 
 static_assert(evaluation_semantic_set().empty());
 static_assert(evaluation_semantic_set().size() == 0);
@@ -41,7 +41,7 @@ constexpr bool check_all() {
   for (auto s : every)
     if (!a.contains(s))
       return false;
-  return !a.contains(unspecified) && a.size() == 7;
+  return !a.contains(unspecified) && a.size() == 9;
 }
 static_assert(check_all());
 
@@ -92,6 +92,7 @@ static_assert((evaluation_semantic_set{observe} | evaluation_semantic_set{ignore
 static_assert(~evaluation_semantic_set() == evaluation_semantic_set::all());
 static_assert(~evaluation_semantic_set::all() == evaluation_semantic_set());
 static_assert(~evaluation_semantic_set{ignore, observe} ==
-              evaluation_semantic_set{enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce});
+              evaluation_semantic_set{
+                  enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 static_assert(!(~evaluation_semantic_set{ignore}).contains(unspecified));
 static_assert(!(~evaluation_semantic_set{unspecified}).contains(unspecified));

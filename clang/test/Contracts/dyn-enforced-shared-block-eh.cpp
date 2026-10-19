@@ -11,7 +11,7 @@
 #include <cstdlib>
 
 extern "C" std::contracts::evaluation_semantic my_sel() {
-  return static_cast<std::contracts::evaluation_semantic>(9);   // no arm
+  return static_cast<std::contracts::evaluation_semantic>(1000); // no arm
 }
 
 static int dtor = 0, inner = 0, calls = 0;

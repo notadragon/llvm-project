@@ -127,6 +127,11 @@ enum class ContractEvaluationSemantic {
   Assume = 5,          // P3100 "assume" evaluation semantic
   NoexceptObserve = 6, // P4298
   NoexceptEnforce = 7, // P4298
+  // P4405: no run-time effect; an evaluation is diagnosed at compile time
+  // unless its predicate is proven -- an error for Prove, a warning
+  // (-Wcontract-unproven) for Diagnose.
+  Prove = 8,
+  Diagnose = 9,
 };
 
 /// The first and last ContractEvaluationSemantic values; every value between
@@ -134,7 +139,12 @@ enum class ContractEvaluationSemantic {
 constexpr unsigned FirstContractEvaluationSemantic =
     static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
 constexpr unsigned LastContractEvaluationSemantic =
-    static_cast<unsigned>(ContractEvaluationSemantic::NoexceptEnforce);
+    static_cast<unsigned>(ContractEvaluationSemantic::Diagnose);
+
+/// Not a ContractEvaluationSemantic: what the best fit (clampToAllowed)
+/// yields when there is no valid evaluation semantic.
+inline constexpr ContractEvaluationSemantic InvalidContractEvaluationSemantic =
+    static_cast<ContractEvaluationSemantic>(0);
 
 /// Whether \p V is the value of a ContractEvaluationSemantic.
 constexpr bool isContractEvaluationSemanticValue(int64_t V) {
@@ -161,32 +171,40 @@ inline constexpr unsigned AllContractSemanticsMaskWithAssume =
     AllContractSemanticsMask |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume));
 
-/// Every valid evaluation semantic, including "assume" and the P4298
-/// noexcept-terminating variants.  This is the flag-independent "no
-/// restriction" set that a label's allowed_semantics facet narrows; the
-/// -fcontracts-allow-assume / -fcontracts-p4298 gates are applied
-/// separately.
+/// The P4405 prove and diagnose semantics.
+inline constexpr unsigned ProvingContractSemanticsMask =
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Prove)) |
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Diagnose));
+
+/// Every valid evaluation semantic, including "assume", the P4298
+/// noexcept-terminating variants and the P4405 prove and diagnose.  This is
+/// the flag-independent "no restriction" set that a label's
+/// allowed_semantics facet narrows; the -fcontracts-allow-assume /
+/// -fcontracts-p4298 / -fcontracts-p4405 gates are applied separately.
 inline constexpr unsigned AllContractSemanticsMaskWithExtensions =
     AllContractSemanticsMaskWithAssume |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptEnforce)) |
-    (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptObserve));
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptObserve)) |
+    ProvingContractSemanticsMask;
 
-/// Width of the packed allowed-semantics mask in a serialized ContractStmt.
-///
-/// As with NumContractKindBits, the reader and the writer live in different
-/// files and must agree, so neither may spell it as a literal.
-inline constexpr unsigned NumContractAllowedMaskBits = 8;
+/// Width of a ContractStmt's allowed-semantics mask, which it holds in a
+/// uint16_t member: bit N for every semantic value N up to
+/// LastContractEvaluationSemantic.
+inline constexpr unsigned NumContractAllowedMaskBits = 16;
 static_assert(AllContractSemanticsMaskWithExtensions <
                   (1u << NumContractAllowedMaskBits),
               "NumContractAllowedMaskBits is too narrow for the semantics "
               "mask");
 
 /// The gated base set: the four standard semantics, plus "assume" only when
-/// -fcontracts-allow-assume is in effect.  The (flag-independent) label
-/// restriction is intersected with this at query construction, so "assume"
-/// can never be present when the flag is off -- a label cannot re-add it.
+/// -fcontracts-allow-assume is in effect, the P4298 noexcept variants only
+/// under -fcontracts-p4298, and the P4405 prove and diagnose only under
+/// -fcontracts-p4405.  The (flag-independent) label restriction is
+/// intersected with this at query construction, so a gated semantic can
+/// never be present when its flag is off -- a label cannot re-add it.
 inline constexpr unsigned gatedContractSemanticsMask(bool AllowAssume,
-                                                     bool EnableP4298) {
+                                                     bool EnableP4298,
+                                                     bool EnableP4405) {
   unsigned Mask = AllowAssume ? AllContractSemanticsMaskWithAssume
                               : AllContractSemanticsMask;
   if (EnableP4298)
@@ -194,7 +212,21 @@ inline constexpr unsigned gatedContractSemanticsMask(bool AllowAssume,
                  ContractEvaluationSemantic::NoexceptEnforce)) |
             (1u << static_cast<unsigned>(
                  ContractEvaluationSemantic::NoexceptObserve));
+  if (EnableP4405)
+    Mask |= ProvingContractSemanticsMask;
   return Mask;
+}
+
+/// True if \p S is one of the P4405 semantics, prove and diagnose: the
+/// contract stays active up to the point where its check would be emitted,
+/// but no check is emitted and the predicate is never evaluated; instead an
+/// evaluation that cannot be proven is diagnosed there.  Everywhere nothing
+/// would be diagnosed -- constant evaluation, the initialization of
+/// postcondition captures, the value a dynamic selector returns -- they
+/// behave exactly as ignore.
+constexpr bool isProvingContractSemantic(ContractEvaluationSemantic S) {
+  return S == ContractEvaluationSemantic::Prove ||
+         S == ContractEvaluationSemantic::Diagnose;
 }
 
 /// Parse a contract evaluation semantic name (e.g. "observe",
@@ -218,6 +250,10 @@ inline bool contractSemanticFromName(StringRef Name,
     Out = ContractEvaluationSemantic::NoexceptEnforce;
   else if (Name == "noexcept_observe")
     Out = ContractEvaluationSemantic::NoexceptObserve;
+  else if (Name == "prove")
+    Out = ContractEvaluationSemantic::Prove;
+  else if (Name == "diagnose")
+    Out = ContractEvaluationSemantic::Diagnose;
   else
     return false;
   return true;
@@ -242,6 +278,10 @@ inline StringRef contractSemanticName(ContractEvaluationSemantic Semantic) {
     return "noexcept_enforce";
   case ContractEvaluationSemantic::NoexceptObserve:
     return "noexcept_observe";
+  case ContractEvaluationSemantic::Prove:
+    return "prove";
+  case ContractEvaluationSemantic::Diagnose:
+    return "diagnose";
   }
   return "invalid";
 }
@@ -362,6 +402,11 @@ public:
   /// Set by ParseLangArgs.
   bool NoexceptSemanticsAvailable = true;
 
+  /// Whether the P4405 prove and diagnose semantics are available
+  /// (-fcontracts-p4405); without it they resolve as ignore, and a
+  /// configuration naming one says so.  Set by ParseLangArgs.
+  bool ProvingSemanticsAvailable = true;
+
   ContractEvaluationSemantic DefaultSemantic =
       ContractEvaluationSemantic::Enforce;
 
@@ -372,14 +417,22 @@ public:
   bool AllowAssume = false;
 
   /// P3595 configuration: resolve the evaluation semantic for a contract.
+  /// InvalidContractEvaluationSemantic when the query's allowed set holds no
+  /// semantic the best fit reaches (see clampToAllowed); callers diagnose it.
   ContractEvaluationSemantic
   resolveContractSemantic(const ContractQuery &Query) const;
 
   /// Clamp a candidate evaluation semantic into an allowed set: apply the
   /// P3100 "assume selected but disallowed -> ignore" rule, then the generic
-  /// fallback order ({observe, enforce, quick_enforce, ignore}).  Shared by
-  /// resolveContractSemantic and the P3595 dynamic transform-table
-  /// precomputation so both clamp identically.  Static: it needs no config.
+  /// fallback order ({observe, enforce, quick_enforce, ignore}).  The P4405
+  /// prove and diagnose share ignore's level and are reached only from
+  /// themselves: prove tries prove, diagnose, ignore; diagnose tries
+  /// diagnose, ignore; any other candidate at that level tries ignore alone.
+  /// Returns InvalidContractEvaluationSemantic -- never a semantic outside
+  /// \p AllowedMask -- when \p Candidate is not a semantic or the walk
+  /// reaches none in \p AllowedMask.  Shared by resolveContractSemantic and
+  /// the P3595 dynamic transform-table precomputation so both clamp
+  /// identically.  Static: it needs no config.
   static ContractEvaluationSemantic
   clampToAllowed(ContractEvaluationSemantic Candidate, unsigned AllowedMask);
 

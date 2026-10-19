@@ -39,7 +39,7 @@ and the flag and the declarations share earlier hunks of
 ## Contents
 - clang/lib/CodeGen/CGContracts.cpp : @isP3100CdtorContract, @EmitImplicitThisOperationCheck, @EmitImplicitDynamicCastThisCheck
 - clang/lib/CodeGen/CGClass.cpp : #1, #2
-- clang/lib/CodeGen/CGExprCXX.cpp : #2:1, #21
+- clang/lib/CodeGen/CGExprCXX.cpp : #2:1, #22
 - clang/test/Contracts/Runnable/p3100-base-init-mem-fun-assume.cpp : *
 - clang/test/Contracts/Runnable/p3100-base-init-mem-fun-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-base-init-mem-fun-enforce.cpp : *

@@ -16,8 +16,8 @@
 // P3400 [support.contract.control.semfun]: is_checked, is_unchecked,
 // is_terminating, is_continuing.  The extensions are classified by behaviour
 // (notadragon_wg21 DECISIONS-resolved.md E65): noexcept_observe and
-// noexcept_enforce are checked, noexcept_enforce is terminating, and assume
-// and unspecified are unchecked and continuing.
+// noexcept_enforce are checked, noexcept_enforce is terminating, and assume,
+// prove, diagnose and unspecified are unchecked and continuing.
 //
 // Mirror: libstdc++-v3/testsuite/18_support/contracts/classification.cc in
 // the gnu_gcc fork.
@@ -38,6 +38,8 @@ static_assert(is_checked(noexcept_observe));
 static_assert(is_checked(noexcept_enforce));
 static_assert(!is_checked(ignore));
 static_assert(!is_checked(assume));
+static_assert(!is_checked(prove));
+static_assert(!is_checked(diagnose));
 static_assert(!is_checked(unspecified));
 
 static_assert(is_terminating(enforce));
@@ -47,10 +49,13 @@ static_assert(!is_terminating(observe));
 static_assert(!is_terminating(noexcept_observe));
 static_assert(!is_terminating(ignore));
 static_assert(!is_terminating(assume));
+static_assert(!is_terminating(prove));
+static_assert(!is_terminating(diagnose));
 static_assert(!is_terminating(unspecified));
 
 constexpr bool check_negations() {
-  for (auto s : {unspecified, ignore, observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce})
+  for (auto s :
+       {unspecified, ignore, observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose})
     if (is_unchecked(s) == is_checked(s) || is_continuing(s) == is_terminating(s))
       return false;
   return true;

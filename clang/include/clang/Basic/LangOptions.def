@@ -130,6 +130,7 @@ LANGOPT(ContractsP3100    , 1, 0, NotCompatible, "P3100 implicit contract assert
 LANGOPT(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C++29")
 LANGOPT(ContractsP4299    , 1, 0, NotCompatible, "P4299 contract assertions for C")
 LANGOPT(ContractsP4298    , 1, 0, NotCompatible, "P4298 noexcept_enforce and noexcept_observe evaluation semantics")
+LANGOPT(ContractsP4405    , 1, 0, NotCompatible, "P4405 prove and diagnose evaluation semantics")
 LANGOPT(ContractsP4301    , 1, 0, NotCompatible, "P4301 contract_violation::report() ASan/UBSan diagnostic accessor")
 LANGOPT(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")

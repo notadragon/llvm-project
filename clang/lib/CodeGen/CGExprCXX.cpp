@@ -566,11 +566,14 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     // contracts around the vtable dispatch.  A wrapper cannot pass variadic
     // arguments on, so for a variadic function the interface contracts are
     // checked at the call site instead (DECISIONS.md K12).
+    // The P4405 prove and diagnose have no run-time effect, so they need no
+    // wrapper: they are diagnosed in MD's body.
     bool AnyActive =
         llvm::any_of(MD->getContracts()->contracts(), [&](ContractStmt *CS) {
-          return CS->ensureRuntimeSemantic(getContext(),
-                                           MD->getDeclContext()) !=
-                 ContractEvaluationSemantic::Ignore;
+          ContractEvaluationSemantic Sem =
+              CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
+          return Sem != ContractEvaluationSemantic::Ignore &&
+                 !isProvingContractSemantic(Sem);
         });
     if (AnyActive && MD->isVariadic())
       CallSiteChecks = true;
@@ -920,6 +923,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
                                            AggValueSlot Dest) {
   assert(!Dest.isIgnored() && "Must have a destination!");
   const CXXConstructorDecl *CD = E->getConstructor();
+
+  // P4405: as for a call (EmitCallExpr).
+  DiagnoseCallerSideProvingContracts(CD, E);
 
   // If we require zero initialization before (or instead of) calling the
   // constructor, as can be the case with a non-user-provided default
