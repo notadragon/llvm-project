@@ -131,7 +131,9 @@ check is `.indirection`, and so is that of an empty non-virtual base of the
 object (`P3100EmptyCopy`), also a store to an element of an array of
 them.  A copy of a class member or array element reads it, `.access`,
 also under a qualification conversion (`P3100SubscriptUse` tells a
-subscript so) or through `std::move`.  A conversion to a virtual base
+subscript so) or through `std::move`.  A subscript of the array a pointer
+to an array points to, `(*pa)[i]`, is an indirection through `pa`,
+checked as `p[i]` checks `p`.  A conversion to a virtual base
 reads the base's offset through the object, so it is `.access` whatever
 its result is used for: the member access, or the subscript, that is its
 operand is checked as accessed.  `this`, the
@@ -307,6 +309,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-pmf-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-char-array-cast.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-subscript-deref-array.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *

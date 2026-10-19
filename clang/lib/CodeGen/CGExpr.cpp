@@ -6123,6 +6123,31 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
     // member array; the element's address is null only if that pointer is.
     SubscriptBaseGuarded = NullAccessed && getLangOpts().ContractsP3100 &&
                            isP3100CheckedMemberSubobject(Array);
+    // P3100: (*pa)[i] is an indirection through pa, checked as p[i] checks
+    // p: an accessed element (or one whose address alone is formed) checks
+    // pa here, and a use that checks the element's address for null (a
+    // reference bound to it, a member function called on it) checks pa
+    // instead (see P3100ElementBase).  The element's address is not null
+    // for a nonzero i (CLANG-813).
+    llvm::Value *P3100DerefBase = nullptr;
+    if (getLangOpts().ContractsP3100 && !DeferNull && ArrayLV.isSimple() &&
+        !ArrayLV.getAddress().hasOffset() &&
+        !ArrayLV.getAddress().isKnownNonNull()) {
+      const auto *UO = dyn_cast<UnaryOperator>(Array->IgnoreParens());
+      if (UO && UO->getOpcode() == UO_Deref &&
+          !IsWrappedCXXThis(UO->getSubExpr()) &&
+          !isa<llvm::AllocaInst>(
+              ArrayLV.getAddress().getBasePointer()->stripPointerCasts())) {
+        llvm::Value *BasePtr = ArrayLV.getAddress().getBasePointer();
+        if (NullAccessed || P3100AddressOnly) {
+          bool Guarded = EmitImplicitNullDerefGuard(
+              BasePtr, E->getExprLoc(), /*Access=*/!P3100AddressOnly);
+          SubscriptBaseGuarded |= NullAccessed && Guarded;
+        } else {
+          P3100DerefBase = BasePtr;
+        }
+      }
+    }
     auto *Idx = EmitIdxAfterBase(/*Promote*/true);
 
     if (SanOpts.has(SanitizerKind::ArrayBounds))
@@ -6136,6 +6161,10 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
         *this, ArrayLV.getAddress(), {CGM.getSize(CharUnits::Zero()), Idx},
         E->getType(), !getLangOpts().PointerOverflowDefined, SignedIndices,
         E->getExprLoc(), &arrayType, E->getBase());
+    if (P3100DerefBase && !Addr.hasOffset() &&
+        isa<llvm::Instruction>(Addr.getBasePointer()))
+      P3100ElementBase[Addr.getBasePointer()] = {Addr.getBasePointer(),
+                                                 P3100DerefBase};
     EltBaseInfo = ArrayLV.getBaseInfo();
     if (!CGM.getCodeGenOpts().NewStructPathTBAA) {
       // Since CodeGenTBAA::getTypeInfoHelper only handles array types for

@@ -22,21 +22,20 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:expr.unary.dereference.nullptr.indirection:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.ind2
 // RUN: %t.ind2 | FileCheck %s --check-prefix=IND
-// XFAIL: *
 
-// OPEN BUG (CLANG-813 in this fork's open-issues/).  Ours.
-//
 // P3100: a subscript of the array a pointer to an array points to,
-// `(*pa)[i]` with `pa` null, is an indirection through `pa` and should be
-// checked as `p[i]` checks `p` (DECISIONS.md E83 (c), E97 (c)): once,
-// whatever `i` is, at -O0 and -O2 -- under .access where the element is
-// read or stored, under .indirection where a reference is bound to it or
-// its address alone is formed.  Also through `**ppa` and a
-// two-dimensional array.  The element's address is checked instead, not
-// null for a nonzero `i`, so none is reported (at -O2 a non-constant `i`
-// is).  Controls: `pa[0][1]`, `&pa[0][1]`, and a non-null `pa`.  A read
-// faults after its report (caught).  When every form is reported this
-// XFAIL becomes an XPASS, the signal to close the bug.
+// `(*pa)[i]` with `pa` null, is an indirection through `pa`, checked as
+// `p[i]` checks `p` (DECISIONS.md E83 (c), E97 (c)): once, whatever `i`
+// is, at -O0 and -O2 -- under .access where the element is read or
+// stored, under .indirection where a reference is bound to it or its
+// address alone is formed.  Also through `**ppa` and a two-dimensional
+// array.  CLANG-813: the element's address was checked, not null for a
+// nonzero `i`, so none of these was reported (at -O2 a non-constant `i`
+// was, the optimizer folding the element's address into `pa`).  Controls:
+// `pa[0][1]`, `&pa[0][1]` (a subscript of the pointer, already checked on
+// `pa`), and a non-null `pa`.  A read faults after its report (caught).
+// Stock -fsanitize=null checks the element's address, as for `p[1]`
+// (CLANG-745's territory); not changed.
 // (GCC mirror owed: gnu_gcc reports each form once, with these leaves.)
 
 #include <contracts>
