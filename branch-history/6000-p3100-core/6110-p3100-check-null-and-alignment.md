@@ -314,6 +314,9 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-binding-arith.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-member-call-prologue.cpp : *
+- clang/test/Contracts/Runnable/p3100-align-class-copy.h : *
+- clang/test/Contracts/Runnable/p3100-align-class-copy.cpp : *
+- clang/test/Contracts/Runnable/p3100-align-class-copy-sanitize.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
