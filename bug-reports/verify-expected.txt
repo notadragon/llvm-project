@@ -51,3 +51,5 @@ CLANG-756|clean|clean
 CLANG-763|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]|clean exit:1 out:[UndefinedBehaviorSanitizer:DEADLYSIGNAL ==NNNN==ERROR: UndefinedBehaviorSanitizer: SEGV on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR TNNNN) ==NNNN==]
 CLANG-779|clean|clean
 CLANG-803|clean exit:0 out:[bind done addr done call done]|clean exit:0 out:[bind done addr done call done]
+CLANG-809|clean exit:0 out:[load=0 store=0 load_elem=0 pnew=0 pnew_elem=0 load_ptr=1 pnew_ptr=1]|clean exit:0 out:[load=0 store=0 load_elem=0 pnew=0 pnew_elem=0 load_ptr=1 pnew_ptr=1]
+CLANG-812|clean exit:0 out:[star=0 cstar=0 sub=0 member=1]|clean exit:0 out:[star=0 cstar=0 sub=0 member=1]
