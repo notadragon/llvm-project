@@ -6,7 +6,9 @@ Where its leaf is ignored and `-fsanitize=null` is routed, DECISIONS.md
 E111 (a) says the sanitizer's check is made instead -- there is none, so
 those runs report 0 where gnu_gcc reports 1 (CLANG-807's mirror of
 GCC-875's tests).  Whether to fix the stock sanitizer here too is
-DECISIONS.md E129 (open; E84 / E91 / E123 precedent)
+DECISIONS.md E129 (E84 / E91 / E123 precedent): deferred by the user
+2026-10-19 (E129 (a)); this report, the `verify.sh` case and the watch
+test stay, the upstream report stays owed
 **Component:** clang:codegen
 **Upstream Link:** None found (searched 2026-10-18) -- filing owed
 **Affects:** measured 2026-10-18 at -O0 and -O2 -- 18.1.0, 21.1.0, 22.1.6,

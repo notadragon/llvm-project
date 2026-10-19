@@ -47,7 +47,7 @@
 // each element: twice at -O0 (the range and the first element, whose
 // address is null), three times at -O2, where the optimizer folds the
 // second element's check, on `__begin + 1`, into one of the range pointer
-// (CLANG-811, a divergence from gnu_gcc's twice; DECISIONS.md E128, open).
+// (CLANG-811, a divergence from gnu_gcc's twice, accepted: DECISIONS.md E128).
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-binding-location*.C
 // (GCC-874: there these reported an empty location), whose header this
 // file's forms are, in this order.

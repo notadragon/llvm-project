@@ -28,7 +28,7 @@
 // Controls: the same through a `char *` parameter, a reference binding
 // (checked before), the aligned offset, and packed members, whose reduced
 // alignment is not a cast's (0).  Stock -fsanitize=alignment misses the
-// forms too (CLANG-809, DECISIONS.md E127); it is not changed.
+// forms too (CLANG-809, deferred, DECISIONS.md E127 (a)); it is not changed.
 // (GCC mirror owed: gnu_gcc reports every form; a class copy twice there,
 // the binding and the load.)
 

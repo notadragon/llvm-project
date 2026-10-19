@@ -21,7 +21,7 @@
 // allocated type's alignment.  Stock -fsanitize=alignment misses the
 // arithmetic and element forms (CLANG-809: the alignment derived from the
 // array's declaration is kept for the placement argument; since 22 for
-// `s + o`, always for `&s[o]`; DECISIONS.md E127).
+// `s + o`, always for `&s[o]`; deferred, DECISIONS.md E127 (a)).
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
 // p3100-placement-align-char-array*.C (gnu_gcc's -fsanitize=alignment
 // checks neither form, GCC-877).

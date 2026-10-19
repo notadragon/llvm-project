@@ -2,7 +2,8 @@
 
 **Status:** Open here; open upstream.  The P3100 check on this branch,
 CLANG-802, is fixed here (M89-Clang); whether to fix the stock sanitizer
-here too is DECISIONS.md E123 (open)
+here too was DECISIONS.md E123: deferred by the user 2026-10-18
+(E123 (a))
 **Component:** clang:codegen
 **Upstream Link:** None found (searched 2026-10-17) -- filing owed
 **Affects:** measured 2026-10-17 -- 18.1.0, 22.1.6, the stock trunk nightly

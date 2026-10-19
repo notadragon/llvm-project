@@ -59,7 +59,7 @@
 // the group ignored) the sanitizer's check would be made instead (E111
 // (a)), but stock -fsanitize=null has none for the operand of a
 // dynamic_cast to a reference (CLANG-812, stock Clang 18..trunk;
-// DECISIONS.md E129, open): `dynamic_cast<W &>(*vp)`, `vp[1]`, `*(vp + 1)`
+// deferred, DECISIONS.md E129): `dynamic_cast<W &>(*vp)`, `vp[1]`, `*(vp + 1)`
 // report 0 here where gnu_gcc reports 1 (`vp[1]` and `*(vp + 1)` 0 there
 // too with the group ignored: the sanitizer tests the element's address,
 // E115 (a)).  The member (its member access), the reference parameter (its

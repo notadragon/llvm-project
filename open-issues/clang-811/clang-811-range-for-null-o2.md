@@ -1,6 +1,7 @@
 # CLANG-811: a range-based for over a null array reported three times at -O2
 
-**Status:** Recorded pending DECISIONS.md E128 (open)
+**Status:** Accepted by the user 2026-10-19 (DECISIONS.md E128 (a)):
+the count depends on the optimization level, pinned at 2 (-O0) and 3 (-O2)
 **Kind:** divergence (gnu_gcc reports twice at -O0 and -O2)
 **Upstream:** `--` (the P3100 check is ours)
 **Measured:** 2026-10-18, this branch's install of `81526623b898`, gnu_gcc's
@@ -37,7 +38,8 @@ the null check of an indirection through explicit pointer arithmetic on
 the innermost pointer at every level, but `*__begin` is an indirection
 through a variable, not through arithmetic, so neither settles it; E110
 (a) is about a leaf, not a count; E120 is about one null dereference
-reported by two checks.  Hence E128.
+reported by two checks.  Hence E128, answered (a): the divergence is
+accepted.
 
 ## Found by
 

@@ -6,7 +6,9 @@ not mentioned there).  The native P3100 checks on this branch: the
 placement-new check (`ub:basic.align.object.alignment.nostore`) reports
 every form; the `.store` check of an access misses the same forms
 (CLANG-810, ours, fixed here).  Whether to fix the stock sanitizer here too
-is DECISIONS.md E127 (open; E84 / E91 precedent)
+was DECISIONS.md E127 (E84 / E91 precedent): deferred by the user
+2026-10-19 (E127 (a)); this report, the `verify.sh` case and the watch
+test stay, the upstream comment stays owed
 **Component:** clang:codegen
 **Upstream Link:** [#177682](https://github.com/llvm/llvm-project/issues/177682)
 (open, filed 2026-01-23 by the author of #152575; not ours) -- comment
