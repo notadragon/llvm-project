@@ -5106,12 +5106,13 @@ public:
   bool EmitImplicitFlowOffReaction(const FunctionDecl *FD);
 
   /// P3100: guard a scalar integer operation that is UB when IsViolation holds,
-  /// for the core-language UB named by GroupName (e.g. ub:expr.mul.div.by.zero,
-  /// ub:expr.shift.neg.and.width).  Resolves the semantic; for "assume" just
-  /// calls EmitOp, otherwise emits `IsViolation ? <reaction> : EmitOp()` so the
-  /// UB operation is skipped on the violation path (ignore/observe produce a
-  /// defined zero; enforce/quick_enforce do not return).  COMMENT is the
-  /// contract-violation comment.
+  /// for the core-language UB named by GroupName (e.g.
+  /// ub:expr.mul.div.by.zero.int.div, ub:expr.shift.neg.and.width.shl).
+  /// Resolves the semantic; for "assume" just calls EmitOp, otherwise emits
+  /// `IsViolation ? <reaction> : EmitOp()` so the UB operation is skipped on
+  /// the violation path (ignore/observe produce a defined zero;
+  /// enforce/quick_enforce do not return).  COMMENT is the contract-violation
+  /// comment.
   llvm::Value *
   EmitImplicitIntOpGuard(QualType Ty, llvm::Value *IsViolation,
                          SourceLocation Loc, StringRef GroupName,
@@ -5306,8 +5307,8 @@ public:
   /// guards (unary minus and inc/dec are expressed as Add/Sub of a constant).
   enum class ImplicitOverflowOp { Add, Sub, Mul };
 
-  /// P3100: emit a signed +, - or *
-  /// (ub:expr.expr.eval.signed.integer) that may overflow,
+  /// P3100: emit a signed +, - or * that may overflow, reporting GroupName, a
+  /// leaf of ub:expr.expr.eval.signed.integer (.add, .sub, .mul, .negate),
   /// choosing codegen per the resolved semantic.  assume -> the nsw form (the
   /// optimizer keeps assuming no overflow); ignore -> the plain (no-nsw)
   /// form, i.e. defined 2's-complement wrapping (-fwrapv-equivalent, still

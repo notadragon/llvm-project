@@ -820,7 +820,7 @@ llvm::Value *CodeGenFunction::EmitImplicitIntOpGuard(
   using CES = ContractEvaluationSemantic;
 
   // Resolve the semantic for the core-language UB named by GroupName (e.g.
-  // ub:expr.mul.div.by.zero, ub:expr.shift.neg.and.width).  See
+  // ub:expr.mul.div.by.zero.int.div, ub:expr.shift.neg.and.width.shl).  See
   // EmitImplicitFlowOffReaction for the allowed-set rationale.
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
   CES Sem = resolveImplicitContractSemantic(CGM, GroupName, FD, Loc);
@@ -1231,7 +1231,8 @@ llvm::Value *CodeGenFunction::EmitImplicitSignedOverflowOp(
     ImplicitOverflowOp Op, llvm::Value *LHS, llvm::Value *RHS) {
   using CES = ContractEvaluationSemantic;
 
-  // Resolve the semantic for ub:expr.expr.eval.signed.integer at this site.
+  // Resolve the semantic for GroupName, the leaf of
+  // ub:expr.expr.eval.signed.integer for this operation, at this site.
   // See EmitImplicitFlowOffReaction for the allowed-set rationale; Clang's
   // codegen is always in a valid EH context, so throwing enforce/observe are
   // supported here (no need to exclude them as the GCC middle-end does).
@@ -1353,9 +1354,13 @@ CodeGenFunction::EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
 
   // Resolve the semantic once for this site; assume leaves the raw load (so the
   // caller attaches range metadata, i.e. the optimizer may assume validity).
+  // A bool load reports the .bool leaf and an enumeration load .enum.
   const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
   CES Sem = resolveImplicitContractSemantic(
-      CGM, "ub:conv.lval.valid.representation.bool.enum", FD, Loc);
+      CGM,
+      IsBool ? "ub:conv.lval.valid.representation.bool"
+             : "ub:conv.lval.valid.representation.enum",
+      FD, Loc);
   if (Sem == CES::Assume)
     return Loaded;
 

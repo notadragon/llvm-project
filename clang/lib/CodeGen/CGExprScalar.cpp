@@ -869,23 +869,36 @@ public:
   }
 
   // Binary Operators.
+  /// P3100: the leaves of ub:expr.expr.eval.signed.integer the signed-overflow
+  /// check reports, by operation: an addition (an increment too), a
+  /// subtraction (a decrement too), a multiplication, a unary minus.
+  static constexpr StringRef SignedOverflowAdd =
+      "ub:expr.expr.eval.signed.integer.add";
+  static constexpr StringRef SignedOverflowSub =
+      "ub:expr.expr.eval.signed.integer.sub";
+  static constexpr StringRef SignedOverflowMul =
+      "ub:expr.expr.eval.signed.integer.mul";
+  static constexpr StringRef SignedOverflowNegate =
+      "ub:expr.expr.eval.signed.integer.negate";
+
   /// P3100: whether an implicit ub:expr.expr.eval.signed.integer contract
-  /// assertion guards the signed arithmetic at Loc.  It takes precedence over
-  /// the overflow-behavior and sanitizer handling.
-  bool implicitSignedOverflowContractApplies(SourceLocation Loc) {
+  /// assertion, reporting the leaf Group (one of the four above), guards the
+  /// signed arithmetic at Loc.  It takes precedence over the overflow-behavior
+  /// and sanitizer handling, per leaf.
+  bool implicitSignedOverflowContractApplies(SourceLocation Loc,
+                                             StringRef Group) {
     return CGF.getLangOpts().ContractsP3100 &&
            (!CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow) ||
-            CGF.implicitContractApplies("ub:expr.expr.eval.signed.integer",
-                                        Loc));
+            CGF.implicitContractApplies(Group, Loc));
   }
 
   /// P3100: emit Op on LHS and RHS behind that assertion.
   Value *EmitImplicitSignedOverflow(QualType Ty, SourceLocation Loc,
+                                    StringRef Group,
                                     CodeGenFunction::ImplicitOverflowOp Op,
                                     Value *LHS, Value *RHS) {
     return CGF.EmitImplicitSignedOverflowOp(
-        Ty, Loc, "ub:expr.expr.eval.signed.integer", "signed integer overflow",
-        Op, LHS, RHS);
+        Ty, Loc, Group, "signed integer overflow", Op, LHS, RHS);
   }
 
   Value *EmitMul(const BinOpInfo &Ops) {
@@ -895,10 +908,10 @@ public:
       const bool hasSan =
           isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                    : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-      if (isSigned &&
-          implicitSignedOverflowContractApplies(Ops.E->getExprLoc()))
+      if (isSigned && implicitSignedOverflowContractApplies(
+                          Ops.E->getExprLoc(), SignedOverflowMul))
         return EmitImplicitSignedOverflow(
-            Ops.Ty, Ops.E->getExprLoc(),
+            Ops.Ty, Ops.E->getExprLoc(), SignedOverflowMul,
             CodeGenFunction::ImplicitOverflowOp::Mul, Ops.LHS, Ops.RHS);
       switch (getOverflowBehaviorConsideringType(CGF, Ops.Ty)) {
       case LangOptions::OB_Wrap:
@@ -970,7 +983,7 @@ public:
   Value *EmitSub(const BinOpInfo &Ops);
   Value *EmitShl(const BinOpInfo &Ops);
   Value *EmitShr(const BinOpInfo &Ops);
-  Value *EmitP3100GuardedShift(const BinOpInfo &Ops,
+  Value *EmitP3100GuardedShift(const BinOpInfo &Ops, bool IsLeft,
                                llvm::function_ref<Value *()> EmitRaw);
   Value *EmitAnd(const BinOpInfo &Ops) {
     return Builder.CreateAnd(Ops.LHS, Ops.RHS, "and");
@@ -3459,10 +3472,12 @@ llvm::Value *ScalarExprEmitter::EmitIncDecConsiderOverflowBehavior(
 
   // P3100: the signed-overflow assertion also covers ++/-- on a signed
   // operand (expressed as an add of +/-1); instrumenting the induction
-  // variable is what makes the codegen difference visible in loops.
+  // variable is what makes the codegen difference visible in loops.  An
+  // increment reports the .add leaf and a decrement the .sub leaf.
+  StringRef OvfGroup = IsInc ? SignedOverflowAdd : SignedOverflowSub;
   if (E->getType()->isSignedIntegerOrEnumerationType() && E->canOverflow() &&
-      implicitSignedOverflowContractApplies(E->getExprLoc()))
-    return EmitImplicitSignedOverflow(E->getType(), E->getExprLoc(),
+      implicitSignedOverflowContractApplies(E->getExprLoc(), OvfGroup))
+    return EmitImplicitSignedOverflow(E->getType(), E->getExprLoc(), OvfGroup,
                                       CodeGenFunction::ImplicitOverflowOp::Add,
                                       InVal, Amount);
 
@@ -4576,11 +4591,14 @@ Value *ScalarExprEmitter::EmitDiv(const BinOpInfo &Ops) {
 /// value names start with Name and whose diagnostics call it What -- behind
 /// the guards for division by zero and for signed overflow (INT_MIN / -1).
 /// The divide-by-zero guard is outermost, so it is tested first; the
-/// overflow guard wraps the raw operation.
+/// overflow guard wraps the raw operation.  Each guard reports the .int.div
+/// leaf of its group for a division (Name "div") and .int.mod for a
+/// remainder.
 Value *ScalarExprEmitter::EmitP3100GuardedDivRem(
     const BinOpInfo &Ops, StringRef Name, StringRef What,
     llvm::function_ref<Value *()> EmitRaw) {
   bool P3100 = CGF.getLangOpts().ContractsP3100 && Ops.Ty->isIntegerType();
+  bool IsDiv = Name == "div";
   bool DoZero = P3100 && Ops.mayHaveIntegerDivisionByZero();
   bool DoOvf = P3100 && Ops.Ty->hasSignedIntegerRepresentation() &&
                Ops.mayHaveIntegerOverflow();
@@ -4596,16 +4614,19 @@ Value *ScalarExprEmitter::EmitP3100GuardedDivRem(
     llvm::Value *IsNegOne =
         Builder.CreateICmpEQ(Ops.RHS, llvm::ConstantInt::getSigned(ITy, -1));
     llvm::Value *IsOvf = Builder.CreateAnd(IsMin, IsNegOne, Name + ".ovf");
-    return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsOvf, Ops.E->getExprLoc(),
-                                      "ub:expr.mul.representable.type.result",
-                                      OvfComment, EmitRaw);
+    return CGF.EmitImplicitIntOpGuard(
+        Ops.Ty, IsOvf, Ops.E->getExprLoc(),
+        IsDiv ? "ub:expr.mul.representable.type.result.int.div"
+              : "ub:expr.mul.representable.type.result.int.mod",
+        OvfComment, EmitRaw);
   };
   if (DoZero) {
     llvm::Value *IsZero = Builder.CreateICmpEQ(
         Ops.RHS, llvm::Constant::getNullValue(Ops.RHS->getType()),
         Name + ".zero");
     return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsZero, Ops.E->getExprLoc(),
-                                      "ub:expr.mul.div.by.zero.int",
+                                      IsDiv ? "ub:expr.mul.div.by.zero.int.div"
+                                            : "ub:expr.mul.div.by.zero.int.mod",
                                       ZeroComment, withOverflow);
   }
   return withOverflow();
@@ -5144,10 +5165,11 @@ Value *ScalarExprEmitter::EmitAdd(const BinOpInfo &op) {
     const bool hasSan =
         isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                  : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-    if (isSigned && implicitSignedOverflowContractApplies(op.E->getExprLoc()))
+    if (isSigned && implicitSignedOverflowContractApplies(op.E->getExprLoc(),
+                                                          SignedOverflowAdd))
       return EmitImplicitSignedOverflow(
-          op.Ty, op.E->getExprLoc(), CodeGenFunction::ImplicitOverflowOp::Add,
-          op.LHS, op.RHS);
+          op.Ty, op.E->getExprLoc(), SignedOverflowAdd,
+          CodeGenFunction::ImplicitOverflowOp::Add, op.LHS, op.RHS);
     switch (getOverflowBehaviorConsideringType(CGF, op.Ty)) {
     case LangOptions::OB_Wrap:
       return Builder.CreateAdd(op.LHS, op.RHS, "add");
@@ -5308,11 +5330,17 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
       const bool hasSan =
           isSigned ? CGF.SanOpts.has(SanitizerKind::SignedIntegerOverflow)
                    : CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow);
-      // P3100: this also covers unary minus, emitted as 0 - x through EmitSub.
-      if (isSigned && implicitSignedOverflowContractApplies(op.E->getExprLoc()))
+      // P3100: this also covers unary minus, emitted as 0 - x through EmitSub,
+      // which reports the .negate leaf.
+      const auto *UO = dyn_cast<UnaryOperator>(op.E);
+      StringRef OvfGroup = UO && UO->getOpcode() == UO_Minus
+                               ? SignedOverflowNegate
+                               : SignedOverflowSub;
+      if (isSigned &&
+          implicitSignedOverflowContractApplies(op.E->getExprLoc(), OvfGroup))
         return EmitImplicitSignedOverflow(
-            op.Ty, op.E->getExprLoc(), CodeGenFunction::ImplicitOverflowOp::Sub,
-            op.LHS, op.RHS);
+            op.Ty, op.E->getExprLoc(), OvfGroup,
+            CodeGenFunction::ImplicitOverflowOp::Sub, op.LHS, op.RHS);
       switch (getOverflowBehaviorConsideringType(CGF, op.Ty)) {
       case LangOptions::OB_Wrap:
         return Builder.CreateSub(op.LHS, op.RHS, "sub");
@@ -5551,7 +5579,7 @@ Value *ScalarExprEmitter::EmitShl(const BinOpInfo &Ops) {
   auto emitRawShl = [&]() -> llvm::Value * {
     return Builder.CreateShl(Ops.LHS, RHS, "shl");
   };
-  return EmitP3100GuardedShift(Ops, emitRawShl);
+  return EmitP3100GuardedShift(Ops, /*IsLeft=*/true, emitRawShl);
 }
 
 Value *ScalarExprEmitter::EmitShr(const BinOpInfo &Ops) {
@@ -5583,14 +5611,15 @@ Value *ScalarExprEmitter::EmitShr(const BinOpInfo &Ops) {
       return Builder.CreateLShr(Ops.LHS, RHS, "shr");
     return Builder.CreateAShr(Ops.LHS, RHS, "shr");
   };
-  return EmitP3100GuardedShift(Ops, emitRawShr);
+  return EmitP3100GuardedShift(Ops, /*IsLeft=*/false, emitRawShr);
 }
 
 /// P3100: emit EmitRaw, the shift of Ops, behind the guard for a shift amount
 /// that is negative or >= the promoted left operand's width
-/// ({expr.shift.neg.and.width}).
+/// ({expr.shift.neg.and.width}), which reports the .shl leaf for a left shift
+/// (IsLeft) and .shr for a right shift.
 Value *ScalarExprEmitter::EmitP3100GuardedShift(
-    const BinOpInfo &Ops, llvm::function_ref<Value *()> EmitRaw) {
+    const BinOpInfo &Ops, bool IsLeft, llvm::function_ref<Value *()> EmitRaw) {
   if (!CGF.getLangOpts().ContractsP3100 || CGF.getLangOpts().OpenCL ||
       CGF.getLangOpts().HLSL || !isa<llvm::IntegerType>(Ops.LHS->getType()))
     return EmitRaw();
@@ -5599,7 +5628,8 @@ Value *ScalarExprEmitter::EmitP3100GuardedShift(
       GetMaximumShiftAmount(Ops.LHS, Ops.RHS, RHSIsSigned);
   llvm::Value *IsViol = Builder.CreateICmpUGT(Ops.RHS, WidthMinusOne);
   return CGF.EmitImplicitIntOpGuard(Ops.Ty, IsViol, Ops.E->getExprLoc(),
-                                    "ub:expr.shift.neg.and.width",
+                                    IsLeft ? "ub:expr.shift.neg.and.width.shl"
+                                           : "ub:expr.shift.neg.and.width.shr",
                                     "shift count out of range", EmitRaw);
 }
 

@@ -685,13 +685,33 @@ bool ContractOptions::configRequestsCallerSideChecks() const {
   return false;
 }
 
+// Whether an entry naming EntryGroup selects QueryGroup, a group of the
+// contract assertion queried: QueryGroup is EntryGroup or a group within it,
+// its name EntryGroup followed by a dot; or EntryGroup is a combined group, a
+// P3100 implicit-assertion group named as one whose leaves are not within its
+// name, and QueryGroup is within one of its leaves.
+// ub:conv.lval.valid.representation.bool.enum, the group the invalid-value
+// check reported before its .bool and .enum leaves (DECISIONS.md E125 (a)),
+// still selects both.
 static bool groupMatches(StringRef EntryGroup, StringRef QueryGroup) {
-  if (QueryGroup.starts_with(EntryGroup)) {
-    if (QueryGroup.size() == EntryGroup.size())
-      return true;
-    if (QueryGroup[EntryGroup.size()] == '.')
-      return true;
-  }
+  auto Within = [](StringRef Q, StringRef G) {
+    return Q.starts_with(G) && (Q.size() == G.size() || Q[G.size()] == '.');
+  };
+  if (Within(QueryGroup, EntryGroup))
+    return true;
+  static constexpr struct {
+    StringRef Group;
+    StringRef Leaves[2];
+  } CombinedGroups[] = {
+      {"ub:conv.lval.valid.representation.bool.enum",
+       {"ub:conv.lval.valid.representation.bool",
+        "ub:conv.lval.valid.representation.enum"}},
+  };
+  for (const auto &C : CombinedGroups)
+    if (EntryGroup == C.Group)
+      for (StringRef Leaf : C.Leaves)
+        if (Within(QueryGroup, Leaf))
+          return true;
   return false;
 }
 

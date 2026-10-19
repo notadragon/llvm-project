@@ -8,7 +8,10 @@ fixes: []
 
 ## Rationale
 Signed integer overflow as an **implicit contract assertion**:
-`ub:expr.expr.eval.signed.integer`.
+`ub:expr.expr.eval.signed.integer`, reported as its leaf `.add`, `.sub`,
+`.mul` or `.negate` by the operation (an increment adds, a decrement
+subtracts, a unary minus negates), so each is configured on its own and
+the sanitizer precedence below is decided per leaf.
 
 Unlike the routing-only commits in this band, this one emits a check where
 no sanitizer is enabled.  `EmitImplicitSignedOverflowOp` is the guard, and

@@ -4568,7 +4568,7 @@ undefined behavior Clang can detect at that point.  Implied by
 
 Each implicit contract assertion belongs to a group named `ub:` followed by
 the identifier of the undefined behavior it guards against, such as
-`ub:expr.mul.div.by.zero.int`.  Implicit contract assertions take the
+`ub:expr.mul.div.by.zero.int.div`.  Implicit contract assertions take the
 `assume` semantic unless a configuration selects another for their group:
 `assume` emits no check, so the program behaves as it does without
 `-fcontracts-p3100`, and it needs no `-fcontracts-allow-assume`.
@@ -4579,7 +4579,9 @@ whose `match` object gives the `group` (or `"kind": "implicit"`, for every
 implicit assertion).  A group name also selects every group that extends it
 by `.`-separated components, so `ub:expr.unary.dereference.nullptr`
 selects both its leaves below, and `ub:expr` every group under
-`[expr]`:
+`[expr]`.  The group `ub:conv.lval.valid.representation.bool.enum`, which
+the invalid-value check reported before its leaves were separated, selects
+`ub:conv.lval.valid.representation.bool` and `.enum`:
 
 ```console
 $ clang++ -std=c++26 -fcontracts -fcontracts-p3100 -fcontracts-p4298 \
@@ -4602,19 +4604,19 @@ The groups Clang checks:
 | `ub:class.abstract.pure.virtual.indirect` | a pure virtual function called through the vtable (`.direct` is not checked) |
 | `ub:class.base.init.mem.fun.*` (five leaves) | a member function call, `typeid` or `dynamic_cast` of `*this` in a base-class or delegating mem-initializer, a constructor's precondition or a destructor's postcondition |
 | `ub:conv.fpint.float.not.represented` | a floating-point value converted to an integer type that cannot represent it |
-| `ub:conv.lval.valid.representation.bool.enum` | a `bool` or enumeration object read with an invalid value |
+| `ub:conv.lval.valid.representation.bool` / `.enum` | a `bool` (`.bool`) or enumeration (`.enum`) object read with an invalid value |
 | `ub:dcl.attr.assume.false.pure` / `.nonpure.opaque` / `.nonpure.side.effects` | an `[[assume]]` predicate that is false |
 | `ub:dcl.attr.noreturn.eventually.returns` | a `[[noreturn]]` function that returns |
 | `ub:except.handle.handler.ctor.dtor` | a non-static member referred to in a constructor's or destructor's function-try-block handler |
 | `ub:expr.add.out.of.bounds.known.subscript` / `.arithmetic` | a subscript or pointer arithmetic outside an array of known bound |
 | `ub:expr.add.out.of.bounds.pointer.arithmetic` | pointer arithmetic that overflows |
 | `ub:expr.assign.overlap` | an assignment between overlapping objects |
-| `ub:expr.expr.eval.signed.integer` | signed integer overflow |
+| `ub:expr.expr.eval.signed.integer.add` / `.sub` / `.mul` / `.negate` | signed integer overflow of `+` (and `++`), `-` (and `--`), `*`, unary `-` |
 | `ub:expr.mptr.oper.member.func.null.data` / `.function` | `.*` or `->*` with a null pointer to member |
-| `ub:expr.mul.div.by.zero.fp.div` / `ub:expr.mul.div.by.zero.int` | division or remainder by zero |
-| `ub:expr.mul.representable.type.result` | an integer division whose result is not representable (`INT_MIN / -1`) |
+| `ub:expr.mul.div.by.zero.fp.div` / `.int.div` / `.int.mod` | division (`.fp.div`, `.int.div`) or remainder (`.int.mod`) by zero |
+| `ub:expr.mul.representable.type.result.int.div` / `.int.mod` | an integer division or remainder whose result is not representable (`INT_MIN / -1`, `INT_MIN % -1`) |
 | `ub:expr.new.non.allocating.null` | a placement new into a null pointer |
-| `ub:expr.shift.neg.and.width` | a shift by a negative amount or by at least the width |
+| `ub:expr.shift.neg.and.width.shl` / `.shr` | a left or right shift by a negative amount or by at least the width |
 | `ub:expr.static.cast.enum.outside.range.integral` / `.floating` | a conversion to an enumeration type of a value outside its range |
 | `ub:expr.unary.dereference.invalid.known` | an indirection past the end of an array of known bound |
 | `ub:expr.unary.dereference.nullptr.access` / `.indirection` | an indirection through a null pointer (see below) |
