@@ -49,6 +49,7 @@ whole, and the flag and the declaration share earlier hunks of
 - clang/test/Contracts/Runnable/p3100-placement-align-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-ignore.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-known.cpp : *
+- clang/test/Contracts/Runnable/p3100-placement-align-char-array.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-noexcept-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-noexcept-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-placement-align-observe.cpp : *

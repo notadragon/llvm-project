@@ -310,6 +310,9 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-char-array-cast.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-subscript-deref-array.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-binding-location.cpp : *
+- clang/test/Contracts/Runnable/p3100-null-dynamic-cast-reference-sanitize-null.cpp : *
+- clang/test/Contracts/Runnable/p3100-align-binding-arith.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
