@@ -935,6 +935,12 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
   if (!sanitizePerformTypeCheck() && !getLangOpts().ContractsP3100)
     return;
 
+  // P3100: the alignment a cast requires of Ptr (see P3100CastAlign).  A
+  // member access leaves it for the member's own access (EmitMemberExpr).
+  CharUnits P3100CastRequired = CharUnits::Zero();
+  if (getLangOpts().ContractsP3100 && TCK != TCK_MemberAccess)
+    P3100CastRequired = takeP3100CastAlign(Ptr, Ty);
+
   // Don't check pointers outside the default address space. The null check
   // isn't correct, the object-size check isn't supported by LLVM, and we can't
   // communicate the addresses to the runtime handler for the vptr check.
@@ -1095,10 +1101,24 @@ void CodeGenFunction::EmitTypeCheck(TypeCheckKind TCK, SourceLocation Loc,
     // implicit contract assertion; emit its reaction here
     // (independent of the null check above), taking precedence over the
     // sanitizer alignment check, which is then skipped.
+    // An access through a pointer a cast produced from a character array
+    // requires the cast-to type's alignment, more than the address's derived
+    // one (CLANG-810); the sanitizer's check below keeps the derived one.
+    llvm::MaybeAlign P3100AlignVal = AlignVal;
+    bool P3100AlignNeeded = AlignNeeded;
+    if (!SkippedChecks.has(SanitizerKind::Alignment) &&
+        !P3100CastRequired.isZero() &&
+        (!AlignVal || P3100CastRequired.getAsAlign() > *AlignVal)) {
+      P3100AlignVal = P3100CastRequired.getAsAlign();
+      P3100AlignNeeded =
+          *P3100AlignVal > llvm::Align(1) &&
+          (!PtrToAlloca || PtrToAlloca->getAlign() < *P3100AlignVal);
+    }
     bool P3100AlignHandled = false;
     if (getLangOpts().ContractsP3100 && !P3100PlacementNewChecked &&
-        AlignNeeded && isP3100AccessTypeCheck(TCK))
-      P3100AlignHandled = EmitImplicitMisalignedGuard(Ptr, *AlignVal, Loc);
+        P3100AlignNeeded && isP3100AccessTypeCheck(TCK))
+      P3100AlignHandled =
+          EmitImplicitMisalignedGuard(Ptr, *P3100AlignVal, Loc);
 
     if (SanOpts.has(SanitizerKind::Alignment) && !P3100AlignHandled &&
         AlignNeeded) {
@@ -1843,6 +1863,12 @@ static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
             if (BaseInfo)
               BaseInfo->mergeForCast(TargetTypeBaseInfo);
             Addr.setAlignment(Align);
+          } else if (CGF.getLangOpts().ContractsP3100 &&
+                     CE->getCastKind() == CK_BitCast &&
+                     Align > Addr.getAlignment() && !Addr.hasOffset()) {
+            // P3100: the cast-to type's alignment is what an access through
+            // the result requires (see P3100CastAlign).
+            CGF.setP3100CastAlign(Addr.getBasePointer(), Align);
           }
         }
 
@@ -5426,6 +5452,24 @@ const CastExpr *CodeGenFunction::getP3100BaseConversion(const Expr *E) {
   return CE;
 }
 
+void CodeGenFunction::setP3100CastAlign(llvm::Value *Ptr, CharUnits Align) {
+  // A value handle cannot be put on constant data (null, undef).
+  if (isa<llvm::ConstantData>(Ptr))
+    return;
+  P3100CastAlign = {Ptr, Align};
+}
+
+CharUnits CodeGenFunction::takeP3100CastAlign(llvm::Value *Ptr, QualType Ty) {
+  if (!P3100CastAlign.Ptr || P3100CastAlign.Ptr != Ptr)
+    return CharUnits::Zero();
+  CharUnits Align = P3100CastAlign.Align;
+  P3100CastAlign = {};
+  if (!Ty->isIncompleteType())
+    Align = std::min(Align, CGM.getNaturalTypeAlignment(
+                                Ty, nullptr, nullptr, /*ForPointeeType=*/true));
+  return Align;
+}
+
 void CodeGenFunction::mapP3100ElementBase(llvm::Value *To, llvm::Value *From,
                                           bool Downcast) {
   // An address the conversion did not change needs no entry, and a constant
@@ -6163,6 +6207,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
 
     if (getLangOpts().ContractsP3100 && !BaseAddr.hasOffset())
       P3100BasePtr = BaseAddr.getBasePointer();
+    // P3100: ((int *)(buf + o))[i]: the element's access requires the
+    // alignment the cast requires (see P3100CastAlign); taken before the
+    // index is emitted, which may contain casts of its own.
+    CharUnits CastRequired = CharUnits::Zero();
+    if (P3100BasePtr)
+      CastRequired = takeP3100CastAlign(P3100BasePtr, E->getType());
     // P3100: an accessed p[i] is *(p + i), a dereference of p, so check p
     // itself; the element's address is not null for a nonzero i.  The
     // .indirection leaf where only an address is formed from it (&p[i].m).
@@ -6188,6 +6238,8 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
                                  !getLangOpts().PointerOverflowDefined,
                                  SignedIndices, E->getExprLoc(), &ptrType,
                                  E->getBase());
+    if (!CastRequired.isZero() && !Addr.hasOffset())
+      setP3100CastAlign(Addr.getBasePointer(), CastRequired);
     // P3100: a use that checks the element's address for null -- a reference
     // bound to the element, a member function called on it, a conversion of
     // it to a base -- checks p instead, whatever i is (see P3100ElementBase).
@@ -6680,7 +6732,23 @@ LValue CodeGenFunction::EmitMemberExpr(const MemberExpr *E) {
 
   NamedDecl *ND = E->getMemberDecl();
   if (auto *Field = dyn_cast<FieldDecl>(ND)) {
+    // P3100: an object reached through a pointer a cast produced from a
+    // character array, ((P *)(buf + o))->m: the member's access requires the
+    // alignment the cast requires of the object at the member's offset (see
+    // P3100CastAlign).
+    CharUnits CastRequired = CharUnits::Zero();
+    if (getLangOpts().ContractsP3100 && BaseLV.isSimple() &&
+        !BaseLV.getAddress().hasOffset())
+      CastRequired = takeP3100CastAlign(BaseLV.getAddress().getBasePointer(),
+                                        BaseLV.getType());
     LValue LV = EmitLValueForField(BaseLV, Field, IsInBounds);
+    if (!CastRequired.isZero() && LV.isSimple() && !LV.isBitField() &&
+        !LV.getAddress().hasOffset()) {
+      CharUnits Offset = getContext().toCharUnitsFromBits(
+          getContext().getFieldOffset(Field));
+      setP3100CastAlign(LV.getAddress().getBasePointer(),
+                        CastRequired.alignmentAtOffset(Offset));
+    }
     setObjCGCLValueClass(getContext(), E, LV);
     if (getLangOpts().OpenMP) {
       // If the member was explicitly marked as nontemporal, mark it as

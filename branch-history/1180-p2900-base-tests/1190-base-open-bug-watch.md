@@ -89,7 +89,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-empty-copy-past-end.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-downcast-ref-offset.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-alignment-char-array.cpp : *
-- clang/test/Contracts/OpenBugs/p3100-align-char-array-cast.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/OpenBugs/p3100-null-subscript-deref-array.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *

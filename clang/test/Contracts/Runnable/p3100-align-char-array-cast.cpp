@@ -14,23 +14,21 @@
 // RUN:   -fcontract-group-evaluation-semantic=ub:basic.align.object.alignment.nostore:noexcept_observe \
 // RUN:   %libcxx_flags -o %t.no
 // RUN: %t.no | FileCheck %s --check-prefix=NONE
-// XFAIL: *
 
-// OPEN BUG (CLANG-810 in this fork's open-issues/).  Ours.
-//
 // P3100: the alignment check of an access (ub:basic.align.object.alignment
-// .store) should report a misaligned load, store, member read or class
-// copy through a pointer an explicit cast formed from a character array --
+// .store) reports a misaligned load, store, member read or class copy
+// through a pointer an explicit cast formed from a character array --
 // `*(int *)(buf + o)`, `*(int *)&buf[o]`, a local array, a member, a
-// subscript of the cast pointer -- once each, at -O0 and -O2.  None is
-// reported: the check requires the alignment CodeGen derives for the
-// address, which a cast keeps from the array's declaration (1, the
-// element's) rather than taking the cast-to type's (since upstream's
-// #152575 for `buf + o`; always for `&buf[o]`).  Controls: the same
-// through a `char *` parameter, a reference binding (checked), the aligned
-// offset, and packed members (0).  When every form is reported this XFAIL
-// becomes an XPASS, the signal to close the bug.  Stock
-// -fsanitize=alignment misses the forms too (CLANG-809).
+// subscript of the cast pointer -- once each, at -O0 and -O2.  CLANG-810:
+// the check required the alignment CodeGen derives for the address, which
+// a cast keeps from the array's declaration (1, the element's) rather than
+// taking the cast-to type's, so none was checked (since upstream's #152575
+// for `buf + o`; always for `&buf[o]`).  The cast now records the
+// alignment its type requires (P3100CastAlign) for the access through it.
+// Controls: the same through a `char *` parameter, a reference binding
+// (checked before), the aligned offset, and packed members, whose reduced
+// alignment is not a cast's (0).  Stock -fsanitize=alignment misses the
+// forms too (CLANG-809, DECISIONS.md E127); it is not changed.
 // (GCC mirror owed: gnu_gcc reports every form; a class copy twice there,
 // the binding and the load.)
 

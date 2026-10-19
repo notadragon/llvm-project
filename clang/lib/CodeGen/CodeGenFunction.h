@@ -865,6 +865,27 @@ public:
   /// ub:expr.new.non.allocating.null and ub:basic.align.object.alignment, so
   /// EmitTypeCheck emits neither implicit assertion again.
   bool P3100PlacementNewChecked = false;
+  /// P3100: the pointer an explicit cast to a pointer type produced, and the
+  /// alignment the cast-to type requires of it, where the cast kept a smaller
+  /// alignment derived from a declaration -- `(int *)(buf + o)`,
+  /// `(int *)&buf[o]`, buf a character array -- so that the misalignment
+  /// check of the access made through it requires the type's alignment, not
+  /// the derived one (CLANG-810).  Set by EmitPointerWithAlignment, carried
+  /// to a member or an element of the object by EmitMemberExpr and
+  /// EmitArraySubscriptExpr, and consumed by the next type check of that
+  /// pointer (takeP3100CastAlign); EmitStmt clears it.  The sanitizer's own
+  /// alignment check does not use it (it stays stock).
+  struct P3100CastAlignInfo {
+    llvm::WeakVH Ptr;
+    CharUnits Align;
+  };
+  P3100CastAlignInfo P3100CastAlign;
+  /// P3100: record Ptr, produced by a cast whose type requires Align.
+  void setP3100CastAlign(llvm::Value *Ptr, CharUnits Align);
+  /// P3100: if Ptr is P3100CastAlign's pointer, clear it and return the
+  /// alignment it requires of an object of type Ty there (at most Ty's
+  /// natural alignment); otherwise zero.
+  CharUnits takeP3100CastAlign(llvm::Value *Ptr, QualType Ty);
   /// P3100: set by FinishFunction when a [[noreturn]] function's
   /// postconditions are evaluated in the epilogue, so that EmitPostContracts
   /// makes the ub:dcl.attr.noreturn.eventually.returns check after them.

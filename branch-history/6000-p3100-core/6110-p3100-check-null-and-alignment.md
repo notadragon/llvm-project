@@ -155,7 +155,14 @@ a static member's object expression), so CodeGen does not fold a constexpr
 call whose run-time check would fail; manifestly constant evaluation is
 unchanged.  Every alignment check is at a typed
 access, so it is `ub:basic.align.object.alignment.store`; a creation that
-performs no store (`.nostore`) is not checked.
+performs no store (`.nostore`) is not checked.  **The required alignment
+is the type's, not the address's:** an explicit cast to a pointer type
+keeps an alignment derived from a declaration (`(int *)(buf + o)`,
+`(int *)&buf[o]`, `buf` a character array: the element's, 1), right for
+code generation but not what the access requires; the cast records the
+cast-to type's alignment (`P3100CastAlign`), carried to a member or an
+element of the object, and the check of the access through that pointer
+requires it.  The sanitizer's own check keeps the derived alignment.
 
 ## Compile gap
 Needs `6000-p3100-core` for `resolveImplicitContractSemantic` and
@@ -202,6 +209,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NullCheckMade, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
+- clang/lib/CodeGen/CGStmt.cpp : #1
 - clang/lib/CodeGen/CGCXXABI.h : *
 - clang/lib/CodeGen/ItaniumCXXABI.cpp : *
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #8, #13, #14
@@ -298,6 +306,7 @@ CodeGen one.
 - clang/test/Contracts/Runnable/p3100-handler-effects-ipa.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-pmf-sanitize-null.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-member-call-class-return.cpp : *
+- clang/test/Contracts/Runnable/p3100-align-char-array-cast.cpp : *
 - clang/test/Contracts/Runnable/ubsan-ptrmem-null-once.cpp : *
 - clang/test/Contracts/Runnable/p3100-null-unaccessed-indirection-fold.cpp : *
 - clang/test/Contracts/p3100-null-unaccessed-indirection-codegen.cpp : *
