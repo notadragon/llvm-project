@@ -116,6 +116,8 @@ add_clang_library(clangCodeGen
   CodeGenTBAA.cpp
   CodeGenTypes.cpp
   ConstantInitBuilder.cpp
+  ContractProve.cpp
+  ContractProveFold.cpp
   CoverageMappingGen.cpp
   ItaniumCXXABI.cpp
   HLSLBufferLayoutBuilder.cpp

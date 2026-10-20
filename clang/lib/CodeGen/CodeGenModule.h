@@ -2288,15 +2288,18 @@ private:
 
 public:
   /// P4405: diagnose an evaluation of contract \p S with \p Sem, prove or
-  /// diagnose, whose predicate cannot be proven -- an error for prove, a
-  /// -Wcontract-unproven warning for diagnose -- once per evaluation.
-  /// \p CallSite is the call for a caller-side evaluation, which is
-  /// diagnosed there with a note at the predicate, and null for a
-  /// callee-side one.  Nothing is proven yet, so every evaluation is
-  /// diagnosed; the predicate is never evaluated.
+  /// diagnose, unless a proving strategy proves its predicate
+  /// (ContractProve.h) -- an error for prove, a -Wcontract-unproven warning
+  /// for diagnose, "contract predicate is always false" if a strategy shows
+  /// it false -- once per evaluation.  \p CallSite is the call for a
+  /// caller-side evaluation, which is diagnosed there with a note at the
+  /// predicate, and null for a callee-side one; \p Callee is the function
+  /// called, for a caller-side precondition, whose arguments a strategy may
+  /// use.  The predicate is never evaluated.
   void diagnoseUnprovenContract(const ContractStmt &S,
                                 ContractEvaluationSemantic Sem,
-                                const Expr *CallSite = nullptr);
+                                const Expr *CallSite = nullptr,
+                                const FunctionDecl *Callee = nullptr);
 
 private:
   /// P4405: the evaluations with prove or diagnose already diagnosed, as

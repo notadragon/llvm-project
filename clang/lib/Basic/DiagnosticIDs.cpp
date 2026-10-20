@@ -977,7 +977,8 @@ bool DiagnosticIDs::isUnrecoverable(unsigned DiagID) const {
 
   // P4405: an evaluation with the prove semantic is diagnosed during code
   // generation, which must go on to diagnose every other evaluation.
-  if (DiagID == diag::err_contract_unproven)
+  if (DiagID == diag::err_contract_unproven ||
+      DiagID == diag::err_contract_always_false)
     return false;
 
   // All ARC errors are currently considered recoverable, with the exception of

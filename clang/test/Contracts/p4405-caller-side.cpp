@@ -6,9 +6,12 @@
 // unevaluated operand evaluates nothing and is not diagnosed.  Caller-side
 // checking is otherwise not implemented in Clang, but these two need no
 // check, so the configuration draws no warning that it is ignored.
+// Constructor and member function calls are diagnosed the same way, an
+// inheriting constructor's call too (Clang's own).  No
+// argument is a constant, so folding with the arguments substituted
+// (p4405-fold-caller-side.cpp) proves none of them.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-caller-side.C (the
-// constructor and the member function are Clang's own)
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-caller-side.C
 
 int f(int x)
   pre(x > 0)            // expected-note 2 {{the predicate of the contract assertion}}
@@ -27,11 +30,19 @@ int k(int x) {
 }
 
 struct S {
-  S(int x) pre(x > 0);  // expected-note {{the predicate of the contract assertion}}
+  S(int x) pre(x > 0);  // expected-note 2 {{the predicate of the contract assertion}}
   void m(int x) pre(x > 0); // expected-note {{the predicate of the contract assertion}}
 };
 
-void use() {
-  S s(1);               // expected-error {{contract assertion cannot be proven}}
-  s.m(2);               // expected-error {{contract assertion cannot be proven}}
+// A call of an inheriting constructor evaluates the inherited constructor's
+// precondition, diagnosed at that call (gnu_gcc diagnoses it once, at the
+// using-declaration: GCC-888).
+struct T : S {
+  using S::S;
+};
+
+void use(int x) {
+  S s(x);               // expected-error {{contract assertion cannot be proven}}
+  s.m(x);               // expected-error {{contract assertion cannot be proven}}
+  T t(x);               // expected-error {{contract assertion cannot be proven}}
 }

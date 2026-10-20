@@ -554,6 +554,9 @@ def warn_contract_proving_semantic_needs_p4405 : Warning<
 def err_contract_unproven : Error<"contract assertion cannot be proven">;
 def warn_contract_unproven : Warning<"contract assertion cannot be proven">,
   InGroup<ContractUnproven>;
+def err_contract_always_false : Error<"contract predicate is always false">;
+def warn_contract_always_false : Warning<"contract predicate is always false">,
+  InGroup<ContractUnproven>;
 def note_contract_unproven_predicate : Note<
   "the predicate of the contract assertion">;
 def warn_contract_config_unknown_key : Warning<

@@ -281,3 +281,33 @@ diagnosed instead of checked.  That early exit, which calls
 
 - +/^  \/\/ P4405: prove and diagnose have no run-time effect -- the predicate is not$/
 - +/^  const auto Style = \[&\]\(\) \{$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.0
+
+The file's header and includes are the base facility's; the include of the
+P4405 proving interface is `4900-p4405`'s.
+
+- +/^#include "ContractProve\.h"$/
+- +/^#include "TargetInfo\.h"$/
+
+## clang/lib/CodeGen/CMakeLists.txt#1
+
+The P4405 proving interface's source (`4900-p4405`) and the folding
+strategy's (`4910-p4405-fold`).
+
+- +/^  ContractProveFold\.cpp$/
+
+## clang/lib/CodeGen/ContractProve.h#0.10
+
+The folding strategy's declaration is `4910-p4405-fold`'s; the end of the
+header, `4900-p4405`'s.
+
+- +/^} \/\/ namespace CodeGen$/
+
+## clang/lib/CodeGen/ContractProve.cpp#0.2
+
+The registry is `4900-p4405`'s, null-terminated so that it is valid with
+no strategy; the folding strategy's entry is `4910-p4405-fold`'s.
+
+- +/^    &ContractProveFoldStrategy,$/
+- +/^    nullptr,$/

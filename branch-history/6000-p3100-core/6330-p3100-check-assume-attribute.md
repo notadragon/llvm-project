@@ -53,7 +53,7 @@ default is off.
 
 ## Contents
 
-- clang/include/clang/Options/Options.td : @assume
+- clang/include/clang/Options/Options.td : /^defm contracts_allow_assume : /
 - clang/lib/AST/StmtCXX.cpp : @applyAssumeGate
 - clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr, @assumeHasOwnSideEffect
 - clang/lib/CodeGen/CGStmt.cpp : #3

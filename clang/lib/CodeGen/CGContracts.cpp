@@ -17,6 +17,7 @@
 #include "CodeGenFunction.h"
 #include "CodeGenModule.h"
 #include "ConstantEmitter.h"
+#include "ContractProve.h"
 #include "TargetInfo.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
@@ -535,15 +536,24 @@ void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
 
 void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
                                              ContractEvaluationSemantic Sem,
-                                             const Expr *CallSite) {
+                                             const Expr *CallSite,
+                                             const FunctionDecl *Callee) {
   assert(isProvingContractSemantic(Sem) && "not prove or diagnose");
   // An invalid assertion has been diagnosed already.
   if (S.isInvalid() ||
       !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
     return;
+  // P4405 proving hook.
+  ContractProofResult Proof = proveContract(
+      {getContext(), S, Sem, S.getCond(), CallSite, Callee}, getLangOpts());
+  if (isContractProofProven(Proof))
+    return;
+  bool AlwaysFalse = Proof == ContractProofResult::AlwaysFalse;
   unsigned ID = Sem == ContractEvaluationSemantic::Prove
-                    ? diag::err_contract_unproven
-                    : diag::warn_contract_unproven;
+                    ? (AlwaysFalse ? diag::err_contract_always_false
+                                   : diag::err_contract_unproven)
+                    : (AlwaysFalse ? diag::warn_contract_always_false
+                                   : diag::warn_contract_unproven);
   SourceRange PredRange = S.getCond()->getSourceRange();
   if (!CallSite) {
     getDiags().Report(S.getKeywordLoc(), ID) << PredRange;
@@ -560,6 +570,14 @@ void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
                                                          const Expr *CallSite) {
   if (!FD || !getLangOpts().ContractsP4405)
     return;
+  // A call of an inheriting constructor calls the inherited one, with the
+  // same arguments, whose contracts are the ones evaluated.
+  while (const auto *CD = dyn_cast<CXXConstructorDecl>(FD)) {
+    InheritedConstructor Inh = CD->getInheritedConstructor();
+    if (!Inh || Inh.getConstructor() == CD)
+      break;
+    FD = Inh.getConstructor();
+  }
   const FunctionDecl *WithContracts = nullptr;
   for (const FunctionDecl *R : FD->redecls())
     if (R->hasContracts()) {
@@ -576,7 +594,9 @@ void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
     ContractEvaluationSemantic Sem =
         CS->ensureCallerSemantic(getContext(), WithContracts->getDeclContext());
     if (isProvingContractSemantic(Sem))
-      CGM.diagnoseUnprovenContract(*CS, Sem, CallSite);
+      CGM.diagnoseUnprovenContract(
+          *CS, Sem, CallSite,
+          CS->getContractKind() == ContractKind::Pre ? FD : nullptr);
   }
 }
 
