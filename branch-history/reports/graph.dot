@@ -35,6 +35,7 @@ digraph branch_history {
   "4800-p4298";
   "4900-p4405";
   "4910-p4405-fold";
+  "4920-p4405-shadow";
   "5000-p4299";
   "5200-p4301";
   "6000-p3100-core";
@@ -88,6 +89,7 @@ digraph branch_history {
   "4200-p3400-core" -> "4650-cross-feature-matrix";
   "4600-p4283" -> "4650-cross-feature-matrix";
   "4900-p4405" -> "4910-p4405-fold";
+  "4910-p4405-fold" -> "4920-p4405-shadow";
   "6000-p3100-core" -> "6030-p3100-ubsan-runtime";
   "6000-p3100-core" -> "6040-p3100-asan-runtime";
   "6000-p3100-core" -> "6050-p3100-tsan-runtime";

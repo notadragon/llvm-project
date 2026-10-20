@@ -21,12 +21,13 @@ using namespace CodeGen;
 /// Every strategy, in the order they are asked; null-terminated.
 static const ContractProofStrategy *const ContractProofStrategies[] = {
     &ContractProveFoldStrategy,
+    &ContractProveShadowStrategy,
     nullptr,
 };
 
 ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
                                            const LangOptions &LangOpts) {
-  bool AnyConditional = false;
+  bool AnyConditional = false, AnyDeferred = false;
   for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
        ++I) {
     const ContractProofStrategy *S = *I;
@@ -36,6 +37,8 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
     assert((R != ContractProofResult::Conditional ||
             S->MayDependOnAssumptions) &&
            "a conditional proof from a strategy that relies on nothing");
+    assert((R != ContractProofResult::Deferred || S->PlaceDeferred) &&
+           "a deferral from a strategy that cannot place it");
     switch (R) {
     case ContractProofResult::Sound:
     case ContractProofResult::AlwaysFalse:
@@ -43,10 +46,40 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
     case ContractProofResult::Conditional:
       AnyConditional = true;
       break;
+    case ContractProofResult::Deferred:
+      AnyDeferred = true;
+      break;
     case ContractProofResult::Unproven:
       break;
     }
   }
-  return AnyConditional ? ContractProofResult::Conditional
-                        : ContractProofResult::Unproven;
+  if (AnyConditional)
+    return ContractProofResult::Conditional;
+  return AnyDeferred ? ContractProofResult::Deferred
+                     : ContractProofResult::Unproven;
+}
+
+bool CodeGen::placeDeferredContractProof(const ContractProofQuery &Q,
+                                         const LangOptions &LangOpts,
+                                         bool Defer) {
+  for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
+       ++I) {
+    const ContractProofStrategy *S = *I;
+    if (S->PlaceDeferred && S->IsEnabled(LangOpts) &&
+        S->PlaceDeferred(Q, Defer))
+      return true;
+  }
+  return false;
+}
+
+bool CodeGen::takeContractDiagnostic(const ContractProofQuery &Q,
+                                     ContractProofResult R,
+                                     const LangOptions &LangOpts) {
+  for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
+       ++I) {
+    const ContractProofStrategy *S = *I;
+    if (S->TakeDiagnostic && S->IsEnabled(LangOpts) && S->TakeDiagnostic(Q, R))
+      return true;
+  }
+  return false;
 }

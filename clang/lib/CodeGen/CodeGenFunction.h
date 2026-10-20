@@ -462,6 +462,30 @@ public:
   std::unique_ptr<CGContractData, CGContractDataDeleter> ContractData{
       CGContractDataDeleter::Create()};
 
+  /// P4405 proof shadows (ContractProveShadow.cpp): set while a proof shadow,
+  /// or the predicate of a deferred evaluation, is emitted.
+  struct ContractShadowFunction *ContractShadow = nullptr;
+
+  /// P4405: InsertHelper's hook, which tags \p I if it is emitted for the
+  /// predicate of an obligation.
+  void noteContractShadowInstruction(llvm::Instruction *I) const;
+  /// P4405: whether this is the definition of a function a proof shadow can
+  /// be made of.
+  bool isContractShadowable() const;
+  /// P4405: whether code is being emitted inside a loop or switch.
+  bool isInContractShadowLoop() const { return !BreakContinueStack.empty(); }
+  /// P4405: in a proof shadow, emit the assumption an evaluation of \p S with
+  /// \p Sem makes there, if any, instead of its check; return whether it did.
+  bool emitContractShadowAssumption(const ContractStmt &S,
+                                    ContractEvaluationSemantic Sem);
+  /// P4405: emit the predicate of obligation \p Id, the evaluation of \p S
+  /// (at the call \p CallSite of \p Callee for a caller-side one, with its
+  /// arguments for the parameters): in a proof shadow as the obligation, in a
+  /// real function as the assumption -fcontracts-prove-assume may keep.
+  void emitContractShadowPredicate(unsigned Id, const ContractStmt &S,
+                                   const Expr *CallSite,
+                                   const FunctionDecl *Callee);
+
   CurrentContractInfo *CurContract();
 
   /// P3098: true once GenerateCode has pushed a prologue cleanup that calls

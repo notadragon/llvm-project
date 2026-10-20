@@ -1,0 +1,758 @@
+//===--- ContractShadowDecide.cpp - P4405 proof shadows, back end ---------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// The proof shadow strategy, -fcontracts-prove-shadow: the back end side
+// (see ContractProveShadow.h for the design; ContractProveShadow.cpp is the
+// code generation side).  decideContractProofs runs from BackendUtil before
+// the optimization pipeline.
+//
+// The proof module.  The shadows, and every function they use (directly or
+// through the functions they use), are cloned into a module of their own;
+// everything else there is a declaration, constant variables keep their
+// initializers, other variables become external declarations (so that the
+// optimizers assume nothing about who else writes them), and the
+// static-initialization lists are dropped.  A real function there keeps no
+// assumption (its __clang_contract_proven regions are deleted).  The shadows
+// and the functions a predicate calls are kept alive (llvm.compiler.used),
+// and the module is optimized with the default pipeline for the -O level,
+// its diagnostics and remarks silenced.  The real module is untouched by
+// this, so its optimization is the same as without shadows.
+//
+// The decision.  An obligation is unproven if a call to
+// __clang_contract_unproven for it survives anywhere in the proof module
+// (ids merged by the optimizers through a phi or select are followed), and
+// "always false" if that call is in a shadow that is not conditional,
+// reached from its entry through straight-line code, and the evaluation was
+// not in a loop.  Otherwise it is proven: conditional if its shadow holds an
+// assumption that is not guaranteed, holds any obligation unproven, or
+// holds a predicate with a side effect of its own -- a store other than to a
+// local, an indirect call, or a call of a function that, once optimized, is
+// not known to only read memory, return and not throw (or, scanned, to do
+// nothing else) -- and sound otherwise.  Copies of an obligation (in each
+// variant of a constructor) are merged, the worst result winning.  An
+// obligation no shadow holds is unproven.
+//
+// The real module.  The shadows are deleted, each __clang_contract_proven
+// region is kept (a sound proof: the predicate's calls are marked as only
+// reading memory, so that nothing of it is left once the assumption is
+// used) or deleted, and every global only they used is removed, so the
+// output is what it would be without shadows.  Then every recorded
+// evaluation not proven is diagnosed, in the order code generation met
+// them, with a -Rcontract-proof remark for each the shadows decided.
+//
+//===----------------------------------------------------------------------===//
+
+#include "ContractProveShadow.h"
+#include "clang/Basic/Diagnostic.h"
+#include "clang/Basic/DiagnosticIDs.h"
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallPtrSet.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/Analysis/CFG.h"
+#include "llvm/Analysis/TargetLibraryInfo.h"
+#include "llvm/Analysis/ValueTracking.h"
+#include "llvm/IR/Comdat.h"
+#include "llvm/IR/Constants.h"
+#include "llvm/IR/DiagnosticHandler.h"
+#include "llvm/IR/InstIterator.h"
+#include "llvm/IR/Instructions.h"
+#include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/LLVMContext.h"
+#include "llvm/IR/Module.h"
+#include "llvm/IR/Verifier.h"
+#include "llvm/Passes/OptimizationLevel.h"
+#include "llvm/Passes/PassBuilder.h"
+#include "llvm/Support/ErrorHandling.h"
+#include "llvm/Support/VirtualFileSystem.h"
+#include "llvm/Support/raw_ostream.h"
+#include "llvm/Transforms/Utils/BasicBlockUtils.h"
+#include "llvm/Transforms/Utils/Cloning.h"
+#include "llvm/Transforms/Utils/Local.h"
+#include "llvm/Transforms/Utils/ModuleUtils.h"
+#include "llvm/Transforms/Utils/ValueMapper.h"
+
+using namespace clang;
+using namespace CodeGen;
+using namespace llvm;
+namespace cs = contract_shadow;
+
+namespace {
+/// An obligation as code generation recorded it.
+struct ObligationRecord {
+  SourceLocation Loc;
+  SourceRange Range, PredRange;
+  unsigned Flags = 0;
+  unsigned Decision = cs::Deferred;
+};
+
+/// What the back end concluded, in increasing order of severity: copies of
+/// an obligation merge to the most severe.
+enum class Outcome : uint8_t {
+  Pending,
+  Sound,
+  Conditional,
+  Unproven,
+  AlwaysFalse
+};
+
+/// What is known of a shadow before it is optimized.
+struct ShadowFacts {
+  Function *Fn = nullptr;
+  /// The obligations it holds.
+  SmallVector<unsigned, 4> Obligations;
+  /// It holds an assumption that is not guaranteed, or a predicate with a
+  /// side effect of its own.
+  bool Conditional = false;
+  /// The functions its predicates call, judged once it is optimized.  Like
+  /// the shadow, kept alive (llvm.compiler.used), so not deleted.
+  SmallVector<Function *, 4> Callees;
+};
+
+/// Swallows every diagnostic and remark of the proof module's optimization.
+struct SilentDiagnosticHandler : DiagnosticHandler {
+  bool handleDiagnostics(const DiagnosticInfo &) override { return true; }
+};
+} // namespace
+
+bool CodeGen::moduleHasContractProofs(const llvm::Module &M) {
+  return M.getNamedMetadata(cs::ObligationsMD) != nullptr;
+}
+
+//===----------------------------------------------------------------------===//
+// Helpers
+//===----------------------------------------------------------------------===//
+
+static SourceLocation toLoc(const MDNode *N, unsigned I) {
+  return SourceLocation::getFromRawEncoding(static_cast<SourceLocation::UIntTy>(
+      mdconst::extract<ConstantInt>(N->getOperand(I))->getZExtValue()));
+}
+
+static unsigned toUnsigned(const MDNode *N, unsigned I) {
+  return mdconst::extract<ConstantInt>(N->getOperand(I))->getZExtValue();
+}
+
+/// The obligation \p I's predicate tag on \p Inst names, or -1.
+static int getPredicateTag(const Instruction &Inst) {
+  const MDNode *N = Inst.getMetadata(cs::PredicateMD);
+  if (!N)
+    return -1;
+  return toUnsigned(N, 0);
+}
+
+/// Add the globals \p V refers to, through constants, to \p Out.
+static void collectGlobals(const Value *V, SmallPtrSetImpl<GlobalValue *> &Out,
+                           SmallPtrSetImpl<const Constant *> &Seen) {
+  if (const auto *GV = dyn_cast<GlobalValue>(V)) {
+    Out.insert(const_cast<GlobalValue *>(GV));
+    return;
+  }
+  const auto *C = dyn_cast<Constant>(V);
+  if (!C || !Seen.insert(C).second)
+    return;
+  for (const Use &Op : C->operands())
+    collectGlobals(Op.get(), Out, Seen);
+}
+
+static void collectReferences(const BasicBlock &BB,
+                              SmallPtrSetImpl<GlobalValue *> &Out,
+                              SmallPtrSetImpl<const Constant *> &Seen) {
+  for (const Instruction &I : BB)
+    for (const Use &Op : I.operands())
+      collectGlobals(Op.get(), Out, Seen);
+}
+
+static void collectReferences(const GlobalValue &G,
+                              SmallPtrSetImpl<GlobalValue *> &Out,
+                              SmallPtrSetImpl<const Constant *> &Seen) {
+  if (const auto *F = dyn_cast<Function>(&G)) {
+    for (const BasicBlock &BB : *F)
+      collectReferences(BB, Out, Seen);
+    if (F->hasPersonalityFn())
+      collectGlobals(F->getPersonalityFn(), Out, Seen);
+  } else if (const auto *V = dyn_cast<GlobalVariable>(&G)) {
+    if (V->hasInitializer())
+      collectGlobals(V->getInitializer(), Out, Seen);
+  } else if (const auto *A = dyn_cast<GlobalAlias>(&G)) {
+    collectGlobals(A->getAliasee(), Out, Seen);
+  }
+}
+
+/// Erase each of \p Candidates (and, in turn, what only it used) that is no
+/// longer used and that the module need not keep: a declaration, or a
+/// definition that may be discarded if unused (internal, private,
+/// linkonce, available_externally) whose comdat holds nothing still used.
+static void
+eraseUnusedGlobals(llvm::Module &M,
+                   const SmallPtrSetImpl<GlobalValue *> &Candidates) {
+  DenseMap<const Comdat *, SmallVector<GlobalValue *, 2>> ComdatMembers;
+  for (GlobalObject &GO : M.global_objects())
+    if (const Comdat *C = GO.getComdat())
+      ComdatMembers[C].push_back(&GO);
+
+  SmallPtrSet<GlobalValue *, 32> Erased;
+  auto IsDead = [&](GlobalValue *G) {
+    if (Erased.count(G))
+      return false;
+    G->removeDeadConstantUsers();
+    if (!G->use_empty())
+      return false;
+    return G->isDeclaration() || G->isDiscardableIfUnused();
+  };
+
+  SmallVector<GlobalValue *, 32> Work(Candidates.begin(), Candidates.end());
+  bool Changed = true;
+  while (Changed) {
+    Changed = false;
+    for (size_t I = 0; I != Work.size(); ++I) {
+      GlobalValue *G = Work[I];
+      if (!IsDead(G))
+        continue;
+      SmallVector<GlobalValue *, 2> Group{G};
+      Comdat *C = nullptr;
+      if (auto *GO = dyn_cast<GlobalObject>(G); GO && !G->isDeclaration())
+        C = GO->getComdat();
+      if (C) {
+        Group = ComdatMembers[C];
+        if (!llvm::all_of(Group,
+                          [&](GlobalValue *X) { return X == G || IsDead(X); }))
+          continue;
+      }
+      SmallPtrSet<GlobalValue *, 16> Refs;
+      SmallPtrSet<const Constant *, 16> Seen;
+      for (GlobalValue *X : Group)
+        collectReferences(*X, Refs, Seen);
+      for (GlobalValue *X : Group) {
+        if (auto *F = dyn_cast<Function>(X))
+          F->dropAllReferences();
+        else if (auto *V = dyn_cast<GlobalVariable>(X))
+          V->dropAllReferences();
+        else
+          cast<User>(X)->dropAllReferences();
+      }
+      for (GlobalValue *X : Group) {
+        Erased.insert(X);
+        X->eraseFromParent();
+      }
+      if (C && C->getUsers().empty())
+        M.getComdatSymbolTable().erase(C->getName());
+      for (GlobalValue *R : Refs)
+        if (!Erased.count(R))
+          Work.push_back(R);
+      Changed = true;
+    }
+  }
+}
+
+static void reachableBlocks(Function &F, SmallPtrSetImpl<BasicBlock *> &Out) {
+  SmallVector<BasicBlock *, 16> Work{&F.getEntryBlock()};
+  while (!Work.empty()) {
+    BasicBlock *BB = Work.pop_back_val();
+    if (!Out.insert(BB).second)
+      continue;
+    for (BasicBlock *Succ : successors(BB))
+      Work.push_back(Succ);
+  }
+}
+
+/// Replace each call of __clang_contract_proven in \p M by whether \p Keep
+/// keeps that obligation's assumption, and delete the regions that leaves
+/// unreachable, adding what they referred to to \p Refs.  For a kept one,
+/// call \p OnKept with the function and the obligation.
+static void
+foldPlaceholders(llvm::Module &M, function_ref<bool(unsigned)> Keep,
+                 SmallPtrSetImpl<GlobalValue *> &Refs,
+                 function_ref<void(Function &, unsigned)> OnKept = nullptr) {
+  Function *Proven = M.getFunction(cs::ProvenFn);
+  if (!Proven)
+    return;
+  MapVector<Function *, SmallVector<CallInst *, 4>> ByFunction;
+  for (User *U : Proven->users())
+    if (auto *CI = dyn_cast<CallInst>(U))
+      ByFunction[CI->getFunction()].push_back(CI);
+  SmallPtrSet<const Constant *, 16> Seen;
+  for (auto &[F, Calls] : ByFunction) {
+    SmallPtrSet<BasicBlock *, 32> Before, After;
+    reachableBlocks(*F, Before);
+    SmallVector<BasicBlock *, 4> Dropped;
+    for (CallInst *CI : Calls) {
+      unsigned Id = cast<ConstantInt>(CI->getArgOperand(0))->getZExtValue();
+      bool Kept = Keep(Id);
+      if (Kept && OnKept)
+        OnKept(*F, Id);
+      CI->replaceAllUsesWith(ConstantInt::getBool(M.getContext(), Kept));
+      BasicBlock *BB = CI->getParent();
+      CI->eraseFromParent();
+      ConstantFoldTerminator(BB);
+      if (!Kept)
+        Dropped.push_back(BB);
+    }
+    reachableBlocks(*F, After);
+    SmallVector<BasicBlock *, 8> Dead;
+    for (BasicBlock &BB : *F)
+      if (Before.count(&BB) && !After.count(&BB)) {
+        Dead.push_back(&BB);
+        collectReferences(BB, Refs, Seen);
+      }
+    DeleteDeadBlocks(Dead);
+    // Where a region was deleted, rejoin the code around it, as without it.
+    for (BasicBlock *BB : Dropped)
+      if (BasicBlock *Succ = BB->getSingleSuccessor();
+          Succ && Succ->getSinglePredecessor() == BB)
+        MergeBlockIntoPredecessor(Succ);
+  }
+}
+
+/// Whether \p CB has no effect but reading memory, returns, and does not
+/// throw: by its attributes, or as an intrinsic that only touches a local.
+static bool isHarmlessCall(const CallBase &CB) {
+  if (CB.onlyReadsMemory() && CB.willReturn() && CB.doesNotThrow())
+    return true;
+  if (const auto *II = dyn_cast<IntrinsicInst>(&CB)) {
+    if (II->isAssumeLikeIntrinsic())
+      return true;
+    if (const auto *MI = dyn_cast<MemIntrinsic>(II))
+      return !MI->isVolatile() &&
+             isa<AllocaInst>(getUnderlyingObject(MI->getDest()));
+  }
+  return false;
+}
+
+/// Whether \p I is a plain store to a local.
+static bool isLocalStore(const Instruction &I) {
+  const auto *SI = dyn_cast<StoreInst>(&I);
+  return SI && SI->isSimple() &&
+         isa<AllocaInst>(getUnderlyingObject(SI->getPointerOperand()));
+}
+
+/// Whether calling \p F, once optimized, can have no effect but reading
+/// memory, returns and does not throw: by its attributes, or by scanning its
+/// body (an inline function's attributes are not inferred, its definition
+/// not being exact).  \p Memo also breaks recursion, conservatively.
+static bool isSideEffectFree(Function *F, DenseMap<Function *, bool> &Memo,
+                             unsigned Depth = 0) {
+  if (F->onlyReadsMemory() && F->willReturn() && F->doesNotThrow())
+    return true;
+  if (F->isDeclaration() || F->isInterposable() || Depth > 8)
+    return false;
+  auto [It, Inserted] = Memo.try_emplace(F, false);
+  if (!Inserted)
+    return It->second;
+  if (!F->mustProgress()) {
+    SmallVector<std::pair<const BasicBlock *, const BasicBlock *>, 4> Backedges;
+    FindFunctionBackedges(*F, Backedges);
+    if (!Backedges.empty())
+      return false;
+  }
+  for (Instruction &I : instructions(*F)) {
+    if (auto *CB = dyn_cast<CallBase>(&I)) {
+      if (isHarmlessCall(*CB))
+        continue;
+      Function *Callee = CB->getCalledFunction();
+      if (!Callee || Callee->isIntrinsic() ||
+          !isSideEffectFree(Callee, Memo, Depth + 1))
+        return false;
+      continue;
+    }
+    if (I.mayThrow() || (I.mayWriteToMemory() && !isLocalStore(I)))
+      return false;
+  }
+  Memo[F] = true;
+  return true;
+}
+
+/// Add the obligation ids \p V may be to \p Ids; false if one is not a
+/// constant.
+static bool collectMarkerIds(const Value *V, SmallVectorImpl<unsigned> &Ids,
+                             SmallPtrSetImpl<const Value *> &Seen) {
+  if (!Seen.insert(V).second || isa<UndefValue>(V))
+    return true;
+  if (const auto *C = dyn_cast<ConstantInt>(V)) {
+    Ids.push_back(C->getZExtValue());
+    return true;
+  }
+  if (const auto *P = dyn_cast<PHINode>(V)) {
+    for (const Value *In : P->incoming_values())
+      if (!collectMarkerIds(In, Ids, Seen))
+        return false;
+    return true;
+  }
+  if (const auto *S = dyn_cast<SelectInst>(V))
+    return collectMarkerIds(S->getTrueValue(), Ids, Seen) &&
+           collectMarkerIds(S->getFalseValue(), Ids, Seen);
+  return false;
+}
+
+/// Whether \p C is reached whenever its function is entered: through
+/// straight-line code from the entry, every instruction before it bound to
+/// pass execution on.
+static bool isReachedUnconditionally(const CallBase &C) {
+  const BasicBlock *BB = &C.getFunction()->getEntryBlock();
+  SmallPtrSet<const BasicBlock *, 8> Seen;
+  while (BB && Seen.insert(BB).second) {
+    for (const Instruction &I : *BB) {
+      if (&I == &C)
+        return true;
+      if (I.isTerminator())
+        break;
+      if (!isGuaranteedToTransferExecutionToSuccessor(&I))
+        return false;
+    }
+    BB = BB->getSingleSuccessor();
+  }
+  return false;
+}
+
+/// Optimize the proof module \p P with the default pipeline for \p Level.
+static void optimizeProofModule(llvm::Module &P, TargetMachine *TM,
+                                const PipelineTuningOptions &PTO,
+                                const TargetLibraryInfoImpl &TLII,
+                                OptimizationLevel Level,
+                                IntrusiveRefCntPtr<vfs::FileSystem> FS) {
+  LoopAnalysisManager LAM;
+  FunctionAnalysisManager FAM;
+  CGSCCAnalysisManager CGAM;
+  ModuleAnalysisManager MAM;
+  PassBuilder PB(P.getContext(), TM, PTO, /*PGOOpt=*/std::nullopt,
+                 /*PIC=*/nullptr, std::move(FS));
+  FAM.registerPass([&] { return TargetLibraryAnalysis(TLII); });
+  PB.registerModuleAnalyses(MAM);
+  PB.registerCGSCCAnalyses(CGAM);
+  PB.registerFunctionAnalyses(FAM);
+  PB.registerLoopAnalyses(LAM);
+  PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
+  ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(Level);
+  MPM.run(P, MAM);
+}
+
+//===----------------------------------------------------------------------===//
+// The decision
+//===----------------------------------------------------------------------===//
+
+/// Decide the obligations the shadows \p Shadows of \p M hold, into
+/// \p Results.
+static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
+                          ArrayRef<ObligationRecord> Records,
+                          MutableArrayRef<Outcome> Results, TargetMachine *TM,
+                          const PipelineTuningOptions &PTO,
+                          const TargetLibraryInfoImpl &TLII,
+                          OptimizationLevel Level, bool Verify,
+                          IntrusiveRefCntPtr<vfs::FileSystem> FS) {
+  // What the proof module holds: the shadows and, transitively, the
+  // functions they use, and the constant variables any of them reads.
+  SmallPtrSet<const GlobalValue *, 32> Keep;
+  SmallVector<const GlobalValue *, 64> Work;
+  auto Consider = [&](const GlobalValue *G, bool FromCode) {
+    const GlobalObject *Base = nullptr;
+    if (const auto *A = dyn_cast<GlobalAlias>(G)) {
+      Base = A->getAliaseeObject();
+      if (!Base)
+        return;
+    }
+    const GlobalValue *Obj = Base ? Base : G;
+    if (const auto *F = dyn_cast<Function>(Obj)) {
+      if (!FromCode || F->isDeclaration())
+        return;
+    } else if (const auto *V = dyn_cast<GlobalVariable>(Obj)) {
+      if (!V->isConstant() || !V->hasInitializer())
+        return;
+    } else {
+      return;
+    }
+    if (Base)
+      Keep.insert(G);
+    if (Keep.insert(Obj).second)
+      Work.push_back(Obj);
+  };
+  for (Function *S : Shadows) {
+    Keep.insert(S);
+    Work.push_back(S);
+  }
+  while (!Work.empty()) {
+    const GlobalValue *G = Work.pop_back_val();
+    SmallPtrSet<GlobalValue *, 16> Refs;
+    SmallPtrSet<const Constant *, 16> Seen;
+    collectReferences(*G, Refs, Seen);
+    for (GlobalValue *R : Refs)
+      Consider(R, isa<Function>(G));
+  }
+
+  ValueToValueMapTy VMap;
+  std::unique_ptr<llvm::Module> P = CloneModule(
+      M, VMap, [&](const GlobalValue *G) { return Keep.count(G) != 0; });
+  for (StringRef Name : {"llvm.used", "llvm.compiler.used", "llvm.global_ctors",
+                         "llvm.global_dtors"})
+    if (GlobalVariable *GV = P->getGlobalVariable(Name, /*AllowInternal=*/true))
+      GV->eraseFromParent();
+  // The real functions used keep no assumption.
+  SmallPtrSet<GlobalValue *, 8> Unused;
+  foldPlaceholders(*P, [](unsigned) { return false; }, Unused);
+
+  // What each shadow holds, before it is optimized.
+  SmallVector<ShadowFacts, 8> Facts;
+  SmallVector<GlobalValue *, 16> Used;
+  for (Function *S : Shadows) {
+    auto *PS = cast<Function>(VMap[S]);
+    ShadowFacts SF;
+    SF.Fn = PS;
+    SF.Conditional =
+        PS->getFnAttribute(cs::ShadowAttr).getValueAsString() == "conditional";
+    SmallPtrSet<Function *, 4> Callees;
+    for (Instruction &I : instructions(*PS)) {
+      if (auto *CB = dyn_cast<CallBase>(&I))
+        if (Function *Callee = CB->getCalledFunction();
+            Callee && Callee->getName() == cs::UnprovenFn) {
+          unsigned Id = cast<ConstantInt>(CB->getArgOperand(0))->getZExtValue();
+          if (!llvm::is_contained(SF.Obligations, Id))
+            SF.Obligations.push_back(Id);
+          continue;
+        }
+      if (getPredicateTag(I) < 0)
+        continue;
+      if (auto *CB = dyn_cast<CallBase>(&I)) {
+        Function *Callee = CB->getCalledFunction();
+        if (!Callee)
+          SF.Conditional = true;
+        else if (Callee->isIntrinsic())
+          SF.Conditional |= !isHarmlessCall(*CB);
+        else if (Callees.insert(Callee).second)
+          SF.Callees.push_back(Callee);
+      } else if (I.mayWriteToMemory() && !isLocalStore(I)) {
+        SF.Conditional = true;
+      }
+    }
+    Used.push_back(PS);
+    llvm::append_range(Used, SF.Callees);
+    Facts.push_back(std::move(SF));
+  }
+  appendToCompilerUsed(*P, Used);
+
+  if (Verify && verifyModule(*P, &errs()))
+    report_fatal_error("broken P4405 proof module");
+
+  {
+    LLVMContext &Ctx = M.getContext();
+    std::unique_ptr<DiagnosticHandler> Saved = Ctx.getDiagnosticHandler();
+    Ctx.setDiagnosticHandler(std::make_unique<SilentDiagnosticHandler>());
+    optimizeProofModule(*P, TM, PTO, TLII, Level, std::move(FS));
+    Ctx.setDiagnosticHandler(std::move(Saved));
+  }
+
+  // Surviving failures.
+  DenseMap<unsigned, Outcome> Surviving;
+  if (Function *Unproven = P->getFunction(cs::UnprovenFn)) {
+    SmallVector<unsigned, 4> All;
+    for (const ShadowFacts &SF : Facts)
+      llvm::append_range(All, SF.Obligations);
+    for (User *U : Unproven->users()) {
+      auto *CB = dyn_cast<CallBase>(U);
+      if (!CB)
+        continue;
+      SmallVector<unsigned, 4> Ids;
+      SmallPtrSet<const Value *, 8> Seen;
+      if (!collectMarkerIds(CB->getArgOperand(0), Ids, Seen)) {
+        // Cannot tell which: every obligation is unproven.
+        for (unsigned Id : All)
+          Surviving[Id] = Outcome::Unproven;
+        continue;
+      }
+      // "Always false": a single obligation's failure, in a shadow without
+      // any doubtful premise, reached whenever the shadow is, and not a
+      // loop's (where the predicate may hold on other iterations).
+      bool AlwaysFalse = false;
+      if (Ids.size() == 1 && Ids[0] < Records.size() &&
+          !(Records[Ids[0]].Flags & cs::InLoop) &&
+          isReachedUnconditionally(*CB)) {
+        Function *F = CB->getFunction();
+        for (const ShadowFacts &SF : Facts)
+          if (SF.Fn == F && !SF.Conditional && SF.Callees.empty())
+            AlwaysFalse = true;
+      }
+      for (unsigned Id : Ids) {
+        Outcome O = AlwaysFalse ? Outcome::AlwaysFalse : Outcome::Unproven;
+        auto [It, Inserted] = Surviving.try_emplace(Id, O);
+        if (!Inserted)
+          It->second = std::max(It->second, O);
+      }
+    }
+  }
+
+  DenseMap<Function *, bool> Memo;
+  for (const ShadowFacts &SF : Facts) {
+    bool Conditional = SF.Conditional;
+    for (Function *F : SF.Callees)
+      if (!isSideEffectFree(F, Memo))
+        Conditional = true;
+    for (unsigned Id : SF.Obligations)
+      if (Surviving.count(Id))
+        Conditional = true;
+    for (unsigned Id : SF.Obligations) {
+      if (Id >= Results.size())
+        continue;
+      auto It = Surviving.find(Id);
+      Outcome O = It != Surviving.end()
+                      ? It->second
+                      : (Conditional ? Outcome::Conditional : Outcome::Sound);
+      Results[Id] = std::max(Results[Id], O);
+    }
+  }
+  // A failure moved out of the shadows (by outlining, say) still counts.
+  for (auto &[Id, O] : Surviving)
+    if (Id < Results.size())
+      Results[Id] = std::max(Results[Id], O);
+}
+
+bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
+                                   const PipelineTuningOptions &PTO,
+                                   const TargetLibraryInfoImpl &TLII,
+                                   OptimizationLevel Level, bool Verify,
+                                   bool AllowAssumptions,
+                                   IntrusiveRefCntPtr<vfs::FileSystem> FS,
+                                   DiagnosticsEngine &Diags) {
+  NamedMDNode *List = M.getNamedMetadata(cs::ObligationsMD);
+  if (!List)
+    return false;
+  SmallVector<ObligationRecord, 16> Records;
+  for (const MDNode *N : List->operands()) {
+    ObligationRecord R;
+    R.Loc = toLoc(N, 0);
+    R.Range = SourceRange(toLoc(N, 1), toLoc(N, 2));
+    R.PredRange = SourceRange(toLoc(N, 3), toLoc(N, 4));
+    R.Flags = toUnsigned(N, 5);
+    R.Decision = toUnsigned(N, 6);
+    Records.push_back(R);
+  }
+
+  SmallVector<Function *, 16> Shadows;
+  for (Function &F : M)
+    if (F.hasFnAttribute(cs::ShadowAttr))
+      Shadows.push_back(&F);
+
+  SmallVector<Outcome, 16> Results(Records.size(), Outcome::Pending);
+  if (!Shadows.empty() && Level != OptimizationLevel::O0)
+    decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
+                  std::move(FS));
+  // An obligation no shadow decided, or one also emitted where no shadow
+  // covers it, is unproven.
+  for (unsigned Id = 0; Id != Records.size(); ++Id)
+    if (Results[Id] == Outcome::Pending || (Records[Id].Flags & cs::Unshadowed))
+      Results[Id] = std::max(Results[Id], Outcome::Unproven);
+
+  // The real module: no shadow, and each assumption kept or deleted.
+  SmallPtrSet<GlobalValue *, 32> Refs;
+  SmallPtrSet<const Constant *, 32> Seen;
+  for (Function *S : Shadows) {
+    collectReferences(*S, Refs, Seen);
+    S->dropAllReferences();
+  }
+  for (Function *S : Shadows) {
+    Refs.erase(S);
+    S->eraseFromParent();
+  }
+  SmallVector<bool, 16> Assumed(Records.size(), false);
+  SmallPtrSet<Function *, 8> WithRegions;
+  foldPlaceholders(
+      M,
+      [&](unsigned Id) {
+        return AllowAssumptions && Id < Results.size() &&
+               Results[Id] == Outcome::Sound;
+      },
+      Refs,
+      [&](Function &F, unsigned Id) {
+        Assumed[Id] = true;
+        WithRegions.insert(&F);
+      });
+  if (Function *Proven = M.getFunction(cs::ProvenFn))
+    Refs.insert(Proven);
+  if (Function *Unproven = M.getFunction(cs::UnprovenFn))
+    Refs.insert(Unproven);
+  // What is left of a kept assumption is its predicate, whose calls the
+  // shadow judged to have no effect: say so, so that the predicate is never
+  // evaluated once the assumption has been used.
+  unsigned PredKind = M.getContext().getMDKindID(cs::PredicateMD);
+  for (Function *F : WithRegions)
+    for (Instruction &I : instructions(*F)) {
+      int Tag = getPredicateTag(I);
+      if (Tag < 0)
+        continue;
+      if (auto *CB = dyn_cast<CallBase>(&I);
+          CB && !isa<IntrinsicInst>(CB) &&
+          static_cast<unsigned>(Tag) < Assumed.size() && Assumed[Tag]) {
+        CB->setOnlyReadsMemory();
+        CB->addFnAttr(Attribute::WillReturn);
+        CB->setDoesNotThrow();
+      }
+      I.setMetadata(PredKind, nullptr);
+    }
+  eraseUnusedGlobals(M, Refs);
+  M.eraseNamedMetadata(List);
+
+  // The diagnostics, in the order code generation met the evaluations.
+  for (unsigned Id = 0; Id != Records.size(); ++Id) {
+    const ObligationRecord &R = Records[Id];
+    ContractProofResult Result;
+    if (R.Decision == cs::TakenAlwaysFalse) {
+      Result = ContractProofResult::AlwaysFalse;
+    } else if (R.Decision == cs::TakenUnproven) {
+      Result = ContractProofResult::Unproven;
+    } else {
+      Outcome O = Results[Id];
+      unsigned Index = O == Outcome::Sound         ? 0
+                       : O == Outcome::Conditional ? 1
+                       : O == Outcome::Unproven    ? 2
+                                                   : 3;
+      Diags.Report(R.Loc, diag::remark_contract_proof) << Index << Assumed[Id];
+      if (O == Outcome::Sound || O == Outcome::Conditional)
+        continue;
+      Result = O == Outcome::AlwaysFalse ? ContractProofResult::AlwaysFalse
+                                         : ContractProofResult::Unproven;
+    }
+    reportContractObligation(Diags, R.Flags, R.Loc, R.Range, R.PredRange,
+                             Result);
+  }
+  return !WithRegions.empty();
+}
+
+namespace {
+/// Deletes the assumptions made of proven evaluations, at the end of the
+/// optimization pipeline (registerContractAssumeCleanup).
+struct ContractAssumeCleanupPass
+    : RequiredPassInfoMixin<ContractAssumeCleanupPass> {
+  PreservedAnalyses run(llvm::Module &M, ModuleAnalysisManager &) {
+    unsigned Kind = M.getContext().getMDKindID(cs::AssumeMD);
+    SmallVector<AssumeInst *, 8> Assumes;
+    for (Function &F : M)
+      for (Instruction &I : instructions(F))
+        if (auto *A = dyn_cast<AssumeInst>(&I); A && A->getMetadata(Kind))
+          Assumes.push_back(A);
+    if (Assumes.empty())
+      return PreservedAnalyses::all();
+    SmallPtrSet<GlobalValue *, 16> Refs;
+    SmallPtrSet<const Constant *, 16> Seen;
+    for (AssumeInst *A : Assumes) {
+      Value *Cond = A->getArgOperand(0);
+      A->eraseFromParent();
+      RecursivelyDeleteTriviallyDeadInstructions(
+          Cond, /*TLI=*/nullptr, /*MSSAU=*/nullptr, [&](Value *V) {
+            for (const Use &Op : cast<Instruction>(V)->operands())
+              collectGlobals(Op.get(), Refs, Seen);
+          });
+    }
+    eraseUnusedGlobals(M, Refs);
+    return PreservedAnalyses::none();
+  }
+};
+} // namespace
+
+void CodeGen::registerContractAssumeCleanup(PassBuilder &PB) {
+  PB.registerOptimizerLastEPCallback(
+      [](ModulePassManager &MPM, OptimizationLevel, ThinOrFullLTOPhase) {
+        MPM.addPass(ContractAssumeCleanupPass());
+      });
+}

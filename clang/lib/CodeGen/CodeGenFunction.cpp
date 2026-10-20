@@ -3119,6 +3119,9 @@ void CodeGenFunction::InsertHelper(llvm::Instruction *I,
   LoopStack.InsertHelper(I);
   if (IsSanitizerScope)
     I->setNoSanitizeMetadata();
+  // P4405 proving hook.
+  if (ContractShadow)
+    noteContractShadowInstruction(I);
 }
 
 void CGBuilderInserter::InsertHelper(

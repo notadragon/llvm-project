@@ -8151,6 +8151,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_p4405);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_fold,
                     options::OPT_fno_contracts_prove_fold);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_shadow,
+                    options::OPT_fno_contracts_prove_shadow);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_assume,
                     options::OPT_fno_contracts_prove_assume);
     Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
@@ -8178,6 +8180,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                       options::OPT_fno_contracts_p4405);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_fold,
                       options::OPT_fno_contracts_prove_fold);
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_shadow,
+                      options::OPT_fno_contracts_prove_shadow);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_assume,
                       options::OPT_fno_contracts_prove_assume);
     }

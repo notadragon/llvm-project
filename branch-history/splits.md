@@ -277,8 +277,12 @@ widened for P3100 (`3000-p3097`).
 `emitCheckForSemantic`, the per-semantic check body, is the base
 facility's, and the point where a P4405 prove or diagnose evaluation is
 diagnosed instead of checked.  That early exit, which calls
-`diagnoseUnprovenContract`, is `4900-p4405`'s.
+`diagnoseUnprovenContract`, is `4900-p4405`'s; the proof shadow's hook at
+the top, which emits an earlier evaluation's assumption in a shadow, is
+`4920-p4405-shadow`'s.
 
+- +/^  \/\/ P4405 proving hook: in a proof shadow, an assumption\.$/
+- +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
 - +/^  \/\/ P4405: prove and diagnose have no run-time effect -- the predicate is not$/
 - +/^  const auto Style = \[&\]\(\) \{$/
 
@@ -292,22 +296,55 @@ P4405 proving interface is `4900-p4405`'s.
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
 
-The P4405 proving interface's source (`4900-p4405`) and the folding
-strategy's (`4910-p4405-fold`).
+The P4405 proving interface's source (`4900-p4405`), the folding
+strategy's (`4910-p4405-fold`) and the proof shadow's
+(`4920-p4405-shadow`).
 
 - +/^  ContractProveFold\.cpp$/
+- +/^  ContractProveShadow\.cpp$/
 
-## clang/lib/CodeGen/ContractProve.h#0.10
+## clang/lib/CodeGen/ContractProve.h#0.12
 
-The folding strategy's declaration is `4910-p4405-fold`'s; the end of the
-header, `4900-p4405`'s.
+The folding strategy's declaration is `4910-p4405-fold`'s, whole: cut at
+its declaration only so that `4900-p4405`'s `#0` leaves it alone.
+
+- +/^extern const ContractProofStrategy ContractProveFoldStrategy;$/
+
+## clang/lib/CodeGen/ContractProve.h#0.13
+
+The proof shadow strategy's declaration is `4920-p4405-shadow`'s; the end
+of the header, `4900-p4405`'s.
 
 - +/^} \/\/ namespace CodeGen$/
 
 ## clang/lib/CodeGen/ContractProve.cpp#0.2
 
 The registry is `4900-p4405`'s, null-terminated so that it is valid with
-no strategy; the folding strategy's entry is `4910-p4405-fold`'s.
+no strategy; the folding strategy's entry is `4910-p4405-fold`'s, the proof
+shadow's `4920-p4405-shadow`'s.
 
 - +/^    &ContractProveFoldStrategy,$/
+- +/^    &ContractProveShadowStrategy,$/
 - +/^    nullptr,$/
+
+## clang/lib/CodeGen/CodeGenFunction.h#2
+
+The contract emission state is the base facility's; the proof shadow's
+state and helpers in the middle of it are `4920-p4405-shadow`'s.
+
+- +/^  \/\/\/ P4405 proof shadows \(ContractProveShadow\.cpp\): set while a proof shadow,$/
+- +/^  CurrentContractInfo \*CurContract\(\);$/
+
+## clang/lib/CodeGen/CodeGenModule.h#5.1
+
+`diagnoseUnprovenContract` is `4900-p4405`'s; the proof shadow's
+declarations after it, `4920-p4405-shadow`'s.
+
+- +/^  \/\/\/ P4405 proof shadows \(ContractProveShadow\.cpp\): the strategy's state,$/
+
+## clang/lib/CodeGen/CodeGenModule.h#5.2
+
+The set of evaluations already diagnosed is `4900-p4405`'s; the proof
+shadow's state after it, `4920-p4405-shadow`'s.
+
+- +/^  \/\/\/ P4405: the proof shadow strategy's state\.$/

@@ -17,12 +17,16 @@
 // of its own (ContractProveFold.cpp) behind ContractProofStrategy; nothing
 // else in code generation knows which strategies exist.
 //
-// A deferred strategy (one that cannot answer at the emission point, such as
-// a proof decided by an LLVM pass) plugs in here: it adds a Deferred result,
-// which proveContract returns when no strategy proved the evaluation and the
-// deferring one accepted it, and the emission point then places that
-// strategy's marker instead of diagnosing.  The query would then also carry
-// the CodeGenFunction emitting the evaluation, for the marker.
+// A deferring strategy (one that cannot answer at the emission point, such as
+// the proof shadow, ContractProveShadow.cpp, decided by the back end) answers
+// Deferred, which proveContract returns when no strategy proved the
+// evaluation and a deferring one accepted it.  The emission point then asks
+// placeDeferredContractProof to place that strategy's marker, through the
+// CodeGenFunction in the query, instead of diagnosing; every later emission
+// of the same evaluation (a constructor's other variant, a proof shadow) is
+// placed the same way.  A strategy may also take over a diagnostic decided
+// at once (takeContractDiagnostic), to issue it in order with the deferred
+// ones.
 //
 //===----------------------------------------------------------------------===//
 
@@ -39,6 +43,7 @@ class FunctionDecl;
 class LangOptions;
 
 namespace CodeGen {
+class CodeGenFunction;
 
 /// What a strategy concluded about one evaluation.
 enum class ContractProofResult {
@@ -54,6 +59,9 @@ enum class ContractProofResult {
   /// Not proven, and shown to be false whenever it is evaluated: diagnosed
   /// as "contract predicate is always false".  A refinement of Unproven.
   AlwaysFalse,
+  /// Not decided here: a deferring strategy will decide, and diagnose, the
+  /// evaluation later.  Only a strategy with PlaceDeferred may answer this.
+  Deferred,
 };
 
 /// Whether \p R suppresses the diagnostic.
@@ -78,6 +86,9 @@ struct ContractProofQuery {
   /// whose parameters the predicate names: a strategy may use the call's
   /// arguments for them.  Null otherwise.
   const FunctionDecl *Callee = nullptr;
+  /// The function being emitted, in which a deferring strategy places its
+  /// marker.  Null if there is none.
+  CodeGenFunction *CGF = nullptr;
 };
 
 /// A proving strategy.  A plain aggregate, so that the registry is
@@ -91,16 +102,41 @@ struct ContractProofStrategy {
   bool (*IsEnabled)(const LangOptions &LangOpts);
   /// Try to prove \p Q's predicate.
   ContractProofResult (*Prove)(const ContractProofQuery &Q);
+  /// For a deferring strategy, else null: place what the strategy emits for
+  /// \p Q's evaluation in \p Q.CGF, if the evaluation is deferred to it --
+  /// or, with \p Defer, defer it now (after Prove answered Deferred) -- and
+  /// return whether it did.
+  bool (*PlaceDeferred)(const ContractProofQuery &Q, bool Defer) = nullptr;
+  /// Optional: take over the diagnostic of \p Q's evaluation, decided \p R
+  /// (Unproven or AlwaysFalse) at once, to issue it later; return whether it
+  /// did.
+  bool (*TakeDiagnostic)(const ContractProofQuery &Q,
+                         ContractProofResult R) = nullptr;
 };
 
 /// Ask each enabled strategy about \p Q: the first Sound or AlwaysFalse
-/// answer wins, else Conditional if any strategy gave it, else Unproven.
-/// With every strategy disabled, Unproven.
+/// answer wins, else Conditional if any strategy gave it, else Deferred if a
+/// strategy deferred it, else Unproven.  With every strategy disabled,
+/// Unproven.
 ContractProofResult proveContract(const ContractProofQuery &Q,
                                   const LangOptions &LangOpts);
 
+/// Have the enabled deferring strategy that holds \p Q's evaluation -- or,
+/// with \p Defer, the first that accepts it -- place its marker; return
+/// whether one did.
+bool placeDeferredContractProof(const ContractProofQuery &Q,
+                                const LangOptions &LangOpts, bool Defer);
+
+/// Let an enabled strategy take over the diagnostic of \p Q's evaluation,
+/// decided \p R at once; return whether one did.
+bool takeContractDiagnostic(const ContractProofQuery &Q, ContractProofResult R,
+                            const LangOptions &LangOpts);
+
 /// -fcontracts-prove-fold (ContractProveFold.cpp).
 extern const ContractProofStrategy ContractProveFoldStrategy;
+
+/// -fcontracts-prove-shadow (ContractProveShadow.cpp).
+extern const ContractProofStrategy ContractProveShadowStrategy;
 
 } // namespace CodeGen
 } // namespace clang

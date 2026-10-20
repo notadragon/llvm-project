@@ -537,16 +537,28 @@ void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
 void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
                                              ContractEvaluationSemantic Sem,
                                              const Expr *CallSite,
-                                             const FunctionDecl *Callee) {
+                                             const FunctionDecl *Callee,
+                                             CodeGenFunction *CGF) {
   assert(isProvingContractSemantic(Sem) && "not prove or diagnose");
   // An invalid assertion has been diagnosed already.
-  if (S.isInvalid() ||
-      !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
+  if (S.isInvalid())
     return;
   // P4405 proving hook.
-  ContractProofResult Proof = proveContract(
-      {getContext(), S, Sem, S.getCond(), CallSite, Callee}, getLangOpts());
+  ContractProofQuery Query{getContext(), S,      Sem, S.getCond(),
+                           CallSite,     Callee, CGF};
+  // An evaluation deferred to a strategy is placed wherever it is emitted.
+  if (placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/false) ||
+      !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
+    return;
+  ContractProofResult Proof = proveContract(Query, getLangOpts());
   if (isContractProofProven(Proof))
+    return;
+  if (Proof == ContractProofResult::Deferred &&
+      placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/true))
+    return;
+  if (Proof == ContractProofResult::Deferred)
+    Proof = ContractProofResult::Unproven;
+  if (takeContractDiagnostic(Query, Proof, getLangOpts()))
     return;
   bool AlwaysFalse = Proof == ContractProofResult::AlwaysFalse;
   unsigned ID = Sem == ContractEvaluationSemantic::Prove
@@ -596,7 +608,7 @@ void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
     if (isProvingContractSemantic(Sem))
       CGM.diagnoseUnprovenContract(
           *CS, Sem, CallSite,
-          CS->getContractKind() == ContractKind::Pre ? FD : nullptr);
+          CS->getContractKind() == ContractKind::Pre ? FD : nullptr, this);
   }
 }
 
@@ -3246,6 +3258,11 @@ static bool contractLocalHandlerAlwaysRethrows(CodeGenFunction &CGF,
 void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
                                            ContractEvaluationSemantic Semantic,
                                            llvm::BasicBlock *ContinueBlock) {
+  // P4405 proving hook: in a proof shadow, an assumption.
+  if (ContractShadow && !ContinueBlock &&
+      emitContractShadowAssumption(S, Semantic))
+    return;
+
   // P3100 "assume" deliberately emits no check today, exactly like "ignore".
   // GCC does the same (gcc/cp/contracts.cc, contract_semantic_emits_no_check),
   // so the two implementations agree on the observable behaviour.  Lowering it
@@ -3267,7 +3284,8 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   // never gets here with either: its table records them as ignore.
   if (isProvingContractSemantic(Semantic)) {
     assert(!ContinueBlock && "a dynamic selection is never prove or diagnose");
-    CGM.diagnoseUnprovenContract(S, Semantic);
+    CGM.diagnoseUnprovenContract(S, Semantic, /*CallSite=*/nullptr,
+                                 /*Callee=*/nullptr, this);
     return;
   }
 

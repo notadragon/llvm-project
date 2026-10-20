@@ -1942,10 +1942,16 @@ defm contracts_prove_fold : BoolFOption<"contracts-prove-fold",
           "Prove the predicates of prove and diagnose evaluations that fold to true, and diagnose those that fold to false as always false (implied by -fcontracts-p4405)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
+defm contracts_prove_shadow : BoolFOption<"contracts-prove-shadow",
+  LangOpts<"ContractsProveShadow">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "When optimizing, prove the predicates of prove and diagnose evaluations in an optimized copy of each function holding one, never emitted (implied by -fcontracts-p4405)">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
 defm contracts_prove_assume : BoolFOption<"contracts-prove-assume",
   LangOpts<"ContractsProveAssume">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Treat a soundly proven prove or diagnose evaluation as an assumption (implied by -fcontracts-p4405; no effect with folding, the only proving strategy)">,
+          "Treat a prove or diagnose evaluation the proof shadow proves soundly as an assumption (implied by -fcontracts-p4405; no effect with folding alone)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contract_bypass_rethrowing_local_handler :

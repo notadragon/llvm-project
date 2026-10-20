@@ -3932,6 +3932,8 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
   if (Opts.ContractsP4405) {
     if (!Opts.ContractsProveFold)
       GenerateArg(Consumer, OPT_fno_contracts_prove_fold);
+    if (!Opts.ContractsProveShadow)
+      GenerateArg(Consumer, OPT_fno_contracts_prove_shadow);
     if (!Opts.ContractsProveAssume)
       GenerateArg(Consumer, OPT_fno_contracts_prove_assume);
   }
@@ -4989,6 +4991,8 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   if (Opts.ContractsP4405) {
     Opts.ContractsProveFold = Args.hasFlag(OPT_fcontracts_prove_fold,
                                            OPT_fno_contracts_prove_fold, true);
+    Opts.ContractsProveShadow = Args.hasFlag(
+        OPT_fcontracts_prove_shadow, OPT_fno_contracts_prove_shadow, true);
     Opts.ContractsProveAssume = Args.hasFlag(
         OPT_fcontracts_prove_assume, OPT_fno_contracts_prove_assume, true);
   }

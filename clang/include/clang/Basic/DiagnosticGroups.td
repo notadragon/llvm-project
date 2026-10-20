@@ -2097,6 +2097,10 @@ def ContractConfiguration : DiagGroup<"contract-configuration">;
 // proven.
 def ContractUnproven : DiagGroup<"contract-unproven">;
 
+// P4405: a remark giving the proof shadow's result for each evaluation it
+// decided (-Rcontract-proof).
+def ContractProof : DiagGroup<"contract-proof">;
+
 def ContractWarning : DiagGroup<"contracts",
                                 [ContractViolation, ContractInvalidLabelFacet,
                                  ContractConfiguration, ContractUnproven]>;
