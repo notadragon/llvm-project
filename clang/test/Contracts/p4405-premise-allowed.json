@@ -1,0 +1,7 @@
+[
+  {"match": {"location": "p4405-premise-allowed.cpp:200"}, "output": {"semantic": "assume"}},
+  {"match": {"location": "p4405-premise-allowed.cpp:217"}, "output": {"semantic": "assume"}},
+  {"match": {"caller": true, "namespace": "cs"}, "output": {"semantic": "enforce"}},
+  {"match": {"kind": "contract_assert", "caller": false}, "output": {"semantic": "diagnose"}},
+  {"match": {"caller": false}, "output": {"semantic": "enforce"}}
+]

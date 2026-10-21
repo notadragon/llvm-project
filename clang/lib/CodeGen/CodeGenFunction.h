@@ -476,8 +476,11 @@ public:
   bool isInContractShadowLoop() const { return !BreakContinueStack.empty(); }
   /// P4405: in a proof shadow, emit the assumption an evaluation of \p S with
   /// \p Sem makes there, if any, instead of its check; return whether it did.
+  /// \p Dynamic: one arm of a dynamic selection (never an assumption).  In a
+  /// real function, note the premise a terminating check makes; never emit.
   bool emitContractShadowAssumption(const ContractStmt &S,
-                                    ContractEvaluationSemantic Sem);
+                                    ContractEvaluationSemantic Sem,
+                                    bool Dynamic);
   /// P4405: emit the predicate of obligation \p Id, the evaluation of \p S
   /// (at the call \p CallSite of \p Callee for a caller-side one, with its
   /// arguments for the parameters): in a proof shadow as the obligation, in a

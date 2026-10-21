@@ -3259,8 +3259,8 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
                                            ContractEvaluationSemantic Semantic,
                                            llvm::BasicBlock *ContinueBlock) {
   // P4405 proving hook: in a proof shadow, an assumption.
-  if (ContractShadow && !ContinueBlock &&
-      emitContractShadowAssumption(S, Semantic))
+  // Elsewhere, a terminating check is noted as a premise of this function.
+  if (emitContractShadowAssumption(S, Semantic, ContinueBlock != nullptr))
     return;
 
   // P3100 "assume" deliberately emits no check today, exactly like "ignore".

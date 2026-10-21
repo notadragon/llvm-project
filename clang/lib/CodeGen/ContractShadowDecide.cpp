@@ -37,6 +37,21 @@
 // variant of a constructor) are merged, the worst result winning.  An
 // obligation no shadow holds is unproven.
 //
+// Premises decided by this TU (the spec's rule).  A terminating check whose
+// allowed set admits a continuing semantic is a premise only where this
+// TU's copy of its function runs: the functions holding one are listed by
+// code generation (PremisesMD), and cloning keeps every linkage, so LLVM's
+// refusal to reason from an inexact definition (linkonce_odr, weak_odr,
+// available_externally, weak) holds in the proof module as in the real one.
+// What the proof module's inliner inlined into what is recorded from its
+// remarks.  A shadow is conditional if it, or a function with an exact
+// definition it calls out of line (transitively), calls out of line a
+// replaceable function whose code holds such a premise (or inlined one).  If
+// its code relies on an inlined copy of one, a proof whose assumption the
+// real code keeps stays sound by making each such call always_inline in the
+// real module (checked to be possible, and at the end of the pipeline to
+// have happened); otherwise it is conditional.
+//
 // The real module.  The shadows are deleted, each __clang_contract_proven
 // region is kept (a sound proof: the predicate's calls are marked as only
 // reading memory, so that nothing of it is left once the assumption is
@@ -51,16 +66,22 @@
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/DiagnosticIDs.h"
 #include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringMap.h"
+#include "llvm/ADT/StringSet.h"
 #include "llvm/Analysis/CFG.h"
+#include "llvm/Analysis/InlineCost.h"
 #include "llvm/Analysis/TargetLibraryInfo.h"
+#include "llvm/Analysis/TargetTransformInfo.h"
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/Comdat.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DiagnosticHandler.h"
+#include "llvm/IR/DiagnosticInfo.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/IntrinsicInst.h"
@@ -69,19 +90,32 @@
 #include "llvm/IR/Verifier.h"
 #include "llvm/Passes/OptimizationLevel.h"
 #include "llvm/Passes/PassBuilder.h"
+#include "llvm/Support/CommandLine.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
+#include "llvm/Target/TargetMachine.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 #include "llvm/Transforms/Utils/Cloning.h"
 #include "llvm/Transforms/Utils/Local.h"
 #include "llvm/Transforms/Utils/ModuleUtils.h"
 #include "llvm/Transforms/Utils/ValueMapper.h"
+#include <list>
+#include <set>
+#include <string>
 
 using namespace clang;
 using namespace CodeGen;
 using namespace llvm;
 namespace cs = contract_shadow;
+
+/// Testing aid: with it off, a sound proof that relies on the shadow's
+/// inlining of a replaceable callee is conditional instead of making the
+/// real function inline that callee too.
+static cl::opt<bool> ContractProofForceInline(
+    "contract-proof-force-inline", cl::init(true), cl::Hidden,
+    cl::desc("P4405: make the real function inline a replaceable callee "
+             "whose inlining into the proof shadow a sound proof relies on"));
 
 namespace {
 /// An obligation as code generation recorded it.
@@ -113,16 +147,62 @@ struct ShadowFacts {
   /// The functions its predicates call, judged once it is optimized.  Like
   /// the shadow, kept alive (llvm.compiler.used), so not deleted.
   SmallVector<Function *, 4> Callees;
+  /// Once optimized: it relies on a premise this TU does not decide, through
+  /// a call out of line (the replaceable-callee check).
+  bool Undecided = false;
+  /// Once optimized: the inlinings (caller, callee, by name in the proof
+  /// module) of replaceable functions its code relies on for premises, which
+  /// the real code must make too.
+  SmallVector<std::pair<std::string, std::string>, 2> Inlinings;
 };
 
-/// Swallows every diagnostic and remark of the proof module's optimization.
-struct SilentDiagnosticHandler : DiagnosticHandler {
-  bool handleDiagnostics(const DiagnosticInfo &) override { return true; }
+/// What the proof module knows of a function before it is optimized.
+struct FunctionFacts {
+  /// Another TU's definition may be the one the program uses: the
+  /// definition is not exact (linkonce_odr, weak_odr, available_externally,
+  /// weak, linkonce) or there is none here.
+  bool Replaceable = true;
+  /// Its code holds a terminating check whose premise only this TU's copy
+  /// decides (the premise list).
+  bool Premise = false;
+};
+
+/// Records which functions the proof module's inliner inlines into which
+/// (its "inline" remarks), and swallows every other diagnostic and remark of
+/// the proof module's optimization.  Only passed remarks of the inliner are
+/// enabled, so the inliner computes nothing it would not compute otherwise.
+struct InlineRecorder : DiagnosticHandler {
+  /// The names of the functions by their remark spelling (no \1 prefix).
+  const StringMap<std::string> &Names;
+  /// Caller name -> callee names.
+  StringMap<StringSet<>> &Inlined;
+  InlineRecorder(const StringMap<std::string> &Names,
+                 StringMap<StringSet<>> &Inlined)
+      : Names(Names), Inlined(Inlined) {}
+  bool isPassedOptRemarkEnabled(StringRef PassName) const override {
+    return PassName == "inline";
+  }
+  bool isMissedOptRemarkEnabled(StringRef) const override { return false; }
+  bool isAnalysisRemarkEnabled(StringRef) const override { return false; }
+  bool isAnyRemarkEnabled() const override { return true; }
+  bool handleDiagnostics(const DiagnosticInfo &DI) override {
+    const auto *R = dyn_cast<OptimizationRemark>(&DI);
+    if (!R || StringRef(R->getPassName()) != "inline")
+      return true;
+    for (const DiagnosticInfoOptimizationBase::Argument &A : R->getArgs())
+      if (A.Key == "Callee") {
+        auto It = Names.find(A.Val);
+        Inlined[R->getFunction().getName()].insert(
+            It != Names.end() ? StringRef(It->second) : StringRef(A.Val));
+      }
+    return true;
+  }
 };
 } // namespace
 
 bool CodeGen::moduleHasContractProofs(const llvm::Module &M) {
-  return M.getNamedMetadata(cs::ObligationsMD) != nullptr;
+  return M.getNamedMetadata(cs::ObligationsMD) != nullptr ||
+         M.getNamedMetadata(cs::PremisesMD) != nullptr;
 }
 
 //===----------------------------------------------------------------------===//
@@ -435,15 +515,75 @@ static void optimizeProofModule(llvm::Module &P, TargetMachine *TM,
 // The decision
 //===----------------------------------------------------------------------===//
 
+/// The real function a proof-module function named \p Name stands for: the
+/// shadow's real function, or the function of that name.
+static Function *getRealFunction(llvm::Module &M, StringRef Name) {
+  Name.consume_back(".contract.proof");
+  return M.getFunction(Name);
+}
+
+/// The calls in \p Caller of \p Callee that the real code makes (not those of
+/// an assumption's predicate).
+static SmallVector<CallBase *, 2> getRealCalls(Function &Caller,
+                                               Function &Callee) {
+  SmallVector<CallBase *, 2> Calls;
+  for (Instruction &I : instructions(Caller))
+    if (auto *CB = dyn_cast<CallBase>(&I);
+        CB && CB->getCalledFunction() == &Callee &&
+        getPredicateTag(*CB) < 0)
+      Calls.push_back(CB);
+  return Calls;
+}
+
+/// Whether every call the real code makes in \p Caller of \p Callee (at
+/// least one) can be made always_inline and would then be inlined: what
+/// LLVM's inliners require of an always_inline call.
+static bool canForceInline(Function &Caller, Function &Callee,
+                           TargetMachine *TM,
+                           const TargetLibraryInfoImpl &TLII) {
+  if (Callee.isDeclaration())
+    return false;
+  SmallVector<CallBase *, 2> Calls = getRealCalls(Caller, Callee);
+  if (Calls.empty())
+    return false;
+  TargetTransformInfo TTI = TM ? TM->getTargetTransformInfo(Callee)
+                               : TargetTransformInfo(Callee.getDataLayout());
+  std::list<TargetLibraryInfo> TLIs;
+  auto GetTLI = [&](Function &F) -> const TargetLibraryInfo & {
+    return TLIs.emplace_back(TLII, &F);
+  };
+  for (CallBase *CB : Calls) {
+    bool Had = CB->getAttributes().hasFnAttr(Attribute::AlwaysInline);
+    if (!Had)
+      CB->addFnAttr(Attribute::AlwaysInline);
+    std::optional<InlineResult> R =
+        getAttributeBasedInliningDecision(*CB, &Callee, TTI, GetTLI);
+    if (!Had)
+      CB->removeFnAttr(Attribute::AlwaysInline);
+    if (!R || !R->isSuccess())
+      return false;
+  }
+  return true;
+}
+
 /// Decide the obligations the shadows \p Shadows of \p M hold, into
-/// \p Results.
+/// \p Results.  \p Premises: the real functions whose code holds a premise
+/// only this TU's copy decides.  \p Regions: the obligations whose
+/// assumption the real code may keep (\p AllowAssumptions).  \p Forced
+/// receives the calls (caller, callee) the real code must inline because a
+/// sound proof relies on the shadow's inlining of them.
 static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           ArrayRef<ObligationRecord> Records,
                           MutableArrayRef<Outcome> Results, TargetMachine *TM,
                           const PipelineTuningOptions &PTO,
                           const TargetLibraryInfoImpl &TLII,
                           OptimizationLevel Level, bool Verify,
-                          IntrusiveRefCntPtr<vfs::FileSystem> FS) {
+                          IntrusiveRefCntPtr<vfs::FileSystem> FS,
+                          const SmallPtrSetImpl<Function *> &Premises,
+                          const DenseSet<unsigned> &Regions,
+                          bool AllowAssumptions,
+                          SmallVectorImpl<std::pair<Function *, Function *>>
+                              &Forced) {
   // What the proof module holds: the shadows and, transitively, the
   // functions they use, and the constant variables any of them reads.
   SmallPtrSet<const GlobalValue *, 32> Keep;
@@ -494,6 +634,27 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   SmallPtrSet<GlobalValue *, 8> Unused;
   foldPlaceholders(*P, [](unsigned) { return false; }, Unused);
 
+  // What the rule needs to know of each function: whether its definition is
+  // exact (cloning keeps every linkage, so LLVM's own refusal to reason from
+  // an inexact definition applies here as in the real module), and whether
+  // its code holds a premise only this TU's copy decides.
+  StringMap<FunctionFacts> FnFacts;
+  StringMap<std::string> RemarkNames;
+  for (Function &F : M) {
+    auto It = VMap.find(&F);
+    if (It == VMap.end())
+      continue;
+    auto *PF = dyn_cast<Function>(It->second);
+    if (!PF)
+      continue;
+    FunctionFacts &FF = FnFacts[PF->getName()];
+    FF.Replaceable = !PF->hasExactDefinition();
+    FF.Premise = Premises.count(&F) != 0;
+  }
+  for (Function &PF : *P)
+    RemarkNames[GlobalValue::dropLLVMManglingEscape(PF.getName())] =
+        PF.getName().str();
+
   // What each shadow holds, before it is optimized.
   SmallVector<ShadowFacts, 8> Facts;
   SmallVector<GlobalValue *, 16> Used;
@@ -536,12 +697,89 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   if (Verify && verifyModule(*P, &errs()))
     report_fatal_error("broken P4405 proof module");
 
+  StringMap<StringSet<>> Inlined;
   {
     LLVMContext &Ctx = M.getContext();
     std::unique_ptr<DiagnosticHandler> Saved = Ctx.getDiagnosticHandler();
-    Ctx.setDiagnosticHandler(std::make_unique<SilentDiagnosticHandler>());
+    Ctx.setDiagnosticHandler(
+        std::make_unique<InlineRecorder>(RemarkNames, Inlined));
     optimizeProofModule(*P, TM, PTO, TLII, Level, std::move(FS));
     Ctx.setDiagnosticHandler(std::move(Saved));
+  }
+
+  // The premises decided by this TU.  A function made during optimization
+  // is unknown: replaceable, holding a premise (conservatively).
+  auto IsReplaceable = [&](StringRef Name) {
+    auto It = FnFacts.find(Name);
+    return It == FnFacts.end() || It->second.Replaceable;
+  };
+  // The functions whose code, with what the proof module inlined into it
+  // (transitively), holds a premise.
+  StringSet<> HoldsPremise;
+  for (auto &Entry : FnFacts)
+    if (Entry.second.Premise)
+      HoldsPremise.insert(Entry.first());
+  for (auto &Edges : Inlined)
+    for (auto &Callee : Edges.second)
+      if (!FnFacts.count(Callee.getKey()))
+        HoldsPremise.insert(Callee.getKey());
+  for (bool Changed = true; Changed;) {
+    Changed = false;
+    for (auto &Edges : Inlined)
+      if (!HoldsPremise.count(Edges.first()))
+        for (auto &Callee : Edges.second)
+          if (HoldsPremise.count(Callee.getKey())) {
+            HoldsPremise.insert(Edges.first());
+            Changed = true;
+            break;
+          }
+  }
+  for (ShadowFacts &SF : Facts) {
+    // The code whose facts reach the shadow: its own, with what it inlined,
+    // and that of each function it calls out of line whose definition is
+    // exact (LLVM derives nothing from an inexact one), transitively.
+    SmallVector<Function *, 8> Reach{SF.Fn};
+    SmallPtrSet<Function *, 8> InReach{SF.Fn};
+    std::set<std::pair<std::string, std::string>> Needed;
+    for (size_t I = 0; I != Reach.size(); ++I) {
+      Function *X = Reach[I];
+      // Rule 1: an inlined copy of a replaceable function holding (or
+      // having inlined) a premise is this TU's code only where the real code
+      // inlines it too.
+      SmallVector<StringRef, 8> Work{X->getName()};
+      StringSet<> Seen;
+      Seen.insert(X->getName());
+      while (!Work.empty()) {
+        StringRef A = Work.pop_back_val();
+        auto It = Inlined.find(A);
+        if (It == Inlined.end())
+          continue;
+        for (auto &Entry : It->second) {
+          StringRef B = Entry.getKey();
+          if (!HoldsPremise.count(B))
+            continue;
+          if (IsReplaceable(B))
+            Needed.insert({A.str(), B.str()});
+          if (Seen.insert(B).second)
+            Work.push_back(B);
+        }
+      }
+      // The replaceable-callee check: a call out of line of a replaceable
+      // function whose code holds a premise.
+      for (Instruction &Inst : instructions(*X)) {
+        auto *CB = dyn_cast<CallBase>(&Inst);
+        Function *Z = CB ? CB->getCalledFunction() : nullptr;
+        if (!Z || Z->isIntrinsic() || Z == SF.Fn ||
+            Z->getName() == cs::UnprovenFn || Z->getName() == cs::ProvenFn)
+          continue;
+        if (IsReplaceable(Z->getName())) {
+          SF.Undecided |= HoldsPremise.count(Z->getName()) != 0;
+        } else if (!Z->isDeclaration() && InReach.insert(Z).second) {
+          Reach.push_back(Z);
+        }
+      }
+    }
+    SF.Inlinings.assign(Needed.begin(), Needed.end());
   }
 
   // Surviving failures.
@@ -585,13 +823,37 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
 
   DenseMap<Function *, bool> Memo;
   for (const ShadowFacts &SF : Facts) {
-    bool Conditional = SF.Conditional;
+    bool Conditional = SF.Conditional || SF.Undecided;
     for (Function *F : SF.Callees)
       if (!isSideEffectFree(F, Memo))
         Conditional = true;
     for (unsigned Id : SF.Obligations)
       if (Surviving.count(Id))
         Conditional = true;
+    // Rule 1 for what the shadow inlined: the proof is sound only if the real
+    // code inlines the same replaceable functions.  That is made so (the
+    // calls become always_inline) only for a proof whose assumption the real
+    // code keeps; otherwise it is conditional, and the real code unchanged.
+    if (!Conditional && !SF.Inlinings.empty()) {
+      bool Kept = AllowAssumptions && ContractProofForceInline &&
+                  llvm::any_of(SF.Obligations, [&](unsigned Id) {
+                    return Regions.contains(Id) && !Surviving.count(Id);
+                  });
+      SmallVector<std::pair<Function *, Function *>, 2> Calls;
+      for (auto &[A, B] : SF.Inlinings) {
+        Function *RA = getRealFunction(M, A);
+        Function *RB = M.getFunction(B);
+        if (!Kept || !RA || !RB || !canForceInline(*RA, *RB, TM, TLII)) {
+          Kept = false;
+          break;
+        }
+        Calls.push_back({RA, RB});
+      }
+      if (Kept)
+        llvm::append_range(Forced, Calls);
+      else
+        Conditional = true;
+    }
     for (unsigned Id : SF.Obligations) {
       if (Id >= Results.size())
         continue;
@@ -615,6 +877,15 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
                                    bool AllowAssumptions,
                                    IntrusiveRefCntPtr<vfs::FileSystem> FS,
                                    DiagnosticsEngine &Diags) {
+  // The functions whose code holds a premise only this TU's copy decides.
+  SmallPtrSet<Function *, 16> Premises;
+  if (NamedMDNode *PL = M.getNamedMetadata(cs::PremisesMD)) {
+    for (const MDNode *N : PL->operands())
+      if (N->getNumOperands() == 1)
+        if (auto *F = mdconst::dyn_extract_or_null<Function>(N->getOperand(0)))
+          Premises.insert(F);
+    M.eraseNamedMetadata(PL);
+  }
   NamedMDNode *List = M.getNamedMetadata(cs::ObligationsMD);
   if (!List)
     return false;
@@ -634,10 +905,19 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
     if (F.hasFnAttribute(cs::ShadowAttr))
       Shadows.push_back(&F);
 
+  // The obligations whose assumption the real code may keep.
+  DenseSet<unsigned> Regions;
+  if (Function *Proven = M.getFunction(cs::ProvenFn))
+    for (User *U : Proven->users())
+      if (auto *CI = dyn_cast<CallInst>(U))
+        Regions.insert(
+            cast<ConstantInt>(CI->getArgOperand(0))->getZExtValue());
+
   SmallVector<Outcome, 16> Results(Records.size(), Outcome::Pending);
+  SmallVector<std::pair<Function *, Function *>, 4> Forced;
   if (!Shadows.empty() && Level != OptimizationLevel::O0)
     decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
-                  std::move(FS));
+                  std::move(FS), Premises, Regions, AllowAssumptions, Forced);
   // An obligation no shadow decided, or one also emitted where no shadow
   // covers it, is unproven.
   for (unsigned Id = 0; Id != Records.size(); ++Id)
@@ -672,6 +952,14 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
     Refs.insert(Proven);
   if (Function *Unproven = M.getFunction(cs::UnprovenFn))
     Refs.insert(Unproven);
+  // The calls a sound proof relies on the real code inlining (rule 1): made
+  // always_inline, and tagged so that the end of the pipeline can check that
+  // they were (ContractAssumeCleanupPass).
+  for (auto &[Caller, Callee] : Forced)
+    for (CallBase *CB : getRealCalls(*Caller, *Callee)) {
+      CB->addFnAttr(Attribute::AlwaysInline);
+      CB->setMetadata(cs::InlineMD, MDNode::get(M.getContext(), {}));
+    }
   // What is left of a kept assumption is its predicate, whose calls the
   // shadow judged to have no effect: say so, so that the predicate is never
   // evaluated once the assumption has been used.
@@ -716,7 +1004,7 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
     reportContractObligation(Diags, R.Flags, R.Loc, R.Range, R.PredRange,
                              Result);
   }
-  return !WithRegions.empty();
+  return !WithRegions.empty() || !Forced.empty();
 }
 
 namespace {
@@ -726,13 +1014,30 @@ struct ContractAssumeCleanupPass
     : RequiredPassInfoMixin<ContractAssumeCleanupPass> {
   PreservedAnalyses run(llvm::Module &M, ModuleAnalysisManager &) {
     unsigned Kind = M.getContext().getMDKindID(cs::AssumeMD);
+    unsigned InlineKind = M.getContext().getMDKindID(cs::InlineMD);
     SmallVector<AssumeInst *, 8> Assumes;
+    SmallVector<CallBase *, 2> NotInlined;
     for (Function &F : M)
-      for (Instruction &I : instructions(F))
+      for (Instruction &I : instructions(F)) {
         if (auto *A = dyn_cast<AssumeInst>(&I); A && A->getMetadata(Kind))
           Assumes.push_back(A);
+        if (auto *CB = dyn_cast<CallBase>(&I); CB && CB->getMetadata(InlineKind))
+          NotInlined.push_back(CB);
+      }
+    // A call the real code was to inline for a sound proof never survives
+    // (canForceInline checked what the inliners require); were one to, the
+    // proof's assumption could rest on another TU's definition.
+    for (CallBase *CB : NotInlined) {
+      M.getContext().diagnose(DiagnosticInfoGeneric(
+          Twine("P4405: a call of '") + CB->getCalledOperand()->getName() +
+              "' in '" + CB->getFunction()->getName() +
+              "' that a contract proof relies on inlining was not inlined",
+          DS_Warning));
+      CB->setMetadata(InlineKind, nullptr);
+    }
     if (Assumes.empty())
-      return PreservedAnalyses::all();
+      return NotInlined.empty() ? PreservedAnalyses::all()
+                                : PreservedAnalyses::none();
     SmallPtrSet<GlobalValue *, 16> Refs;
     SmallPtrSet<const Constant *, 16> Seen;
     for (AssumeInst *A : Assumes) {

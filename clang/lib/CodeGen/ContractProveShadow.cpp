@@ -40,6 +40,13 @@
 // carry "clang.contract.pred" metadata, so that the back end can tell
 // whether a proof relies on a predicate's side effects.
 //
+// While shadows are made, a real function emitting an enforce,
+// noexcept_enforce or quick_enforce check is listed in the module's premise
+// list ("clang.contract.premises"), unless the assertion's allowed set holds
+// no continuing semantic (ignore, observe, noexcept_observe, diagnose,
+// prove): another TU's copy of such a function may not check, so the back
+// end relies on this copy's check only where the real code runs this copy.
+//
 // While shadows are made, every evaluation decided at once (folding's
 // "always false", an evaluation that cannot be deferred) is recorded too
 // instead of diagnosed, so that the back end diagnoses everything in the
@@ -564,9 +571,49 @@ void CodeGenFunction::emitContractShadowPredicate(unsigned Id,
   EmitBlock(Cont);
 }
 
+/// Whether no TU can continue past a violation of \p S: its allowed set
+/// (the label's, which every TU sees in the declaration) holds none of
+/// ignore, observe, noexcept_observe, diagnose and prove -- only terminating
+/// semantics and assume.  Its evaluation is then a guaranteed premise
+/// wherever its code runs, whichever TU's code that is.
+static bool isContractPremiseSettled(const ContractStmt &S) {
+  using CES = ContractEvaluationSemantic;
+  unsigned Mask = S.getAllowedMask();
+  unsigned Continuing = 0;
+  for (CES Sem : {CES::Ignore, CES::Observe, CES::NoexceptObserve,
+                  CES::Diagnose, CES::Prove})
+    Continuing |= 1u << static_cast<unsigned>(Sem);
+  return Mask != 0 && !(Mask & Continuing);
+}
+
+/// Note that the function being emitted holds a terminating check of \p S
+/// that only this TU's copy of it decides (the spec's "premises decided by
+/// this TU"): unless rule 2 settles it, the back end may rely on it through
+/// that copy only where the real code uses that copy.
+static void noteContractPremise(CodeGenFunction &CGF, const ContractStmt &S,
+                                ContractEvaluationSemantic Sem) {
+  using CES = ContractEvaluationSemantic;
+  if ((Sem != CES::Enforce && Sem != CES::NoexceptEnforce &&
+       Sem != CES::QuickEnforce) ||
+      !CGF.CurFn || !isContractShadowActive(CGF.CGM) ||
+      isContractPremiseSettled(S))
+    return;
+  ContractShadowModuleState &St = CGF.CGM.getContractShadowState();
+  if (!St.PremiseNames.insert(CGF.CurFn->getName()).second)
+    return;
+  llvm::NamedMDNode *List =
+      CGF.CGM.getModule().getOrInsertNamedMetadata(cs::PremisesMD);
+  List->addOperand(llvm::MDNode::get(CGF.getLLVMContext(),
+                                     llvm::ValueAsMetadata::get(CGF.CurFn)));
+}
+
 bool CodeGenFunction::emitContractShadowAssumption(
-    const ContractStmt &S, ContractEvaluationSemantic Sem) {
-  if (!ContractShadow || !ContractShadow->InShadow || S.isInvalid())
+    const ContractStmt &S, ContractEvaluationSemantic Sem, bool Dynamic) {
+  if (!ContractShadow || !ContractShadow->InShadow) {
+    noteContractPremise(*this, S, Sem);
+    return false;
+  }
+  if (Dynamic || S.isInvalid())
     return false;
   bool Guaranteed, Evaluated;
   switch (Sem) {

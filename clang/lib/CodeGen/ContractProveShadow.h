@@ -27,6 +27,13 @@
 // assumption in the real function (decided before the real module is
 // optimized, so it never meets an undecided one).
 //
+// A premise a terminating check makes is guaranteed only where this TU's
+// code decides it (or its allowed set holds no continuing semantic): code
+// generation lists the functions holding such checks, and the back end makes
+// a shadow relying on another TU's possible definition conditional, or, for
+// a proof it keeps as an assumption, makes the real code inline what the
+// shadow's proof inlined.
+//
 // ContractProveShadow.cpp is the code generation side, ContractShadowDecide.cpp
 // the back end side; this header is what they, CodeGenModule,
 // CodeGenFunction and BackendUtil share.
@@ -79,6 +86,14 @@ inline constexpr llvm::StringLiteral PredicateMD = "clang.contract.pred";
 /// Instruction metadata on the llvm.assume of an assumption made of a proven
 /// evaluation (ContractAssumeCleanup removes it at the end of optimization).
 inline constexpr llvm::StringLiteral AssumeMD = "clang.contract.assume";
+/// Named metadata listing, once each, the functions whose code holds a
+/// terminating check (enforce, noexcept_enforce, quick_enforce) of an
+/// assertion whose allowed set admits a continuing semantic: premises only
+/// this TU's copy of the function decides.
+inline constexpr llvm::StringLiteral PremisesMD = "clang.contract.premises";
+/// Instruction metadata on a call the back end made always_inline in the real
+/// module because a sound proof relied on the shadow's inlining of it.
+inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
 /// void(i32): an obligation's failure in a shadow; noreturn.
 inline constexpr llvm::StringLiteral UnprovenFn = "__clang_contract_unproven";
 /// i1(i32): in a real function under -fcontracts-prove-assume, whether the
@@ -123,6 +138,8 @@ struct ContractShadowModuleState {
   size_t NextPending = 0;
   /// Whether shadows are made in this module at all (isContractShadowActive).
   int Active = -1;
+  /// The functions already listed in the premise list (PremisesMD).
+  llvm::StringSet<> PremiseNames;
 };
 
 /// The state of a function being emitted that the strategy needs: set while
