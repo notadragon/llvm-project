@@ -13,7 +13,7 @@
 // either(n, m) is unproven; and a constructor of a class with a virtual base
 // has no in-charge parameter in Clang's AST, so W w(1) is proven.  The calls
 // through a pointer, on a static object and of an inheriting constructor
-// are Clang's own.
+// are in gnu_gcc's mirror too (since GCC-888's fix).
 
 int divide(int n, int d) pre(d != 0);   // expected-note 4 {{the predicate of the contract assertion}}
 int scale(int x, int f = 0) pre(f != 0); // expected-note {{the predicate of the contract assertion}}

@@ -7,7 +7,7 @@
 // checking is otherwise not implemented in Clang, but these two need no
 // check, so the configuration draws no warning that it is ignored.
 // Constructor and member function calls are diagnosed the same way, an
-// inheriting constructor's call too (Clang's own).  No
+// inheriting constructor's call too.  No
 // argument is a constant, so folding with the arguments substituted
 // (p4405-fold-caller-side.cpp) proves none of them.
 //
@@ -35,8 +35,8 @@ struct S {
 };
 
 // A call of an inheriting constructor evaluates the inherited constructor's
-// precondition, diagnosed at that call (gnu_gcc diagnoses it once, at the
-// using-declaration: GCC-888).
+// precondition, diagnosed at that call (p4405-caller-side-inheriting.cpp
+// has more, mirrored in gnu_gcc since GCC-888's fix).
 struct T : S {
   using S::S;
 };
