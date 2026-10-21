@@ -23,8 +23,8 @@
 // does what the proof relies on is what the checks show
 // (p4405-premise-shadow-only.cpp provokes a call it would not inline).
 //
-// Clang's own: gnu_gcc has no always_inline forcing; mirrors of the cases
-// as such are owed there (gnu_gcc GCC-895).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-transitive.C
+// (same outcomes; GCC checks the inlining its real code made instead).
 
 int sink(int);
 
