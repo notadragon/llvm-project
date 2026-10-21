@@ -15,3 +15,4 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
+| CLANG-823 | gnu_gcc now mirrors `p4405-premise-transitive.cpp` and `p4405-premise-allowed.cpp`'s `mid3`/`mid4` (gnu_gcc `contracts-p3850-working` `2071af3138d`, closing GCC-895; same outcomes, which GCC reaches by checking the inlining its real code made rather than forcing it): the transitive test's header still says "mirrors of the cases as such are owed there (gnu_gcc GCC-895)"; it could name `gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-transitive.C` instead. | `clang/test/Contracts/p4405-premise-transitive.cpp` header comment |
