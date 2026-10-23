@@ -33,6 +33,13 @@ Sema reads, and the merge.
 `evaluation_semantic_set::erase`, P3400's name for the modifier libc++
 still calls `remove`.
 
+`semantic-computation-label-explicit-conversion.cpp` and
+`semantic-computation-label-int-result.cpp` (CLANG-828) use labels whose
+`compute_semantic` result converts to `evaluation_semantic` only
+explicitly (`int`, or a class with an `explicit` conversion function),
+which P3400 does not make semantic-computation labels: one file for the
+concept, one for Sema, which applies an `int` result to the contract.
+
 ## Compile gap
 None.  A pure test addition.  `is-continuing-assume.cpp` names the P4298 and
 P4405 enumerators, so the entry follows both.
@@ -43,3 +50,5 @@ P4405 enumerators, so the entry follows both.
 - clang/test/Contracts/OpenBugs/identification-label-string-view-groups.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-range.cpp : *
 - clang/test/Contracts/OpenBugs/is-continuing-assume.cpp : *
+- clang/test/Contracts/OpenBugs/semantic-computation-label-explicit-conversion.cpp : *
+- clang/test/Contracts/OpenBugs/semantic-computation-label-int-result.cpp : *
