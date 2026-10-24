@@ -29,6 +29,18 @@ An empty allowed set is diagnosed in Sema before resolution, so
 `ContractOptions.cpp` may assume every mask it sees contains at least one
 semantic.
 
+**The facet also settles what a copy of a function may do.**  Every
+translation unit sees the label, so `isContractEvaluationSettled`
+(`CGContracts.cpp`) lets `noteContractEvaluation` leave a function
+unmarked -- free to be found nounwind from its body although another TU
+may provide it (`1100-p2900-base-codegen`) -- when every copy makes the
+same choice as far as throwing goes: a non-empty subset of
+`{noexcept_enforce, quick_enforce, assume}`, `{enforce}` alone, or, in a
+noexcept function, a subset of `{enforce, noexcept_enforce, quick_enforce,
+assume}`.  A dynamically selected evaluation never is.  This is gnu_gcc's
+`contract_evaluation_settled_p`, with its two accepted residuals
+(notadragon_wg21 DECISIONS.md E137).
+
 ## Compile gap
 Needs `4200-p3400-core` for the facet-lookup engine and `2400-p3595` for
 the resolution path the mask constrains; both precede it.
@@ -45,6 +57,7 @@ there is no error to check for.
 
 - clang/lib/Basic/ContractOptions.cpp : @semanticLevel, @MaxSemanticLevel, @everySemanticHasALevel, /^static_assert\(everySemanticHasALevel\(\),$/, /^semanticAtLevel\(int Lvl, unsigned Mask, ContractEvaluationSemantic Candidate\) \{$/, /ContractOptions::clampToAllowed/
 - clang/lib/Sema/SemaContract.cpp : @extractAllowedMask
+- clang/lib/CodeGen/CGContracts.cpp : @isContractEvaluationSettled, @noteContractEvaluation:1
 - clang/test/Contracts/Runnable/allowed-mask-quick-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-allowed-const.cpp : *
 - clang/test/Contracts/p3400-facet-allowed-error.cpp : *

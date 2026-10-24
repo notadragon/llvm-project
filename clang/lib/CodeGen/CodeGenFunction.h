@@ -491,6 +491,13 @@ public:
 
   CurrentContractInfo *CurContract();
 
+  /// The function being emitted holds a contract evaluation whose semantic
+  /// another translation unit's copy of it may choose differently (see
+  /// noteContractEvaluation).
+  bool CurFnHoldsUnsettledContract = false;
+  /// Note an evaluation of \p S in the function being emitted.
+  void noteContractEvaluation(const ContractStmt &S);
+
   /// P3098: true once GenerateCode has pushed a prologue cleanup that calls
   /// EmitPostContracts ahead of a postcondition capture's destructor
   /// cleanup. When set, EmitFunctionEpilog's own EmitPostContracts calls are

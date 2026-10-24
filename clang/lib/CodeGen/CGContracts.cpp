@@ -2380,6 +2380,7 @@ getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
 }
 
 void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
+  noteContractEvaluation(S);
 
   ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(
       getContext(), CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);
@@ -3526,6 +3527,9 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
     EmitCall();
     return;
   }
+  // Checked at the call: this caller's own code, which another TU's copy of
+  // it may leave out, so never settled (noteContractEvaluation).
+  CurFnHoldsUnsettledContract = true;
 
   // As EmitCallWithCallSiteContracts, with no parameters to bind: look at
   // the call through the destructor for the state the contract emitters
@@ -3865,4 +3869,49 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   CurCodeDecl = nullptr;
   CurFuncDecl = nullptr;
   FinishFunction();
+}
+
+/// P3400: whether every translation unit's copy of the function holding
+/// \p S makes the same choice as far as throwing goes, from the label's
+/// allowed set (the same in every TU): a non-empty subset of
+/// {noexcept_enforce, quick_enforce, assume}, which never throw from the
+/// evaluation; or {enforce} alone, the same handler call in every copy; or,
+/// in a noexcept function \p FD, a subset of {enforce, noexcept_enforce,
+/// quick_enforce, assume}, where a throwing handler terminates in every copy.
+/// A dynamically selected evaluation is never settled.  (gnu_gcc's
+/// contract_evaluation_settled_p.)  Two residuals are accepted, as there
+/// (DECISIONS.md E137): a dynamic selector's invalid value elsewhere is an
+/// enforced violation whatever the label, and a handler on its way to
+/// termination may observe memory a caller optimized with a quick_enforce or
+/// assume copy's facts.
+static bool isContractEvaluationSettled(const ContractStmt &S,
+                                        const Decl *FD) {
+  using CES = ContractEvaluationSemantic;
+  if (S.isDynamic())
+    return false;
+  auto Bit = [](CES Sem) { return 1u << static_cast<unsigned>(Sem); };
+  unsigned Mask = S.getAllowedMask();
+  unsigned Continuing = Bit(CES::Ignore) | Bit(CES::Observe) |
+                        Bit(CES::NoexceptObserve) | Bit(CES::Prove) |
+                        Bit(CES::Diagnose);
+  if (!Mask || (Mask & Continuing))
+    return false;
+  if (!(Mask & Bit(CES::Enforce)) || Mask == Bit(CES::Enforce))
+    return true;
+  const auto *F = dyn_cast_or_null<FunctionDecl>(FD);
+  const auto *FPT = F ? F->getType()->getAs<FunctionProtoType>() : nullptr;
+  return FPT && FPT->isNothrow();
+}
+
+/// Refinable bodies: note an evaluation of \p S in the function being
+/// emitted.  Unless its semantic is settled, another translation unit's copy
+/// of the function may evaluate it differently, so facts about this copy's
+/// body may not reach callers that may run another copy (GenerateCode).
+/// P3100's implicit checks are never noted: going past one is undefined
+/// behaviour in every copy.
+void CodeGenFunction::noteContractEvaluation(const ContractStmt &S) {
+  // P3400: a settled evaluation leaves the same choice in every copy.
+  if (isContractEvaluationSettled(S, CurFuncDecl))
+    return;
+  CurFnHoldsUnsettledContract = true;
 }

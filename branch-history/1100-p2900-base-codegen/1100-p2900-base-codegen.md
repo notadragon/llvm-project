@@ -53,6 +53,23 @@ emitted as the local variable it is.  `CGDebugInfo` needs nothing:
 `codegen-debug-info.cpp` compiles contract checks, the synthetic catch-all
 `try` among them, with debug information on an assertions build.
 
+**A body holding a contract evaluation may not be the body that runs.**
+The evaluation semantic may differ between translation units, also between
+the copies of one inline function, template instantiation or C99 inline
+definition ([basic.contract.eval]); the linker keeps one of them.  So
+`noteContractEvaluation`, called for every evaluation
+`EmitContractStmtAsFullStmt` emits, records that the function holds one,
+and `GenerateCode` then skips `TryMarkNoThrow` when the definition is not
+exact (`linkonce_odr`, `weak_odr`, `available_externally`; `weak` was
+already skipped): a copy whose assertion is ignored here may call a
+throwing violation handler there, and callers compiled with "cannot throw"
+would drop their landing pads (CLANG-824, the refinable-body design's
+direction B).  LLVM takes no other fact from an inexact definition, so
+this is the one Clang-side inference that leaked; implicit checks never
+call `noteContractEvaluation`.  `CodeGenFunction.cpp` has the guard,
+`CGContracts.cpp` the note, `CodeGenFunction.h` the flag; the tests are
+`6970-refinable-body-tests`.
+
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and
 `ASTContext::BuildViolationObject`, `1060-p2900-base-sema-core` and
@@ -81,12 +98,12 @@ configuration, rather than failing to build.
 ## Contents
 - clang/lib/CodeGen/CGClass.cpp : #0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2
-- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4
+- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
 - clang/lib/CodeGen/CGDecl.cpp : *
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #2, #4
 - clang/lib/CodeGen/CMakeLists.txt : /^  CGContracts\.cpp$/
-- clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3, #4, #6, #8
+- clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3, #4, #6, #8, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/
 - clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:2, #4, #7, #8
 - clang/lib/CodeGen/CodeGenModule.cpp : #3, #4
 - clang/lib/CodeGen/CodeGenModule.h : #2

@@ -294,6 +294,15 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
+## clang/lib/CodeGen/CGContracts.cpp#0.112
+
+`noteContractEvaluation`, the refinable-body note, is the base facility's:
+every contract evaluation marks its function.  The early exit for an
+evaluation a P3400 label settles is `4230-p3400-facet-allowed-semantics`'s.
+
+- +/^  \/\/ P3400: a settled evaluation leaves the same choice in every copy\.$/
+- +/^  CurFnHoldsUnsettledContract = true;$/
+
 ## clang/lib/CodeGen/CMakeLists.txt#1
 
 The P4405 proving interface's source (`4900-p4405`), the folding

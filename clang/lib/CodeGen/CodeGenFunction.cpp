@@ -1946,6 +1946,15 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
     Fn->setPersonalityFn(cast<llvm::Constant>(PersonalityRoutine.getCallee()));
   }
 
+  // Contracts: another translation unit's copy of a function may evaluate
+  // its contract assertions with other semantics ([basic.contract.eval]), and
+  // one of them may call a violation handler that throws where this copy
+  // calls none.  So when the program may use another TU's definition
+  // (linkonce_odr, weak_odr, available_externally, weak), what this body
+  // shows about throwing must not reach the callers: no nounwind from it.
+  if (CurFnHoldsUnsettledContract && !CurFn->hasExactDefinition())
+    return;
+
   // If we haven't marked the function nothrow through other means, do
   // a quick pass now to see if we can.
   if (!CurFn->doesNotThrow())

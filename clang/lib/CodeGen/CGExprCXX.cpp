@@ -579,6 +579,11 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
       CallSiteChecks = true;
     else if (AnyActive)
       ContractWrapper = CGM.getOrEmitVirtualContractWrapper(MD);
+    // The wrapper is this TU's (internal), so its evaluations are this
+    // caller's code, which another TU's copy of the caller may leave out:
+    // never settled (noteContractEvaluation).
+    if (AnyActive)
+      CurFnHoldsUnsettledContract = true;
   }
   if (ContractWrapper) {
     Callee = CGCallee::forDirect(ContractWrapper, GlobalDecl(MD));
