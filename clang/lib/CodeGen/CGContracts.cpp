@@ -3494,6 +3494,19 @@ void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
   }
 }
 
+/// Whether an exception from the evaluation of \p FD's interface contracts
+/// outside its body -- in its P3097 wrapper, or at a call that checks them
+/// (a C-variadic function, a virtual destructor) -- must terminate the
+/// program: \p FD is noexcept, so it would in \p FD's body.
+static bool interfaceContractsTerminateOnThrow(CodeGenFunction &CGF,
+                                               const FunctionDecl *FD) {
+  if (!CGF.getLangOpts().CXXExceptions)
+    return false;
+  const auto *FPT = FD->getType()->getAs<FunctionProtoType>();
+  return FPT && !isUnresolvedExceptionSpec(FPT->getExceptionSpecType()) &&
+         FPT->isNothrow();
+}
+
 llvm::Function *
 CodeGenModule::getOrEmitVirtualContractWrapper(const CXXMethodDecl *MD) {
   auto It = VirtualContractWrappers.find(MD);
@@ -3590,6 +3603,11 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
     CXXThisAlignment = SavedThisAlign;
   };
 
+  // For a noexcept destructor, as in its body, an exception from the
+  // evaluation terminates (interfaceContractsTerminateOnThrow).
+  bool TerminateOnThrow = interfaceContractsTerminateOnThrow(*this, Dtor);
+  if (TerminateOnThrow)
+    EHStack.pushTerminate();
   RunCleanupsScope CaptureScope(*this);
   EnterDtor();
   EmitInterfacePreconditionsAndCaptures(Dtor);
@@ -3601,6 +3619,8 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
     LeaveDtor();
   }
   CaptureScope.ForceCleanup();
+  if (TerminateOnThrow)
+    EHStack.popTerminate();
 
   for (auto &[CS, Flag] : SavedCaptureFlags) {
     ContractData->CaptureInitFailed.erase(CS);
@@ -3713,6 +3733,12 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     CXXThisAlignment = SavedThisAlign;
   };
 
+  // For a noexcept MD, as in its body, an exception from the evaluation
+  // terminates (interfaceContractsTerminateOnThrow).
+  bool TerminateOnThrow = interfaceContractsTerminateOnThrow(*this, MD);
+  if (TerminateOnThrow)
+    EHStack.pushTerminate();
+
   // The captures are destroyed after the postconditions, before the rest of
   // the full-expression.
   RunCleanupsScope CaptureScope(*this);
@@ -3776,6 +3802,8 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     CaptureScope.ForceCleanup({&ScalarResult});
   else
     CaptureScope.ForceCleanup();
+  if (TerminateOnThrow)
+    EHStack.popTerminate();
   if (ScalarResult)
     RV = RValue::get(ScalarResult);
 
@@ -3824,6 +3852,17 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   CXXThisValue = CXXABIThisValue;
   CurCodeDecl = MD;
   CurFuncDecl = MD;
+
+  // The interface contracts are evaluated as in MD's body: for a noexcept
+  // MD, an exception from a violation handler, the selector, or a capture
+  // terminates the program rather than leave the wrapper (the vtable call is
+  // to a noexcept function in any case).  StartFunction had no declaration
+  // to take the exception specification from, so enter it here, above the
+  // prologue's cleanups, and leave it below after popping the body's.
+  bool TerminateOnThrow = interfaceContractsTerminateOnThrow(*this, MD);
+  if (TerminateOnThrow)
+    EHStack.pushTerminate();
+  EHScopeStack::stable_iterator BodyDepth = EHStack.stable_begin();
 
   // Phase 1: Emit interface preconditions and initialize postcondition
   // captures in lexical order (same as normal function prologue).
@@ -3882,6 +3921,13 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
 
   // Disable tail call / autorelease.
   AutoreleaseResult = false;
+
+  // Leave the noexcept scope, which FinishFunction, seeing no declaration,
+  // would not.
+  if (TerminateOnThrow) {
+    PopCleanupBlocks(BodyDepth);
+    EHStack.popTerminate();
+  }
 
   // Clear thunk state and finish.
   CurCodeDecl = nullptr;

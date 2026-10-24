@@ -4,8 +4,8 @@
 // P3097 virtual-override contract-check wrapper's codegen path instead of an
 // inline check.  Plain "enforce" semantic, not one of P4298's new semantics:
 // this is a general noexcept/contracts interaction.  Confirms the wrapper
-// (getOrEmitVirtualContractWrapper) correctly inherits the wrapped
-// function's noexcept-ness via arrangeCXXMethodDeclaration + StartFunction,
+// (getOrEmitVirtualContractWrapper) evaluates the contracts under the
+// wrapped function's noexcept (p3097-noexcept-caller-side-terminate.cpp),
 // with NO contract-semantics-based marking (the naive "mark the whole
 // wrapper nounwind if its contracts are nonthrowing" rule was rejected on
 // the GCC side -- the wrapper also calls the real implementation, whose
