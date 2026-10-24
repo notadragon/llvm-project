@@ -47,10 +47,13 @@
 // remarks.  A shadow is conditional if it, or a function with an exact
 // definition it calls out of line (transitively), calls out of line a
 // replaceable function whose code holds such a premise (or inlined one).  If
-// its code relies on an inlined copy of one, a proof whose assumption the
-// real code keeps stays sound by making each such call always_inline in the
-// real module (checked to be possible, and at the end of the pipeline to
-// have happened); otherwise it is conditional.
+// its code relies on an inlined copy of a replaceable function whose code
+// holds (or inlined) an unsettled evaluation (RefinableMD, a superset of the
+// premises: another TU's copy may also differ in what it does, say an
+// ignored assertion here whose handler stores elsewhere), a proof whose
+// assumption the real code keeps stays sound by making each such call
+// always_inline in the real module (checked to be possible, and at the end
+// of the pipeline to have happened); otherwise it is conditional.
 //
 // The real module.  The shadows are deleted, each __clang_contract_proven
 // region is kept (a sound proof: the predicate's calls are marked as only
@@ -151,8 +154,8 @@ struct ShadowFacts {
   /// a call out of line (the replaceable-callee check).
   bool Undecided = false;
   /// Once optimized: the inlinings (caller, callee, by name in the proof
-  /// module) of replaceable functions its code relies on for premises, which
-  /// the real code must make too.
+  /// module) of replaceable functions holding unsettled evaluations that its
+  /// code relies on, which the real code must make too.
   SmallVector<std::pair<std::string, std::string>, 2> Inlinings;
 };
 
@@ -165,6 +168,8 @@ struct FunctionFacts {
   /// Its code holds a terminating check whose premise only this TU's copy
   /// decides (the premise list).
   bool Premise = false;
+  /// Its code holds an unsettled evaluation (the refinable list).
+  bool Refinable = false;
 };
 
 /// Records which functions the proof module's inliner inlines into which
@@ -202,7 +207,8 @@ struct InlineRecorder : DiagnosticHandler {
 
 bool CodeGen::moduleHasContractProofs(const llvm::Module &M) {
   return M.getNamedMetadata(cs::ObligationsMD) != nullptr ||
-         M.getNamedMetadata(cs::PremisesMD) != nullptr;
+         M.getNamedMetadata(cs::PremisesMD) != nullptr ||
+         M.getNamedMetadata(cs::RefinableMD) != nullptr;
 }
 
 //===----------------------------------------------------------------------===//
@@ -568,7 +574,8 @@ static bool canForceInline(Function &Caller, Function &Callee,
 
 /// Decide the obligations the shadows \p Shadows of \p M hold, into
 /// \p Results.  \p Premises: the real functions whose code holds a premise
-/// only this TU's copy decides.  \p Regions: the obligations whose
+/// only this TU's copy decides; \p Refinable: those whose code holds an
+/// unsettled evaluation.  \p Regions: the obligations whose
 /// assumption the real code may keep (\p AllowAssumptions).  \p Forced
 /// receives the calls (caller, callee) the real code must inline because a
 /// sound proof relies on the shadow's inlining of them.
@@ -580,6 +587,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           OptimizationLevel Level, bool Verify,
                           IntrusiveRefCntPtr<vfs::FileSystem> FS,
                           const SmallPtrSetImpl<Function *> &Premises,
+                          const SmallPtrSetImpl<Function *> &Refinable,
                           const DenseSet<unsigned> &Regions,
                           bool AllowAssumptions,
                           SmallVectorImpl<std::pair<Function *, Function *>>
@@ -636,8 +644,9 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
 
   // What the rule needs to know of each function: whether its definition is
   // exact (cloning keeps every linkage, so LLVM's own refusal to reason from
-  // an inexact definition applies here as in the real module), and whether
-  // its code holds a premise only this TU's copy decides.
+  // an inexact definition applies here as in the real module), whether its
+  // code holds a premise only this TU's copy decides, and whether it holds an
+  // unsettled evaluation.
   StringMap<FunctionFacts> FnFacts;
   StringMap<std::string> RemarkNames;
   for (Function &F : M) {
@@ -650,6 +659,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     FunctionFacts &FF = FnFacts[PF->getName()];
     FF.Replaceable = !PF->hasExactDefinition();
     FF.Premise = Premises.count(&F) != 0;
+    FF.Refinable = FF.Premise || Refinable.count(&F) != 0;
   }
   for (Function &PF : *P)
     RemarkNames[GlobalValue::dropLLVMManglingEscape(PF.getName())] =
@@ -708,32 +718,38 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   }
 
   // The premises decided by this TU.  A function made during optimization
-  // is unknown: replaceable, holding a premise (conservatively).
+  // is unknown: replaceable, holding a premise and an unsettled evaluation
+  // (conservatively).
   auto IsReplaceable = [&](StringRef Name) {
     auto It = FnFacts.find(Name);
     return It == FnFacts.end() || It->second.Replaceable;
   };
   // The functions whose code, with what the proof module inlined into it
-  // (transitively), holds a premise.
-  StringSet<> HoldsPremise;
-  for (auto &Entry : FnFacts)
-    if (Entry.second.Premise)
-      HoldsPremise.insert(Entry.first());
-  for (auto &Edges : Inlined)
-    for (auto &Callee : Edges.second)
-      if (!FnFacts.count(Callee.getKey()))
-        HoldsPremise.insert(Callee.getKey());
-  for (bool Changed = true; Changed;) {
-    Changed = false;
+  // (transitively), holds what Has says of a function's own code.
+  auto Closure = [&](bool FunctionFacts::*Has) {
+    StringSet<> Holds;
+    for (auto &Entry : FnFacts)
+      if (Entry.second.*Has)
+        Holds.insert(Entry.first());
     for (auto &Edges : Inlined)
-      if (!HoldsPremise.count(Edges.first()))
-        for (auto &Callee : Edges.second)
-          if (HoldsPremise.count(Callee.getKey())) {
-            HoldsPremise.insert(Edges.first());
-            Changed = true;
-            break;
-          }
-  }
+      for (auto &Callee : Edges.second)
+        if (!FnFacts.count(Callee.getKey()))
+          Holds.insert(Callee.getKey());
+    for (bool Changed = true; Changed;) {
+      Changed = false;
+      for (auto &Edges : Inlined)
+        if (!Holds.count(Edges.first()))
+          for (auto &Callee : Edges.second)
+            if (Holds.count(Callee.getKey())) {
+              Holds.insert(Edges.first());
+              Changed = true;
+              break;
+            }
+    }
+    return Holds;
+  };
+  StringSet<> HoldsPremise = Closure(&FunctionFacts::Premise);
+  StringSet<> HoldsRefinable = Closure(&FunctionFacts::Refinable);
   for (ShadowFacts &SF : Facts) {
     // The code whose facts reach the shadow: its own, with what it inlined,
     // and that of each function it calls out of line whose definition is
@@ -744,8 +760,9 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     for (size_t I = 0; I != Reach.size(); ++I) {
       Function *X = Reach[I];
       // Rule 1: an inlined copy of a replaceable function holding (or
-      // having inlined) a premise is this TU's code only where the real code
-      // inlines it too.
+      // having inlined) an unsettled evaluation -- a premise, or what it does
+      // or does not do -- is this TU's code only where the real code inlines
+      // it too.
       SmallVector<StringRef, 8> Work{X->getName()};
       StringSet<> Seen;
       Seen.insert(X->getName());
@@ -756,7 +773,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
           continue;
         for (auto &Entry : It->second) {
           StringRef B = Entry.getKey();
-          if (!HoldsPremise.count(B))
+          if (!HoldsRefinable.count(B))
             continue;
           if (IsReplaceable(B))
             Needed.insert({A.str(), B.str()});
@@ -877,15 +894,21 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
                                    bool AllowAssumptions,
                                    IntrusiveRefCntPtr<vfs::FileSystem> FS,
                                    DiagnosticsEngine &Diags) {
-  // The functions whose code holds a premise only this TU's copy decides.
-  SmallPtrSet<Function *, 16> Premises;
-  if (NamedMDNode *PL = M.getNamedMetadata(cs::PremisesMD)) {
-    for (const MDNode *N : PL->operands())
+  // The functions whose code holds a premise only this TU's copy decides,
+  // and those whose code holds an unsettled evaluation.
+  auto TakeList = [&M](StringRef Name, SmallPtrSetImpl<Function *> &Fns) {
+    NamedMDNode *L = M.getNamedMetadata(Name);
+    if (!L)
+      return;
+    for (const MDNode *N : L->operands())
       if (N->getNumOperands() == 1)
         if (auto *F = mdconst::dyn_extract_or_null<Function>(N->getOperand(0)))
-          Premises.insert(F);
-    M.eraseNamedMetadata(PL);
-  }
+          Fns.insert(F);
+    M.eraseNamedMetadata(L);
+  };
+  SmallPtrSet<Function *, 16> Premises, Refinable;
+  TakeList(cs::PremisesMD, Premises);
+  TakeList(cs::RefinableMD, Refinable);
   NamedMDNode *List = M.getNamedMetadata(cs::ObligationsMD);
   if (!List)
     return false;
@@ -917,7 +940,8 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
   SmallVector<std::pair<Function *, Function *>, 4> Forced;
   if (!Shadows.empty() && Level != OptimizationLevel::O0)
     decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
-                  std::move(FS), Premises, Regions, AllowAssumptions, Forced);
+                  std::move(FS), Premises, Refinable, Regions,
+                  AllowAssumptions, Forced);
   // An obligation no shadow decided, or one also emitted where no shadow
   // covers it, is unproven.
   for (unsigned Id = 0; Id != Records.size(); ++Id)

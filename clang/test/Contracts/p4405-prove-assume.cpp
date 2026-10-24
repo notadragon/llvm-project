@@ -16,8 +16,8 @@
 // observe the proof is only conditional (the handler may return), so
 // nothing is assumed and the division stays.  After quick_enforce the
 // real code already knows x is positive (its trap does not return), so
-// the assumption adds nothing; GCC's test uses that case because its trap
-// goes through a wrapper that may return (-fcontracts-conservative-ipa).
+// the assumption adds nothing (gnu_gcc's trap is inline too since M5-GCC;
+// its sound () proves from a static callee inlined into the shadow only).
 // The configuration selects each earlier evaluation's semantic by its
 // line; every other evaluation proves.  p4405-prove-assume-off.cpp has
 // -fno-contracts-prove-assume.

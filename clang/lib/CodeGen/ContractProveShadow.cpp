@@ -586,6 +586,18 @@ static bool isContractPremiseSettled(const ContractStmt &S) {
   return Mask != 0 && !(Mask & Continuing);
 }
 
+/// List the function being emitted, once, in the named metadata \p MD
+/// (\p Names: those already listed); ValueAsMetadata, so the entry follows
+/// a replaced function.
+static void listContractFunction(CodeGenFunction &CGF, llvm::StringRef MD,
+                                 llvm::StringSet<> &Names) {
+  if (!Names.insert(CGF.CurFn->getName()).second)
+    return;
+  llvm::NamedMDNode *List = CGF.CGM.getModule().getOrInsertNamedMetadata(MD);
+  List->addOperand(llvm::MDNode::get(CGF.getLLVMContext(),
+                                     llvm::ValueAsMetadata::get(CGF.CurFn)));
+}
+
 /// Note that the function being emitted holds a terminating check of \p S
 /// that only this TU's copy of it decides (the spec's "premises decided by
 /// this TU"): unless rule 2 settles it, the back end may rely on it through
@@ -598,13 +610,16 @@ static void noteContractPremise(CodeGenFunction &CGF, const ContractStmt &S,
       !CGF.CurFn || !isContractShadowActive(CGF.CGM) ||
       isContractPremiseSettled(S))
     return;
-  ContractShadowModuleState &St = CGF.CGM.getContractShadowState();
-  if (!St.PremiseNames.insert(CGF.CurFn->getName()).second)
+  listContractFunction(CGF, cs::PremisesMD,
+                       CGF.CGM.getContractShadowState().PremiseNames);
+}
+
+void CodeGenFunction::noteContractRefinableBody() {
+  if ((ContractShadow && ContractShadow->InShadow) || !CurFn ||
+      !isContractShadowActive(CGM))
     return;
-  llvm::NamedMDNode *List =
-      CGF.CGM.getModule().getOrInsertNamedMetadata(cs::PremisesMD);
-  List->addOperand(llvm::MDNode::get(CGF.getLLVMContext(),
-                                     llvm::ValueAsMetadata::get(CGF.CurFn)));
+  listContractFunction(*this, cs::RefinableMD,
+                       CGM.getContractShadowState().RefinableNames);
 }
 
 bool CodeGenFunction::emitContractShadowAssumption(

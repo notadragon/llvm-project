@@ -8,16 +8,21 @@
 // another TU's code may run: in a noinline replaceable callee the shadow calls,
 // and in a callee inlined into the shadow but not into the real function
 // (provoked as in p4405-premise-shadow-only.cpp), which the real function then
-// keeps calling.  A label admitting observe, or none, settles nothing: the
-// noinline case is conditional, and the provoked one is sound only because the
-// real function is made to inline the callee.  A replaceable function that
-// inlined an unsettled evaluation makes a shadow calling it out of line
-// conditional (mid3); one that inlined a settled one does not (mid4). gnu_gcc's
-// caller-side case (mid: a caller-side evaluation is never settled) leaves
-// nothing in Clang, which implements no caller-side checking (its configuration
-// warning silenced). Each consumer is a diagnose evaluation: d_* can be proven
-// only from the callee's assertion, i_* from a dominating test, so only what
-// makes the whole shadow conditional matters there.
+// keeps calling -- there only if the label also admits no semantic calling a
+// handler, as settled_nothrow does: with settled, one TU's enforce handler may
+// throw (or store) where another TU's quick_enforce copy traps, so the shadow
+// may rely on the callee's code only if the real function inlines it too, and
+// Clang makes it (M6-Clang; gnu_gcc's conditional). A label admitting observe,
+// or none, settles nothing: the noinline case is conditional, and the provoked
+// one is sound only because the real function is made to inline the callee.  A
+// replaceable function that inlined an unsettled evaluation makes a shadow
+// calling it out of line conditional (mid3); one that inlined a settled one
+// does not (mid4). gnu_gcc's caller-side case (mid: a caller-side evaluation is
+// never settled) leaves nothing in Clang, which implements no caller-side
+// checking (its configuration warning silenced). Each consumer is a diagnose
+// evaluation: d_* can be proven only from the callee's assertion, i_* from a
+// dominating test, so only what makes the whole shadow conditional matters
+// there.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-allowed.C
 // (gnu_gcc, whose -fdump-tree-contract_shadow shows each result; here the
@@ -41,6 +46,10 @@ constexpr allow<enforce, quick_enforce, noexcept_enforce, assume> settled{};
 constexpr allow<enforce> enforce_only{};
 // A continuing semantic is allowed: another TU may evaluate it so.
 constexpr allow<enforce, observe> open{};
+
+// Settled for the refinable-body rule too: no copy's evaluation calls a
+// handler, so none may throw where another's does not.
+constexpr allow<quick_enforce, noexcept_enforce, assume> settled_nothrow{};
 
 int sink (int);
 
@@ -222,6 +231,23 @@ int g_provoked_open (int x, int y)
   return r + (y > 0 ? 1 : 0);
 }
 
+inline int h_provoked_settled_nothrow (int x) pre<settled_nothrow> (x > 0) {
+  int s = 0;
+  for (int i = 0; i < x; ++i)
+    s += sink (i * x);
+  return s + sink (x) + sink (x + 1);
+}
+
+int g_provoked_settled_nothrow (int x, int y)
+{
+  contract_assert (x > 0);  // assume
+  int r = 0;
+  if (x > 0) [[unlikely]]
+    r = h_provoked_settled_nothrow (y);
+  contract_assert (y > 0);  // expected-remark {{proof shadow: proven, sound; assumed}}
+  return r + (y > 0 ? 1 : 0);
+}
+
 // Replaceable functions called out of line.
 namespace cs {
 [[gnu::noinline]] void hc (int x) pre<settled> (x > 0) { sink (x); }
@@ -264,10 +290,15 @@ int i_mid4 (int x, int y)
 }
 
 
-// The provoked callers: only the unsettled label's callee is inlined
-// (forced); the settled one's call stays out of line.
+// The provoked callers: a callee holding an evaluation that is not
+// settled in the refinable-body sense is inlined (forced); the
+// settled_nothrow one's call stays out of line.
 // CHECK-LABEL: define {{.*}} @_Z18g_provoked_settledii(
-// CHECK: call {{.*}} @_Z18h_provoked_settledi(
+// CHECK-NOT: call {{.*}} @_Z18h_provoked_settledi(
+// CHECK: ret i32
 // CHECK-LABEL: define {{.*}} @_Z15g_provoked_openii(
 // CHECK-NOT: call {{.*}} @_Z15h_provoked_openi(
+// CHECK: ret i32
+// CHECK-LABEL: define {{.*}} @_Z26g_provoked_settled_nothrowii(
+// CHECK: call {{.*}} @_Z26h_provoked_settled_nothrowi(
 // CHECK: ret i32

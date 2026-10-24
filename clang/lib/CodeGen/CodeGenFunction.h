@@ -488,6 +488,9 @@ public:
   void emitContractShadowPredicate(unsigned Id, const ContractStmt &S,
                                    const Expr *CallSite,
                                    const FunctionDecl *Callee);
+  /// P4405: list the real function being emitted as one whose code holds an
+  /// unsettled contract evaluation (CurFnHoldsUnsettledContract).
+  void noteContractRefinableBody();
 
   CurrentContractInfo *CurContract();
 

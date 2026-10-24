@@ -9,8 +9,8 @@
 // inlined callee is no premise for the caller's shadow -- the proof module
 // keeps no assumption in a real function -- so after hp2 (assume, then prove)
 // the caller's evaluation is unproven.  After hp (quick_enforce, then prove) it
-// is proven all the same, by hp's own quick_enforce trap, which Clang's
-// optimizers see (gnu_gcc hides it behind a noipa wrapper: unproven there).
+// is proven all the same, by hp's own quick_enforce trap, which the optimizers
+// see (gnu_gcc likewise since M5-GCC).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-prove.C (gnu_gcc,
 // whose -fdump-tree-contract_shadow shows each result; here the

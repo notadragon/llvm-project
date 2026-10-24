@@ -5,15 +5,14 @@
 // assertion in this TU. An inline callee's precondition with each of the nine
 // semantics, the callee always_inline or noinline.  enforce, noexcept_enforce
 // and quick_enforce leave code the shadow can take the predicate from --
-// Clang's quick_enforce trap is visible to the optimizers, so it is gnu_gcc's
-// p4405-premise-semantic-no-cipa.C case, which has no mirror of its own (Clang
-// has no -fcontracts-conservative-ipa). assume lowers like ignore in Clang's
-// real code (CLANG-111), so like ignore, observe, noexcept_observe, prove and
-// diagnose it leaves none -- the shadow never uses another function's proof.
-// The callee's own prove and diagnose evaluations are diagnosed in its body.
-// Each consumer is a diagnose evaluation: d_* can be proven only from the
-// callee's assertion, i_* from a dominating test, so only what makes the whole
-// shadow conditional matters there.
+// quick_enforce's trap is inline, visible to the optimizers (as in gnu_gcc
+// since M5-GCC). assume lowers like ignore in Clang's real code (CLANG-111), so
+// like ignore, observe, noexcept_observe, prove and diagnose it leaves none --
+// the shadow never uses another function's proof.  The callee's own prove and
+// diagnose evaluations are diagnosed in its body.  Each consumer is a diagnose
+// evaluation: d_* can be proven only from the callee's assertion, i_* from a
+// dominating test, so only what makes the whole shadow conditional matters
+// there.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-semantic.C
 // (gnu_gcc, whose -fdump-tree-contract_shadow shows each result; here the

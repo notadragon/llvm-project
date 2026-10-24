@@ -91,6 +91,11 @@ inline constexpr llvm::StringLiteral AssumeMD = "clang.contract.assume";
 /// assertion whose allowed set admits a continuing semantic: premises only
 /// this TU's copy of the function decides.
 inline constexpr llvm::StringLiteral PremisesMD = "clang.contract.premises";
+/// Named metadata listing, once each, the functions whose code holds a
+/// contract evaluation that is not settled (CodeGenFunction::
+/// noteContractEvaluation): another TU's copy may differ from this one in
+/// what it does as well as in what it relies on.  A superset of PremisesMD.
+inline constexpr llvm::StringLiteral RefinableMD = "clang.contract.refinable";
 /// Instruction metadata on a call the back end made always_inline in the real
 /// module because a sound proof relied on the shadow's inlining of it.
 inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
@@ -140,6 +145,8 @@ struct ContractShadowModuleState {
   int Active = -1;
   /// The functions already listed in the premise list (PremisesMD).
   llvm::StringSet<> PremiseNames;
+  /// The functions already listed in the refinable list (RefinableMD).
+  llvm::StringSet<> RefinableNames;
 };
 
 /// The state of a function being emitted that the strategy needs: set while
