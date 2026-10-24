@@ -332,6 +332,37 @@ struct ContractDynamicResult {
   bool Found = false;
 };
 
+/// The throwing semantics: observe and enforce, the two whose evaluation may
+/// let an exception leave the check -- the violation handler, which may
+/// throw, is called through an entry point that lets it, as is the report of
+/// an exception from the predicate.  No other semantic can: noexcept_observe
+/// and noexcept_enforce (P4298) call the handler as noexcept, so an exception
+/// from it terminates the program; quick_enforce traps inline and calls none;
+/// ignore and assume evaluate nothing at run time (on the P3595 dynamic path
+/// assume is evaluated as ignore), and neither do the P4405 prove and
+/// diagnose.
+inline constexpr unsigned ThrowingContractSemanticsMask =
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Observe)) |
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Enforce));
+
+/// P3595, DECISIONS.md E137: true if \p Mask, the semantics a dynamically
+/// selected contract may be evaluated with -- its label's allowed_semantics
+/// facet intersected with the flag-gated base set -- holds no throwing
+/// semantic (ThrowingContractSemanticsMask).  A dynamic selection must not
+/// then bring one in: an observe or enforce that compute_semantic returns is
+/// evaluated as noexcept_observe or noexcept_enforce instead
+/// (precomputeDynamicTable), and an invalid selection is reported through the
+/// noexcept_enforce entry point rather than the enforce one (the dispatch in
+/// EmitContractStmtAsFullStmt), so no exception leaves the check.  The P4298
+/// entry points are in the library whatever the flags, so this holds without
+/// -fcontracts-p4298 too, where the handler of an invalid selection then sees
+/// noexcept_enforce.  Never for a contract with no label, nor in C, which has
+/// no labels: the base set always holds both throwing semantics.  (gnu_gcc's
+/// contract_semantics_nothrow_p.)
+constexpr bool contractSemanticsNothrow(unsigned Mask) {
+  return !(Mask & ThrowingContractSemanticsMask);
+}
+
 /// Per-assertion query for P3595 contract config resolution.
 /// Namespace and location are lazily computed from the DeclContext
 /// and SourceLocation to avoid cost when no config entry needs them.

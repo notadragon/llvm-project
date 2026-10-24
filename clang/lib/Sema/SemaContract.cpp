@@ -1189,6 +1189,15 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   // the label excludes -- is adjusted to the allowed set (D3595R1, "Adjusting
   // a Semantic to the Allowed Set") by stage a.  Any other value keeps the
   // sentinel 0.
+  //
+  // When AllowedMask holds no throwing semantic (contractSemanticsNothrow),
+  // no selection is evaluated with observe or enforce (DECISIONS.md E137):
+  // stage a already prefers noexcept_observe and noexcept_enforce to the
+  // throwing semantics it cannot reach, and stage b' takes a throwing
+  // compute_semantic result to its noexcept counterpart.  The weak default
+  // selector returns the compile-time semantic, which is in the allowed set,
+  // through the same table.
+  bool Nothrow = contractSemanticsNothrow(AllowedMask);
   uint8_t Table[ContractStmt::NumDynRawSemantics] = {};
   for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
     // Stage a: clamp R into the allowed set using the SAME helper
@@ -1218,6 +1227,13 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
       if (Computed)
         Effective = static_cast<ContractEvaluationSemantic>(*Computed);
     }
+
+    // Stage b': no throwing semantic is allowed, so none is selected (E137);
+    // the noexcept counterpart must then be allowed (stage c).
+    if (Nothrow && Effective == ContractEvaluationSemantic::Observe)
+      Effective = ContractEvaluationSemantic::NoexceptObserve;
+    else if (Nothrow && Effective == ContractEvaluationSemantic::Enforce)
+      Effective = ContractEvaluationSemantic::NoexceptEnforce;
 
     // Stage c: unlike the eagerly-resolved scalar path (step 5), a disallowed
     // effective semantic here is NOT a compile error -- it records the sentinel

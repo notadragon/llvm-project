@@ -2472,10 +2472,23 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     // a later contract would unwind to that first contract's landing pad.
     // Without exceptions, hand off to the shared enforce block for this
     // contract's kind (so the violation is reported as pre/post/assert rather
-    // than a single hardcoded kind).
+    // than a single hardcoded kind).  When the allowed set holds no throwing
+    // semantic (contractSemanticsNothrow, DECISIONS.md E137), the violation
+    // is a noexcept_enforce one, emitted here too, so a handler's exception
+    // terminates instead of leaving the check.
     EmitBlock(EnforceBB);
     ContractKind Kind = S.getContractKind();
-    if (getLangOpts().Exceptions) {
+    const LangOptions &LO = getLangOpts();
+    if (contractSemanticsNothrow(
+            S.getAllowedMask() &
+            gatedContractSemanticsMask(LO.ContractOpts.AllowAssume,
+                                       LO.ContractsP4298, LO.ContractsP4405))) {
+      llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
+      EmitCxaContractViolationCall(Kind, NoexceptEnforce, PredicateFailed,
+                                   DataPtr, /*IsNoExcept=*/true,
+                                   /*IsPostCapture=*/false);
+      EnsureInsertPoint();
+    } else if (getLangOpts().Exceptions) {
       llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
       EmitCxaContractViolationCall(Kind, ContractEvaluationSemantic::Enforce,
                                    PredicateFailed, DataPtr,
@@ -3883,12 +3896,15 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
 /// evaluation; or {enforce} alone, the same handler call in every copy; or,
 /// in a noexcept function \p FD, a subset of {enforce, noexcept_enforce,
 /// quick_enforce, assume}, where a throwing handler terminates in every copy.
-/// A dynamically selected evaluation is never settled.  (gnu_gcc's
-/// contract_evaluation_settled_p.)  Two residuals are accepted, as there
-/// (DECISIONS.md E137): a dynamic selector's invalid value elsewhere is an
-/// enforced violation whatever the label, and a handler on its way to
-/// termination may observe memory a caller optimized with a quick_enforce or
-/// assume copy's facts.
+/// A dynamically selected evaluation is never settled: under such a label
+/// it keeps to the allowed set and throws nothing from the check (an invalid
+/// selection is a noexcept_enforce violation, DECISIONS.md E137), but the
+/// copy calls the selector, an ordinary external function with no exception
+/// specification that another copy need not call, so an exception from it,
+/// and what it reads and writes, is the caller's to see.  (gnu_gcc's
+/// contract_evaluation_settled_p.)  One residual is accepted, as there
+/// (E137): a handler on its way to termination may observe memory a caller
+/// optimized with a quick_enforce or assume copy's facts.
 static bool isContractEvaluationSettled(const ContractStmt &S,
                                         const Decl *FD) {
   using CES = ContractEvaluationSemantic;
