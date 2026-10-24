@@ -14,7 +14,8 @@
 // not rely on what an inlined copy of h does unless the real caller inlines
 // it too.  Without P3097 (hn) a virtual call holds no evaluation.
 //
-// Mirror: the P3097 half of
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-p3097.C (h,
+// hv, hd, hn) and the P3097 half of
 // gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-label.C (h_settled,
 // h_open; GCC skips the mark for a wrapper whose evaluations are all
 // settled -- Clang marks every P3097 caller)
