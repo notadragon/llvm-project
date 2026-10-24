@@ -567,11 +567,16 @@ void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
                     : (AlwaysFalse ? diag::warn_contract_always_false
                                    : diag::warn_contract_unproven);
   SourceRange PredRange = S.getCond()->getSourceRange();
+  // In a template instantiation, the notes Sema would give the diagnostic.
+  unsigned Context = getContext().getContractDiagnosticContext(
+      CGF ? CGF->CurCodeDecl : nullptr);
   if (!CallSite) {
     getDiags().Report(S.getKeywordLoc(), ID) << PredRange;
+    getContext().emitContractDiagnosticContext(getDiags(), Context);
     return;
   }
   getDiags().Report(CallSite->getExprLoc(), ID) << CallSite->getSourceRange();
+  getContext().emitContractDiagnosticContext(getDiags(), Context);
   // The note follows the diagnostic, so it is dropped with a silenced warning.
   getDiags().Report(PredRange.getBegin(),
                     diag::note_contract_unproven_predicate)

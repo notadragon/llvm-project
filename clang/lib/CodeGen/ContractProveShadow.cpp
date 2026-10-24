@@ -363,7 +363,8 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
                               Field(PredRange.getBegin().getRawEncoding()),
                               Field(PredRange.getEnd().getRawEncoding()),
                               Field(O.Flags),
-                              Field(O.Decision)};
+                              Field(O.Decision),
+                              Field(O.DiagContext)};
   llvm::MDNode *N = llvm::MDTuple::get(Ctx, Fields);
   llvm::NamedMDNode *List =
       CGM.getModule().getOrInsertNamedMetadata(cs::ObligationsMD);
@@ -386,6 +387,8 @@ static unsigned addObligation(CodeGenModule &CGM, const ContractProofQuery &Q,
   if (Q.CGF && Q.CGF->isInContractShadowLoop())
     O.Flags |= cs::InLoop;
   O.Decision = Decision;
+  O.DiagContext = CGM.getContext().getContractDiagnosticContext(
+      Q.CGF ? Q.CGF->CurCodeDecl : nullptr);
   St.Obligations.push_back(O);
   St.ObligationIds.insert({{&Q.Contract, Q.CallSite}, Id});
   writeObligation(CGM, Id);
@@ -724,7 +727,8 @@ void CodeGenModule::reportContractProofsNow() {
     reportContractObligation(getDiags(), O.Flags, Loc, Range, PredRange,
                              O.Decision == cs::TakenAlwaysFalse
                                  ? ContractProofResult::AlwaysFalse
-                                 : ContractProofResult::Unproven);
+                                 : ContractProofResult::Unproven,
+                             &getContext(), O.DiagContext);
   }
   ContractShadowData->Obligations.clear();
 }
@@ -732,7 +736,9 @@ void CodeGenModule::reportContractProofsNow() {
 void CodeGen::reportContractObligation(DiagnosticsEngine &Diags, unsigned Flags,
                                        SourceLocation Loc, SourceRange Range,
                                        SourceRange PredRange,
-                                       ContractProofResult R) {
+                                       ContractProofResult R,
+                                       const ASTContext *Ctx,
+                                       unsigned DiagContext) {
   bool AlwaysFalse = R == ContractProofResult::AlwaysFalse;
   unsigned ID = (Flags & cs::Prove)
                     ? (AlwaysFalse ? diag::err_contract_always_false
@@ -741,9 +747,13 @@ void CodeGen::reportContractObligation(DiagnosticsEngine &Diags, unsigned Flags,
                                    : diag::warn_contract_unproven);
   if (!(Flags & cs::CallerSide)) {
     Diags.Report(Loc, ID) << PredRange;
+    if (Ctx)
+      Ctx->emitContractDiagnosticContext(Diags, DiagContext);
     return;
   }
   Diags.Report(Loc, ID) << Range;
+  if (Ctx)
+    Ctx->emitContractDiagnosticContext(Diags, DiagContext);
   // The note follows the diagnostic, so it is dropped with a silenced warning.
   Diags.Report(PredRange.getBegin(), diag::note_contract_unproven_predicate)
       << PredRange;

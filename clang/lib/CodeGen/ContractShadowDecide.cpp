@@ -66,6 +66,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "ContractProveShadow.h"
+#include "clang/AST/ASTContext.h"
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/DiagnosticIDs.h"
 #include "llvm/ADT/DenseMap.h"
@@ -127,6 +128,7 @@ struct ObligationRecord {
   SourceRange Range, PredRange;
   unsigned Flags = 0;
   unsigned Decision = cs::Deferred;
+  unsigned DiagContext = 0;
 };
 
 /// What the back end concluded, in increasing order of severity: copies of
@@ -887,13 +889,11 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
       Results[Id] = std::max(Results[Id], O);
 }
 
-bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
-                                   const PipelineTuningOptions &PTO,
-                                   const TargetLibraryInfoImpl &TLII,
-                                   OptimizationLevel Level, bool Verify,
-                                   bool AllowAssumptions,
-                                   IntrusiveRefCntPtr<vfs::FileSystem> FS,
-                                   DiagnosticsEngine &Diags) {
+bool CodeGen::decideContractProofs(
+    llvm::Module &M, TargetMachine *TM, const PipelineTuningOptions &PTO,
+    const TargetLibraryInfoImpl &TLII, OptimizationLevel Level, bool Verify,
+    bool AllowAssumptions, IntrusiveRefCntPtr<vfs::FileSystem> FS,
+    DiagnosticsEngine &Diags, const ASTContext *Ctx) {
   // The functions whose code holds a premise only this TU's copy decides,
   // and those whose code holds an unsettled evaluation.
   auto TakeList = [&M](StringRef Name, SmallPtrSetImpl<Function *> &Fns) {
@@ -920,6 +920,7 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
     R.PredRange = SourceRange(toLoc(N, 3), toLoc(N, 4));
     R.Flags = toUnsigned(N, 5);
     R.Decision = toUnsigned(N, 6);
+    R.DiagContext = toUnsigned(N, 7);
     Records.push_back(R);
   }
 
@@ -1026,7 +1027,7 @@ bool CodeGen::decideContractProofs(llvm::Module &M, TargetMachine *TM,
                                          : ContractProofResult::Unproven;
     }
     reportContractObligation(Diags, R.Flags, R.Loc, R.Range, R.PredRange,
-                             Result);
+                             Result, Ctx, R.DiagContext);
   }
   return !WithRegions.empty() || !Forced.empty();
 }

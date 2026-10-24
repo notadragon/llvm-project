@@ -129,6 +129,9 @@ struct ContractObligation {
   ContractEvaluationSemantic Semantic;
   unsigned Flags = 0;
   unsigned Decision = contract_shadow::Deferred;
+  /// Its diagnostic's template instantiation context
+  /// (ASTContext::getContractDiagnosticContext), or 0.
+  unsigned DiagContext = 0;
 };
 
 /// The strategy's state for a module (CodeGenModule::getContractShadowState).
@@ -163,10 +166,12 @@ struct ContractShadowFunction {
 /// Diagnose obligation \p O, decided \p R (Unproven or AlwaysFalse), with the
 /// stage 1 texts: at the assertion's keyword, the predicate highlighted, for
 /// one in a function body; at the call, with a note at the predicate, for one
-/// at a call.
+/// at a call.  In a template instantiation, followed by the instantiation
+/// notes of \p DiagContext, held by \p Ctx (none without one).
 void reportContractObligation(DiagnosticsEngine &Diags, unsigned Flags,
                               SourceLocation Loc, SourceRange Range,
-                              SourceRange PredRange, ContractProofResult R);
+                              SourceRange PredRange, ContractProofResult R,
+                              const ASTContext *Ctx, unsigned DiagContext);
 
 /// BackendUtil: whether \p M holds anything decideContractProofs handles.
 bool moduleHasContractProofs(const llvm::Module &M);
@@ -177,14 +182,16 @@ bool moduleHasContractProofs(const llvm::Module &M);
 /// trace of the shadows from \p M and keep the assumptions made of sound
 /// proofs if \p AllowAssumptions (delete them otherwise).  \p Verify checks
 /// the proof module before optimizing it; \p FS is the file system the
-/// pipeline may use.  Returns whether an assumption was kept.
+/// pipeline may use; \p Ctx, the AST the module was generated from (null
+/// for IR input), holds the diagnostics' instantiation notes.  Returns
+/// whether an assumption was kept.
 bool decideContractProofs(llvm::Module &M, llvm::TargetMachine *TM,
                           const llvm::PipelineTuningOptions &PTO,
                           const llvm::TargetLibraryInfoImpl &TLII,
                           llvm::OptimizationLevel Level, bool Verify,
                           bool AllowAssumptions,
                           llvm::IntrusiveRefCntPtr<llvm::vfs::FileSystem> FS,
-                          DiagnosticsEngine &Diags);
+                          DiagnosticsEngine &Diags, const ASTContext *Ctx);
 
 /// BackendUtil, when decideContractProofs kept an assumption: at the end of
 /// the optimization pipeline, delete the assumptions made of proven

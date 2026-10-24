@@ -19,7 +19,7 @@ int f(int x) {
 }
 
 template int f<5>(int);  // proven: x + 5 < 15
-template int f<6>(int);  // diagnosed: x = 9 gives 15
+template int f<6>(int);  // diagnosed: x = 9 gives 15; expected-note {{in instantiation of function template specialization 'f<6>' requested here}}
 
 template <int N>
 int never(int x) {

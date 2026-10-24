@@ -559,6 +559,7 @@ def warn_contract_always_false : Warning<"contract predicate is always false">,
   InGroup<ContractUnproven>;
 def note_contract_unproven_predicate : Note<
   "the predicate of the contract assertion">;
+def note_contract_instantiation_context : Note<"%0">;
 def remark_contract_proof : Remark<
   "proof shadow: %select{proven, sound|proven, conditional|not proven|always "
   "false}0%select{|; assumed}1">,

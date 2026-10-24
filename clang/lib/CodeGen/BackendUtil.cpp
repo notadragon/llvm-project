@@ -1018,7 +1018,8 @@ void EmitAssemblyHelper::RunOptimizationPipeline(
     if (CodeGen::decideContractProofs(
             *TheModule, TM.get(), PTO, *TLII, mapToLevel(CodeGenOpts),
             CodeGenOpts.VerifyModule, AllowAssumptions,
-            CI.getVirtualFileSystemPtr(), Diags))
+            CI.getVirtualFileSystemPtr(), Diags,
+            CI.hasASTContext() ? &CI.getASTContext() : nullptr))
       CodeGen::registerContractAssumeCleanup(PB);
     if (Diags.hasErrorOccurred())
       return;
