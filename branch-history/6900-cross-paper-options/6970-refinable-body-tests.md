@@ -28,8 +28,13 @@ of them, as gnu_gcc's `6970-refinable-body-fork-tests`.
   `refinable-body-p3100.cpp` (implicit checks never mark),
   `C/c-refinable-body.c`.
 * Multi-TU run tests (split-file): `Runnable/ignore-ipa-replaceable-*.cpp`,
-  the mirrors of gnu_gcc's GCC-896 tests (CLANG-824), and
-  `Runnable/refinable-fork-{sem,label,wrapper}.cpp`.
+  the mirrors of gnu_gcc's GCC-896 tests (CLANG-824),
+  `Runnable/refinable-fork-{sem,label,wrapper}.cpp`, and
+  `Runnable/refinable-body-p3097-unit-config.cpp`: DECISIONS.md E136's
+  shape in Clang, a P3097 wrapper in one unit and none in another, which
+  cannot go wrong (a caller found nounwind without the wrapper calls a
+  noexcept function, whose checks terminate in the wrapper too), so
+  gnu_gcc's GCC-904 has no Clang form.
 
 ## Compile gap
 None: tests only.
@@ -39,3 +44,4 @@ None: tests only.
 - clang/test/Contracts/C/c-refinable-body.c : *
 - clang/test/Contracts/Runnable/ignore-ipa-replaceable-*.cpp : *
 - clang/test/Contracts/Runnable/refinable-fork-*.cpp : *
+- clang/test/Contracts/Runnable/refinable-body-*.cpp : *
