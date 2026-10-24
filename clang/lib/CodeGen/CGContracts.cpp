@@ -2254,8 +2254,9 @@ CodeGenFunction::EmitDynamicEffectiveSelection(const ContractStmt &S) {
       getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
                                  S.getDynProvideWeak(), Default);
   EnsureInsertPoint();
-  llvm::Value *Raw = Builder.CreateCall(Selector->getFunctionType(), Selector,
-                                        {}, "contract.dyn.raw");
+  // An ordinary call: an exception from the selector unwinds through this
+  // function's cleanups and handlers like any other.
+  llvm::Value *Raw = EmitCallOrInvoke(Selector, {}, "contract.dyn.raw");
   llvm::Value *RawExt = Builder.CreateZExt(Raw, Int32Ty, "contract.dyn.sem");
   // Map each raw value to its effective semantic (getDynTransform); any other
   // value, and a disallowed transform, is 0, the invalid selection.
@@ -2411,12 +2412,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
       RawExt = Builder.CreateLoad(StoredSel, "contract.dyn.eff");
     } else {
       // Selector call.  'Semantic' (the eagerly-resolved compile-time
-      // default) is the value the weak fallback returns.
+      // default) is the value the weak fallback returns.  An ordinary call:
+      // an exception from the selector unwinds through this function's
+      // cleanups and handlers like any other.
       llvm::Function *Selector =
           getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
                                      S.getDynProvideWeak(), Semantic);
-      llvm::Value *Raw = Builder.CreateCall(Selector->getFunctionType(),
-                                            Selector, {}, "contract.dyn.raw");
+      llvm::Value *Raw = EmitCallOrInvoke(Selector, {}, "contract.dyn.raw");
       // Widen to the switch condition type (i32) for a uniform comparison.
       RawExt = Builder.CreateZExt(Raw, IntTy, "contract.dyn.sem");
     }
