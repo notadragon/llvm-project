@@ -57,7 +57,7 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
 static llvm::Function *
 getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
                            ContractDynamicLinkage Linkage, bool ProvideWeak,
-                           ContractEvaluationSemantic DefaultSem);
+                           ContractEvaluationSemantic ConfiguredSem);
 constexpr ContractDetectionMode ExceptionRaised =
     ContractDetectionMode::ExceptionRaised;
 
@@ -2248,11 +2248,9 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
 
 llvm::Value *
 CodeGenFunction::EmitDynamicEffectiveSelection(const ContractStmt &S) {
-  ContractEvaluationSemantic Default = S.ensureRuntimeSemantic(
-      getContext(), CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);
-  llvm::Function *Selector =
-      getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
-                                 S.getDynProvideWeak(), Default);
+  llvm::Function *Selector = getOrCreateDynamicSelector(
+      CGM, S.getDynName(), S.getDynLinkage(), S.getDynProvideWeak(),
+      S.getDynConfiguredSemantic());
   EnsureInsertPoint();
   // An ordinary call: an exception from the selector unwinds through this
   // function's cleanups and handlers like any other.
@@ -2342,18 +2340,30 @@ static const FunctionDecl *lookupDeclaredDynamicSelector(ASTContext &Ctx,
 }
 
 // Get (or create) the dynamic selector function and, when requested, emit a
-// weak definition returning the compile-time default semantic.  Deduplicated
-// once per unique symbol per TU.  The selector's ABI matches
-// std::contracts::evaluation_semantic, whose underlying type is a 16-bit
-// integer
-// (__UINT16_TYPE__) in both libc++ and libstdc++, so it returns i16.  This
+// weak definition returning ConfiguredSem, the semantic the configuration
+// entry specifies (D3595R1).  That is the configured semantic as written, not
+// the contract's compile-time semantic: each check adjusts the value its
+// selector returns to the allowed set and passes it through the label's
+// compute_semantic (getDynTransform), so the weak default reproduces the
+// compile-time semantic only if neither has been applied already -- a
+// compute_semantic need not be idempotent.  It is also the only value that
+// can serve every contract sharing the symbol: the label and the allowed set
+// are per contract, the weak definition per symbol, and another translation
+// unit, compiled with other flags, may emit the definition the linker keeps.
+// Two configuration entries that name one selector with different semantics
+// get the first one's here (the first contract to use the selector); give
+// them the same semantic.  Deduplicated once per unique symbol per TU.
+//
+// The selector's ABI matches std::contracts::evaluation_semantic, whose
+// underlying type is a 16-bit integer (__UINT16_TYPE__) in both libc++ and
+// libstdc++, so it returns i16.  This
 // width is fixed at 16 bits deliberately so that a "C"-linkage selector is ABI-
 // compatible across toolchains (GCC likewise uses a 16-bit return type here).
 // (The return type is not part of the mangled name.)
 static llvm::Function *
 getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
                            ContractDynamicLinkage Linkage, bool ProvideWeak,
-                           ContractEvaluationSemantic DefaultSem) {
+                           ContractEvaluationSemantic ConfiguredSem) {
   std::string Symbol;
   if (Linkage == ContractDynamicLinkage::C)
     Symbol = Name.str(); // C linkage: verbatim symbol.
@@ -2379,7 +2389,8 @@ getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
     llvm::BasicBlock *Entry =
         llvm::BasicBlock::Create(CGM.getLLVMContext(), "entry", Fn);
     llvm::IRBuilder<> B(Entry);
-    B.CreateRet(llvm::ConstantInt::get(SemTy, static_cast<int>(DefaultSem)));
+    B.CreateRet(
+        llvm::ConstantInt::get(SemTy, static_cast<int>(ConfiguredSem)));
   }
 
   return Fn;
@@ -2411,13 +2422,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     if (StoredSel.isValid()) {
       RawExt = Builder.CreateLoad(StoredSel, "contract.dyn.eff");
     } else {
-      // Selector call.  'Semantic' (the eagerly-resolved compile-time
-      // default) is the value the weak fallback returns.  An ordinary call:
-      // an exception from the selector unwinds through this function's
-      // cleanups and handlers like any other.
-      llvm::Function *Selector =
-          getOrCreateDynamicSelector(CGM, S.getDynName(), S.getDynLinkage(),
-                                     S.getDynProvideWeak(), Semantic);
+      // Selector call.  The weak fallback returns the configured semantic,
+      // which the switch below adjusts like any value the selector returns.
+      // An ordinary call: an exception from the selector unwinds through
+      // this function's cleanups and handlers like any other.
+      llvm::Function *Selector = getOrCreateDynamicSelector(
+          CGM, S.getDynName(), S.getDynLinkage(), S.getDynProvideWeak(),
+          S.getDynConfiguredSemantic());
       llvm::Value *Raw = EmitCallOrInvoke(Selector, {}, "contract.dyn.raw");
       // Widen to the switch condition type (i32) for a uniform comparison.
       RawExt = Builder.CreateZExt(Raw, IntTy, "contract.dyn.sem");

@@ -1207,6 +1207,10 @@ private:
   ContractDynamicLinkage DynLinkage = ContractDynamicLinkage::CXX;
   bool DynProvideWeak = false;
   bool DynIsDynamic = false; // true once a dynamic descriptor was resolved
+  // The matched configuration entry's own semantic, before the allowed set
+  // and the label are applied: what the selector's weak default returns.
+  ContractEvaluationSemantic DynConfigured =
+      static_cast<ContractEvaluationSemantic>(0);
 
   // Whether this assertion is invalid: its predicate or its result name
   // could not be built, or nothing of it could (an invalid placeholder,
@@ -1547,8 +1551,19 @@ public:
       llvm::function_ref<void(const NamedDecl *, DynamicSelectorMatch)> Fn);
 
   /// Whether the compiler should emit a weak definition of the selector that
-  /// returns the compile-time default semantic (design "provideweak").
+  /// returns the configured semantic (design "provideweak").
   bool getDynProvideWeak() const { return DynProvideWeak; }
+
+  /// The semantic the configuration entry that selected this contract's
+  /// dynamic selector specifies, before it is adjusted to the allowed set or
+  /// passed through the label's compute_semantic: what the selector's weak
+  /// default returns (D3595R1).  The dispatch applies both to whatever the
+  /// selector returns, so the weak default is evaluated with the
+  /// compile-time semantic.  Invalid (0) when the entry gives no semantic,
+  /// in which case there is no weak default.
+  ContractEvaluationSemantic getDynConfiguredSemantic() const {
+    return DynConfigured;
+  }
 
   /// T(rawSem) for rawSem in Ignore..Diagnose (1..9): the effective
   /// evaluation semantic to dispatch to when the selector returns rawSem, or
@@ -1563,16 +1578,18 @@ public:
     return static_cast<ContractEvaluationSemantic>(DynTable[rawSem - 1]);
   }
 
-  /// Record the full dynamic descriptor + precomputed transform table.  Called
+  /// Record the full dynamic descriptor, the configured semantic the weak
+  /// default returns, and the precomputed transform table.  Called
   /// by Sema once the runtime resolution reports a dynamic match.  Table
   /// entries are ContractEvaluationSemantic values or 0 for the sentinel,
   /// indexed by rawSem-1 for rawSem in 1..NumDynRawSemantics.
   void setDynamicInfo(StringRef Name, ContractDynamicLinkage Linkage,
-                      bool ProvideWeak,
+                      bool ProvideWeak, ContractEvaluationSemantic Configured,
                       const uint8_t Table[NumDynRawSemantics]) {
     DynName = Name;
     DynLinkage = Linkage;
     DynProvideWeak = ProvideWeak;
+    DynConfigured = Configured;
     DynIsDynamic = true;
     for (unsigned I = 0; I < NumDynRawSemantics; ++I)
       DynTable[I] = Table[I];

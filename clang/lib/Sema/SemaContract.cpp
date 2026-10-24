@@ -1197,8 +1197,10 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   // (DECISIONS.md E138), just as the static path rejects it, and codegen
   // reports it with no throwing semantic either (a noexcept_enforce
   // violation, or without -fcontracts-p4298 a quick_enforce trap).  The weak
-  // default selector returns the compile-time semantic, which is in the
-  // allowed set, through the same table.
+  // default selector returns the configured semantic (Dyn.Configured), to
+  // which neither the allowed set nor compute_semantic has been applied,
+  // through the same table, so it is evaluated with the compile-time
+  // semantic.
   uint8_t Table[ContractStmt::NumDynRawSemantics] = {};
   for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
     // Stage a: clamp R into the allowed set using the SAME helper
@@ -1243,7 +1245,8 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   }
 
   StringRef StoredName = S.Context.backupStr(Dyn.Name);
-  CS->setDynamicInfo(StoredName, Dyn.Linkage, Dyn.ProvideWeak, Table);
+  CS->setDynamicInfo(StoredName, Dyn.Linkage, Dyn.ProvideWeak, Dyn.Configured,
+                     Table);
 }
 
 /// Record on CS what its label's facets determine: the allowed-semantic
@@ -1366,9 +1369,10 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // Step 5b: P3595 dynamic selection.  If this contract's runtime resolution
   // matches a config entry with an "output.dynamic" descriptor, precompute the
   // per-return-value transform table for codegen.  The eagerly-resolved scalar
-  // above remains the compile-time default (weak-def value + constant
-  // evaluation); this is a separate, per-return-value computation whose
-  // disallowed results become the runtime sentinel rather than a compile error.
+  // above remains the compile-time semantic (constant evaluation; the weak
+  // default returns the entry's configured semantic, which the table maps to
+  // it); this is a separate, per-return-value computation whose disallowed
+  // results become the runtime sentinel rather than a compile error.
   precomputeDynamicTable(S, CS, AllowedMask, LabelGroups, LabelExpr, LabelTy,
                          RD, ComputeResult.has_value(), Loc);
 

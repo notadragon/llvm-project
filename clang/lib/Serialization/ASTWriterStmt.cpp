@@ -550,6 +550,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddString(S->getDynName());
     Record.push_back(static_cast<unsigned>(S->getDynLinkage()));
     Record.push_back(S->getDynProvideWeak());
+    Record.push_back(static_cast<unsigned>(S->getDynConfiguredSemantic()));
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
       Record.push_back(static_cast<unsigned>(S->getDynTransform(R)));
   }

@@ -330,6 +330,11 @@ struct ContractDynamicResult {
   ContractDynamicLinkage Linkage = ContractDynamicLinkage::CXX;
   bool ProvideWeak = false;
   bool Found = false;
+  // The matched entry's own "semantic", before it is adjusted to the allowed
+  // set: what the selector's weak default returns (D3595R1).
+  // InvalidContractEvaluationSemantic when the entry gives none, which is
+  // never the case when ProvideWeak.
+  ContractEvaluationSemantic Configured = InvalidContractEvaluationSemantic;
 };
 
 /// The throwing semantics: observe and enforce, the two whose evaluation may

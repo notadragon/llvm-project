@@ -1,7 +1,8 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-configuration-file=%S/c-dynamic-selection-weak.json %libcxx_flags %s -o %t && %t
 
 // A dynamic selector with provideweak that the program does not define: the
-// weak default, which returns the entry's static semantic (observe), decides.
+// weak default, which returns the entry's configured semantic (observe),
+// decides.
 // The C++-linkage name is mangled as C++ would mangle it (the program
 // links only if the weak default carries that name).
 //

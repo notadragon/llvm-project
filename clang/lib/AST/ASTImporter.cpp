@@ -7637,7 +7637,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
       Table[R - 1] = static_cast<uint8_t>(S->getDynTransform(R));
     ToCS->setDynamicInfo(ToCtx.backupStr(S->getDynName()),
-                         S->getDynLinkage(), S->getDynProvideWeak(), Table);
+                         S->getDynLinkage(), S->getDynProvideWeak(),
+                         S->getDynConfiguredSemantic(), Table);
   }
   return ToCS;
 }

@@ -5,9 +5,9 @@
 // P3595, DECISIONS.md E137: under a label whose allowed set holds no
 // throwing semantic (neither observe nor enforce), a dynamic selection
 // brings none in, so no exception leaves the check.  With no selector of
-// its own the program uses the weak default, which returns the
-// compile-time semantic.  The violation handler throws; the program must
-// terminate, never reach the catch.
+// its own the program uses the weak default, which returns the configured
+// semantic, adjusted to the label by the check.  The violation handler
+// throws; the program must terminate, never reach the catch.
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3595-dynamic-nothrow-label-weak.C
 #include <contracts>
 #include <cstdlib>
@@ -23,8 +23,8 @@ struct nothrow_t {
 };
 constexpr nothrow_t nothrow_label{};
 
-// No selector: the weak default returns the compile-time semantic, the
-// configured enforce adjusted to the label (noexcept_enforce).
+// No selector: the weak default returns the configured enforce, which the
+// check adjusts to the label (noexcept_enforce), as the static path does.
 
 static int handled;
 static evaluation_semantic seen;

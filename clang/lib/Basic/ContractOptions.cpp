@@ -980,7 +980,9 @@ ContractOptions::resolveContractDynamic(const ContractQuery &Query) const {
     if (Entry.DynName.empty() || Query.InConstantEvaluation)
       return {};
 
-    return {Entry.DynName, Entry.DynLinkage, Entry.DynProvideWeak, true};
+    return {Entry.DynName, Entry.DynLinkage, Entry.DynProvideWeak, true,
+            Entry.HasSemantic ? Entry.Semantic
+                              : InvalidContractEvaluationSemantic};
   }
 
   return {};
