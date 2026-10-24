@@ -2,12 +2,14 @@
 // RUN:   -fcontract-configuration-file=%S/p3595-dynamic-nothrow-label.json %libcxx_flags -o %t
 // RUN: %t
 
-// P3595, DECISIONS.md E137: the control for p3595-dynamic-nothrow-label-*.C.
+// P3595, DECISIONS.md E137: the control for p3595-dynamic-nothrow-label-*.cpp.
 // Under a label that allows enforce, a dynamic selection is unchanged: an
 // invalid selection is reported, without evaluating the (true) predicate,
 // as an enforce violation, and a selected observe is evaluated with enforce
 // (the label allows no observe); in both the handler's exception leaves
-// the check and is caught.
+// the check and is caught.  p3595-dynamic-throwing-label-no-p4298.cpp: the
+// same without -fcontracts-p4298 (E138's quick_enforce trap is only for a
+// label with no throwing semantic).
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3595-dynamic-throwing-label.C
 #include <contracts>
 #include <cstdlib>

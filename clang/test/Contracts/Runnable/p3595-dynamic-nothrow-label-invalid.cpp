@@ -1,19 +1,15 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p4298 \
 // RUN:   -fcontract-configuration-file=%S/p3595-dynamic-nothrow-label.json %libcxx_flags -o %t
 // RUN: %t
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 \
-// RUN:   -fcontract-configuration-file=%S/p3595-dynamic-nothrow-label.json %libcxx_flags -o %t.nop4298
-// RUN: %t.nop4298
 
-// P3595, DECISIONS.md E137: under a label whose allowed set holds no
-// throwing semantic (neither observe nor enforce), a dynamic selection
-// brings none in, so no exception leaves the check.  An invalid selection
-// is reported, without evaluating the (true) predicate, as a
-// noexcept_enforce violation rather than an enforce one.  The violation
-// handler throws; the program must terminate, never reach the catch.
-// Without -fcontracts-p4298 (second run) the allowed set is {quick_enforce}
-// alone, still with no throwing semantic, and the library's noexcept_enforce
-// entry point is used all the same.
+// P3595, DECISIONS.md E137 and E138: under a label whose allowed set holds
+// no throwing semantic (neither observe nor enforce), a dynamic selection
+// brings none in, so no exception leaves the check.  With -fcontracts-p4298
+// an invalid selection is reported, without evaluating the (true)
+// predicate, as a noexcept_enforce violation rather than an enforce one.
+// The violation handler throws; the program must terminate, never reach
+// the catch.  Without -fcontracts-p4298 it traps (quick_enforce):
+// p3595-dynamic-nothrow-label-invalid-no-p4298.cpp.
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3595-dynamic-nothrow-label-invalid.C
 #include <contracts>
 #include <cstdlib>

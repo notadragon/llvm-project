@@ -1191,13 +1191,14 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   // sentinel 0.
   //
   // When AllowedMask holds no throwing semantic (contractSemanticsNothrow),
-  // no selection is evaluated with observe or enforce (DECISIONS.md E137):
-  // stage a already prefers noexcept_observe and noexcept_enforce to the
-  // throwing semantics it cannot reach, and stage b' takes a throwing
-  // compute_semantic result to its noexcept counterpart.  The weak default
-  // selector returns the compile-time semantic, which is in the allowed set,
-  // through the same table.
-  bool Nothrow = contractSemanticsNothrow(AllowedMask);
+  // stage a prefers noexcept_observe and noexcept_enforce to the throwing
+  // semantics it cannot reach, but a compute_semantic result outside the
+  // allowed set, an observe or enforce included, is an invalid selection
+  // (DECISIONS.md E138), just as the static path rejects it, and codegen
+  // reports it with no throwing semantic either (a noexcept_enforce
+  // violation, or without -fcontracts-p4298 a quick_enforce trap).  The weak
+  // default selector returns the compile-time semantic, which is in the
+  // allowed set, through the same table.
   uint8_t Table[ContractStmt::NumDynRawSemantics] = {};
   for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
     // Stage a: clamp R into the allowed set using the SAME helper
@@ -1227,13 +1228,6 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
       if (Computed)
         Effective = static_cast<ContractEvaluationSemantic>(*Computed);
     }
-
-    // Stage b': no throwing semantic is allowed, so none is selected (E137);
-    // the noexcept counterpart must then be allowed (stage c).
-    if (Nothrow && Effective == ContractEvaluationSemantic::Observe)
-      Effective = ContractEvaluationSemantic::NoexceptObserve;
-    else if (Nothrow && Effective == ContractEvaluationSemantic::Enforce)
-      Effective = ContractEvaluationSemantic::NoexceptEnforce;
 
     // Stage c: unlike the eagerly-resolved scalar path (step 5), a disallowed
     // effective semantic here is NOT a compile error -- it records the sentinel

@@ -345,19 +345,20 @@ inline constexpr unsigned ThrowingContractSemanticsMask =
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Observe)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Enforce));
 
-/// P3595, DECISIONS.md E137: true if \p Mask, the semantics a dynamically
-/// selected contract may be evaluated with -- its label's allowed_semantics
-/// facet intersected with the flag-gated base set -- holds no throwing
-/// semantic (ThrowingContractSemanticsMask).  A dynamic selection must not
-/// then bring one in: an observe or enforce that compute_semantic returns is
-/// evaluated as noexcept_observe or noexcept_enforce instead
-/// (precomputeDynamicTable), and an invalid selection is reported through the
-/// noexcept_enforce entry point rather than the enforce one (the dispatch in
-/// EmitContractStmtAsFullStmt), so no exception leaves the check.  The P4298
-/// entry points are in the library whatever the flags, so this holds without
-/// -fcontracts-p4298 too, where the handler of an invalid selection then sees
-/// noexcept_enforce.  Never for a contract with no label, nor in C, which has
-/// no labels: the base set always holds both throwing semantics.  (gnu_gcc's
+/// P3595, DECISIONS.md E137 and E138: true if \p Mask, the semantics a
+/// dynamically selected contract may be evaluated with -- its label's
+/// allowed_semantics facet intersected with the flag-gated base set -- holds
+/// no throwing semantic (ThrowingContractSemanticsMask).  A dynamic selection
+/// must not then bring one in: the best-fit clamp prefers a noexcept
+/// counterpart, a compute_semantic result outside the set (an observe or
+/// enforce included) is an invalid selection (precomputeDynamicTable), and an
+/// invalid selection is reported, in the dispatch in
+/// EmitContractStmtAsFullStmt, through the noexcept_enforce entry point
+/// rather than the enforce one with -fcontracts-p4298, and without it, where
+/// noexcept_enforce is not available, as a quick_enforce trap calling no
+/// handler, whatever the label allows.  So no exception leaves the check.
+/// Never for a contract with no label, nor in C, which has no labels: the
+/// base set always holds both throwing semantics.  (gnu_gcc's
 /// contract_semantics_nothrow_p.)
 constexpr bool contractSemanticsNothrow(unsigned Mask) {
   return !(Mask & ThrowingContractSemanticsMask);
