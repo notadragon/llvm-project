@@ -15,4 +15,3 @@ observation still holds; check before acting.
 
 | ID | Cleanup | Where |
 |----|---------|-------|
-| CLANG-836 | gnu_gcc M7 (refinable bodies, `1605110d5c1`, 2026-10-24) closed GCC-894 and GCC-896's open row and renamed their watch tests: `open-bug-enforce-ipa-replaceable*` -> `refinable-body-enforce-replaceable*`, `open-bug-ignore-ipa-replaceable*` -> `refinable-body-ignore-replaceable*`.  Update the Mirror lines of the eight Runnable tests that name the old files, and the prose of `enforce-ipa-replaceable.cpp`, which calls GCC-894 "an open bug there" (GCC passes since its M3/M4) and its GCC file "gnu_gcc's watch test"; the seven `ignore-ipa-replaceable-*.cpp` say "gnu_gcc's GCC-896" (still right: the stock row stays). | `clang/test/Contracts/Runnable/enforce-ipa-replaceable.cpp`, `clang/test/Contracts/Runnable/ignore-ipa-replaceable-{catch,dtor,late,template,pure,c99,c99-pure}.cpp` (Mirror lines) |

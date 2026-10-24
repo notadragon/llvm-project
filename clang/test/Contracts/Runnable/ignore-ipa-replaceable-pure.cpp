@@ -12,7 +12,7 @@
 // Correct before the fix too (GCC was not: it folded the reload to 1).
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-pure.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-pure.C
 // (gnu_gcc's GCC-896)
 
 //--- e.cpp

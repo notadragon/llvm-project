@@ -9,7 +9,7 @@
 // must return -1; it called std::terminate.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-template.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-template.C
 // (gnu_gcc's GCC-896)
 
 //--- e.cpp

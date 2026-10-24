@@ -11,12 +11,12 @@
 // violation entry point is noreturn, but f's definition is linkonce_odr, which
 // LLVM does not treat as exact: use_f keeps its test of `f (y) > 0'. i.cpp
 // defines the same f with the check ignored, and the linker keeps that copy
-// (the first it sees): use_f (-5) is 0. Clang passes; gnu_gcc does not
-// (GCC-894, an open bug there: its IPA records f's return range).
+// (the first it sees): use_f (-5) is 0. Clang passes; so does gnu_gcc since
+// GCC-894 was fixed there by marking f a refinable body.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-enforce-ipa-replaceable.C
-// (gnu_gcc's watch test for GCC-894)
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-enforce-replaceable.C
+// (gnu_gcc's test for GCC-894, fixed)
 
 //--- e.cpp
 [[gnu::noinline]] inline int f (int x)

@@ -16,7 +16,7 @@
 // std::terminate.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-catch.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-catch.C
 // (gnu_gcc's GCC-896)
 
 //--- e.cpp

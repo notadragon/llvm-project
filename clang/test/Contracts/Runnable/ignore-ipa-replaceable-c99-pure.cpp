@@ -13,7 +13,7 @@
 // before the fix too.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-c99-pure.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-c99-pure.C
 // (gnu_gcc's GCC-896)
 
 //--- e.c

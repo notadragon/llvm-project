@@ -13,7 +13,7 @@
 // run once.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-dtor.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-dtor.C
 // (gnu_gcc's GCC-896)
 
 //--- e.cpp

@@ -14,7 +14,7 @@
 // throws: main catches the exception, and the cleanup must have run.
 //
 // Mirror:
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-ignore-ipa-replaceable-c99.C
+// gcc/testsuite/g++.dg/contracts/cpp26/refinable-body-ignore-replaceable-c99.C
 // (gnu_gcc's GCC-896)
 
 //--- e.c
