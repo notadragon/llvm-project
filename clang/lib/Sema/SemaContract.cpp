@@ -859,9 +859,15 @@ static void warnNearMissDataFacet(Sema &S, QualType LabelTy,
   S.Diag(Member->getLocation(), diag::note_contract_invalid_label_facet);
 }
 
-/// Try to call label.member_name(semantic_arg) and constant-evaluate.
-/// Returns the integer result, or std::nullopt when the facet is absent or
-/// the call or its evaluation fails.
+/// Try to call label.compute_semantic(semantic_arg), convert the result
+/// implicitly to std::contracts::evaluation_semantic, and constant-evaluate the
+/// converted expression.  Returns the semantic's value, or std::nullopt when
+/// the facet is absent or the call or its evaluation fails.  A label whose
+/// result does not convert implicitly -- an int, another enumeration, or a
+/// class with only an explicit conversion function -- is not a
+/// computed-semantics control type ([basic.contract.control]) and so has no
+/// facet; one whose result is a class with an implicit conversion function has
+/// it, applied through that conversion.
 static std::optional<int64_t> callLabelMethod(Sema &S, Expr *LabelExpr,
                                               QualType LabelTy,
                                               const CXXRecordDecl *RD,
@@ -888,9 +894,15 @@ static std::optional<int64_t> callLabelMethod(Sema &S, Expr *LabelExpr,
                                     {Arg}, Loc, /*ExecConfig=*/nullptr);
   if (Call.isInvalid())
     return std::nullopt;
+  // The concept's { t.compute_semantic(s) } -> convertible_to<...>.
+  ExprResult Conv = S.PerformImplicitConversion(
+      Call.get(), Arg->getType().getNonReferenceType().getUnqualifiedType(),
+      AssignmentAction::Converting);
+  if (Conv.isInvalid())
+    return std::nullopt;
 
   Expr::EvalResult Eval;
-  if (!evaluateFacetConstant(S, Call.get(), Eval, MethodName, LabelTy, Loc) ||
+  if (!evaluateFacetConstant(S, Conv.get(), Eval, MethodName, LabelTy, Loc) ||
       !Eval.Val.isInt())
     return std::nullopt;
   return Eval.Val.getInt().getExtValue();
@@ -1154,8 +1166,9 @@ static bool resolveContractConfig(Sema &S, ContractStmt *CS,
 /// eagerly-resolved default.
 ///
 /// HasComputeSemantic says whether the label's compute_semantic facet exists
-/// and evaluated when applied to the scalar semantic; without it T(R) is just
-/// the clamp.  LabelExpr/LabelTy/RD may then be null, for a dynamic contract
+/// and evaluated when applied to the scalar semantic, as callLabelMethod
+/// decides it: a label whose result does not convert implicitly to
+/// evaluation_semantic has none.  Without it T(R) is just the clamp.  LabelExpr/LabelTy/RD may then be null, for a dynamic contract
 /// with no label facets (matched by group/namespace/location).
 static void
 precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,

@@ -22,13 +22,6 @@ pointers to strings, whose combined `group_names` P3400 makes the union of
 the constituents'.  One file per failing behaviour: the concept, the groups
 Sema reads, and the merge.
 
-`semantic-computation-label-explicit-conversion.cpp` and
-`semantic-computation-label-int-result.cpp` (CLANG-828) use labels whose
-`compute_semantic` result converts to `evaluation_semantic` only
-explicitly (`int`, or a class with an `explicit` conversion function),
-which P3400 does not make semantic-computation labels: one file for the
-concept, one for Sema, which applies an `int` result to the contract.
-
 ## Compile gap
 None.  A pure test addition.
 
@@ -36,5 +29,3 @@ None.  A pure test addition.
 - clang/test/Contracts/OpenBugs/identification-label-pointer-array-combine.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-groups.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-range.cpp : *
-- clang/test/Contracts/OpenBugs/semantic-computation-label-explicit-conversion.cpp : *
-- clang/test/Contracts/OpenBugs/semantic-computation-label-int-result.cpp : *

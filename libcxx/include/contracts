@@ -313,7 +313,7 @@ concept assertion_control_object = requires { typename _Tp::assertion_control_ob
 template <typename _Tp>
 concept semantic_computation_label =
     assertion_control_object<_Tp> && requires(const _Tp __t, contracts::evaluation_semantic __s) {
-      contracts::evaluation_semantic(__t.compute_semantic(__s));
+      requires __is_convertible(decltype(__t.compute_semantic(__s)), contracts::evaluation_semantic);
     };
 
 template <typename _Tp>
@@ -659,9 +659,9 @@ struct __combined_label : __combined_allowed_semantics_label<_Lhs, _Rhs>, __comb
     requires(semantic_computation_label<_Lhs> || semantic_computation_label<_Rhs>)
   {
     if constexpr (semantic_computation_label<_Lhs>)
-      __s = contracts::evaluation_semantic(__lhs_.compute_semantic(__s));
+      __s = __lhs_.compute_semantic(__s);
     if constexpr (semantic_computation_label<_Rhs>)
-      __s = contracts::evaluation_semantic(__rhs_.compute_semantic(__s));
+      __s = __rhs_.compute_semantic(__s);
     return __s;
   }
 

@@ -1,21 +1,18 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 %libcxx_flags \
 // RUN:   -fsyntax-only %s
 // REQUIRES: contracts-libcxx
-// XFAIL: *
 
-// OPEN BUG (CLANG-828 in this fork's open-issues/):
 // D3400R5 [support.contract.control.compute] requires
 // { t.compute_semantic(s) } -> convertible_to<evaluation_semantic>, an
 // implicit conversion, as the core definition of a computed-semantics
-// control type does ([basic.contract.control]).  libc++'s
-// semantic_computation_label checks only the functional cast
-// evaluation_semantic(t.compute_semantic(s)), so a label whose
-// compute_semantic returns int, or a class with only an explicit
-// conversion to evaluation_semantic, satisfies it.  Neither is a
-// semantic-computation label.  The Sema half is
-// semantic-computation-label-int-result.cpp.
+// control type does ([basic.contract.control]; CLANG-828).  So a label whose
+// compute_semantic returns int, or a class with only an explicit conversion
+// to evaluation_semantic, is not a semantic-computation label, and one whose
+// result is evaluation_semantic is.  The Sema half is
+// Runnable/p3400-compute-semantic-int-result.cpp and
+// p3400-compute-semantic-convertible.cpp.
 //
-// GCC: twin being recorded in parallel.
+// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-compute-semantic-convertible.C
 
 #include <contracts>
 #include <type_traits>
@@ -56,7 +53,7 @@ static_assert(!std::is_convertible_v<Sem, evaluation_semantic>);
 static_assert(L::semantic_computation_label<sem_t>);
 static_assert(L::is_semantic_computation_label<sem>);
 
-static_assert(!L::semantic_computation_label<int_sem_t>);  // fails today
-static_assert(!L::is_semantic_computation_label<int_sem>); // fails today
-static_assert(!L::semantic_computation_label<expl_sem_t>);  // fails today
-static_assert(!L::is_semantic_computation_label<expl_sem>); // fails today
+static_assert(!L::semantic_computation_label<int_sem_t>);
+static_assert(!L::is_semantic_computation_label<int_sem>);
+static_assert(!L::semantic_computation_label<expl_sem_t>);
+static_assert(!L::is_semantic_computation_label<expl_sem>);
