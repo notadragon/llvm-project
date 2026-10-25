@@ -79,6 +79,7 @@ None outward.
 - clang/test/Contracts/Runnable/predicate-lambda-pack-capture.cpp : #0
 - clang/test/Contracts/Runnable/stmt-expr-local-generic-lambda.cpp : #0
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : #0
+- clang/test/Contracts/Sema/lambda-vla-ref-capture-template.cpp : #0
 - clang/test/Contracts/Sema/postcondition-lambda-param.cpp : #0
 - clang/test/Contracts/constexpr-result-name-in-lambda.cpp : #0
 - clang/test/Contracts/contract-assert-in-lambda-in-template.cpp : #0
