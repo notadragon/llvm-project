@@ -42,6 +42,7 @@ static_assert(set_ops());
 
 static_assert(C::is_checked(observe) && C::is_unchecked(ignore));
 static_assert(C::is_terminating(enforce) && C::is_continuing(observe));
+static_assert(!C::is_terminating(assume) && !C::is_continuing(assume));
 
 static_assert(L::allowed_semantics_t<observe>::allowed_semantics.contains(
     observe));

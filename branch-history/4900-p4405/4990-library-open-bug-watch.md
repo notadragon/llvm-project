@@ -13,13 +13,6 @@ reader still differ from the P3400 library wording.  Each is a whole-file
 the suite says so) when the library is fixed.  `open-issues/` carries the
 writeups.
 
-`is-continuing-assume.cpp` (CLANG-825) asserts the classification
-`std::contracts::is_continuing` gives each evaluation semantic: true for
-`ignore`, `observe`, `noexcept_observe`, `prove` and `diagnose`, false for
-the terminating ones and for `assume`, after whose violation continuing is
-undefined behaviour.  The library negates `is_terminating`, which makes it
-true for `assume`.
-
 `identification-label-string-view-range.cpp`,
 `identification-label-string-view-groups.cpp` and
 `identification-label-pointer-array-combine.cpp` (CLANG-826) use labels
@@ -37,13 +30,11 @@ which P3400 does not make semantic-computation labels: one file for the
 concept, one for Sema, which applies an `int` result to the contract.
 
 ## Compile gap
-None.  A pure test addition.  `is-continuing-assume.cpp` names the P4298 and
-P4405 enumerators, so the entry follows both.
+None.  A pure test addition.
 
 ## Contents
 - clang/test/Contracts/OpenBugs/identification-label-pointer-array-combine.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-groups.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-range.cpp : *
-- clang/test/Contracts/OpenBugs/is-continuing-assume.cpp : *
 - clang/test/Contracts/OpenBugs/semantic-computation-label-explicit-conversion.cpp : *
 - clang/test/Contracts/OpenBugs/semantic-computation-label-int-result.cpp : *

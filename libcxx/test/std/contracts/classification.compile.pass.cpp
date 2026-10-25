@@ -17,7 +17,10 @@
 // is_terminating, is_continuing.  The extensions are classified by behaviour
 // (notadragon_wg21 DECISIONS-resolved.md E65): noexcept_observe and
 // noexcept_enforce are checked, noexcept_enforce is terminating, and assume,
-// prove, diagnose and unspecified are unchecked and continuing.
+// prove, diagnose and unspecified are unchecked.  prove, diagnose and
+// unspecified are continuing (unspecified per DECISIONS-resolved.md E142);
+// assume is neither terminating nor continuing, since continuing after a
+// violation under it is undefined behaviour (D3400R5; CLANG-825).
 //
 // Mirror: libstdc++-v3/testsuite/18_support/contracts/classification.cc in
 // the gnu_gcc fork.
@@ -53,10 +56,21 @@ static_assert(!is_terminating(prove));
 static_assert(!is_terminating(diagnose));
 static_assert(!is_terminating(unspecified));
 
+static_assert(is_continuing(ignore));
+static_assert(is_continuing(observe));
+static_assert(is_continuing(noexcept_observe));
+static_assert(is_continuing(prove));
+static_assert(is_continuing(diagnose));
+static_assert(is_continuing(unspecified));
+static_assert(!is_continuing(enforce));
+static_assert(!is_continuing(quick_enforce));
+static_assert(!is_continuing(noexcept_enforce));
+static_assert(!is_continuing(assume));
+
 constexpr bool check_negations() {
   for (auto s :
        {unspecified, ignore, observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose})
-    if (is_unchecked(s) == is_checked(s) || is_continuing(s) == is_terminating(s))
+    if (is_unchecked(s) == is_checked(s) || (s != assume && is_continuing(s) == is_terminating(s)))
       return false;
   return true;
 }

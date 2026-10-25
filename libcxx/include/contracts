@@ -148,6 +148,11 @@ public:
 // noexcept_enforce terminates on a violation; assume, prove, diagnose and
 // unspecified check nothing (prove and diagnose have no run-time effect; they
 // are diagnosed at compile time instead).
+//
+// is_continuing is not the negation of is_terminating: continuing after a
+// violation under assume is undefined behaviour, so assume is neither.
+// unspecified is continuing and not terminating: it might do anything, so it
+// could continue, and it does not promise to terminate.
 _LIBCPP_HIDE_FROM_ABI constexpr bool is_checked(evaluation_semantic __s) {
   return __s == evaluation_semantic::observe || __s == evaluation_semantic::enforce ||
          __s == evaluation_semantic::quick_enforce || __s == evaluation_semantic::noexcept_observe ||
@@ -158,7 +163,11 @@ _LIBCPP_HIDE_FROM_ABI constexpr bool is_terminating(evaluation_semantic __s) {
   return __s == evaluation_semantic::enforce || __s == evaluation_semantic::quick_enforce ||
          __s == evaluation_semantic::noexcept_enforce;
 }
-_LIBCPP_HIDE_FROM_ABI constexpr bool is_continuing(evaluation_semantic __s) { return !contracts::is_terminating(__s); }
+_LIBCPP_HIDE_FROM_ABI constexpr bool is_continuing(evaluation_semantic __s) {
+  return __s == evaluation_semantic::unspecified || __s == evaluation_semantic::ignore ||
+         __s == evaluation_semantic::observe || __s == evaluation_semantic::noexcept_observe ||
+         __s == evaluation_semantic::prove || __s == evaluation_semantic::diagnose;
+}
 
 enum class violation_handled : int { not_handled = 0, handled = 1 };
 
