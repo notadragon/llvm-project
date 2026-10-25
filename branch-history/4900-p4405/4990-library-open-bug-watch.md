@@ -29,10 +29,6 @@ pointers to strings, whose combined `group_names` P3400 makes the union of
 the constituents'.  One file per failing behaviour: the concept, the groups
 Sema reads, and the merge.
 
-`evaluation-semantic-set-erase.cpp` (CLANG-827) calls
-`evaluation_semantic_set::erase`, P3400's name for the modifier libc++
-still calls `remove`.
-
 `semantic-computation-label-explicit-conversion.cpp` and
 `semantic-computation-label-int-result.cpp` (CLANG-828) use labels whose
 `compute_semantic` result converts to `evaluation_semantic` only
@@ -45,7 +41,6 @@ None.  A pure test addition.  `is-continuing-assume.cpp` names the P4298 and
 P4405 enumerators, so the entry follows both.
 
 ## Contents
-- clang/test/Contracts/OpenBugs/evaluation-semantic-set-erase.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-pointer-array-combine.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-groups.cpp : *
 - clang/test/Contracts/OpenBugs/identification-label-string-view-range.cpp : *

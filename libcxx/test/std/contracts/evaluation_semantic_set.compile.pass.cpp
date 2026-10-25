@@ -56,8 +56,8 @@ constexpr bool check_modifiers() {
   s.insert({enforce, quick_enforce});
   if (s != evaluation_semantic_set{observe, enforce, quick_enforce})
     return false;
-  s.remove(enforce);
-  s.remove(ignore); // not an element: no effect
+  s.erase(enforce);
+  s.erase(ignore); // not an element: no effect
   if (s != evaluation_semantic_set{observe, quick_enforce})
     return false;
   s.clear();

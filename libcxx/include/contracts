@@ -113,7 +113,7 @@ public:
     for (auto __s : __il)
       insert(__s);
   }
-  _LIBCPP_HIDE_FROM_ABI constexpr void remove(evaluation_semantic __s) {
+  _LIBCPP_HIDE_FROM_ABI constexpr void erase(evaluation_semantic __s) {
     __bits_ &= ~(1u << static_cast<unsigned>(__s));
   }
   _LIBCPP_HIDE_FROM_ABI constexpr evaluation_semantic_set& operator&=(const evaluation_semantic_set& __rhs) {

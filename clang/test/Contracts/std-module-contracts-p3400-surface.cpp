@@ -31,7 +31,7 @@ constexpr bool set_ops() {
   C::evaluation_semantic_set s;
   s.insert(observe);
   s.insert({enforce, ignore});
-  s.remove(ignore);
+  s.erase(ignore);
   s |= C::evaluation_semantic_set{quick_enforce};
   s &= ~C::evaluation_semantic_set{quick_enforce};
   bool ok = s.size() == 2;
