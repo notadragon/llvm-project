@@ -848,11 +848,11 @@ static_assert(everySemanticHasALevel(),
 // Return the first semantic present in Mask at safety level Lvl for a walk
 // that started from Candidate.  At the two-variant levels (2 and 3) the
 // variant matching Candidate's throwing-ness is tried first (the throwing one
-// for observe/enforce, else the noexcept one).  At level 1 a prove Candidate
-// tries prove, diagnose, then ignore, a diagnose Candidate diagnose then
-// ignore, and any other only ignore: prove and diagnose are never reached
-// from another semantic.  InvalidContractEvaluationSemantic means the level
-// has nothing in Mask.
+// for observe/enforce, else the noexcept one).  At level 1 ignore is
+// preferred, then diagnose, then prove (D3595R1, "Adjusting a Semantic to the
+// Allowed Set"), except that a prove Candidate tries prove, diagnose, then
+// ignore, and a diagnose Candidate diagnose, ignore, then prove.
+// InvalidContractEvaluationSemantic means the level has nothing in Mask.
 static ContractEvaluationSemantic
 semanticAtLevel(int Lvl, unsigned Mask, ContractEvaluationSemantic Candidate) {
   using CES = ContractEvaluationSemantic;
@@ -872,8 +872,11 @@ semanticAtLevel(int Lvl, unsigned Mask, ContractEvaluationSemantic Candidate) {
     } else if (Candidate == CES::Diagnose) {
       Order[0] = CES::Diagnose;
       Order[1] = CES::Ignore;
+      Order[2] = CES::Prove;
     } else {
       Order[0] = CES::Ignore;
+      Order[1] = CES::Diagnose;
+      Order[2] = CES::Prove;
     }
     break;
   case 2:
@@ -920,11 +923,10 @@ ContractOptions::clampToAllowed(ContractEvaluationSemantic Candidate,
     if (CES R = semanticAtLevel(Lvl, AllowedMask, Candidate); R != None)
       return R;
 
-  // No semantic the walk reaches is allowed: an empty allowed set (an empty
-  // label mask is diagnosed in Sema before resolution), or one holding only
-  // prove and diagnose for a candidate that is neither.  Never invent a
-  // semantic outside the set; the caller diagnoses "no valid evaluation
-  // semantic".
+  // The walk visits every level and every semantic at each, so nothing is
+  // allowed: an empty allowed set (an empty label mask is diagnosed in Sema
+  // before resolution).  Never invent a semantic outside the set; the caller
+  // diagnoses "no valid evaluation semantic".
   return None;
 }
 

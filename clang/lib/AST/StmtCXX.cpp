@@ -476,8 +476,8 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
   ContractEvaluationSemantic Sem =
       Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
-  // No valid semantic: the allowed set holds none the best fit reaches.  Only
-  // a label's allowed_semantics narrows it that far, and Sema diagnoses that
+  // No valid semantic: the allowed set is empty.  Only a label's
+  // allowed_semantics narrows it that far, and Sema diagnoses that
   // (applyLabelFacets); after the error, behave as ignore.
   return Sem == InvalidContractEvaluationSemantic
              ? ContractEvaluationSemantic::Ignore

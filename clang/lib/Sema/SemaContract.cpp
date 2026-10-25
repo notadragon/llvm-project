@@ -1114,10 +1114,9 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 }
 
 /// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
-/// config system.  Returns false, having diagnosed it, when AllowedMask holds
-/// no semantic the best fit reaches from the configured one -- a label
-/// allowing only prove and diagnose, say, for a contract configured as
-/// enforce; the contract is then recorded as ignore.
+/// config system.  Returns false, having diagnosed it, when the best fit
+/// finds no semantic in AllowedMask, which only an empty mask gives; the
+/// contract is then recorded as ignore.
 static bool resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
                                   ArrayRef<std::string> Groups) {
@@ -1384,8 +1383,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
             S.Context, S.CurContext, AllowedMask, LabelGroups,
             /*CallerSide=*/false, /*InConstantEvaluation=*/true));
 
-    // The constant-evaluation query has the same allowed set, but may be
-    // configured with another semantic, which the set may not reach.
+    // The constant-evaluation query may be configured with another semantic,
+    // but has the same allowed set, so only an empty set leaves it none.
     if (CESem == InvalidContractEvaluationSemantic) {
       S.Diag(Loc, diag::err_contract_no_valid_semantic);
       CESem = ContractEvaluationSemantic::Ignore;

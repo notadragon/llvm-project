@@ -2,8 +2,9 @@
 
 // P4405: assertion-control labels and the prove and diagnose semantics.  A
 // label's allowed_semantics may contain or exclude them; a prove the label
-// does not allow becomes diagnose, a diagnose it does not allow becomes
-// ignore, and no other semantic becomes either.
+// does not allow becomes diagnose, failing that ignore, and failing both
+// the walk goes on to the safer levels.  (Other semantics reaching prove
+// and diagnose: p4405-labels-reach.cpp and p4405-labels-always.cpp.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-labels.C
 

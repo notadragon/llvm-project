@@ -454,22 +454,22 @@ public:
   bool AllowAssume = false;
 
   /// P3595 configuration: resolve the evaluation semantic for a contract.
-  /// InvalidContractEvaluationSemantic when the query's allowed set holds no
-  /// semantic the best fit reaches (see clampToAllowed); callers diagnose it.
+  /// InvalidContractEvaluationSemantic when the query's allowed set is empty
+  /// (see clampToAllowed); callers diagnose it.
   ContractEvaluationSemantic
   resolveContractSemantic(const ContractQuery &Query) const;
 
   /// Clamp a candidate evaluation semantic into an allowed set: apply the
   /// P3100 "assume selected but disallowed -> ignore" rule, then the generic
   /// fallback order ({observe, enforce, quick_enforce, ignore}).  The P4405
-  /// prove and diagnose share ignore's level and are reached only from
-  /// themselves: prove tries prove, diagnose, ignore; diagnose tries
-  /// diagnose, ignore; any other candidate at that level tries ignore alone.
-  /// Returns InvalidContractEvaluationSemantic -- never a semantic outside
-  /// \p AllowedMask -- when \p Candidate is not a semantic or the walk
-  /// reaches none in \p AllowedMask.  Shared by resolveContractSemantic and
-  /// the P3595 dynamic transform-table precomputation so both clamp
-  /// identically.  Static: it needs no config.
+  /// prove and diagnose share ignore's level: prove tries prove, diagnose,
+  /// ignore; diagnose tries diagnose, ignore, prove; any other candidate
+  /// reaching that level tries ignore, diagnose, prove.  So every semantic in
+  /// \p AllowedMask is reachable.  Returns InvalidContractEvaluationSemantic
+  /// -- never a semantic outside \p AllowedMask -- when \p Candidate is not
+  /// a semantic or \p AllowedMask is empty.  Shared by
+  /// resolveContractSemantic and the P3595 dynamic transform-table
+  /// precomputation so both clamp identically.  Static: it needs no config.
   static ContractEvaluationSemantic
   clampToAllowed(ContractEvaluationSemantic Candidate, unsigned AllowedMask);
 
