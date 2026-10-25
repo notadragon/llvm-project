@@ -33,9 +33,7 @@
 // EmitCheckedLValue.  CLANG-774: the empty stores were reported under
 // .known.subscript.)
 // (GCC mirror: g++.dg/contracts/cpp26/p3100-array-bounds-copy*.C, whose
-// header has these forms in this order but the empty base of a non-empty
-// element, `bcopy` and `bstore`, owed by gnu_gcc GCC-830 (DECISIONS.md E98
-// (a)).)
+// header has these forms in this order.)
 
 #include <contracts>
 #include <cstdio>

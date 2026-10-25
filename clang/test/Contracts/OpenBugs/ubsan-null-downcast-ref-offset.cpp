@@ -15,7 +15,7 @@
 // reported too, this XFAIL becomes an XPASS, the signal to close the bug.
 // The P3100 check, which is fixed on this branch, is CLANG-802
 // (Runnable/p3100-null-downcast-ref-offset.cpp).
-// (GCC mirror owed.)
+// (GCC mirror: g++.dg/ubsan/null-downcast-ref-offset.C.)
 
 #include <cstdio>
 

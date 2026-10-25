@@ -36,7 +36,8 @@
 // `pa`), and a non-null `pa`.  A read faults after its report (caught).
 // Stock -fsanitize=null checks the element's address, as for `p[1]`
 // (CLANG-745's territory); not changed.
-// (GCC mirror owed: gnu_gcc reports each form once, with these leaves.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-subscript-deref-array*.C;
+// gnu_gcc reports each form once, with these leaves.)
 
 #include <contracts>
 #include <csetjmp>

@@ -36,7 +36,7 @@
 // non-virtual member function on `*vp` at -O0, which the sanitizer's check
 // of `this` in the member function's prologue reports again (CLANG-792,
 // DECISIONS.md E114, open).
-// (GCC mirror owed.)
+// (GCC mirror: g++.dg/ubsan/p3100-null-pmf-member-vptr*.C.)
 
 #include <contracts>
 #include <csetjmp>

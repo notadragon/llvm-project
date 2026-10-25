@@ -4,8 +4,7 @@
 **Kind:** defect (a conforming label is rejected or misread)
 **Upstream:** `--` (contracts are not upstream in Clang)
 **Mirror:** gnu_gcc's libstdc++ `<contracts>` spells the concept the same
-way (`group_names[0]` convertible to `const char*`); no GCC row or mirror
-test yet
+way (`group_names[0]` convertible to `const char*`); gnu_gcc GCC-899
 **Affects:** `std::contracts::labels::identification_label` and the
 combined-label group merge (`__group_count`, `__group_max_len`,
 `__gn_append`, `__combined_identification_label`) in

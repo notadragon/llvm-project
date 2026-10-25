@@ -7,7 +7,7 @@
 // an indirection past the end (ub:expr.unary.dereference.invalid.known), as
 // `(a + i)->m` is: caught under "observe", continuing at index 0.  The same
 // in range is not.
-// (GCC mirror owed, gnu_gcc GCC-833.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-invalid-known-member-call.C.)
 
 #include <contracts>
 #include <cstdio>

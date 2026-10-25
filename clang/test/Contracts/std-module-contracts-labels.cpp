@@ -12,7 +12,7 @@
 // module_std.gen.py).  As in std-module-contracts-names.cpp, the partition is
 // exported from a small module rather than building all of std.
 //
-// Mirror: owed to GCC as GCC-681 (gnu_gcc open-issues/README.md).
+// Mirror: gcc/testsuite/g++.dg/modules/std-module-contract-labels.C
 
 //--- probe.cppm
 module;

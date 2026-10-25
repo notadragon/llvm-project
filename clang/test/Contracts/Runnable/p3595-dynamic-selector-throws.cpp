@@ -11,7 +11,7 @@
 // called: the dispatch of a contract_assert, and the selection a
 // postcondition with captures makes where the captures are initialized.
 //
-// Mirror: owed to gnu_gcc (GCC-905).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3595-dynamic-selector-throws*.C
 
 #include <contracts>
 #include <cstdlib>

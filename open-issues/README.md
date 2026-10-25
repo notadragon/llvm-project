@@ -16,6 +16,8 @@ research trails written elsewhere are records of reasoning, not lists of work:
 an item found there that is not a row here has been lost. Record it here
 first, then write anywhere else. Divergences are recorded in their own
 table, [Divergences](#divergences), and are not owed work.
+Source, tests and this directory never record work owed to another
+compiler; such work is a row in that compiler's own ledger.
 
 This is a different question from the one
 [`../bug-reports/`](../bug-reports/README.md) answers. That directory tracks

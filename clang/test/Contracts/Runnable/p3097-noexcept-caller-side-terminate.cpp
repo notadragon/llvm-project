@@ -15,7 +15,8 @@
 // through a volatile function pointer, so the caller cannot know the callee
 // does not throw and keeps its handler.
 //
-// Mirror: owed to gnu_gcc (GCC-905).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
+// p3097-noexcept-caller-side-terminate*.C
 
 #include <contracts>
 #include <cstdlib>

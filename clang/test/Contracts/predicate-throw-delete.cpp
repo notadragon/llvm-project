@@ -7,7 +7,7 @@
 // (CLANG-665: CodeGen's own walk missed the destructor; the answer is now
 // Sema::canThrow's, kept on the contract).
 //
-// Mirror: owed to GCC as GCC-681 (gnu_gcc open-issues/README.md).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-delete.C
 
 #include <contracts>
 

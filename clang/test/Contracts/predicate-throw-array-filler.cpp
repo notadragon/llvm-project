@@ -6,7 +6,7 @@
 // reaches the violation handler instead of escaping the function (CLANG-664:
 // Sema::canThrow, which decides it, missed the filler).
 //
-// Mirror: owed to GCC as GCC-681 (gnu_gcc open-issues/README.md).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-array-filler.C
 
 #include <contracts>
 

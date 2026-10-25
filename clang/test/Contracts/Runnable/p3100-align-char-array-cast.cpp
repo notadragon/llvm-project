@@ -29,8 +29,9 @@
 // (checked before), the aligned offset, and packed members, whose reduced
 // alignment is not a cast's (0).  Stock -fsanitize=alignment misses the
 // forms too (CLANG-809, deferred, DECISIONS.md E127 (a)); it is not changed.
-// (GCC mirror owed: gnu_gcc reports every form; a class copy twice there,
-// the binding and the load.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-align-char-array-cast*.C;
+// gnu_gcc reports every form, a class copy twice there, the binding and
+// the load.)
 
 #include <contracts>
 #include <cstdio>

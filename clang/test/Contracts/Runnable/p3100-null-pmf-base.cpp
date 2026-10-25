@@ -41,7 +41,7 @@
 // SIGSEGV and resumed with siglongjmp.
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3100-null-pmf-base*.C
 // (GCC-864), whose header p3100-null-pmf-base.h has gnu_gcc's forms in
-// this order (Clang's: GCC mirror owed).
+// this order; Clang's is its mwdarith.
 
 #include <contracts>
 #include <csetjmp>

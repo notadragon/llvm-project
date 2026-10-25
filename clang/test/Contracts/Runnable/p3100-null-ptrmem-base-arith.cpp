@@ -47,7 +47,8 @@
 // a itself and without a conversion.  With -fsanitize=null routed too,
 // each once.  A fault after the report is caught as SIGSEGV and resumed
 // with siglongjmp.
-// (GCC mirror owed: gnu_gcc reports each once.)
+// (GCC mirror: g++.dg/contracts/cpp26/p3100-null-ptrmem-base-arith*.C;
+// gnu_gcc reports each once.)
 
 #include <contracts>
 #include <csetjmp>

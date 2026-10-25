@@ -8,8 +8,8 @@ DECISIONS.md E104
 the stock trunk nightly `33891afe2ebb` and this branch's install
 (`4d44363fadf3`).  The trunk's `-fexperimental-new-constant-interpreter`
 rejects all three.  GCC rejects the copy and the move and accepts the
-assignment (stock 14.4 to trunk; gnu_gcc's half is owed, GCC-832, next to
-GCC-831, its empty store past the end).
+assignment (stock 14.4 to trunk; gnu_gcc GCC-831, with its empty store
+past the end).
 **D4277R1 category:** `ub:expr.unary.dereference.invalid.known`
 **Watch test:** `clang/test/Contracts/OpenBugs/constexpr-empty-copy-past-end.cpp`
 (XFAIL)

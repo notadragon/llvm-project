@@ -26,7 +26,7 @@
 // its null check because that P3100 check was made elsewhere, and the vptr
 // check took the skip for a non-null guarantee and faulted.)  A call
 // through `->*` on the base is the control.
-// (GCC mirror owed: gnu_gcc does not fault in any of these forms.)
+// (GCC mirror: g++.dg/ubsan/p3100-null-vptr-offset-zero*.C.)
 
 #include <contracts>
 #include <csetjmp>

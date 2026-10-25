@@ -16,8 +16,9 @@
 // becomes an XPASS, the signal to close the bug.  The P3100 checks on
 // this branch report every form (p3100-align-char-array-cast.cpp,
 // p3100-placement-align-char-array.cpp; CLANG-810 fixed the access check).
-// (GCC mirror owed: gnu_gcc's -fsanitize=alignment reports the accesses
-// and misses the placement forms, GCC-877.)
+// (GCC mirror: g++.dg/ubsan/align-char-array.C; gnu_gcc's
+// -fsanitize=alignment reports the accesses and misses the placement
+// forms, GCC-877.)
 
 #include <cstdio>
 #include <new>

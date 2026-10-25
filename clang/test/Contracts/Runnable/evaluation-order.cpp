@@ -1,6 +1,5 @@
 // Contract evaluation order: preconditions (left-to-right) before the function
-// body, postconditions after it. (No dedicated base test existed in either
-// compiler; also owed to GCC.)
+// body, postconditions after it.
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t
 // RUN: %t
 
