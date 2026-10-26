@@ -31,10 +31,16 @@ constexpr allow<enforce, prove> enforce_or_prove{};
 constexpr allow<observe, diagnose> observe_or_diagnose{};
 
 // Diagnose is preferred to prove.
-int a(int x) pre<proving_only>(x > 0) { return x; }  // expected-warning {{contract assertion cannot be proven}}
-int b(int x) pre<prove_only>(x > 0) { return x; }    // expected-error {{contract assertion cannot be proven}}
+int a(int x) pre<proving_only>(x > 0) { return x; }  // expected-note {{the predicate of the contract assertion}}
+int b(int x) pre<prove_only>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 int c() pre<prove_only>(true) { return 0; }
-int d(int x) pre<diagnose_only>(x > 0) { return x; } // expected-warning {{contract assertion cannot be proven}}
+int d(int x) pre<diagnose_only>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  a(y); // expected-warning {{contract assertion cannot be proven}}
+  b(y); // expected-error {{contract assertion cannot be proven}}
+  d(y); // expected-warning {{contract assertion cannot be proven}}
+}
 
 // Ignore is preferred to prove.
 int e(int x) pre<ignore_or_prove>(x > 0) { return x; }

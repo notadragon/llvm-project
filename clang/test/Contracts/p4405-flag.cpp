@@ -12,4 +12,8 @@
 #error "__cpp_contracts_prove not positive"
 #endif
 
-int f(int x) pre(x > 0) { return x; } // expected-warning {{contract assertion cannot be proven}}
+int f(int x) pre(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  f(y); // expected-warning {{contract assertion cannot be proven}}
+}

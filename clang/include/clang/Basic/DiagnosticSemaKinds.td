@@ -13350,6 +13350,13 @@ def err_contract_compute_semantic_disallowed : Error<
 def err_contract_analysis_semantic_invalid : Error<
   "analysis_semantic result of assertion-control label of type %0 is not "
   "'ignore', 'diagnose' or 'prove'">, NoSFINAE;
+def note_contract_precondition_here : Note<"precondition here">;
+def err_contract_address_taken_must_prove : Error<
+  "taking the address of %0, whose precondition must be proven at each "
+  "call">;
+def warn_contract_address_taken_unanalyzed : Warning<
+  "calls through the address of %0 do not analyze its preconditions">,
+  InGroup<ContractUnanalyzed>;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
   "'::handle_contract_violation' must not be declared 'inline'|"

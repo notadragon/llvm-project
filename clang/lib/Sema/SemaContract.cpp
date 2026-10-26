@@ -1182,8 +1182,8 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 
 /// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
 /// config system and D4405's steps 1 to 5 (ContractOptions::resolveContract),
-/// recording the semantic code generation acts on and the analysis
-/// evaluation's, and returning the callee-side runtime and analysis
+/// recording the runtime evaluation's semantic and the analysis evaluation's,
+/// callee-side and caller-side, and returning the callee-side runtime and analysis
 /// semantics in \p Runtime and \p Analysis for step 6, and in \p Dynamic
 /// whether the runtime evaluation is selected dynamically.  Returns false,
 /// having diagnosed it, when the best fit finds no semantic in AllowedMask,
@@ -1211,10 +1211,10 @@ static bool resolveContractConfig(Sema &S, ContractStmt *CS,
 
   // A caller-side runtime evaluation always allows ignore
   // (contractRuntimeAllowedMask), so it always resolves.
-  ContractEvaluationSemantic CallerSem =
-      Opts.resolveContractSemantic(CS->buildConfigQuery(
-          S.Context, S.CurContext, AllowedMask, Groups, /*CallerSide=*/true));
-  CS->setCallerSemantic(CallerSem);
+  ContractResolution Caller = Opts.resolveContract(CS->buildConfigQuery(
+      S.Context, S.CurContext, AllowedMask, Groups, /*CallerSide=*/true));
+  CS->setCallerSemantic(Caller.Runtime);
+  CS->setCallerAnalysisSemantic(Caller.Analysis);
   return Valid;
 }
 
@@ -1489,10 +1489,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
           << LabelTy.getUnqualifiedType();
       return;
     }
-    // The semantic code generation acts on: the runtime one for a dynamic
-    // selection, whose table (below) applies compute_semantic per value.
-    CS->setTransformedSemantic(
-        Dynamic ? Runtime : contractCodegenSemantic(Runtime, Analysis));
+    CS->setTransformedSemantic(Runtime);
     CS->setAnalysisSemantic(Analysis);
   }
 
@@ -4366,4 +4363,159 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
   TemplateParamObjectDecl *Obj =
       Context.getTemplateParamObjectDecl(T, Eval.Val);
   return BuildDeclRefExpr(Obj, Obj->getType(), VK_LValue, Loc);
+}
+
+//===----------------------------------------------------------------------===//
+// D4405: taking the address of a function whose preconditions are analyzed
+//===----------------------------------------------------------------------===//
+
+/// D4405 ("Taking the address of a function whose preconditions must be
+/// proven"): a call through a pointer or a reference to \p FD has no analysis
+/// evaluation.  So \p Use, an expression taking its address, is an error when
+/// a precondition of \p FD allows no runtime semantic and is analyzed with
+/// prove, and otherwise a -Wcontract-unanalyzed warning when a precondition is
+/// analyzed with prove or diagnose; each with a note at that precondition.
+static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
+                                         const Expr *Use) {
+  const FunctionDecl *WithContracts = nullptr;
+  for (const FunctionDecl *R : FD->redecls())
+    if (R->hasContracts()) {
+      WithContracts = R;
+      break;
+    }
+  if (!WithContracts || !S.ContractAddressTakenDiagnosed.insert(Use).second)
+    return;
+  const LangOptions &LO = S.getLangOpts();
+  unsigned Gate = gatedContractSemanticsMask(
+      LO.ContractOpts.AllowAssume, LO.ContractsP4298, LO.ContractsP4405);
+  const ContractStmt *Analyzed = nullptr;
+  bool MustProve = false;
+  for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
+    if (CS->getContractKind() != ContractKind::Pre || CS->isInvalid() ||
+        CS->getCond()->isValueDependent())
+      continue;
+    ContractEvaluationSemantic A = CS->ensureAnalysisSemantic(
+        S.Context, WithContracts->getDeclContext());
+    if (!isProvingContractSemantic(A))
+      continue;
+    if (A == ContractEvaluationSemantic::Prove &&
+        !(CS->getAllowedMask() & Gate & ~ProvingContractSemanticsMask)) {
+      Analyzed = CS;
+      MustProve = true;
+      break;
+    }
+    if (!Analyzed)
+      Analyzed = CS;
+  }
+  if (!Analyzed)
+    return;
+  S.Diag(Use->getExprLoc(), MustProve
+                                ? diag::err_contract_address_taken_must_prove
+                                : diag::warn_contract_address_taken_unanalyzed)
+      << FD << Use->getSourceRange();
+  // The note follows the diagnostic, so it is dropped with a silenced warning.
+  S.Diag(Analyzed->getKeywordLoc(), diag::note_contract_precondition_here)
+      << Analyzed->getCond()->getSourceRange();
+}
+
+/// The function call operator a lambda's conversion function \p Conv converts
+/// the closure to a pointer to (the specialization a generic lambda's
+/// converts to), if it is one.
+static const FunctionDecl *
+lambdaConversionCallOperator(const CXXConversionDecl *Conv) {
+  if (!isLambdaConversionOperator(const_cast<CXXConversionDecl *>(Conv)))
+    return nullptr;
+  const CXXRecordDecl *Lambda = Conv->getParent();
+  if (!Conv->isTemplateInstantiation() || !Lambda->isGenericLambda())
+    return Lambda->getLambdaCallOperator();
+  const TemplateArgumentList *Args = Conv->getTemplateSpecializationArgs();
+  FunctionTemplateDecl *CallOpTemplate =
+      Lambda->getLambdaCallOperator()->getDescribedFunctionTemplate();
+  if (!Args || !CallOpTemplate)
+    return nullptr;
+  llvm::FoldingSetInsertToken InsertToken;
+  return CallOpTemplate->findSpecialization(Args->asArray(), InsertToken);
+}
+
+void Sema::CheckContractAddressTaken(Expr *FullExpr) {
+  // A template is checked as it is instantiated; an unevaluated operand
+  // takes no address.  C has no address-of rule (notadragon_wg21
+  // DECISIONS.md E143 (a)).
+  if (!FullExpr || !getLangOpts().ContractsP4405 || !getLangOpts().CPlusPlus ||
+      CurContext->isDependentContext() || isUnevaluatedContext())
+    return;
+  // A lambda's conversion function returns the address its conversion takes
+  // (DefineImplicitLambdaToFunctionPointerConversion).
+  if (auto *Conv = dyn_cast<CXXConversionDecl>(CurContext);
+      Conv && isLambdaConversionOperator(Conv))
+    return;
+  // Every function named other than as the function a call calls is one
+  // whose address is taken: the unary &, a function-to-pointer conversion, a
+  // pointer to member function, a reference bound to it.  A virtual call is
+  // a call of the function it names.  Converting a closure to a pointer to
+  // function takes the address of its call operator.  The full-expressions
+  // within a lambda's body, a statement expression or a block were checked
+  // on their own.
+  SmallVector<const Stmt *, 32> Work{FullExpr};
+  auto PushCallee = [&](const Expr *Callee) {
+    const Expr *E = Callee->IgnoreParens();
+    if (const auto *ICE = dyn_cast<ImplicitCastExpr>(E))
+      if (ICE->getCastKind() == CK_FunctionToPointerDecay ||
+          ICE->getCastKind() == CK_BuiltinFnToFnPtr)
+        E = ICE->getSubExpr()->IgnoreParens();
+    if (isa<DeclRefExpr>(E))
+      return;
+    if (const auto *ME = dyn_cast<MemberExpr>(E)) {
+      Work.push_back(ME->getBase());
+      return;
+    }
+    Work.push_back(Callee);
+  };
+  while (!Work.empty()) {
+    const Stmt *St = Work.pop_back_val();
+    const auto *E = dyn_cast_or_null<Expr>(St);
+    if (!St || (E && E->isInstantiationDependent()))
+      continue;
+    if (isa<UnaryExprOrTypeTraitExpr, CXXNoexceptExpr, RequiresExpr,
+            StmtExpr, BlockExpr, CXXDefaultArgExpr, CXXDefaultInitExpr>(St))
+      continue;
+    if (const auto *TE = dyn_cast<CXXTypeidExpr>(St);
+        TE && !TE->isPotentiallyEvaluated())
+      continue;
+    if (const auto *LE = dyn_cast<LambdaExpr>(St)) {
+      for (const Expr *Init : LE->capture_inits())
+        Work.push_back(Init);
+      continue;
+    }
+    if (const auto *GS = dyn_cast<GenericSelectionExpr>(St)) {
+      for (const Expr *A : GS->getAssocExprs())
+        Work.push_back(A);
+      continue;
+    }
+    if (const auto *OVE = dyn_cast<OpaqueValueExpr>(St)) {
+      Work.push_back(OVE->getSourceExpr());
+      continue;
+    }
+    if (const auto *CE = dyn_cast<CallExpr>(St)) {
+      if (const auto *MCE = dyn_cast<CXXMemberCallExpr>(CE))
+        if (const auto *Conv =
+                dyn_cast_or_null<CXXConversionDecl>(MCE->getMethodDecl()))
+          if (const FunctionDecl *CallOp = lambdaConversionCallOperator(Conv))
+            diagnoseContractAddressTaken(*this, CallOp, CE);
+      PushCallee(CE->getCallee());
+      for (const Expr *Arg : CE->arguments())
+        Work.push_back(Arg);
+      continue;
+    }
+    if (const auto *DRE = dyn_cast<DeclRefExpr>(St)) {
+      if (const auto *FD = dyn_cast<FunctionDecl>(DRE->getDecl()))
+        diagnoseContractAddressTaken(*this, FD, DRE);
+      continue;
+    }
+    if (const auto *ME = dyn_cast<MemberExpr>(St))
+      if (const auto *FD = dyn_cast<FunctionDecl>(ME->getMemberDecl()))
+        diagnoseContractAddressTaken(*this, FD, ME);
+    for (const Stmt *Child : St->children())
+      Work.push_back(Child);
+  }
 }

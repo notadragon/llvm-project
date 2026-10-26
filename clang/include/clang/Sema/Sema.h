@@ -9267,6 +9267,14 @@ public:
     return ActOnFinishFullExpr(
         Expr, Expr ? Expr->getExprLoc() : SourceLocation(), DiscardedValue);
   }
+
+  /// D4405 (SemaContract.cpp): diagnose each function whose address the
+  /// full-expression \p FullExpr takes and which has a precondition analyzed
+  /// with prove or diagnose: calls through the address are not analyzed.
+  void CheckContractAddressTaken(Expr *FullExpr);
+  /// The expressions CheckContractAddressTaken diagnosed, each once.
+  llvm::SmallPtrSet<const Expr *, 4> ContractAddressTakenDiagnosed;
+
   ExprResult ActOnFinishFullExpr(Expr *Expr, SourceLocation CC,
                                  bool DiscardedValue, bool IsConstexpr = false,
                                  bool IsTemplateArgument = false);

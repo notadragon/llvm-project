@@ -4566,9 +4566,42 @@ and a `prove` that constant evaluation reaches otherwise -- from an entry
 without the key, a flag, or a label -- is evaluated as `enforce` there, a
 `diagnose` as `observe`.
 
-The analysis evaluation is not yet placed on its own: an analysis `prove`
-or `diagnose` is diagnosed where the assertion's check would be, and only
-where its runtime evaluation is `ignore`.
+The analysis evaluation is the first evaluation of an assertion, placed on
+its own ahead of every runtime evaluation, so a proof never relies on the
+assertion's own check.  A precondition's is made at each call, in the
+caller, with the call's arguments for the parameters (and the object for
+`this`): a call of a function, a member function (a virtual call analyzes
+the precondition of the function it names), a constructor (an inheriting
+one's inherited constructor), and an implicit call of a destructor, which
+is diagnosed at the variable going out of scope, the temporary, or the
+delete-expression (at the end of the function for a member, a base or an
+array element).  It takes the stronger of the precondition's own semantic,
+resolved as for the function's definition, and what the caller-side
+configuration moves into it; the function itself never analyzes its
+preconditions, and a function nobody calls is not analyzed.  A
+postcondition's and a `contract_assert`'s are made in the function body,
+ahead of the check.  Under `-fcontracts-prove-assume` a soundly proven
+analysis evaluation becomes an assumption at that point, which may remove
+the checks after it in the same code, but never a check in a function the
+proof's caller calls (unless the optimizers inline it).  In C, which knows a
+function's preconditions only where it is defined, a precondition's
+analysis evaluation is made in the function's body, ahead of its check.
+
+:::{option} -Wcontract-unanalyzed
+
+A call through a pointer or a reference to a function has no analysis
+evaluation.  So taking the address of a function -- the unary `&`, the
+function-to-pointer conversion, forming a pointer to member function,
+binding a reference to it, converting a lambda to a pointer to function
+(which takes the address of its call operator) -- is an error when a
+precondition of the function allows no runtime semantic (a label allowing
+only `prove` and `diagnose`) and is analyzed with `prove`, and otherwise,
+when a precondition is analyzed with `prove` or `diagnose`, a warning
+"calls through the address of 'F' do not analyze its preconditions" under
+this flag (on by default, part of `-Wcontracts`; C++ only).  Not diagnosed
+in a template definition (its instantiations are) or in an unevaluated
+operand.
+:::
 
 ### Controlling implementation limits
 

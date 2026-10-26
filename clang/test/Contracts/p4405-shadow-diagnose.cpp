@@ -8,10 +8,12 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-diagnose.C
 
 int f(int x)
-  pre(x != 0)                   // expected-warning {{contract assertion cannot be proven}}
+  pre(x != 0)                   // expected-note {{the predicate of the contract assertion}}
 {
   if (x > 0)
     contract_assert(x != 0);
   contract_assert(x > 0);       // expected-warning {{contract assertion cannot be proven}}
   return x;
 }
+
+void ae2_calls1(int y) { f(y); } // expected-warning {{contract assertion cannot be proven}}

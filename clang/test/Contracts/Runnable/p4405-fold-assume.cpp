@@ -21,7 +21,7 @@ void handle_contract_violation(const std::contracts::contract_violation &) {
 
 int f(int x)
   pre(always())                 // proven
-  pre(chk(x))                   // expected-warning {{contract assertion cannot be proven}}
+  pre(chk(x))                   // expected-note {{the predicate of the contract assertion}}
 {
   contract_assert(x == x);      // expected-warning {{contract assertion cannot be proven}} \
                                 // expected-warning {{self-comparison always evaluates to true}}
@@ -30,6 +30,6 @@ int f(int x)
 }
 
 int main() {
-  if (f(-1) != -1 || evaluated != 0 || violations != 0)
+  if (f(-1) != -1 || evaluated != 0 || violations != 0) // expected-warning {{contract assertion cannot be proven}}
     __builtin_abort();
 }

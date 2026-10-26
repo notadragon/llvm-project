@@ -4,10 +4,10 @@
 // substitution, so one instantiation can be proven and another always false
 // or unproven.  An uninstantiated template is not diagnosed.  Each
 // instantiation's diagnostics are followed by its note, once (CLANG-830).
+// A precondition is analyzed at each call (D4405), with the argument: the
+// call's own value decides x == x (a double may be a NaN).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-fold-template.C (GCC
-// folds x == x for an integer, so there only g(1.0) leaves it unproven;
-// Clang folds it for neither)
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-fold-template.C
 
 template <int N>
 void f() {
@@ -16,8 +16,8 @@ void f() {
 
 template <class T>
 T g(T x)
-  pre(sizeof(T) >= 4)           // expected-error {{contract predicate is always false}}
-  pre(x == x)                   // expected-error 3 {{contract assertion cannot be proven}}
+  pre(sizeof(T) >= 4)           // expected-note {{the predicate of the contract assertion}}
+  pre(x == x)                   // expected-note {{the predicate of the contract assertion}}
 {
   return x;
 }
@@ -27,10 +27,11 @@ void never_used(T) {
   contract_assert(false);
 }
 
-void use() {
+void use(double d) {
   f<1>();                       // proven
   f<0>();                       // the "always false" above; expected-note {{in instantiation of function template specialization 'f<0>' requested here}}
-  g(1);                         // sizeof (int) >= 4 proven; x == x not; expected-note {{in instantiation of function template specialization 'g<int>' requested here}}
-  g('c');                       // sizeof (char) is 1: the "always false" above; expected-note {{in instantiation of function template specialization 'g<char>' requested here}}
-  g(1.0);                       // a double may be a NaN: x == x unproven; expected-note {{in instantiation of function template specialization 'g<double>' requested here}}
+  g(1);                         // both proven
+  g('c');                       // expected-error {{contract predicate is always false}}
+  g(1.0);                       // proven: 1.0 == 1.0
+  g(d);                         // expected-error {{contract assertion cannot be proven}}
 }

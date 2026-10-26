@@ -2313,6 +2313,11 @@ public:
   /// Diagnose now every evaluation left for the back end to decide, which an
   /// error keeps from running; deferred ones are unproven.
   void reportContractProofsNow();
+  /// D4405: the expression an implicit call of a destructor -- one no
+  /// expression of the program names -- is diagnosed at: one per \p Key (the
+  /// object's declaration, or the function holding the call), located at
+  /// \p Loc, so that each emission of the call is the same evaluation.
+  const Expr *getContractImplicitCallSite(const void *Key, SourceLocation Loc);
 
 private:
   /// P4405: the evaluations with prove or diagnose already diagnosed, as
@@ -2321,6 +2326,8 @@ private:
   /// variants, say) diagnoses each evaluation once.
   llvm::DenseSet<std::pair<const ContractStmt *, const Expr *>>
       DiagnosedUnprovenContracts;
+  /// D4405: getContractImplicitCallSite's expressions.
+  llvm::DenseMap<const void *, const Expr *> ContractImplicitCallSites;
 
   /// P4405: the proof shadow strategy's state.
   /// (A shared_ptr, which needs the type complete only where it is made.)

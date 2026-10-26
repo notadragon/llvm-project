@@ -7,6 +7,11 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-group.C (which names
 // the groups with assertion-control labels; [[clang::contract_group]] here)
 
-int f(int x) pre [[clang::contract_group("g")]] (x > 0) { return x; } // expected-error {{contract assertion cannot be proven}}
-int g(int x) pre [[clang::contract_group("h")]] (x > 0) { return x; } // expected-warning {{contract assertion cannot be proven}}
+int f(int x) pre [[clang::contract_group("g")]] (x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int g(int x) pre [[clang::contract_group("h")]] (x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int h(int x) pre(x > 0) { return x; }
+
+void ae2_calls(int y) {
+  f(y); // expected-error {{contract assertion cannot be proven}}
+  g(y); // expected-warning {{contract assertion cannot be proven}}
+}

@@ -40,8 +40,13 @@ constexpr to<(evaluation_semantic)10> to_unknown{};
 constexpr to<(evaluation_semantic)0> to_unspecified{};
 
 #ifdef CODEGEN
-int a(int x) pre<to_prove>(x > 0) { return x; }     // codegen-error {{contract assertion cannot be proven}}
-int b(int x) pre<to_diagnose>(x > 0) { return x; }  // codegen-warning {{contract assertion cannot be proven}}
+int a(int x) pre<to_prove>(x > 0) { return x; }     // codegen-note {{the predicate of the contract assertion}}
+int b(int x) pre<to_diagnose>(x > 0) { return x; }  // codegen-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  a(y); // codegen-error {{contract assertion cannot be proven}}
+  b(y); // codegen-warning {{contract assertion cannot be proven}}
+}
 #else
 int c(int x) pre<to_prove_excluded>(x > 0) { return x; }    // expected-error {{compute_semantic result is not in the allowed evaluation semantics}}
 int d(int x) pre<to_diagnose_excluded>(x > 0) { return x; } // expected-error {{compute_semantic result is not in the allowed evaluation semantics}}

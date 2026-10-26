@@ -465,6 +465,30 @@ public:
   /// P4405 proof shadows (ContractProveShadow.cpp): set while a proof shadow,
   /// or the predicate of a deferred evaluation, is emitted.
   struct ContractShadowFunction *ContractShadow = nullptr;
+  /// D4405: the object of the constructor or destructor call whose
+  /// preconditions' analysis evaluations are being placed, which a
+  /// predicate naming `this' is given; null if there is none to give.
+  llvm::Value *ContractCallObject = nullptr;
+  /// D4405: set while a P3097 contract wrapper, or a call that evaluates its
+  /// callee's interface contracts itself, emits them: no analysis evaluation
+  /// is placed there, only in the function's body and at a call.
+  bool InContractInterfaceEvaluation = false;
+  /// D4405: where the destructor call of an object found by its address is
+  /// diagnosed (an automatic variable, a temporary): noteContractDestroySite.
+  llvm::DenseMap<llvm::Value *, const Expr *> ContractDestroySites;
+  /// D4405: an implicit destructor call of the object at \p Addr is
+  /// diagnosed at \p Site.
+  void noteContractDestroySite(Address Addr, const Expr *Site);
+  /// D4405: the same, at the automatic variable \p Var, if its destructor has
+  /// contracts.
+  void noteContractDestroySite(Address Addr, const VarDecl *Var);
+  /// D4405: place the analysis evaluations of the preconditions of the
+  /// destructor \p DD at an implicit call of it for the object at \p This
+  /// (an automatic variable or a temporary going out of scope, a member or a
+  /// base destroyed, a delete-expression \p Site).
+  void DiagnoseImplicitDtorProvingContracts(const CXXDestructorDecl *DD,
+                                            Address This,
+                                            const Expr *Site = nullptr);
 
   /// P4405: InsertHelper's hook, which tags \p I if it is emitted for the
   /// predicate of an obligation.
@@ -488,6 +512,10 @@ public:
   void emitContractShadowPredicate(unsigned Id, const ContractStmt &S,
                                    const Expr *CallSite,
                                    const FunctionDecl *Callee);
+  /// D4405: whether the analysis evaluation of \p S is placed where \p S is
+  /// emitted in this function -- the body of a function, for a postcondition
+  /// or an assertion (in C, for a precondition too), and not a P3097 wrapper.
+  bool isContractAnalyzedHere(const ContractStmt &S) const;
   /// P4405: list the real function being emitted as one whose code holds an
   /// unsettled contract evaluation (CurFnHoldsUnsettledContract).
   void noteContractRefinableBody();
@@ -5544,11 +5572,14 @@ public:
                             llvm::CallBase **CallOrInvoke = nullptr);
   CGCallee EmitCallee(const Expr *E);
 
-  /// P4405: diagnose, at the call \p CallSite, each caller-side evaluation
-  /// with prove or diagnose of the contracts of the callee \p FD.  They have
-  /// no run-time effect, so nothing else is emitted for them.
+  /// P4405: diagnose, at the call \p CallSite, each analysis evaluation with
+  /// prove or diagnose of the contracts of the callee \p FD made there (D4405:
+  /// a precondition's own, and whatever the caller-side resolution moves into
+  /// it).  They have no run-time effect, so nothing else is emitted for them.
+  /// \p Object is the object of a constructor or destructor call, if known.
   void DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
-                                          const Expr *CallSite);
+                                          const Expr *CallSite,
+                                          llvm::Value *Object = nullptr);
 
   void checkTargetFeatures(const CallExpr *E, const FunctionDecl *TargetDecl);
   void checkTargetFeatures(SourceLocation Loc, const FunctionDecl *TargetDecl);

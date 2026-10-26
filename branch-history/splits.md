@@ -272,18 +272,30 @@ widened for P3100 (`3000-p3097`).
 
 - +/^  if \(sanitizePerformTypeCheck\(\) \|\| getLangOpts\(\)\.ContractsP3100\)$/ -/^  if \(sanitizePerformTypeCheck\(\)\)$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.105
+## clang/lib/CodeGen/CGExprCXX.cpp#22
+
+The virtual destructor call of a delete-expression goes through P3097's
+contract wrapper when the destructor's interface contracts are evaluated
+there (`3000-p3097`); ahead of it, the analysis evaluations of the
+preconditions of the destructor named are placed at the call
+(`4930-p4405-analysis`).  The removed lines, the plain call the wrapper
+replaces, stay with the first piece.
+
+- +/^          \/\/ D4405: the analysis evaluations of the destructor named\.$/
+- +/^          CGF\.EmitVirtualDtorCallWithContracts\($/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.110
 
 `emitCheckForSemantic`, the per-semantic check body, is the base
-facility's, and the point where a P4405 prove or diagnose evaluation is
-diagnosed instead of checked.  That early exit, which calls
-`diagnoseUnprovenContract`, is `4900-p4405`'s; the proof shadow's hook at
-the top, which emits an earlier evaluation's assumption in a shadow, is
-`4920-p4405-shadow`'s.
+facility's.  The proof shadow's hook at the top, which emits an earlier
+evaluation's assumption in a shadow, is `4920-p4405-shadow`'s; the
+assertion that a runtime evaluation is never `prove` or `diagnose` (D4405:
+those apply to the analysis evaluation, placed on its own) is
+`4930-p4405-analysis`'s.
 
 - +/^  \/\/ P4405 proving hook: in a proof shadow, an assumption\.$/
 - +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
-- +/^  \/\/ P4405: prove and diagnose have no run-time effect -- the predicate is not$/
+- +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  const auto Style = \[&\]\(\) \{$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.0
@@ -294,7 +306,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.113
+## clang/lib/CodeGen/CGContracts.cpp#0.118
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an

@@ -1098,13 +1098,10 @@ ContractOptions::resolveContract(const ContractQuery &Query) const {
         clampToAllowed(Runtime, contractRuntimeAllowedMask(Query.AllowedMask,
                                                            Query.CallerSide));
 
-  if (Res.Runtime == InvalidContractEvaluationSemantic ||
-      Res.Analysis == InvalidContractEvaluationSemantic)
-    Res.Semantic = InvalidContractEvaluationSemantic;
-  else if (Res.Dynamic || Query.InConstantEvaluation)
-    Res.Semantic = Res.Runtime;
-  else
-    Res.Semantic = contractCodegenSemantic(Res.Runtime, Res.Analysis);
+  Res.Semantic = Res.Runtime == InvalidContractEvaluationSemantic ||
+                         Res.Analysis == InvalidContractEvaluationSemantic
+                     ? InvalidContractEvaluationSemantic
+                     : Res.Runtime;
   return Res;
 }
 

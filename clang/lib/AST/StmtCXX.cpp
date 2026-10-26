@@ -531,12 +531,16 @@ ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
   if (Sem == InvalidContractEvaluationSemantic)
     Sem = ContractEvaluationSemantic::Ignore;
   Cache = static_cast<uint8_t>(Sem);
-  // D4405: the callee-side resolution also gives the analysis evaluation's.
-  if (!CallerSide && !InConstantEvaluation && !hasAnalysisSemantic())
-    CachedAnalysisSemantic =
-        static_cast<uint8_t>(Res.Analysis == InvalidContractEvaluationSemantic
-                                 ? ContractEvaluationSemantic::Ignore
-                                 : Res.Analysis);
+  // D4405: the resolution also gives the analysis evaluation's (callee side)
+  // or what moves into it (caller side).
+  auto Analysis = static_cast<uint8_t>(
+      Res.Analysis == InvalidContractEvaluationSemantic
+          ? ContractEvaluationSemantic::Ignore
+          : Res.Analysis);
+  if (!InConstantEvaluation && !CallerSide && !hasAnalysisSemantic())
+    CachedAnalysisSemantic = Analysis;
+  if (!InConstantEvaluation && CallerSide && !hasCallerAnalysisSemantic())
+    CachedCallerAnalysis = Analysis;
   return Sem;
 }
 
@@ -560,6 +564,20 @@ ContractStmt::ensureAnalysisSemantic(const ASTContext &Ctx,
   if (!hasAnalysisSemantic())
     return ContractEvaluationSemantic::Ignore;
   return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCallerAnalysisSemantic(const ASTContext &Ctx,
+                                           const DeclContext *FnCtx) const {
+  if (!hasCallerAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/true,
+                          /*InConstantEvaluation=*/false,
+                          CachedCallerSemantic);
+  // A caller-side semantic set without one (setCallerSemantic alone) had
+  // nothing to move.
+  if (!hasCallerAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
 }
 
 ContractEvaluationSemantic

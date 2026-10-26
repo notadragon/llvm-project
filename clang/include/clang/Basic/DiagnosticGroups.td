@@ -2101,9 +2101,14 @@ def ContractUnproven : DiagGroup<"contract-unproven">;
 // decided (-Rcontract-proof).
 def ContractProof : DiagGroup<"contract-proof">;
 
+// D4405: taking the address of a function whose precondition is analyzed with
+// prove or diagnose, whose calls through the address are not analyzed.
+def ContractUnanalyzed : DiagGroup<"contract-unanalyzed">;
+
 def ContractWarning : DiagGroup<"contracts",
                                 [ContractViolation, ContractInvalidLabelFacet,
-                                 ContractConfiguration, ContractUnproven]>;
+                                 ContractConfiguration, ContractUnproven,
+                                 ContractUnanalyzed]>;
 
 
 // A warning for options that enable a feature that is not yet complete

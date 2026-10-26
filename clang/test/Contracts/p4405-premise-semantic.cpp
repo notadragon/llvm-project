@@ -8,8 +8,10 @@
 // quick_enforce's trap is inline, visible to the optimizers (as in gnu_gcc
 // since M5-GCC). assume lowers like ignore in Clang's real code (CLANG-111), so
 // like ignore, observe, noexcept_observe, prove and diagnose it leaves none --
-// the shadow never uses another function's proof.  The callee's own prove and
-// diagnose evaluations are diagnosed in its body.  Each consumer is a diagnose
+// the shadow never uses another function's proof.  A callee's prove or
+// diagnose precondition is analyzed at each call (D4405), where it is not
+// proven, and its unproven obligation is a premise for the consumer after it,
+// which is then proven only conditionally.  Each consumer is a diagnose
 // evaluation: d_* can be proven only from the callee's assertion, i_* from a
 // dominating test, so only what makes the whole shadow conditional matters
 // there.
@@ -287,77 +289,77 @@ int i_noexcept_observe_never (int x, int y)
 }
 
 namespace sem_prove_always {
-[[gnu::always_inline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
+[[gnu::always_inline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-note 2 {{the predicate of the contract assertion}}
 }
 
 int d_prove_always (int x)
 {
-  sem_prove_always::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  sem_prove_always::h (x);  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 int i_prove_always (int x, int y)
 {
-  sem_prove_always::h (y);
+  sem_prove_always::h (y);  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
   if (x > 0)
-    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, sound; assumed}}
+    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 namespace sem_prove_never {
-[[gnu::noinline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
+[[gnu::noinline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-note 2 {{the predicate of the contract assertion}}
 }
 
 int d_prove_never (int x)
 {
-  sem_prove_never::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  sem_prove_never::h (x);  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 int i_prove_never (int x, int y)
 {
-  sem_prove_never::h (y);
+  sem_prove_never::h (y);  // expected-remark {{proof shadow: not proven}} expected-error {{contract assertion cannot be proven}}
   if (x > 0)
-    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, sound; assumed}}
+    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 namespace sem_diagnose_always {
-[[gnu::always_inline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+[[gnu::always_inline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-note 2 {{the predicate of the contract assertion}}
 }
 
 int d_diagnose_always (int x)
 {
-  sem_diagnose_always::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  sem_diagnose_always::h (x);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 int i_diagnose_always (int x, int y)
 {
-  sem_diagnose_always::h (y);
+  sem_diagnose_always::h (y);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
   if (x > 0)
-    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, sound; assumed}}
+    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 namespace sem_diagnose_never {
-[[gnu::noinline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+[[gnu::noinline]] inline void h (int x) pre (x > 0) { sink (x); }  // expected-note 2 {{the predicate of the contract assertion}}
 }
 
 int d_diagnose_never (int x)
 {
-  sem_diagnose_never::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  sem_diagnose_never::h (x);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
 int i_diagnose_never (int x, int y)
 {
-  sem_diagnose_never::h (y);
+  sem_diagnose_never::h (y);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
   if (x > 0)
-    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, sound; assumed}}
+    contract_assert (x > 0);  // expected-remark {{proof shadow: proven, conditional}}
   return 0;
 }

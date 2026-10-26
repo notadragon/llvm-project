@@ -8,8 +8,9 @@
 // is used so that the program links and runs.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-fold-not-evaluated.C
-// (GCC folds x == x, Clang does not; Clang proves x > 0 || true instead,
-// which has no side effects)
+// (Clang also proves x > 0 || true, which has no side effects; the
+// preconditions are analyzed at the call, D4405, where x == x folds with
+// the argument)
 
 #include <contracts>
 
@@ -21,9 +22,8 @@ void handle_contract_violation(const std::contracts::contract_violation &) {
 }
 
 int f(int x)
-  pre(touch() || true)          // expected-warning {{contract assertion cannot be proven}}
-  pre(x == x)                   // expected-warning {{contract assertion cannot be proven}} \
-                                // expected-warning {{self-comparison always evaluates to true}}
+  pre(touch() || true)          // expected-note {{the predicate of the contract assertion}}
+  pre(x == x)                   // expected-warning {{self-comparison always evaluates to true}}
   pre(x > 0 || true)            // proven
   post(r: (touch(), true))      // expected-warning {{contract assertion cannot be proven}}
 {
@@ -34,7 +34,7 @@ int f(int x)
 }
 
 int main() {
-  f(1);
+  f(1); // expected-warning {{contract assertion cannot be proven}}
   if (evaluated != 0 || violations != 0)
     __builtin_abort();
 }

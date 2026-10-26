@@ -584,16 +584,19 @@ void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
 }
 
 void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
-                                                         const Expr *CallSite) {
+                                                         const Expr *CallSite,
+                                                         llvm::Value *Object) {
   if (!FD || !getLangOpts().ContractsP4405)
     return;
   // A call of an inheriting constructor calls the inherited one, with the
-  // same arguments, whose contracts are the ones evaluated.
+  // same arguments, whose contracts are the ones evaluated -- for a base
+  // subobject, so the object is not that one's `this'.
   while (const auto *CD = dyn_cast<CXXConstructorDecl>(FD)) {
     InheritedConstructor Inh = CD->getInheritedConstructor();
     if (!Inh || Inh.getConstructor() == CD)
       break;
     FD = Inh.getConstructor();
+    Object = nullptr;
   }
   const FunctionDecl *WithContracts = nullptr;
   for (const FunctionDecl *R : FD->redecls())
@@ -603,17 +606,105 @@ void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
     }
   if (!WithContracts)
     return;
+  llvm::Value *SavedObject = ContractCallObject;
+  ContractCallObject = Object;
+  const DeclContext *DC = WithContracts->getDeclContext();
   for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
-    // Only a precondition or a postcondition has a caller-side evaluation.
-    if (CS->getContractKind() != ContractKind::Pre &&
-        CS->getContractKind() != ContractKind::Post)
+    // D4405: the analysis evaluation at a call is a precondition's own --
+    // the first evaluation of the assertion, resolved as for the callee's
+    // definition, so independent of the caller -- taking the stronger of it
+    // and what the caller-side resolution moved into it; a postcondition
+    // has only the latter.  In C a precondition is analyzed in the
+    // function's body (notadragon_wg21 DECISIONS.md E143 (a)).
+    ContractEvaluationSemantic Sem;
+    if (CS->getContractKind() == ContractKind::Pre) {
+      Sem = CS->ensureCallerAnalysisSemantic(getContext(), DC);
+      if (getLangOpts().CPlusPlus)
+        Sem = contractAnalysisStronger(
+            Sem, CS->ensureAnalysisSemantic(getContext(), DC));
+    } else if (CS->getContractKind() == ContractKind::Post) {
+      Sem = CS->ensureCallerAnalysisSemantic(getContext(), DC);
+    } else {
       continue;
-    ContractEvaluationSemantic Sem =
-        CS->ensureCallerSemantic(getContext(), WithContracts->getDeclContext());
+    }
     if (isProvingContractSemantic(Sem))
       CGM.diagnoseUnprovenContract(
           *CS, Sem, CallSite,
           CS->getContractKind() == ContractKind::Pre ? FD : nullptr, this);
+  }
+  ContractCallObject = SavedObject;
+}
+
+const Expr *CodeGenModule::getContractImplicitCallSite(const void *Key,
+                                                       SourceLocation Loc) {
+  const Expr *&Site = ContractImplicitCallSites[Key];
+  if (!Site)
+    Site = new (getContext())
+        OpaqueValueExpr(Loc, getContext().VoidTy, VK_PRValue);
+  return Site;
+}
+
+void CodeGenFunction::noteContractDestroySite(Address Addr, const Expr *Site) {
+  if (getLangOpts().ContractsP4405 && Addr.isValid())
+    ContractDestroySites[Addr.getBasePointer()] = Site;
+}
+
+void CodeGenFunction::noteContractDestroySite(Address Addr,
+                                              const VarDecl *Var) {
+  if (!getLangOpts().ContractsP4405)
+    return;
+  const auto *RD = Var->getType()->getAsCXXRecordDecl();
+  const CXXDestructorDecl *DD = RD ? RD->getDestructor() : nullptr;
+  if (!DD || llvm::none_of(DD->redecls(), [](const FunctionDecl *R) {
+        return R->hasContracts();
+      }))
+    return;
+  noteContractDestroySite(
+      Addr, CGM.getContractImplicitCallSite(Var, Var->getLocation()));
+}
+
+void CodeGenFunction::DiagnoseImplicitDtorProvingContracts(
+    const CXXDestructorDecl *DD, Address This, const Expr *Site) {
+  if (!getLangOpts().ContractsP4405 || !DD)
+    return;
+  bool HasContracts = false;
+  for (const FunctionDecl *R : DD->redecls())
+    HasContracts |= R->hasContracts();
+  // A destructor variant calling another runs one destructor, not a second.
+  if (!HasContracts || (CurGD.getDecl() &&
+                        CurGD.getDecl()->getCanonicalDecl() ==
+                            DD->getCanonicalDecl()))
+    return;
+  if (!Site) {
+    auto It = ContractDestroySites.find(This.getBasePointer());
+    if (It != ContractDestroySites.end())
+      Site = It->second;
+  }
+  if (!Site) {
+    // A member or a base destroyed by the function being emitted, an array
+    // element, an object whose destruction no expression shows: diagnosed
+    // at the end of that function.
+    SourceLocation Loc = CurCodeDecl ? CurCodeDecl->getLocation()
+                                     : SourceLocation();
+    if (const auto *FD = dyn_cast_or_null<FunctionDecl>(CurCodeDecl))
+      if (const Stmt *Body = FD->getBody())
+        Loc = Body->getEndLoc();
+    Site = CGM.getContractImplicitCallSite(CurCodeDecl, Loc);
+  }
+  DiagnoseCallerSideProvingContracts(DD, Site, This.emitRawPointer(*this));
+}
+
+bool CodeGenFunction::isContractAnalyzedHere(const ContractStmt &S) const {
+  if (InContractInterfaceEvaluation)
+    return false;
+  switch (S.getContractKind()) {
+  case ContractKind::Pre:
+    return !getLangOpts().CPlusPlus;
+  case ContractKind::Post:
+  case ContractKind::Assert:
+    return true;
+  default:
+    return false;
   }
 }
 
@@ -2283,11 +2374,10 @@ bool CodeGenFunction::EmitPostconditionCaptures(const ContractStmt *CS,
   }
   // 'assume' lowers to 'ignore' (no check emitted, see emitCheckForSemantic):
   // the capture must not be constructed either, since the whole postcondition
-  // is gated as a unit.  The same goes for the P4405 prove and diagnose,
-  // which never evaluate the predicate.
+  // is gated as a unit.  (D4405: the analysis evaluation never evaluates the
+  // predicate, and a runtime evaluation is never prove or diagnose.)
   if (Sem == ContractEvaluationSemantic::Ignore ||
-      Sem == ContractEvaluationSemantic::Assume ||
-      isProvingContractSemantic(Sem))
+      Sem == ContractEvaluationSemantic::Assume)
     return false;
   EmitPostconditionCaptureInit(CS, Sem);
   return true;
@@ -2399,8 +2489,28 @@ getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
 void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
   noteContractEvaluation(S);
 
-  ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(
-      getContext(), CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr);
+  const DeclContext *FnCtx =
+      CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr;
+  ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(getContext(),
+                                                                FnCtx);
+
+  // D4405: the analysis evaluation comes first, on its own, ahead of the
+  // runtime evaluation and whatever its check lets a proof assume, so a proof
+  // never relies on the assertion's own check.  A precondition's is at each
+  // call instead (DiagnoseCallerSideProvingContracts), but in C.  It has no
+  // run-time effect: the evaluation is diagnosed, or deferred to a proof
+  // shadow, whose real-code assumption (-fcontracts-prove-assume) then lets
+  // the optimizers drop the check that follows.
+  bool Analyzed = false;
+  if (isContractAnalyzedHere(S)) {
+    ContractEvaluationSemantic Analysis =
+        S.ensureAnalysisSemantic(getContext(), FnCtx);
+    if (isProvingContractSemantic(Analysis)) {
+      CGM.diagnoseUnprovenContract(S, Analysis, /*CallSite=*/nullptr,
+                                   /*Callee=*/nullptr, this);
+      Analyzed = true;
+    }
+  }
 
   // P3595 dynamic selection: when the contract's runtime semantic is chosen by
   // a selector function at link/run time, emit the selector call plus a switch
@@ -2524,6 +2634,11 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     return;
   }
 
+  // An ignore runtime evaluation after an analysis one places no assumption
+  // in a proof shadow: it would only make the shadow conditional, and the
+  // analysis evaluation's obligation gives the predicate already.
+  if (Analyzed && Semantic == ContractEvaluationSemantic::Ignore)
+    return;
   emitCheckForSemantic(S, Semantic, /*ContinueBlock=*/nullptr);
 }
 
@@ -3314,18 +3429,12 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     return;
   }
 
-  // P4405: prove and diagnose have no run-time effect -- the predicate is not
-  // evaluated -- but the evaluation is diagnosed, here where the check would
-  // have been.  A callee-side evaluation is diagnosed in the function's body
-  // (no P3097 wrapper is built just for one); a caller-side one at the call,
-  // by DiagnoseCallerSideProvingContracts.  A dynamically selected contract
-  // never gets here with either: its table records them as ignore.
-  if (isProvingContractSemantic(Semantic)) {
-    assert(!ContinueBlock && "a dynamic selection is never prove or diagnose");
-    CGM.diagnoseUnprovenContract(S, Semantic, /*CallSite=*/nullptr,
-                                 /*Callee=*/nullptr, this);
-    return;
-  }
+  // D4405: a runtime evaluation is never prove or diagnose, which apply to
+  // the analysis evaluation only (EmitContractStmtAsFullStmt and
+  // DiagnoseCallerSideProvingContracts); a dynamic selection's table records
+  // them as ignore.
+  assert(!isProvingContractSemantic(Semantic) &&
+         "a runtime evaluation with prove or diagnose");
 
   const auto Style = [&]() {
     switch (Semantic) {
@@ -3565,11 +3674,9 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   if (getLangOpts().ContractsP3097 && Dtor->hasContracts())
     for (auto *CS : Dtor->getContracts()->contracts())
       // As for EmitCXXMemberOrOperatorMemberCallExpr's wrapper: the P4405
-      // prove and diagnose have no run-time effect, so they need no wrapper.
-      if (ContractEvaluationSemantic Sem =
-              CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext());
-          Sem != ContractEvaluationSemantic::Ignore &&
-          !isProvingContractSemantic(Sem)) {
+      // analysis evaluations need no wrapper.
+      if (CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext()) !=
+          ContractEvaluationSemantic::Ignore) {
         AnyActive = true;
         break;
       }
@@ -3609,17 +3716,20 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterDtor = [&] {
     CurCodeDecl = Dtor;
     CurFuncDecl = Dtor;
     CXXThisValue = This;
     CXXThisAlignment = CharUnits();
+    InContractInterfaceEvaluation = true;
   };
   auto LeaveDtor = [&] {
     CurCodeDecl = SavedCodeDecl;
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
   // For a noexcept destructor, as in its body, an exception from the
@@ -3739,17 +3849,20 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterMD = [&] {
     CurCodeDecl = MD;
     CurFuncDecl = MD;
     CXXThisValue = ContractThis;
     CXXThisAlignment = CharUnits();
+    InContractInterfaceEvaluation = true;
   };
   auto LeaveMD = [&] {
     CurCodeDecl = SavedCodeDecl;
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
   // For a noexcept MD, as in its body, an exception from the evaluation
@@ -3871,6 +3984,9 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   CXXThisValue = CXXABIThisValue;
   CurCodeDecl = MD;
   CurFuncDecl = MD;
+  // D4405: the wrapper evaluates MD's contracts, but not their analysis
+  // evaluations, which are at the call (preconditions) and in MD's body.
+  InContractInterfaceEvaluation = true;
 
   // The interface contracts are evaluated as in MD's body: for a noexcept
   // MD, an exception from a violation handler, the selector, or a capture

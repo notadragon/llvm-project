@@ -61,11 +61,59 @@ evaluation's (`precomputeDynamicTable`).
 
 Each contract assertion carries both semantics: a `ContractStmt` holds the
 label's analysis semantic (serialized, like the allowed set, so a PCH's
-contracts are resolved with it) and the resolved one
-(`ensureAnalysisSemantic`).  Code generation still acts on one semantic,
-`contractCodegenSemantic`: the analysis evaluation's `prove` or `diagnose`
-where the runtime evaluation is `ignore`, so an analysis evaluation beside
-a checking runtime one is carried but not yet diagnosed.
+contracts are resolved with it) and the resolved ones, callee-side
+(`ensureAnalysisSemantic`) and what the caller-side resolution moves into
+the analysis evaluation at a call (`ensureCallerAnalysisSemantic`).
+
+Placement.  The analysis evaluation is the assertion's first evaluation,
+emitted on its own, ahead of every runtime evaluation, which is emitted
+with its runtime semantic -- never `prove` or `diagnose` (an assertion in
+`emitCheckForSemantic`).  A precondition's is made at each call, in the
+caller (`DiagnoseCallerSideProvingContracts`), with the stronger of its own
+semantic, resolved as for the function's definition, and what the
+caller-side resolution moved into it; a postcondition's at a call is only
+the latter.  The call's arguments are substituted for the parameters, as
+for caller-side proofs before: at a call, a virtual call (for the function
+it names), a call in a checked predicate, a constructor call (an inheriting
+constructor's inherited one, whose `this` is not the object), the
+constructor calls of an array new-expression, and an implicit destructor
+call -- an automatic variable or a temporary going out of scope, a
+delete-expression (also through P3097's wrapper), a member or base
+destroyed -- whose site is an expression standing for the call
+(`getContractImplicitCallSite`, `noteContractDestroySite`,
+`DiagnoseImplicitDtorProvingContracts`, from `EmitCXXDestructorCall`).  A
+constructor or destructor call gives a predicate naming `this` its object
+(`CodeGenFunction::ContractCallObject`); the proof shadow now defers such
+calls, and a lambda's call operator whose predicate names no capture
+(folding likewise), and maps a static `operator()`'s arguments past its
+object argument (CLANG-854: folding gave each parameter the argument before
+its own).  A postcondition's and a `contract_assert`'s analysis evaluations
+are made in the function body (`EmitContractStmtAsFullStmt`), ahead of the
+runtime check and the assumption a proof shadow takes from it, so a proof
+never relies on the assertion's own check; an `ignore` runtime evaluation
+after them places nothing.  No analysis evaluation in a P3097 wrapper or at
+a call that evaluates its callee's interface contracts itself
+(`InContractInterfaceEvaluation`), and none for a precondition in its
+function -- in C++; C knows a function's preconditions only where it is
+defined, so a C precondition is analyzed in its body (`isContractAnalyzedHere`).
+A sound proof under `-fcontracts-prove-assume` is an assumption where its
+obligation was, so it drops the checks after it in the same code
+(`p4405-analysis-drop.cpp`); a caller's never reaches a callee-side check
+not inlined, and a callee-side runtime evaluation is `ignore` only when R is
+empty.
+
+Indirect calls.  A call through a pointer or a reference has no analysis
+evaluation, so taking the address of a function -- the unary `&`, the
+function-to-pointer conversion, a static member through an object, a
+pointer to member function, a reference bound to it, a lambda converted to
+a pointer to function (its call operator's address) -- is an error when a
+precondition allows no runtime semantic and is analyzed with `prove`, and
+otherwise, when one is analyzed with `prove` or `diagnose`,
+`-Wcontract-unanalyzed` (on by default, in `-Wcontracts`, C++ only).
+`Sema::CheckContractAddressTaken` walks each full-expression for the
+functions it names other than as a call's callee, skipping templates,
+unevaluated operands, the bodies of lambdas and statement expressions
+(checked on their own) and a lambda's conversion function.
 
 The label facet: `analysis_semantic_label`, a control object whose
 `analysis_semantic()` is callable on a const object with no argument and
@@ -77,7 +125,10 @@ libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
 `prove`; `all()` and the `never_` labels already hold every enumerator.
 
 Tests: `p4405-analysis-*.cpp` (configuration errors, the flag, the opt-in
-lookups, labels, the facet, `compute_semantic`), `p4405-constexpr-enforce.cpp`
+lookups, labels, the facet, `compute_semantic`, placement, order, drops,
+the address-of rule and lambda conversions, constructor, destructor and
+class-returning calls), `Runnable/p4405-analysis-runtime-run.cpp`,
+`p4405-constexpr-enforce.cpp`
 and `p4405-constexpr-matrix-*.cpp` (constant evaluation's `enforce` and
 `observe` under each label and configuration, in both constant
 evaluators), `p4405-pch-label-analysis.cpp`, and libc++'s
@@ -95,9 +146,20 @@ evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
 steps, the libc++ concept, the combined label's member and the
 `terminating` and `symbolic` sets `4200-p3400-core`'s; the `std` module
 export `1160-p2900-base-libcxx`'s; the driver's forwarding
-`6900-cross-paper-options`'s.  This commit holds what is the analysis
+`6900-cross-paper-options`'s.  Likewise for the placement: the body's
+analysis evaluation sits in `EmitContractStmtAsFullStmt`
+(`1100-p2900-base-codegen`), the
+call's in `DiagnoseCallerSideProvingContracts` and the constructor hook
+(`4900-p4405`), the wrappers' flag in P3097's functions (`3000-p3097`),
+the shadow's substitution and the members and declarations beside its own
+(`4920-p4405-shadow`), folding's (`4910-p4405-fold`, with
+`p4405-fold-static-operator.cpp`), the caller-side analysis cache
+(`1020-p2900-base-ast`), and the `-Wcontract-unanalyzed` group with the
+other P4405 groups (`2400-p3595`).  This commit holds what is the analysis
 evaluation's alone: the flag, its documentation, the facet's detection and
-its diagnostic, and the tests.  The C tests ride with `5000-p4299`.
+its diagnostic, the implicit destructor calls' sites and hooks, the array
+new-expression's hook, the address-of rule and its diagnostics, and the
+tests.  The C tests ride with `5000-p4299`.
 
 ## Compile gap
 **Compile gap: an earlier commit calls into this one.**
@@ -110,6 +172,16 @@ resolution.  Likewise `2400-p3595`'s no-flag warning in
 `CompilerInvocation.cpp` names `OPT_fcontract_analysis_semantic_EQ`, which
 this commit's `Options.td` record declares.
 
+**Compile gap: earlier commits use this one's functions.**  The
+destructor hook in `EmitCXXDestructorCall` is here, but `1100`'s
+`EmitContractStmtAsFullStmt` calls `isContractAnalyzedHere`, `4900`'s `DiagnoseCallerSideProvingContracts`
+reads `ContractCallObject` and `ensureCallerAnalysisSemantic`, declared with
+`4920`'s and `1020`'s blocks, and `3000`'s wrappers set
+`InContractInterfaceEvaluation`.  **Behaviour gap:** from `4900-p4405` to
+this commit a callee-side `prove` or `diagnose` is not diagnosed in the
+function (the early exit that did is gone, replaced here by the analysis
+evaluation).
+
 **Behaviour gap: the driver does not pass the flag on before
 `6900-cross-paper-options`**, whose contracts block in `Clang.cpp` forwards
 it; until then only a `-cc1` command line sees it, and the driver line of
@@ -117,11 +189,20 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 
 ## Contents
 - clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/
-- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_taken_must_prove\b/, /\bdef\s+warn_contract_address_taken_unanalyzed\b/
+- clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
+- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken
+- clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
+- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
+- clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
+- clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/
+- clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/
+- clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/
+- clang/lib/CodeGen/CGExprCXX.cpp : /^    DiagnoseCallerSideProvingContracts\(Ctor, CCE\); \/\/ P4405, as for a call$/, #22:1, /^  CGF\.noteContractDestroySite\(Ptr, DE\); \/\/ D4405$/
 - clang/docs/UsersManual.md : #0
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
+- clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-constexpr-enforce.* : *
 - clang/test/Contracts/p4405-constexpr-matrix-*.cpp : *
 - clang/test/Contracts/p4405-pch-label-analysis.cpp : *

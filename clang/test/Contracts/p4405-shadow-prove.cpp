@@ -8,7 +8,7 @@
 // inlined helper, the function's own arithmetic -- and diagnosed otherwise.
 // P4021R2 Example 2 (an index reaching the array size) stays ill-formed --
 // and is not "always false", since it holds for the other iterations.
-// Callee-side preconditions, postconditions and assertions.  A predicate
+// Preconditions (at a call), postconditions and assertions.  A predicate
 // the shadow shows false whenever it is evaluated is "always false"
 // (Clang's own case: folding cannot read a local variable).
 //
@@ -18,7 +18,7 @@
 static int clamp(int v) { return v < 0 ? 0 : v > 9 ? 9 : v; }
 
 int guarded(const int *a, int i, int n)
-  pre(n >= 0)                   // expected-error {{contract assertion cannot be proven}}
+  pre(n >= 0)                   // expected-note {{the predicate of the contract assertion}}
 {
   if (i >= 0 && i < n) {
     contract_assert(i < n);
@@ -69,3 +69,5 @@ int always_false(int y) {
   contract_assert(k != 5);      // expected-error {{contract predicate is always false}}
   return k + y;
 }
+
+void ae2_calls1(const int *a, int i, int y) { guarded(a, i, y); } // expected-error {{contract assertion cannot be proven}}

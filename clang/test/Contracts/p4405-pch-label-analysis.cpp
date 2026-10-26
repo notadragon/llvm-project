@@ -16,9 +16,9 @@
 // D4405: what a label's analysis_semantic facet gives the analysis
 // evaluation is the label's, like its allowed set, and survives a PCH: the
 // translation unit using the header resolves the contracts with it (here
-// with the runtime evaluations ignore, so the analysis evaluation is
-// diagnosed where the check would be).  The same compilation without the
-// PCH is the control.
+// with the runtime evaluations ignore; a precondition's analysis evaluation
+// is diagnosed at the call, D4405).  The same compilation without the PCH
+// is the control.
 //
 // No GCC mirror: the serialized fields of a Clang AST node.
 
@@ -43,8 +43,10 @@ inline int checked_three(int x) pre<unanalyzed>(x > 2) { return x; }
 //--- use.cpp
 int g(int y) { return checked_one(y) + checked_two(y) + checked_three(y); }
 
-// CHECK-DAG: h.h:14:{{[0-9]+}}: error: contract assertion cannot be proven
-// CHECK-DAG: h.h:15:{{[0-9]+}}: warning: contract assertion cannot be proven
-// CHECK-NOT: h.h:16:{{.*}}cannot be proven
+// CHECK-DAG: use.cpp:1:23: error: contract assertion cannot be proven
+// CHECK-DAG: h.h:14:{{[0-9]+}}: note: the predicate of the contract assertion
+// CHECK-DAG: use.cpp:1:40: warning: contract assertion cannot be proven
+// CHECK-DAG: h.h:15:{{[0-9]+}}: note: the predicate of the contract assertion
+// CHECK-NOT: use.cpp:1:57:
 
 // REQUIRES: contracts-libcxx

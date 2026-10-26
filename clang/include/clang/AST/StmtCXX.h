@@ -1195,6 +1195,9 @@ private:
   // analysis_semantic facet gives it (step 3), which is the label's and so,
   // like AllowedMask, serialized.
   mutable uint8_t CachedAnalysisSemantic = 0;
+  // D4405: what the caller-side resolution moves into the analysis
+  // evaluation at a call (0 = not yet), resolved with CachedCallerSemantic.
+  mutable uint8_t CachedCallerAnalysis = 0;
   uint8_t LabelAnalysis =
       static_cast<uint8_t>(ContractEvaluationSemantic::Ignore);
 
@@ -1544,6 +1547,17 @@ public:
     CachedCallerSemantic = static_cast<uint8_t>(S);
   }
 
+  /// D4405: what the caller-side resolution moved into the analysis
+  /// evaluation at a call (ignore, diagnose or prove), once resolved (see
+  /// ensureCallerAnalysisSemantic).
+  bool hasCallerAnalysisSemantic() const { return CachedCallerAnalysis != 0; }
+  ContractEvaluationSemantic getCallerAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
+  }
+  void setCallerAnalysisSemantic(ContractEvaluationSemantic S) {
+    CachedCallerAnalysis = static_cast<uint8_t>(S);
+  }
+
   /// P3595 dynamic (link-/run-time) evaluation-semantic selection.
   ///
   /// True when this contract's runtime semantic is chosen dynamically by
@@ -1654,9 +1668,8 @@ public:
   /// as well as any attributes on the specific contract itself.
   ContractEvaluationSemantic getSemantic(const ASTContext &Ctx) const;
 
-  /// Lazily resolve and cache the runtime callee-side semantic.  D4405: the
-  /// one code generation acts on (contractCodegenSemantic): the analysis
-  /// evaluation's prove or diagnose when the runtime evaluation is ignore.
+  /// Lazily resolve and cache the runtime callee-side semantic: D4405, never
+  /// prove or diagnose, which apply to the analysis evaluation only.
   ContractEvaluationSemantic
   ensureRuntimeSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
@@ -1672,6 +1685,12 @@ public:
   /// Lazily resolve and cache the caller-side semantic.
   ContractEvaluationSemantic
   ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// D4405: lazily resolve and cache what the caller-side resolution moves
+  /// into the analysis evaluation at a call (ignore, diagnose or prove).
+  ContractEvaluationSemantic
+  ensureCallerAnalysisSemantic(const ASTContext &Ctx,
+                               const DeclContext *FnCtx) const;
 
   /// The groups a P3595 configuration query for this contract names: \p Groups
   /// when there are any (a label's group_names), else the

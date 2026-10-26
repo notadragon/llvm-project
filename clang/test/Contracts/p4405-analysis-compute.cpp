@@ -12,11 +12,11 @@
 // generation, which diagnoses prove and diagnose, so the errors and the
 // rest are compiled separately.)
 //
-// The analysis evaluation of a precondition is not yet placed at each call
-// (CLANG-846): until it is, an analysis prove or diagnose is diagnosed where
-// the precondition's check would be, in the function, and only where the
-// runtime evaluation is ignore, as in gnu_gcc's version of this test at
-// 15deb8acc13.
+// The analysis evaluation of a precondition is made at each call, in the
+// caller, so the precondition is diagnosed at the call, with a note at its
+// predicate, whatever the semantic of its runtime evaluations.  f's
+// compute_semantic gives observe to the runtime evaluation and nothing to
+// the analysis evaluation.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-compute.C
 
@@ -60,11 +60,19 @@ constexpr to_analyzed<diagnose, prove> g_l{};
 constexpr to_analyzed<prove, diagnose> h_l{};
 
 #ifdef CODEGEN
-int a(int x) pre<a_l>(x > 0) { return x; } // codegen-error {{contract assertion cannot be proven}}
-int e(int x) pre<e_l>(x > 0) { return x; } // codegen-warning {{contract assertion cannot be proven}}
+int a(int x) pre<a_l>(x > 0) { return x; } // codegen-note {{the predicate of the contract assertion}}
+int e(int x) pre<e_l>(x > 0) { return x; } // codegen-note {{the predicate of the contract assertion}}
 int f(int x) pre<f_l>(x > 0) { return x; }
-int g(int x) pre<g_l>(x > 0) { return x; } // codegen-error {{contract assertion cannot be proven}}
-int h(int x) pre<h_l>(x > 0) { return x; } // codegen-error {{contract assertion cannot be proven}}
+int g(int x) pre<g_l>(x > 0) { return x; } // codegen-note {{the predicate of the contract assertion}}
+int h(int x) pre<h_l>(x > 0) { return x; } // codegen-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  a(y); // codegen-error {{contract assertion cannot be proven}}
+  e(y); // codegen-warning {{contract assertion cannot be proven}}
+  f(y);
+  g(y); // codegen-error {{contract assertion cannot be proven}}
+  h(y); // codegen-error {{contract assertion cannot be proven}}
+}
 #else
 int b(int x) pre<b_l>(x > 0) { return x; } // expected-error {{compute_semantic result is not in the allowed evaluation semantics}}
 int c(int x) pre<c_l>(x > 0) { return x; } // expected-error {{compute_semantic result is not in the allowed evaluation semantics}}

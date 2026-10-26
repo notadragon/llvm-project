@@ -5,7 +5,7 @@
 // evaluation with the prove semantic whose predicate folds to true is
 // proven and not diagnosed, whether or not the predicate is a constant
 // expression; one that folds to false is "always false"; anything else
-// still "cannot be proven".  Callee-side evaluations of preconditions,
+// still "cannot be proven".  Preconditions (at each call, D4405),
 // postconditions and assertions.  Both constant evaluators (h() with the
 // classic one only).
 //
@@ -20,7 +20,7 @@ constexpr bool positive(int v) { return v > 0; }
 int f(int x)
   pre(true)
   pre(sizeof(int) >= 1)
-  pre(x > 0)                            // expected-error {{contract assertion cannot be proven}}
+  pre(x > 0)                            // expected-note {{the predicate of the contract assertion}}
   post(r: N > 0)
   post(r: r > 0)                        // expected-error {{contract assertion cannot be proven}}
 {
@@ -36,12 +36,12 @@ int f(int x)
 // GCC folds these, though none is a constant expression; Clang does not
 // (though Sema warns that a self-comparison is always true or false).
 int g(int x, unsigned u, int *p)
-  pre(x == x)                           // expected-error {{contract assertion cannot be proven}} \
+  pre(x == x)                           // expected-note {{the predicate of the contract assertion}} \
                                         // expected-warning {{self-comparison always evaluates to true}}
-  pre(u >= 0u)                          // expected-error {{contract assertion cannot be proven}}
-  pre(x != x)                           // expected-error {{contract assertion cannot be proven}} \
+  pre(u >= 0u)                          // expected-note {{the predicate of the contract assertion}}
+  pre(x != x)                           // expected-note {{the predicate of the contract assertion}} \
                                         // expected-warning {{self-comparison always evaluates to false}}
-  pre(u < 0u)                           // expected-error {{contract assertion cannot be proven}}
+  pre(u < 0u)                           // expected-note {{the predicate of the contract assertion}}
   post(r: r == r)                       // expected-error {{contract assertion cannot be proven}} \
                                         // expected-warning {{self-comparison always evaluates to true}}
 {
@@ -49,6 +49,11 @@ int g(int x, unsigned u, int *p)
                                         // expected-warning {{self-comparison always evaluates to true}}
   contract_assert(x * 0 == 0);          // expected-error {{contract assertion cannot be proven}}
   return x;
+}
+
+void ae2_calls(int y, unsigned v, int *q) {
+  f(y); // expected-error {{contract assertion cannot be proven}}
+  g(y, v, q); // expected-error 4 {{contract assertion cannot be proven}}
 }
 
 // Clang's own: an operand that cannot be folded does not matter when the
@@ -60,13 +65,18 @@ int g(int x, unsigned u, int *p)
 #ifndef NEW_INTERP
 int h(int x)
   pre(x > 0 || true)
-  pre(x > 0 && false)                   // expected-error {{contract predicate is always false}}
+  pre(x > 0 && false)                   // expected-note {{the predicate of the contract assertion}}
   pre(!__builtin_is_constant_evaluated())
-  pre(__builtin_constant_p(x) || x > 0) // expected-error {{contract assertion cannot be proven}}
+  pre(__builtin_constant_p(x) || x > 0) // expected-note {{the predicate of the contract assertion}}
 {
   const int k = 4;
   contract_assert(k == 4);
   contract_assert(k + x > 0);           // expected-error {{contract assertion cannot be proven}}
   return x;
+}
+
+void ae2_calls_h(int y) {
+  h(y); // expected-error {{contract predicate is always false}} \
+        // expected-error {{contract assertion cannot be proven}}
 }
 #endif

@@ -18,7 +18,8 @@
 // one no shadow is made of (isContractShadowable).  A caller-side
 // precondition is deferred only when the callee's parameters it names, and
 // `this`, can be given the call's arguments again (no side effects; scalar
-// or reference parameters; not a constructor, destructor or lambda).
+// or reference parameters; not a lambda; a constructor or destructor call's
+// object for `this`).
 //
 // The real function's code is ignore's, except under
 // -fcontracts-prove-assume, where the evaluation leaves
@@ -164,11 +165,20 @@ static bool collectCallerSideUses(const Expr *Pred, const FunctionDecl *Callee,
 }
 
 /// The arguments of \p CallSite aligned with the callee's parameters, and its
-/// implicit object argument, if any.
-static void getCallArguments(const CallExpr *CE,
+/// implicit object argument, if any.  D4405: a constructor call's arguments
+/// (its object is CodeGenFunction::ContractCallObject); an implicit
+/// destructor call has none.
+static void getCallArguments(const Expr *CallSite,
                              SmallVectorImpl<const Expr *> &Args,
                              const Expr *&Object) {
   Object = nullptr;
+  if (const auto *CCE = dyn_cast<CXXConstructExpr>(CallSite)) {
+    Args.append(CCE->arg_begin(), CCE->arg_end());
+    return;
+  }
+  const auto *CE = dyn_cast<CallExpr>(CallSite);
+  if (!CE)
+    return;
   if (const auto *MCE = dyn_cast<CXXMemberCallExpr>(CE)) {
     Object = MCE->getImplicitObjectArgument();
     Args.append(CE->arg_begin(), CE->arg_end());
@@ -177,28 +187,58 @@ static void getCallArguments(const CallExpr *CE,
   if (const auto *OCE = dyn_cast<CXXOperatorCallExpr>(CE))
     if (const auto *MD =
             dyn_cast_or_null<CXXMethodDecl>(OCE->getDirectCallee()))
-      if (MD->isImplicitObjectMemberFunction() && OCE->getNumArgs() > 0) {
-        Object = OCE->getArg(0);
+      if ((MD->isImplicitObjectMemberFunction() || MD->isStatic()) &&
+          OCE->getNumArgs() > 0) {
+        // A static operator's object argument is evaluated and ignored.
+        if (!MD->isStatic())
+          Object = OCE->getArg(0);
         Args.append(CE->arg_begin() + 1, CE->arg_end());
         return;
       }
   Args.append(CE->arg_begin(), CE->arg_end());
 }
 
+/// Whether \p Pred, a predicate of a lambda's call operator, names one of the
+/// lambda's captures: a variable of an enclosing scope, or `this'.
+static bool namesLambdaCapture(const Expr *Pred) {
+  llvm::SmallVector<const Stmt *, 16> Work{Pred};
+  while (!Work.empty()) {
+    const Stmt *S = Work.pop_back_val();
+    if (!S)
+      continue;
+    if (isa<CXXThisExpr>(S))
+      return true;
+    if (const auto *DRE = dyn_cast<DeclRefExpr>(S);
+        DRE && DRE->refersToEnclosingVariableOrCapture())
+      return true;
+    for (const Stmt *Child : S->children())
+      Work.push_back(Child);
+  }
+  return false;
+}
+
 /// Whether the caller-side precondition \p Q can be emitted at its call with
 /// the call's arguments for the parameters: each argument it needs is
 /// evaluated again, so must have no side effects, and only a scalar
 /// parameter (a copy of the argument) or a reference (to the argument) is
-/// given one.  Not for a constructor or destructor, nor a lambda's call
-/// operator (its captures are not modelled).
+/// given one.  A constructor or destructor call (D4405: whatever its
+/// arguments, none included) gives `this' its object, when there is one
+/// (CodeGenFunction::ContractCallObject).  For a lambda's call operator only
+/// when the predicate names no capture (captures are not modelled).
 static bool canSubstituteCallerSide(const ContractProofQuery &Q) {
-  const auto *CE = dyn_cast_or_null<CallExpr>(Q.CallSite);
+  const Expr *CE = Q.CallSite;
   const FunctionDecl *Callee = Q.Callee;
-  if (!CE || !Callee || isa<CXXConstructorDecl>(Callee) ||
-      isa<CXXDestructorDecl>(Callee))
+  if (!CE || !Callee)
+    return false;
+  // A constructor is called by a CXXConstructExpr; a destructor by a member
+  // call or implicitly (an expression standing for the call); anything else
+  // by a call.
+  if (isa<CXXConstructorDecl>(Callee) ? !isa<CXXConstructExpr>(CE)
+                                      : !isa<CallExpr>(CE) &&
+                                            !isa<CXXDestructorDecl>(Callee))
     return false;
   if (const auto *MD = dyn_cast<CXXMethodDecl>(Callee))
-    if (isLambdaCallOperator(MD) ||
+    if ((isLambdaCallOperator(MD) && namesLambdaCapture(Q.Predicate)) ||
         (MD->isExplicitObjectMemberFunction() && isa<CXXMemberCallExpr>(CE)))
       return false;
   CallerSideUses Uses;
@@ -221,6 +261,8 @@ static bool canSubstituteCallerSide(const ContractProofQuery &Q) {
       return false;
     }
   }
+  if (Uses.UsesThis && !isa<CallExpr>(CE))
+    return Q.CGF && Q.CGF->ContractCallObject;
   if (Uses.UsesThis) {
     const auto *MD = dyn_cast<CXXMethodDecl>(Callee);
     if (!Object || !MD || !MD->isImplicitObjectMemberFunction() ||
@@ -251,7 +293,7 @@ public:
       : CGF(CGF), Map(Map), ThisValue(ThisValue), ThisAlignment(ThisAlignment),
         SavedThis(ThisValue), SavedAlignment(ThisAlignment) {}
 
-  void bind(const Expr *Pred, const CallExpr *CE, const FunctionDecl *Callee) {
+  void bind(const Expr *Pred, const Expr *CE, const FunctionDecl *Callee) {
     CallerSideUses Uses;
     collectCallerSideUses(Pred, Callee, Uses);
     SmallVector<const Expr *, 8> Args;
@@ -301,9 +343,12 @@ public:
     }
     if (Uses.UsesThis) {
       const auto *MD = cast<CXXMethodDecl>(Callee);
-      ThisValue = Object->getType()->isPointerType() && Object->isPRValue()
-                      ? CGF.EmitScalarExpr(Object)
-                      : CGF.EmitLValue(Object).getPointer(CGF);
+      if (!Object)
+        ThisValue = CGF.ContractCallObject;
+      else
+        ThisValue = Object->getType()->isPointerType() && Object->isPRValue()
+                        ? CGF.EmitScalarExpr(Object)
+                        : CGF.EmitLValue(Object).getPointer(CGF);
       ThisAlignment = CGF.CGM.getClassPointerAlignment(MD->getParent());
     }
   }
@@ -539,7 +584,7 @@ void CodeGenFunction::emitContractShadowPredicate(unsigned Id,
     CallerSideBinding Binding(*this, LocalDeclMap, CXXThisValue,
                               CXXThisAlignment);
     if (CallSite)
-      Binding.bind(S.getCond(), cast<CallExpr>(CallSite), Callee);
+      Binding.bind(S.getCond(), CallSite, Callee);
     ContractShadowFunction Local;
     ContractShadowFunction *SavedState = ContractShadow;
     if (!ContractShadow)
@@ -650,7 +695,8 @@ bool CodeGenFunction::emitContractShadowAssumption(
     break;
   default:
     // enforce, noexcept_enforce, quick_enforce: the check itself, whose
-    // violation path does not return; prove and diagnose: obligations.
+    // violation path does not return (a runtime evaluation is never prove
+    // or diagnose, D4405: the analysis evaluation is an obligation).
     return false;
   }
   // An evaluation that does not evaluate its predicate assumes it only if it

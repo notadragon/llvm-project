@@ -9,11 +9,11 @@
 // ignore when it allows a runtime semantic (step 4).  An unprovable
 // predicate shows which semantic the analysis evaluation got.
 //
-// The analysis evaluation of a precondition is not yet placed at each call
-// (CLANG-846): until it is, an analysis prove or diagnose is diagnosed where
-// the precondition's check would be, in the function, and only where the
-// runtime evaluation is ignore, as in gnu_gcc's version of this test at
-// 15deb8acc13.
+// The analysis evaluation of a precondition is made at each call, in the
+// caller, so the precondition is diagnosed at the call (ae2_calls), with a
+// note at its predicate; a postcondition's and an assertion's are made in
+// the function body.
+//
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-labels.C
 
@@ -43,8 +43,8 @@ constexpr allow<prove> prove_only{};
 
 // Step 3.
 int a1(int x) pre<unanalyzed>(x > 0) { return x; }
-int a2(int x) pre<diagnosed>(x > 0) { return x; } // expected-warning {{contract assertion cannot be proven}}
-int a3(int x) pre<proven>(x > 0) { return x; }    // expected-error {{contract assertion cannot be proven}}
+int a2(int x) pre<diagnosed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int a3(int x) pre<proven>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 int a4(int x) {
   contract_assert<diagnosed>(x > 0); // expected-warning {{contract assertion cannot be proven}}
   return x;
@@ -52,19 +52,31 @@ int a4(int x) {
 int a5(int x) post<proven>(r: r > 0) { return x; } // expected-error {{contract assertion cannot be proven}}
 
 // Combined labels: the stronger.
-int b1(int x) pre<diagnosed | proven>(x > 0) { return x; }        // expected-error {{contract assertion cannot be proven}}
-int b2(int x) pre<unanalyzed | diagnosed>(x > 0) { return x; }    // expected-warning {{contract assertion cannot be proven}}
-int b3(int x) pre<L::empty_label | diagnosed>(x > 0) { return x; } // expected-warning {{contract assertion cannot be proven}}
+int b1(int x) pre<diagnosed | proven>(x > 0) { return x; }        // expected-note {{the predicate of the contract assertion}}
+int b2(int x) pre<unanalyzed | diagnosed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int b3(int x) pre<L::empty_label | diagnosed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 
 // Step 4: the label's allowed set.  symbolic allows diagnose and prove;
 // prove_only has no runtime semantic, so no ignore for the analysis
 // evaluation, and diagnose falls back to prove; always_enforce has no
 // diagnose or prove, so its assertions are never analyzed.
 int c1(int x) pre<L::symbolic>(x > 0) { return x; }
-int c2(int x) pre<L::symbolic | diagnosed>(x > 0) { return x; }  // expected-warning {{contract assertion cannot be proven}}
-int c3(int x) pre<L::symbolic | proven>(x > 0) { return x; }     // expected-error {{contract assertion cannot be proven}}
-int c4(int x) pre<prove_only | diagnosed>(x > 0) { return x; }   // expected-error {{contract assertion cannot be proven}}
+int c2(int x) pre<L::symbolic | diagnosed>(x > 0) { return x; }  // expected-note {{the predicate of the contract assertion}}
+int c3(int x) pre<L::symbolic | proven>(x > 0) { return x; }     // expected-note {{the predicate of the contract assertion}}
+int c4(int x) pre<prove_only | diagnosed>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 int c5(int x) pre<L::always_enforce | proven>(x > 0) { return x; }
-int c7(int x) pre<prove_only>(x > 0) { return x; }               // expected-error {{contract assertion cannot be proven}}
+int c7(int x) pre<prove_only>(x > 0) { return x; }               // expected-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  a2(y); // expected-warning {{contract assertion cannot be proven}}
+  a3(y); // expected-error {{contract assertion cannot be proven}}
+  b1(y); // expected-error {{contract assertion cannot be proven}}
+  b2(y); // expected-warning {{contract assertion cannot be proven}}
+  b3(y); // expected-warning {{contract assertion cannot be proven}}
+  c2(y); // expected-warning {{contract assertion cannot be proven}}
+  c3(y); // expected-error {{contract assertion cannot be proven}}
+  c4(y); // expected-error {{contract assertion cannot be proven}}
+  c7(y); // expected-error {{contract assertion cannot be proven}}
+}
 
 // REQUIRES: contracts-libcxx

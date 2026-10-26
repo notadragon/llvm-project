@@ -1442,6 +1442,7 @@ void AggExprEmitter::VisitCXXBindTemporaryExpr(CXXBindTemporaryExpr *E) {
   Visit(E->getSubExpr());
 
   // Push that destructor we promised.
+  CGF.noteContractDestroySite(Dest.getAddress(), E); // D4405
   if (!wasExternallyDestructed)
     CGF.EmitCXXTemporary(E->getTemporary(), E->getType(), Dest.getAddress());
 }

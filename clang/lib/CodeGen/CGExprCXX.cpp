@@ -566,14 +566,13 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     // contracts around the vtable dispatch.  A wrapper cannot pass variadic
     // arguments on, so for a variadic function the interface contracts are
     // checked at the call site instead (DECISIONS.md K12).
-    // The P4405 prove and diagnose have no run-time effect, so they need no
-    // wrapper: they are diagnosed in MD's body.
+    // The P4405 analysis evaluations need no wrapper: they are at the call
+    // (preconditions) and in MD's body.
     bool AnyActive =
         llvm::any_of(MD->getContracts()->contracts(), [&](ContractStmt *CS) {
-          ContractEvaluationSemantic Sem =
-              CS->ensureRuntimeSemantic(getContext(), MD->getDeclContext());
-          return Sem != ContractEvaluationSemantic::Ignore &&
-                 !isProvingContractSemantic(Sem);
+          return CS->ensureRuntimeSemantic(getContext(),
+                                           MD->getDeclContext()) !=
+                 ContractEvaluationSemantic::Ignore;
         });
     if (AnyActive && MD->isVariadic())
       CallSiteChecks = true;
@@ -929,8 +928,14 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
   assert(!Dest.isIgnored() && "Must have a destination!");
   const CXXConstructorDecl *CD = E->getConstructor();
 
-  // P4405: as for a call (EmitCallExpr).
-  DiagnoseCallerSideProvingContracts(CD, E);
+  // P4405: as for a call (EmitCallExpr), with the object for `this' (for an
+  // array, one call per element: none).
+  if (getLangOpts().ContractsP4405)
+    DiagnoseCallerSideProvingContracts(
+        CD, E,
+        getContext().getAsArrayType(E->getType())
+            ? nullptr
+            : Dest.getAddress().emitRawPointer(*this));
 
   // If we require zero initialization before (or instead of) calling the
   // constructor, as can be the case with a non-user-provided default
@@ -1553,6 +1558,7 @@ void CodeGenFunction::EmitNewArrayInitializer(
       NumElements = Builder.CreateSub(
           NumElements,
           llvm::ConstantInt::get(NumElements->getType(), InitListElements));
+    DiagnoseCallerSideProvingContracts(Ctor, CCE); // P4405, as for a call
     EmitCXXAggrConstructorCall(Ctor, NumElements, CurPtr, CCE,
                                /*NewPointerIsChecked*/ true,
                                CCE->requiresZeroInitialization());
@@ -2387,6 +2393,8 @@ static bool EmitObjectDelete(CodeGenFunction &CGF, const CXXDeleteExpr *DE,
                 TryDevirtualizeDtorCall(DE, Dtor, CGF.CGM.getLangOpts())) {
           Dtor = DevirtualizedDtor;
         } else {
+          // D4405: the analysis evaluations of the destructor named.
+          CGF.DiagnoseImplicitDtorProvingContracts(Dtor, Ptr, DE);
           CGF.EmitVirtualDtorCallWithContracts(
               Dtor, Ptr.emitRawPointer(CGF), [&] {
                 CGF.CGM.getCXXABI().emitVirtualObjectDelete(CGF, DE, Ptr,
@@ -2404,6 +2412,7 @@ static bool EmitObjectDelete(CodeGenFunction &CGF, const CXXDeleteExpr *DE,
   CGF.EHStack.pushCleanup<CallObjectDelete>(
       NormalAndEHCleanup, Ptr.emitRawPointer(CGF), OperatorDelete, ElementType);
 
+  CGF.noteContractDestroySite(Ptr, DE); // D4405
   if (Dtor)
     CGF.EmitCXXDestructorCall(Dtor, Dtor_Complete,
                               /*ForVirtualBase=*/false,

@@ -26,11 +26,17 @@ constexpr allow<ignore, enforce> neither{};
 constexpr allow<enforce> enforce_only{};
 constexpr allow<prove> prove_only{};
 
-int a(int x) pre<with_both>(x > 0) { return x; }    // expected-error {{contract assertion cannot be proven}}
-int b(int x) pre<no_prove>(x > 0) { return x; }     // expected-warning {{contract assertion cannot be proven}}
+int a(int x) pre<with_both>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int b(int x) pre<no_prove>(x > 0) { return x; }     // expected-note {{the predicate of the contract assertion}}
 int c(int x) pre<neither>(x > 0) { return x; }
 int d(int x) pre<enforce_only>(x > 0) { return x; }
-int e(int x) pre<prove_only>(x > 0) { return x; }   // expected-error {{contract assertion cannot be proven}}
+int e(int x) pre<prove_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
+
+void ae2_calls(int y) {
+  a(y); // expected-error {{contract assertion cannot be proven}}
+  b(y); // expected-warning {{contract assertion cannot be proven}}
+  e(y); // expected-error {{contract assertion cannot be proven}}
+}
 
 // The labels' sets themselves.
 static_assert(decltype(with_both)::allowed_semantics.contains(prove));

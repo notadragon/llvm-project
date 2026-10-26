@@ -111,12 +111,34 @@ static void getCallArguments(const Expr *CallSite,
   if (const auto *OCE = dyn_cast<CXXOperatorCallExpr>(CE))
     if (const auto *MD =
             dyn_cast_or_null<CXXMethodDecl>(OCE->getDirectCallee()))
-      if (MD->isImplicitObjectMemberFunction() && OCE->getNumArgs() > 0) {
-        Object = OCE->getArg(0);
+      if ((MD->isImplicitObjectMemberFunction() || MD->isStatic()) &&
+          OCE->getNumArgs() > 0) {
+        // A static operator's object argument is evaluated and ignored.
+        if (!MD->isStatic())
+          Object = OCE->getArg(0);
         Args.append(CE->arg_begin() + 1, CE->arg_end());
         return;
       }
   Args.append(CE->arg_begin(), CE->arg_end());
+}
+
+/// Whether \p Pred, a predicate of a lambda's call operator, names one of the
+/// lambda's captures: a variable of an enclosing scope, or `this'.
+static bool namesLambdaCapture(const Expr *Pred) {
+  llvm::SmallVector<const Stmt *, 16> Work{Pred};
+  while (!Work.empty()) {
+    const Stmt *S = Work.pop_back_val();
+    if (!S)
+      continue;
+    if (isa<CXXThisExpr>(S))
+      return true;
+    if (const auto *DRE = dyn_cast<DeclRefExpr>(S);
+        DRE && DRE->refersToEnclosingVariableOrCapture())
+      return true;
+    for (const Stmt *Child : S->children())
+      Work.push_back(Child);
+  }
+  return false;
 }
 
 /// Fold \p Q's predicate; with \p Q's call's arguments substituted for the
@@ -126,9 +148,10 @@ static bool foldPredicate(const ContractProofQuery &Q, bool &Value,
   const FunctionDecl *Owner =
       Q.Callee && Q.CallSite ? getParameterOwner(Q.Predicate, Q.Callee)
                              : nullptr;
-  // A lambda's parameters and captures are not modelled by a frame made up
-  // here; its predicate is folded with every parameter unknown.
-  if (!Owner || isLambdaCallOperator(Owner))
+  // A lambda's captures are not modelled by a frame made up here; a
+  // predicate naming one is folded with every parameter unknown.
+  if (!Owner ||
+      (isLambdaCallOperator(Owner) && namesLambdaCapture(Q.Predicate)))
     return Q.Predicate->EvaluateAsBooleanConditionInCall(Value, Status, Q.Ctx);
 
   SmallVector<const Expr *, 8> Args;

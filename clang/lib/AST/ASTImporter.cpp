@@ -7624,6 +7624,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     ToCS->setCESemantic(S->getCESemantic());
   if (S->hasCallerSemantic())
     ToCS->setCallerSemantic(S->getCallerSemantic());
+  if (S->hasCallerAnalysisSemantic())
+    ToCS->setCallerAnalysisSemantic(S->getCallerAnalysisSemantic());
   ToCS->setHasLocalHandler(S->hasLocalHandler());
   ToCS->setLocalHandlerFn(ToLocalHandlerFn);
   ToCS->setHasQuery(S->hasQuery());

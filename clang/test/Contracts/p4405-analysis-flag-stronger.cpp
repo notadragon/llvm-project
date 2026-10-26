@@ -7,15 +7,15 @@
 // runtime evaluations are configured diagnose and the analysis evaluation
 // prove, so each unproven assertion is an error, not a warning.
 //
-// The analysis evaluation of a precondition is not yet placed at each call
-// (CLANG-846): until it is, an analysis prove or diagnose is diagnosed where
-// the precondition's check would be, in the function, as in gnu_gcc's
-// version of this test at 15deb8acc13.
+// The analysis evaluation of a precondition is made at each call, in the
+// caller, so the precondition is diagnosed at the call, with a note at its
+// predicate; a postcondition's and an assertion's are made in the function
+// body.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-flag-stronger.C
 
 int f(int x)
-  pre(x > 0)                    // expected-error {{contract assertion cannot be proven}}
+  pre(x > 0)                    // expected-note {{the predicate of the contract assertion}}
   post(r: r > 0)                // expected-error {{contract assertion cannot be proven}}
 {
   contract_assert(x != 3);      // expected-error {{contract assertion cannot be proven}}
@@ -23,5 +23,5 @@ int f(int x)
 }
 
 int use(int y) {
-  return f(y);
+  return f(y); // expected-error {{contract assertion cannot be proven}}
 }

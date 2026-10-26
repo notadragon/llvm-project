@@ -9,9 +9,9 @@
 // constant evaluators; the bytecode interpreter repeats an observe warning
 // of the static_assert (CLANG-617).
 //
-// The analysis evaluation of a precondition is not yet placed at each call
-// (CLANG-846): until it is, it is diagnosed where the precondition's check
-// would be, in the function.
+// The analysis evaluation of a precondition is made at each call (D4405):
+// the run-time call in use() is diagnosed, with a note at the predicate;
+// the constant evaluation of f(-1) is not analyzed.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-constexpr-diagnose.C
 // (a constexpr function is inline, and Clang emits -- and so diagnoses --
@@ -19,7 +19,7 @@
 // here; notadragon_wg21 DECISIONS.md E130)
 
 constexpr int f(int x)
-  pre(x > 0)                    // expected-warning {{contract failed during execution of constexpr function}} expected-warning {{contract assertion cannot be proven}} bc-warning {{contract failed during execution of constexpr function}}
+  pre(x > 0)                    // expected-warning {{contract failed during execution of constexpr function}} expected-note {{the predicate of the contract assertion}} bc-warning {{contract failed during execution of constexpr function}}
 {
   contract_assert(x > 0);       // expected-warning {{contract failed during execution of constexpr function}} expected-warning {{contract assertion cannot be proven}} bc-warning {{contract failed during execution of constexpr function}}
   return x;
@@ -27,4 +27,4 @@ constexpr int f(int x)
 
 static_assert(f(-1) == -1);
 
-int use(int x) { return f(x); }
+int use(int x) { return f(x); } // expected-warning {{contract assertion cannot be proven}}

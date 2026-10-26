@@ -20,9 +20,12 @@
 namespace L = std::contracts::labels;
 
 #ifdef CODEGEN
-int a(int x) pre<L::symbolic>(x > 0) { return x; }      // codegen-error {{contract assertion cannot be proven}}
+int a(int x) pre<L::symbolic>(x > 0) { return x; }      // codegen-note {{the predicate of the contract assertion}}
 int b(int x) pre<L::always_ignore>(x > 0) { return x; }
 int c() pre<L::symbolic>(true) { return 0; }
+void ae2_calls(int y) {
+  a(y); // codegen-error {{contract assertion cannot be proven}}
+}
 #else
 constexpr int t(int x) pre<L::terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int good = t(1);

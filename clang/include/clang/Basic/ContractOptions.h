@@ -290,22 +290,6 @@ contractConstantEvaluationSemantic(ContractEvaluationSemantic S) {
   return S;
 }
 
-/// D4405: the one semantic code generation acts on for a \p Runtime semantic
-/// and the \p Analysis semantic of the analysis evaluation, whose prove or
-/// diagnose is diagnosed where a check of the assertion would be when the
-/// runtime evaluation emits none.  An analysis prove or diagnose alongside a
-/// runtime semantic that is not ignore is carried
-/// (ContractStmt::getAnalysisSemantic) but not yet acted on: the analysis
-/// evaluation is not yet placed on its own.
-constexpr ContractEvaluationSemantic
-contractCodegenSemantic(ContractEvaluationSemantic Runtime,
-                        ContractEvaluationSemantic Analysis) {
-  if (Runtime == ContractEvaluationSemantic::Ignore &&
-      isProvingContractSemantic(Analysis))
-    return Analysis;
-  return Runtime;
-}
-
 /// Parse a contract evaluation semantic name (e.g. "observe",
 /// "noexcept_enforce") to its enum value.  Returns false if NAME does not
 /// name a known semantic.  Single source of truth for semantic-name spelling,
@@ -494,9 +478,10 @@ struct ContractResolution {
   /// the caller-side lookup moved into it; always ignore in constant
   /// evaluation.  InvalidContractEvaluationSemantic if resolution failed.
   ContractEvaluationSemantic Analysis = ContractEvaluationSemantic::Ignore;
-  /// The semantic code generation acts on: contractCodegenSemantic of Runtime
-  /// and Analysis; Runtime for a dynamic entry and in constant evaluation.
-  /// InvalidContractEvaluationSemantic if either resolution failed.
+  /// Runtime, or InvalidContractEvaluationSemantic if either resolution
+  /// failed.  The runtime evaluation is emitted with it; the analysis
+  /// evaluation, the first, is placed on its own (a precondition's at each
+  /// call, a postcondition's or assertion's in the body ahead of the check).
   ContractEvaluationSemantic Semantic = InvalidContractEvaluationSemantic;
   /// Whether the matched runtime entry has a dynamic selector (never in
   /// constant evaluation).
