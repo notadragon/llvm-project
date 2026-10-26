@@ -5292,6 +5292,7 @@ static void ProcessVSRuntimeLibrary(const ToolChain &TC, const ArgList &Args,
 static void RenderContractConfigurationArgs(const ArgList &Args,
                                             ArgStringList &CmdArgs) {
   Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
+  Args.AddLastArg(CmdArgs, options::OPT_fcontract_analysis_semantic_EQ);
   for (const Arg *A :
        Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
                      options::OPT_fcontract_configuration_EQ,

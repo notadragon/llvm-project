@@ -7,8 +7,9 @@
 // exports every part of the P3400 library surface <contracts> declares: the
 // evaluation_semantic_set members, the classification functions,
 // allowed_semantics_t, the semantic restriction labels and the is_C variable
-// templates.  As in std-module-contracts-labels.cpp, the partition is
-// exported from a small module rather than building all of std.
+// templates, and D4405's analysis_semantic_label.  As in
+// std-module-contracts-labels.cpp, the partition is exported from a small
+// module rather than building all of std.
 //
 // Mirror: gcc/testsuite/g++.dg/modules/std-module-contract-p3400-surface.C
 // in the gnu_gcc fork.
@@ -67,5 +68,10 @@ static_assert(!L::is_compute_comment_label<L::review>);
 static_assert(!L::is_compute_message_label<L::review>);
 static_assert(!L::is_queryable_label<L::review>);
 static_assert(!L::is_identification_label<L::review>);
+// D4405's analysis_semantic_label, with the labels terminating and symbolic
+// now allowing prove.
+static_assert(!L::analysis_semantic_label<decltype(L::terminating)>);
+static_assert(L::terminating.allowed_semantics.contains(prove));
+static_assert(L::symbolic.allowed_semantics.contains(prove));
 
 // REQUIRES: contracts-libcxx

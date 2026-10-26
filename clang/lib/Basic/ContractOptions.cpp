@@ -250,7 +250,8 @@ static bool isValidSelectorName(llvm::StringRef Name, bool CXX) {
 }
 
 static const llvm::StringRef KnownMatchKeys[] = {
-    "kind", "group", "caller", "constexpr", "namespace", "location"};
+    "kind",      "group",    "caller",  "constexpr",
+    "namespace", "location", "analysis"};
 static const llvm::StringRef KnownOutputKeys[] = {"semantic", "dynamic"};
 static const llvm::StringRef KnownCallerKeys[] = {"location", "namespace"};
 static const llvm::StringRef KnownDynamicKeys[] = {"linkage", "name",
@@ -562,9 +563,57 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
         }
       }
 
+      // D4405: "analysis" selects the analysis evaluation; false is the same
+      // as leaving it out.  The position of an analysis evaluation is fixed
+      // by the kind of the assertion, so "caller" could only restate or
+      // contradict it: an entry with both is a configuration error.
+      if (const auto *AnalysisVal = MatchObj->get("analysis")) {
+        auto AnalysisBool = AnalysisVal->getAsBoolean();
+        if (!AnalysisBool) {
+          reportWrongType("analysis", EJT_Bool);
+          continue;
+        }
+        E.Analysis = *AnalysisBool;
+        if (E.Analysis && MatchObj->get("caller")) {
+          Diags.Report(diag::err_contract_config_analysis)
+              << 0 << static_cast<unsigned>(I) << SourceDesc;
+          continue;
+        }
+      }
+
       if (warnUnknownKeys(Diags, *MatchObj, "match", KnownMatchKeys,
                           SourceDesc))
         continue;
+    }
+
+    // D4405: an analysis evaluation happens entirely at compile time, so an
+    // entry for it selects ignore, diagnose or prove, and has nothing for a
+    // dynamic selection to select.
+    if (E.Analysis) {
+      if (!E.DynName.empty()) {
+        Diags.Report(diag::err_contract_config_analysis)
+            << 1 << static_cast<unsigned>(I) << SourceDesc;
+        continue;
+      }
+      if (E.Semantic != ContractEvaluationSemantic::Ignore &&
+          !isProvingContractSemantic(E.Semantic)) {
+        Diags.Report(diag::err_contract_config_analysis)
+            << 2 << static_cast<unsigned>(I) << SourceDesc;
+        continue;
+      }
+    }
+
+    // D4405 (notadragon_wg21 DECISIONS.md E142): constant evaluation is never
+    // analyzed, so an entry that selects a semantic for constant evaluation
+    // alone ("constexpr": true) cannot select prove or diagnose, which apply
+    // only to the analysis evaluation.  One that constant evaluation reaches
+    // otherwise is enforce or observe there
+    // (contractConstantEvaluationSemantic).
+    if (!E.Analysis && E.ConstexprEval == 1 && E.HasSemantic &&
+        isProvingContractSemantic(E.Semantic)) {
+      Diags.Report(diag::err_contract_config_analysis)
+          << 3 << static_cast<unsigned>(I) << SourceDesc;
+      continue;
     }
 
     ensureConfig().Entries.push_back(std::move(E));
@@ -624,16 +673,31 @@ void ContractOptions::initConfig(DiagnosticsEngine &Diags,
     }
   }
 
+  // D4405: -fcontract-analysis-semantic= is
+  // {"match": {"analysis": true}, "output": {"semantic": S}}, after the
+  // entries of the configuration sources.  Only the analysis evaluation's
+  // lookup sees it, so where it goes among the rest makes no difference.
+  // Ignore adds nothing: an analysis lookup matching no entry is ignore.
+  if (AnalysisSemantic != ContractEvaluationSemantic::Ignore) {
+    ContractConfigEntry E;
+    E.Analysis = true;
+    E.FromAnalysisOption = true;
+    E.Semantic = AnalysisSemantic;
+    E.HasSemantic = true;
+    Data.Entries.push_back(std::move(E));
+  }
+
   // P4405: without -fcontracts-p4405 the prove and diagnose semantics are in
   // no allowed set, so the best fit resolves an entry asking for one as
   // ignore.  Say so, once per semantic, for the configuration files and
-  // -fcontract-group-evaluation-semantic= alike.
+  // -fcontract-group-evaluation-semantic= alike (-fcontract-analysis-semantic=
+  // says so itself, in CompilerInvocation).
   if (!ProvingSemanticsAvailable)
     for (ContractEvaluationSemantic Sem :
          {ContractEvaluationSemantic::Prove,
           ContractEvaluationSemantic::Diagnose})
       if (llvm::any_of(Data.Entries, [&](const ContractConfigEntry &E) {
-            return E.HasSemantic && E.Semantic == Sem;
+            return E.HasSemantic && E.Semantic == Sem && !E.FromAnalysisOption;
           }))
         Diags.Report(diag::warn_contract_proving_semantic_needs_p4405)
             << 1 << contractSemanticName(Sem);
@@ -733,18 +797,30 @@ static bool groupMatches(StringRef EntryGroup, StringRef QueryGroup) {
   return false;
 }
 
+// Whether Entry matches Query, for the lookup of Query's analysis evaluation
+// if Analysis, else for that of the runtime evaluation Query describes.
 static bool configEntryMatches(const ContractConfigEntry &Entry,
-                               const ContractQuery &Query) {
+                               const ContractQuery &Query,
+                               bool Analysis = false) {
   if (Entry.Kind != -1 && Entry.Kind != static_cast<int>(Query.Kind))
     return false;
 
-  if (Entry.CallerSide == -1) {
+  // D4405: "analysis" is opt-in -- only its entries match the analysis
+  // evaluation's lookup, and every other lookup skips them.  An analysis
+  // evaluation never happens during constant evaluation, and has no "caller"
+  // (an entry for it cannot have one), so neither is matched.
+  if (Entry.Analysis != Analysis)
+    return false;
+  if (Analysis) {
+    if (Entry.ConstexprEval == 1)
+      return false;
+  } else if (Entry.CallerSide == -1) {
     if (Query.CallerSide)
       return false;
   } else if ((Entry.CallerSide == 1) != Query.CallerSide)
     return false;
 
-  if (Entry.ConstexprEval != -1 &&
+  if (!Analysis && Entry.ConstexprEval != -1 &&
       Entry.ConstexprEval != static_cast<int>(Query.InConstantEvaluation))
     return false;
 
@@ -756,7 +832,7 @@ static bool configEntryMatches(const ContractConfigEntry &Entry,
   // continue to the next entry.  An entry with both "dynamic" and
   // "semantic" still matches; its Semantic is used and the descriptor is
   // unused (see resolveContractDynamic).
-  if (Query.InConstantEvaluation && !Entry.DynName.empty() &&
+  if (!Analysis && Query.InConstantEvaluation && !Entry.DynName.empty() &&
       !Entry.HasSemantic)
     return false;
 
@@ -930,36 +1006,111 @@ ContractOptions::clampToAllowed(ContractEvaluationSemantic Candidate,
   return None;
 }
 
-ContractEvaluationSemantic
-ContractOptions::resolveContractSemantic(const ContractQuery &Query) const {
+// D4405R0, "Adjusting to the Allowed Semantics":
+// 1. the lookup for the analysis evaluation gives its configured semantic
+//    (ignore if no entry matches), and the lookup for the runtime evaluation
+//    Query describes gives its configured semantic;
+// 2. a configured runtime prove or diagnose moves to the analysis evaluation,
+//    which takes the stronger, and the runtime semantic becomes ignore;
+// 3. the analysis evaluation takes the stronger of its semantic and the
+//    label's analysis_semantic (Query.LabelAnalysis);
+// 4. the analysis semantic is adjusted to its allowed set
+//    (contractAnalysisAllowedMask);
+// 5. the runtime semantic is adjusted to its allowed set
+//    (contractRuntimeAllowedMask), which never holds prove or diagnose.
+// The label's compute_semantic, step 6, is Sema's.  The analysis evaluation
+// is looked up, and the label's facet applied, only for a callee-side query
+// outside constant evaluation: a caller-side query's analysis is only what
+// step 2 moves into it, and constant evaluation has none -- step 2 does not
+// apply to it, and a prove or diagnose it reaches is enforce or observe
+// (notadragon_wg21 DECISIONS.md E142).  Nor does step 2 move the default of a
+// dynamic selection, the run-time evaluation's own: a dynamically selected
+// evaluation is never diagnosed at compile time.
+ContractResolution
+ContractOptions::resolveContract(const ContractQuery &Query) const {
   assert(Config && Config->Initialized &&
          "contract resolved before initConfig built the configuration");
+  using CES = ContractEvaluationSemantic;
 
-  ContractEvaluationSemantic Candidate = ContractEvaluationSemantic::Enforce;
-  bool Matched = false;
+  ContractResolution Res;
+  bool AnalysisHere = !Query.CallerSide && !Query.InConstantEvaluation;
 
+  // Step 1.
+  CES Analysis = CES::Ignore;
+  if (AnalysisHere)
+    for (const auto &Entry : Config->Entries)
+      if (configEntryMatches(Entry, Query, /*Analysis=*/true)) {
+        Analysis = Entry.Semantic;
+        break;
+      }
+
+  CES Runtime = CES::Enforce;
+  const ContractConfigEntry *Matched = nullptr;
   for (const auto &Entry : Config->Entries) {
     if (configEntryMatches(Entry, Query)) {
       // A dynamic-only entry (no explicit "semantic") has no compile-time
-      // Semantic to read.  Leave Candidate at its pre-loop default rather
+      // Semantic to read.  Leave Runtime at its pre-loop default rather
       // than reading the field's default-initialized value; dynamic
       // dispatch for such entries is resolved via resolveContractDynamic /
       // codegen (P3595), not here.
       if (Entry.HasSemantic)
-        Candidate = Entry.Semantic;
-      Matched = true;
+        Runtime = Entry.Semantic;
+      Matched = &Entry;
       break;
     }
   }
 
   if (!Matched && Query.CallerSide)
-    return ContractEvaluationSemantic::Ignore;
+    Runtime = CES::Ignore;
+  Res.Dynamic =
+      Matched && !Matched->DynName.empty() && !Query.InConstantEvaluation;
 
-  // Clamp the compile-time candidate into the allowed set (P3100 assume rule +
-  // fallback order).  The same helper is reused by the P3595 dynamic transform
-  // table so both paths clamp identically (see ContractStmt dynamic support /
-  // applyLabelFacets).
-  return clampToAllowed(Candidate, Query.AllowedMask);
+  // Step 2.
+  if (isProvingContractSemantic(Runtime) && !Query.InConstantEvaluation &&
+      !Res.Dynamic) {
+    Analysis = contractAnalysisStronger(Analysis, Runtime);
+    Runtime = CES::Ignore;
+  }
+
+  // Step 3.
+  if (AnalysisHere)
+    Analysis = contractAnalysisStronger(Analysis, Query.LabelAnalysis);
+
+  // Step 4.  A caller-side query has no analysis evaluation of its own to
+  // adjust unless step 2 gave it one, nor has constant evaluation.  If the
+  // assertion allows neither a runtime semantic nor prove or diagnose, both
+  // sets are empty and resolution fails.
+  if (Query.InConstantEvaluation)
+    Res.Analysis = CES::Ignore;
+  else if (AnalysisHere || Analysis != CES::Ignore)
+    Res.Analysis = clampToAllowed(
+        Analysis, contractAnalysisAllowedMask(Query.AllowedMask));
+
+  // Step 5.  The same best fit as the P3595 dynamic transform table
+  // (precomputeDynamicTable).  A constant evaluation is adjusted to the whole
+  // allowed set, prove and diagnose included, which then become enforce and
+  // observe.
+  if (Query.InConstantEvaluation)
+    Res.Runtime = contractConstantEvaluationSemantic(
+        clampToAllowed(Runtime, Query.AllowedMask));
+  else
+    Res.Runtime =
+        clampToAllowed(Runtime, contractRuntimeAllowedMask(Query.AllowedMask,
+                                                           Query.CallerSide));
+
+  if (Res.Runtime == InvalidContractEvaluationSemantic ||
+      Res.Analysis == InvalidContractEvaluationSemantic)
+    Res.Semantic = InvalidContractEvaluationSemantic;
+  else if (Res.Dynamic || Query.InConstantEvaluation)
+    Res.Semantic = Res.Runtime;
+  else
+    Res.Semantic = contractCodegenSemantic(Res.Runtime, Res.Analysis);
+  return Res;
+}
+
+ContractEvaluationSemantic
+ContractOptions::resolveContractSemantic(const ContractQuery &Query) const {
+  return resolveContract(Query).Semantic;
 }
 
 ContractDynamicResult

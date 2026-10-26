@@ -474,6 +474,7 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   Q.Kind = getContractKind();
   Q.CallerSide = false;
   Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
+  Q.LabelAnalysis = getLabelAnalysisSemantic();
   ContractEvaluationSemantic Sem =
       Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
   // No valid semantic: the allowed set is empty.  Only a label's
@@ -506,9 +507,7 @@ ContractQuery ContractStmt::buildConfigQuery(const ASTContext &Ctx,
   Q.CallerSide = CallerSide;
   Q.InConstantEvaluation = InConstantEvaluation;
   Q.AllowedMask = AllowedMask;
-  if (CallerSide)
-    Q.AllowedMask |=
-        1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  Q.LabelAnalysis = getLabelAnalysisSemantic();
   Q.Groups = Groups;
   Q.FnContext = FnCtx;
   Q.Loc = getKeywordLoc();
@@ -526,11 +525,18 @@ ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
   ContractQuery Q = buildConfigQuery(
       Ctx, FnCtx, applyAssumeGate(getAllowedMask(), Ctx),
       getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
-  auto Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  ContractResolution Res = Ctx.getLangOpts().ContractOpts.resolveContract(Q);
+  auto Sem = Res.Semantic;
   // As in getSemantic: no valid semantic has been diagnosed in Sema.
   if (Sem == InvalidContractEvaluationSemantic)
     Sem = ContractEvaluationSemantic::Ignore;
   Cache = static_cast<uint8_t>(Sem);
+  // D4405: the callee-side resolution also gives the analysis evaluation's.
+  if (!CallerSide && !InConstantEvaluation && !hasAnalysisSemantic())
+    CachedAnalysisSemantic =
+        static_cast<uint8_t>(Res.Analysis == InvalidContractEvaluationSemantic
+                                 ? ContractEvaluationSemantic::Ignore
+                                 : Res.Analysis);
   return Sem;
 }
 
@@ -540,6 +546,20 @@ ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
   return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
                                /*InConstantEvaluation=*/false,
                                CachedRuntimeSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureAnalysisSemantic(const ASTContext &Ctx,
+                                     const DeclContext *FnCtx) const {
+  if (!hasAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
+                          /*InConstantEvaluation=*/false,
+                          CachedRuntimeSemantic);
+  // A runtime semantic set without one (setTransformedSemantic alone) had no
+  // analysis evaluation to resolve.
+  if (!hasAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
 }
 
 ContractEvaluationSemantic

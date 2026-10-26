@@ -517,6 +517,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
   Record.push_back(S->getAttrs().size());
   Record.push_back(S->getAllowedMask());
+  Record.push_back(static_cast<unsigned>(S->getLabelAnalysisSemantic()));
 
   Record.AddSourceLocation(S->getKeywordLoc());
   Record.AddSourceLocation(S->getRParenLoc());

@@ -7615,6 +7615,9 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   // results, P3595 dynamic selection -- cannot be recomputed without Sema.
   ToCS->setRParenLoc(ToRParenLoc);
   ToCS->setAllowedMask(S->getAllowedMask());
+  ToCS->setLabelAnalysisSemantic(S->getLabelAnalysisSemantic());
+  if (S->hasAnalysisSemantic())
+    ToCS->setAnalysisSemantic(S->getAnalysisSemantic());
   if (S->hasTransformedSemantic())
     ToCS->setTransformedSemantic(S->getTransformedSemantic());
   if (S->hasCESemantic())

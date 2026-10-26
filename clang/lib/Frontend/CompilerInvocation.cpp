@@ -5025,6 +5025,14 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
       if (isProvingContractSemantic(Opts.ContractOpts.DefaultSemantic))
         Diags.Report(diag::warn_contract_proving_semantic_needs_p4405)
             << 0 << A->getValue();
+  // D4405: the analysis evaluation then has ignore, there being no prove or
+  // diagnose in its allowed set.
+  if (!Opts.ContractOpts.ProvingSemanticsAvailable)
+    if (const Arg *A =
+            Args.getLastArg(options::OPT_fcontract_analysis_semantic_EQ))
+      if (isProvingContractSemantic(Opts.ContractOpts.AnalysisSemantic))
+        Diags.Report(diag::warn_contract_proving_semantic_needs_p4405)
+            << 2 << A->getValue();
 
   // The contract configuration is parsed later by CompilerInstance (through the
   // VFS), not here: reading configuration files during argument parsing would

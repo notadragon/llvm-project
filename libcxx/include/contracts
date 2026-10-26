@@ -36,6 +36,10 @@ namespace std::contracts {
 #  pragma GCC system_header
 #endif
 
+// evaluation_semantic_set::erase is a name curses defines as a macro.
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
 // The interface names std::source_location, so, as in libstdc++, the header is
 // empty below C++20 (with or without -fcontracts, which reaches any dialect).
 #if _LIBCPP_STD_VER >= 20
@@ -359,6 +363,15 @@ concept compute_message_label = assertion_control_object<_Tp> && requires(const 
   requires __is_convertible(decltype(__t.compute_message(__m)), const char*);
 };
 
+// D4405 ("P3400R5 Analysis Evaluation Configuration"): an assertion-control
+// object can strengthen the semantic of the analysis evaluation of its
+// contract assertion -- ignore, diagnose or prove, which a constant
+// analysis_semantic() must return.
+template <typename _Tp>
+concept analysis_semantic_label = assertion_control_object<_Tp> && requires(const _Tp __t) {
+  requires __is_convertible(decltype(__t.analysis_semantic()), contracts::evaluation_semantic);
+};
+
 // P3400 [support.contract.control.general]: a variable template for each
 // concept, applied to the type of a control object.
 template <auto __control_object>
@@ -394,10 +407,16 @@ struct __never_t {
       ~contracts::evaluation_semantic_set(_Excluded);
 };
 
+// D4405: terminating also allows prove, and symbolic diagnose and prove, so
+// that their assertions can be analyzed.
 inline constexpr allowed_semantics_t<contracts::evaluation_semantic::enforce,
-                                     contracts::evaluation_semantic::quick_enforce>
+                                     contracts::evaluation_semantic::quick_enforce,
+                                     contracts::evaluation_semantic::prove>
     terminating{};
-inline constexpr allowed_semantics_t<contracts::evaluation_semantic::ignore> symbolic{};
+inline constexpr allowed_semantics_t<contracts::evaluation_semantic::ignore,
+                                     contracts::evaluation_semantic::diagnose,
+                                     contracts::evaluation_semantic::prove>
+    symbolic{};
 
 inline constexpr allowed_semantics_t<contracts::evaluation_semantic::enforce> always_enforce{};
 inline constexpr allowed_semantics_t<contracts::evaluation_semantic::quick_enforce> always_quick_enforce{};
@@ -665,6 +684,27 @@ struct __combined_label : __combined_allowed_semantics_label<_Lhs, _Rhs>, __comb
     return __s;
   }
 
+  // D4405: the stronger of the constituents' analysis semantics (ignore, then
+  // diagnose, then prove).  A value that is none of the three is returned as
+  // it is, for the compiler to reject.
+  _LIBCPP_HIDE_FROM_ABI constexpr contracts::evaluation_semantic analysis_semantic() const
+    requires(analysis_semantic_label<_Lhs> || analysis_semantic_label<_Rhs>)
+  {
+    if constexpr (!analysis_semantic_label<_Rhs>)
+      return __lhs_.analysis_semantic();
+    else if constexpr (!analysis_semantic_label<_Lhs>)
+      return __rhs_.analysis_semantic();
+    else {
+      auto __rank = [](contracts::evaluation_semantic __s) {
+        using _Es = contracts::evaluation_semantic;
+        return __s == _Es::ignore ? 0 : __s == _Es::diagnose ? 1 : __s == _Es::prove ? 2 : 3;
+      };
+      contracts::evaluation_semantic __l = __lhs_.analysis_semantic();
+      contracts::evaluation_semantic __r = __rhs_.analysis_semantic();
+      return __rank(__r) > __rank(__l) ? __r : __l;
+    }
+  }
+
   _LIBCPP_HIDE_FROM_ABI constexpr const char* compute_comment(const char* __c) const
     requires(compute_comment_label<_Lhs> || compute_comment_label<_Rhs>)
   {
@@ -865,5 +905,7 @@ _LIBCPP_END_NAMESPACE_STD
 // __handle_contract_violation alias the compiler emits for its definition.
 
 #endif // _LIBCPP_STD_VER >= 20
+
+_LIBCPP_POP_MACROS
 
 #endif // _LIBCPP_CONTRACTS

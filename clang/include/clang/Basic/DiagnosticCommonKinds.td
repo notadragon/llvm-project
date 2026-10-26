@@ -539,6 +539,13 @@ def err_contract_config_malformed_location : Error<
 def err_contract_config_empty_namespace : Error<
   "'namespace'%select{| in 'caller'}0 in entry %1 of contract configuration "
   "from %2 must not be empty">;
+def err_contract_config_analysis : Error<
+  "%select{'analysis' and 'caller' cannot both appear in 'match'|"
+  "an entry matching 'analysis' cannot have a 'dynamic' output|"
+  "the 'semantic' of an entry matching 'analysis' must be 'ignore', "
+  "'diagnose' or 'prove'|"
+  "the 'semantic' of an entry matching 'constexpr' cannot be 'prove' or "
+  "'diagnose'}0 (entry %1 of contract configuration from %2)">;
 def err_contract_config_wrong_type : Error<
   "'%0' in entry %1 of contract configuration from %2 must be %select{a "
   "string|a boolean}3">;
@@ -548,7 +555,8 @@ def warn_contract_noexcept_semantic_needs_p4298 : Warning<
   InGroup<ContractConfiguration>;
 def warn_contract_proving_semantic_needs_p4405 : Warning<
   "%select{'-fcontract-evaluation-semantic=%1' requires|the contract "
-  "configuration asks for '%1', which requires}0 '-fcontracts-p4405'; "
+  "configuration asks for '%1', which requires|"
+  "'-fcontract-analysis-semantic=%1' requires}0 '-fcontracts-p4405'; "
   "'ignore' is used instead">,
   InGroup<ContractConfiguration>;
 def err_contract_unproven : Error<"contract assertion cannot be proven">;

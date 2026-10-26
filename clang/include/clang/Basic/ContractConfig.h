@@ -47,6 +47,12 @@ struct ContractConfigEntry {
   int Kind = -1;            // ContractKind (Pre/Post/Assert) or -1 (any)
   int CallerSide = -1;      // 1=caller, 0=callee, -1=any
   int ConstexprEval = -1;   // 1=CE-only, 0=runtime-only, -1=both (default)
+  // D4405 "analysis": true -- the entry matches the lookup of the analysis
+  // evaluation, and no other.
+  bool Analysis = false;
+  // Derived from -fcontract-analysis-semantic=, which is diagnosed on its own
+  // (the no -fcontracts-p4405 warning of initConfig skips it).
+  bool FromAnalysisOption = false;
   std::string Group;        // Group prefix to match, or empty (any)
   std::string Namespace;    // Namespace prefix to match, or empty (any)
   std::string LocationFile; // Filename suffix to match, or empty (any)

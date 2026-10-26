@@ -521,6 +521,8 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   Record.skipInts(1);
   unsigned NumAttrs = Record.readInt();
   S->setAllowedMask(Record.readInt());
+  S->setLabelAnalysisSemantic(
+      static_cast<ContractEvaluationSemantic>(Record.readInt()));
 
   S->KeywordLoc = Record.readSourceLocation();
   S->RParenLoc = Record.readSourceLocation();

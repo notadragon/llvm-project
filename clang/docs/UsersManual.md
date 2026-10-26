@@ -4516,6 +4516,60 @@ C++14, and C++17, and most of C++20 and C++23.
 See the [C++ support in Clang](https://clang.llvm.org/cxx_status.html) page
 for detailed information on C++ feature support across Clang versions.
 
+(p4405-analysis-evaluation)=
+
+### The analysis evaluation of a contract assertion
+
+These options belong to the proposed C++ contracts extensions this branch
+implements (P3850).
+
+:::{option} -fcontract-analysis-semantic=<semantic>
+
+Select the semantic of the analysis evaluation of every contract assertion:
+`ignore` (the default, no analysis), `diagnose` or `prove` (D4405).  The
+analysis evaluation is an evaluation of its own, the only one `prove` and
+`diagnose` apply to, made at compile time: under `prove` an assertion whose
+predicate cannot be proven is an error, under `diagnose` a warning
+(`-Wcontract-unproven`).  The semantics of the assertion's other, runtime,
+evaluations are selected as before (`-fcontract-evaluation-semantic=` and
+the configuration), and never are `prove` or `diagnose`: one configured
+with either moves it to the analysis evaluation, which takes the stronger
+(`ignore`, then `diagnose`, then `prove`), and is itself `ignore`.  Needs
+`-fcontracts-p4405` (implied by `-fcontracts-p3850`); without it Clang
+warns and the analysis evaluation is `ignore`.
+:::
+
+The option stands for the configuration entry
+`{"match": {"analysis": true}, "output": {"semantic": "<semantic>"}}`
+after those of `-fcontract-configuration=` and
+`-fcontract-configuration-file=`.  Only an entry whose `match` has
+`"analysis": true` matches the analysis evaluation, in a lookup of its own
+through the same list, and every other lookup skips such entries
+(`"analysis": false` is the same as no key).  It never matches with
+`"constexpr": true`; with a `caller` key, a `dynamic` output, or a semantic
+other than `ignore`, `diagnose` and `prove`, the entry is an error and is
+skipped.
+
+A label's `allowed_semantics` splits into the runtime semantics R and `prove`
+and `diagnose`.  The analysis evaluation may be `ignore` only when R is not
+empty; a callee-side runtime evaluation is limited to R, or to `ignore` when
+R is empty, so only a label, never the configuration, lets a check in the
+function be skipped; a caller-side one may always be `ignore`.  A label's
+`analysis_semantic()` facet strengthens the analysis evaluation, and a
+`compute_semantic()` result of `prove` or `diagnose` moves to it.  The
+library's `terminating` label also allows `prove`, and `symbolic` also
+`diagnose` and `prove`.
+
+Constant evaluation is never analyzed: a configuration entry for it alone
+(`"constexpr": true`) whose semantic is `prove` or `diagnose` is an error,
+and a `prove` that constant evaluation reaches otherwise -- from an entry
+without the key, a flag, or a label -- is evaluated as `enforce` there, a
+`diagnose` as `observe`.
+
+The analysis evaluation is not yet placed on its own: an analysis `prove`
+or `diagnose` is diagnosed where the assertion's check would be, and only
+where its runtime evaluation is `ignore`.
+
 ### Controlling implementation limits
 
 :::{option} -fbracket-depth=N

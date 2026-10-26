@@ -342,7 +342,8 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
 namespace {
 /// The members of an assertion-control object that P3400's label concepts
 /// name.  The first five are member functions, called with arguments the
-/// concept fixes; the last two are data members.
+/// concept fixes; the next two are data members; the last, D4405's, is a
+/// member function called with no argument.
 enum class LabelFacet {
   ComputeSemantic,
   ComputeComment,
@@ -351,6 +352,7 @@ enum class LabelFacet {
   Query,
   AllowedSemantics,
   GroupNames,
+  AnalysisSemantic,
 };
 } // namespace
 
@@ -375,6 +377,8 @@ static StringRef getLabelFacetName(LabelFacet F) {
     return "allowed_semantics";
   case LabelFacet::GroupNames:
     return "group_names";
+  case LabelFacet::AnalysisSemantic:
+    return "analysis_semantic";
   }
   llvm_unreachable("unknown label facet");
 }
@@ -656,6 +660,8 @@ struct ContractFacetProbeArgs {
       push(FD->getParamDecl(0)->getType().getNonReferenceType(), VK_PRValue);
       return true;
     }
+    case LabelFacet::AnalysisSemantic:
+      return true;
     case LabelFacet::AllowedSemantics:
     case LabelFacet::GroupNames:
       return false;
@@ -908,6 +914,55 @@ static std::optional<int64_t> callLabelMethod(Sema &S, Expr *LabelExpr,
   return Eval.Val.getInt().getExtValue();
 }
 
+/// D4405 ("P3400R5 Analysis Evaluation Configuration"): the semantic the
+/// label's analysis_semantic facet gives the analysis evaluation, or ignore
+/// when the label has none: label.analysis_semantic(), called on the const
+/// label with no argument, converted implicitly to
+/// std::contracts::evaluation_semantic (analysis_semantic_label).  A member
+/// that is inaccessible, cannot be called that way or whose result does not
+/// convert is no facet.  The facet must be a constant expression whose value
+/// is ignore, diagnose or prove; otherwise the program is ill-formed,
+/// diagnosed at \p Loc, and ignore is returned.
+static ContractEvaluationSemantic
+labelAnalysisSemantic(Sema &S, Expr *LabelExpr, QualType LabelTy,
+                      const CXXRecordDecl *RD, SourceLocation Loc) {
+  using CES = ContractEvaluationSemantic;
+  StringRef MethodName = getLabelFacetName(LabelFacet::AnalysisSemantic);
+  // As in callLabelMethod: the trap covers only the construction of the call.
+  Sema::SFINAETrap Trap(S, /*WithAccessChecking=*/true);
+  LookupResult R = makeFacetLookup(S, LabelFacet::AnalysisSemantic, Loc);
+  if (!lookupFacetMember(S, RD, LabelTy, R))
+    return CES::Ignore;
+  ExprResult MemberRef = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
+  if (MemberRef.isInvalid())
+    return CES::Ignore;
+  QualType ES = getStdContractsTagType(S, "evaluation_semantic", Loc);
+  if (ES.isNull() || !ES->isEnumeralType())
+    return CES::Ignore;
+  ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, MemberRef.get(), Loc, {},
+                                    Loc, /*ExecConfig=*/nullptr);
+  if (Call.isInvalid())
+    return CES::Ignore;
+  // The concept's { t.analysis_semantic() } -> convertible_to<...>.
+  ExprResult Conv =
+      S.PerformImplicitConversion(Call.get(), ES, AssignmentAction::Converting);
+  if (Conv.isInvalid() || Trap.hasErrorOccurred())
+    return CES::Ignore;
+
+  Expr::EvalResult Eval;
+  if (!evaluateFacetConstant(S, Conv.get(), Eval, MethodName, LabelTy, Loc) ||
+      !Eval.Val.isInt())
+    return CES::Ignore;
+  int64_t V = Eval.Val.getInt().getExtValue();
+  if (V == static_cast<int64_t>(CES::Ignore) ||
+      V == static_cast<int64_t>(CES::Diagnose) ||
+      V == static_cast<int64_t>(CES::Prove))
+    return static_cast<CES>(V);
+  S.Diag(Loc, diag::err_contract_analysis_semantic_invalid)
+      << LabelTy.getUnqualifiedType();
+  return CES::Ignore;
+}
+
 /// Call label.method_name(const char* arg), convert the result to const char*
 /// as the concept does, constant-evaluate it and read the string it points to
 /// (from any base, offset included).  std::nullopt when the facet is absent or
@@ -1126,23 +1181,36 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 }
 
 /// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
-/// config system.  Returns false, having diagnosed it, when the best fit
-/// finds no semantic in AllowedMask, which only an empty mask gives; the
-/// contract is then recorded as ignore.
+/// config system and D4405's steps 1 to 5 (ContractOptions::resolveContract),
+/// recording the semantic code generation acts on and the analysis
+/// evaluation's, and returning the callee-side runtime and analysis
+/// semantics in \p Runtime and \p Analysis for step 6, and in \p Dynamic
+/// whether the runtime evaluation is selected dynamically.  Returns false,
+/// having diagnosed it, when the best fit finds no semantic in AllowedMask,
+/// which only an empty mask gives; the contract is then recorded as ignore.
 static bool resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
-                                  ArrayRef<std::string> Groups) {
+                                  ArrayRef<std::string> Groups,
+                                  ContractEvaluationSemantic &Runtime,
+                                  ContractEvaluationSemantic &Analysis,
+                                  bool &Dynamic) {
   const auto &Opts = S.Context.getLangOpts().ContractOpts;
-  ContractEvaluationSemantic Sem = Opts.resolveContractSemantic(
+  ContractResolution Res = Opts.resolveContract(
       CS->buildConfigQuery(S.Context, S.CurContext, AllowedMask, Groups));
+  ContractEvaluationSemantic Sem = Res.Semantic;
+  Runtime = Res.Runtime;
+  Analysis = Res.Analysis;
+  Dynamic = Res.Dynamic;
   bool Valid = Sem != InvalidContractEvaluationSemantic;
   if (!Valid) {
     S.Diag(CS->getKeywordLoc(), diag::err_contract_no_valid_semantic);
-    Sem = ContractEvaluationSemantic::Ignore;
+    Sem = Runtime = Analysis = ContractEvaluationSemantic::Ignore;
   }
   CS->setTransformedSemantic(Sem);
+  CS->setAnalysisSemantic(Analysis);
 
-  // A caller-side query always allows ignore, so it always resolves.
+  // A caller-side runtime evaluation always allows ignore
+  // (contractRuntimeAllowedMask), so it always resolves.
   ContractEvaluationSemantic CallerSem =
       Opts.resolveContractSemantic(CS->buildConfigQuery(
           S.Context, S.CurContext, AllowedMask, Groups, /*CallerSide=*/true));
@@ -1213,13 +1281,27 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   // which neither the allowed set nor compute_semantic has been applied,
   // through the same table, so it is evaluated with the compile-time
   // semantic.
+  //
+  // D4405: the selected semantic is a runtime evaluation's, adjusted to the
+  // runtime allowed set (contractRuntimeAllowedMask) as the compile-time
+  // semantic is, so a selected prove or diagnose is taken as ignore, as the
+  // configured one would be moved to the analysis evaluation, and the walk
+  // never reaches either.  A compute_semantic prove or diagnose likewise
+  // takes the evaluation to ignore, provided it is in the analysis allowed
+  // set and ignore in the runtime one.  (gnu_gcc's transform_semantic.)
+  unsigned RuntimeMask =
+      contractRuntimeAllowedMask(AllowedMask, /*CallerSide=*/false);
+  unsigned AnalysisMask = contractAnalysisAllowedMask(AllowedMask);
   uint8_t Table[ContractStmt::NumDynRawSemantics] = {};
   for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
-    // Stage a: clamp R into the allowed set using the SAME helper
-    // resolveContractSemantic uses (fallback order + P3100 assume rule).  An
-    // R the best fit cannot adjust into the set is an invalid selection.
-    ContractEvaluationSemantic Clamped = ContractOptions::clampToAllowed(
-        static_cast<ContractEvaluationSemantic>(R), AllowedMask);
+    // Stage a: clamp R into the runtime allowed set using the SAME helper
+    // resolveContract uses (fallback order + P3100 assume rule).  An R the
+    // best fit cannot adjust into the set is an invalid selection.
+    auto Raw = static_cast<ContractEvaluationSemantic>(R);
+    if (isProvingContractSemantic(Raw))
+      Raw = ContractEvaluationSemantic::Ignore;
+    ContractEvaluationSemantic Clamped =
+        ContractOptions::clampToAllowed(Raw, RuntimeMask);
     if (Clamped == InvalidContractEvaluationSemantic) {
       Table[R - 1] = 0; // sentinel: no valid semantic
       continue;
@@ -1243,15 +1325,18 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
         Effective = static_cast<ContractEvaluationSemantic>(*Computed);
     }
 
-    // Stage c: unlike the eagerly-resolved scalar path (step 5), a disallowed
+    // Stage c: unlike the eagerly-resolved scalar path (step 6), a disallowed
     // effective semantic here is NOT a compile error -- it records the sentinel
-    // 0, which codegen dispatches to a runtime enforced violation.  An allowed
-    // prove or diagnose is recorded as ignore: the selection happens at run
-    // time, where there is nothing to diagnose.
-    if (!(AllowedMask & (1u << static_cast<unsigned>(Effective))))
+    // 0, which codegen dispatches to a runtime enforced violation.  A prove or
+    // diagnose the analysis evaluation allows is recorded as ignore: the
+    // selection happens at run time, where there is nothing to diagnose.
+    if (isProvingContractSemantic(Effective))
+      Effective = (AnalysisMask & (1u << static_cast<unsigned>(Effective)))
+                      ? ContractEvaluationSemantic::Ignore
+                      : InvalidContractEvaluationSemantic;
+    if (Effective == InvalidContractEvaluationSemantic ||
+        !(RuntimeMask & (1u << static_cast<unsigned>(Effective))))
       Table[R - 1] = 0; // sentinel: disallowed transform
-    else if (isProvingContractSemantic(Effective))
-      Table[R - 1] = static_cast<uint8_t>(ContractEvaluationSemantic::Ignore);
     else
       Table[R - 1] = static_cast<uint8_t>(Effective);
   }
@@ -1345,38 +1430,71 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
     return;
   }
   CS->setAllowedMask(LabelMask);
-  if (!resolveContractConfig(S, CS, AllowedMask, LabelGroups)) {
+  // D4405, step 3 of "Adjusting to the Allowed Semantics": the label's
+  // analysis_semantic facet, which the resolution's query reads from CS.
+  CS->setLabelAnalysisSemantic(
+      labelAnalysisSemantic(S, LabelExpr, LabelTy, RD, Loc));
+  ContractEvaluationSemantic Runtime, Analysis;
+  bool Dynamic;
+  if (!resolveContractConfig(S, CS, AllowedMask, LabelGroups, Runtime, Analysis,
+                             Dynamic)) {
     CS->setCESemantic(ContractEvaluationSemantic::Ignore);
     return;
   }
 
-  ContractEvaluationSemantic EffectiveSem = CS->getSemantic(S.Context);
-
-  // Step 4: Apply compute_semantic transformation if present.  It may return
-  // any semantic, including assume, the P4298 noexcept_* variants and the
-  // P4405 prove and diagnose; a result outside the allowed set, or one that
-  // is not a semantic at all, is diagnosed in Step 5.
+  // Step 4: Apply compute_semantic transformation if present (D4405's step
+  // 6) to the adjusted runtime semantic.  It may return any semantic,
+  // including assume, the P4298 noexcept_* variants and the P4405 prove and
+  // diagnose; whether the result is allowed is decided in Step 5.
   std::optional<int64_t> ComputeResult =
       callLabelMethod(S, LabelExpr, LabelTy, RD, LabelFacet::ComputeSemantic,
-                      static_cast<unsigned>(EffectiveSem), Loc);
-  bool ComputedIsSemantic =
-      !ComputeResult || isContractEvaluationSemanticValue(*ComputeResult);
-  if (ComputeResult && ComputedIsSemantic)
-    EffectiveSem = static_cast<ContractEvaluationSemantic>(*ComputeResult);
+                      static_cast<unsigned>(Runtime), Loc);
 
-  // Step 5: A compute_semantic result outside the effective allowed set is an
-  // error -- including assume when -fcontracts-allow-assume is not set, since
-  // the gate keeps assume out of the set entirely, and a value that is not a
-  // semantic, which no set contains.
-  if (!ComputedIsSemantic ||
-      !(AllowedMask & (1u << static_cast<unsigned>(EffectiveSem)))) {
-    S.Diag(Loc, diag::err_contract_compute_semantic_disallowed)
-        << LabelTy.getUnqualifiedType();
-    return;
+  // Step 5: D4405R0, step 6 of "Adjusting to the Allowed Semantics".  A
+  // prove or diagnose result moves to the analysis evaluation, which takes
+  // the stronger and must allow it; the runtime evaluation then becomes
+  // ignore, which, like any other result, must be in the runtime allowed set
+  // -- R, or {ignore} only when R is empty, so a compute_semantic result never
+  // lets a callee-side check be skipped that the label requires.  Anything
+  // else -- assume when -fcontracts-allow-assume is not set, since the gate
+  // keeps assume out of the set entirely, and a value that is not a
+  // semantic, which no set contains -- is an error.  (gnu_gcc's
+  // apply_compute_semantic_split.)
+  if (ComputeResult) {
+    unsigned RuntimeMask =
+        contractRuntimeAllowedMask(AllowedMask, /*CallerSide=*/false);
+    unsigned AnalysisMask = contractAnalysisAllowedMask(AllowedMask);
+    auto IgnoreBit =
+        1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+    bool OK;
+    auto Computed = static_cast<ContractEvaluationSemantic>(*ComputeResult);
+    if (isContractEvaluationSemanticValue(*ComputeResult) &&
+        isProvingContractSemantic(Computed)) {
+      ContractEvaluationSemantic A =
+          contractAnalysisStronger(Analysis, Computed);
+      OK = (AnalysisMask & (1u << static_cast<unsigned>(A))) &&
+           (RuntimeMask & IgnoreBit);
+      if (OK) {
+        Analysis = A;
+        Runtime = ContractEvaluationSemantic::Ignore;
+      }
+    } else {
+      OK = isContractEvaluationSemanticValue(*ComputeResult) &&
+           (RuntimeMask & (1u << static_cast<unsigned>(Computed)));
+      if (OK)
+        Runtime = Computed;
+    }
+    if (!OK) {
+      S.Diag(Loc, diag::err_contract_compute_semantic_disallowed)
+          << LabelTy.getUnqualifiedType();
+      return;
+    }
+    // The semantic code generation acts on: the runtime one for a dynamic
+    // selection, whose table (below) applies compute_semantic per value.
+    CS->setTransformedSemantic(
+        Dynamic ? Runtime : contractCodegenSemantic(Runtime, Analysis));
+    CS->setAnalysisSemantic(Analysis);
   }
-
-  if (EffectiveSem != CS->getSemantic(S.Context))
-    CS->setTransformedSemantic(EffectiveSem);
 
   // Step 5b: P3595 dynamic selection.  If this contract's runtime resolution
   // matches a config entry with an "output.dynamic" descriptor, precompute the
@@ -1398,6 +1516,13 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
 
     // The constant-evaluation query may be configured with another semantic,
     // but has the same allowed set, so only an empty set leaves it none.
+    //
+    // D4405 (notadragon_wg21 DECISIONS.md E142): constant evaluation has no
+    // analysis evaluation.  Its compute_semantic result is accepted if it is
+    // in the whole allowed set or in the callee-side runtime one, and a prove
+    // or diagnose is then used as enforce or observe
+    // (contractConstantEvaluationSemantic), as the resolution maps one it
+    // reaches itself.  (gnu_gcc's apply_compute_semantic_split, in_ce.)
     if (CESem == InvalidContractEvaluationSemantic) {
       S.Diag(Loc, diag::err_contract_no_valid_semantic);
       CESem = ContractEvaluationSemantic::Ignore;
@@ -1405,12 +1530,15 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
       std::optional<int64_t> CECompute = callLabelMethod(
           S, LabelExpr, LabelTy, RD, LabelFacet::ComputeSemantic,
           static_cast<unsigned>(CESem), Loc);
-      if (CECompute && !isContractEvaluationSemanticValue(*CECompute))
+      unsigned CEMask = AllowedMask | contractRuntimeAllowedMask(
+                                          AllowedMask, /*CallerSide=*/false);
+      if (CECompute && (!isContractEvaluationSemanticValue(*CECompute) ||
+                        !(CEMask & (1u << static_cast<unsigned>(*CECompute)))))
         S.Diag(Loc, diag::err_contract_compute_semantic_disallowed)
             << LabelTy.getUnqualifiedType();
-      else if (CECompute &&
-               (AllowedMask & (1u << static_cast<unsigned>(*CECompute))))
-        CESem = static_cast<ContractEvaluationSemantic>(*CECompute);
+      else if (CECompute)
+        CESem = contractConstantEvaluationSemantic(
+            static_cast<ContractEvaluationSemantic>(*CECompute));
     }
     CS->setCESemantic(CESem);
   }

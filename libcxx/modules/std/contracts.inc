@@ -42,6 +42,7 @@ export namespace std::contracts::labels {
   using std::contracts::labels::identification_label;
   using std::contracts::labels::compute_comment_label;
   using std::contracts::labels::compute_message_label;
+  using std::contracts::labels::analysis_semantic_label;
   using std::contracts::labels::is_assertion_control_object;
   using std::contracts::labels::is_semantic_computation_label;
   using std::contracts::labels::is_allowed_semantics_label;

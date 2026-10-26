@@ -36,8 +36,9 @@ static_assert(L::allowed_semantics_t<observe, assume>::allowed_semantics == eval
 template <auto X>
 constexpr evaluation_semantic_set allowed = evaluation_semantic_set(decltype(X)::allowed_semantics);
 
-static_assert(allowed<L::terminating> == evaluation_semantic_set{enforce, quick_enforce});
-static_assert(allowed<L::symbolic> == evaluation_semantic_set{ignore});
+// D4405: terminating also allows prove, symbolic diagnose and prove.
+static_assert(allowed<L::terminating> == evaluation_semantic_set{enforce, quick_enforce, prove});
+static_assert(allowed<L::symbolic> == evaluation_semantic_set{ignore, diagnose, prove});
 static_assert(allowed<L::always_enforce> == evaluation_semantic_set{enforce});
 static_assert(allowed<L::always_quick_enforce> == evaluation_semantic_set{quick_enforce});
 static_assert(allowed<L::always_observe> == evaluation_semantic_set{observe});
@@ -75,4 +76,4 @@ static_assert(!L::is_assertion_control_object<0>);
 
 // Combining keeps the intersection.
 constexpr auto c = L::never_ignore | L::terminating;
-static_assert(evaluation_semantic_set(c.allowed_semantics) == evaluation_semantic_set{enforce, quick_enforce});
+static_assert(evaluation_semantic_set(c.allowed_semantics) == evaluation_semantic_set{enforce, quick_enforce, prove});

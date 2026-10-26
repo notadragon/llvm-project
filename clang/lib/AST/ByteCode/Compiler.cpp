@@ -7067,9 +7067,9 @@ bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
   const FunctionDecl *F = this->CompilingFunction;
   CES Sem = S->ensureCESemantic(Ctx.getASTContext(),
                                 F ? F->getDeclContext() : nullptr);
-  // An assumption is not evaluated in constant evaluation either, nor are the
-  // P4405 prove and diagnose; see EvaluateContract in ExprConstant.cpp, which
-  // this follows.
+  // An assumption is not evaluated in constant evaluation either, and the
+  // P4405 prove and diagnose never get here; see EvaluateContract in
+  // ExprConstant.cpp, which this follows.
   if (Sem == CES::Ignore || Sem == CES::Assume ||
       isProvingContractSemantic(Sem))
     return true;

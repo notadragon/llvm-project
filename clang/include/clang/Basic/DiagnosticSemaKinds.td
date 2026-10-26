@@ -13347,6 +13347,9 @@ def err_contract_no_valid_semantic : Error<
 def err_contract_compute_semantic_disallowed : Error<
   "compute_semantic result is not in the allowed evaluation semantics of "
   "assertion-control label of type %0">;
+def err_contract_analysis_semantic_invalid : Error<
+  "analysis_semantic result of assertion-control label of type %0 is not "
+  "'ignore', 'diagnose' or 'prove'">, NoSFINAE;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
   "'::handle_contract_violation' must not be declared 'inline'|"

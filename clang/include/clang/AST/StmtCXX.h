@@ -1190,6 +1190,13 @@ private:
   mutable uint8_t CachedRuntimeSemantic = 0;
   mutable uint8_t CachedCESemantic = 0;
   mutable uint8_t CachedCallerSemantic = 0;
+  // D4405: the semantic of the analysis evaluation, resolved with the
+  // callee-side runtime semantic (0 = not yet), and the one the label's
+  // analysis_semantic facet gives it (step 3), which is the label's and so,
+  // like AllowedMask, serialized.
+  mutable uint8_t CachedAnalysisSemantic = 0;
+  uint8_t LabelAnalysis =
+      static_cast<uint8_t>(ContractEvaluationSemantic::Ignore);
 
   // P3595 dynamic (link-/run-time) evaluation-semantic selection.
   //
@@ -1461,6 +1468,25 @@ public:
     CachedRuntimeSemantic = static_cast<uint8_t>(S);
   }
 
+  /// D4405: the semantic of the analysis evaluation, once resolved (with the
+  /// runtime callee-side semantic: ensureAnalysisSemantic).
+  bool hasAnalysisSemantic() const { return CachedAnalysisSemantic != 0; }
+  ContractEvaluationSemantic getAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
+  }
+  void setAnalysisSemantic(ContractEvaluationSemantic S) {
+    CachedAnalysisSemantic = static_cast<uint8_t>(S);
+  }
+
+  /// D4405: what the label's analysis_semantic facet gives the analysis
+  /// evaluation; ignore when it has none.
+  ContractEvaluationSemantic getLabelAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(LabelAnalysis);
+  }
+  void setLabelAnalysisSemantic(ContractEvaluationSemantic S) {
+    LabelAnalysis = static_cast<uint8_t>(S);
+  }
+
   /// The callee-side semantic in constant evaluation, once resolved (see
   /// ensureCESemantic).
   bool hasCESemantic() const { return CachedCESemantic != 0; }
@@ -1628,9 +1654,16 @@ public:
   /// as well as any attributes on the specific contract itself.
   ContractEvaluationSemantic getSemantic(const ASTContext &Ctx) const;
 
-  /// Lazily resolve and cache the runtime callee-side semantic.
+  /// Lazily resolve and cache the runtime callee-side semantic.  D4405: the
+  /// one code generation acts on (contractCodegenSemantic): the analysis
+  /// evaluation's prove or diagnose when the runtime evaluation is ignore.
   ContractEvaluationSemantic
   ensureRuntimeSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// D4405: lazily resolve and cache the semantic of the analysis evaluation
+  /// (ignore, diagnose or prove), with the runtime callee-side semantic.
+  ContractEvaluationSemantic
+  ensureAnalysisSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
   /// Lazily resolve and cache the constexpr callee-side semantic.
   ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
@@ -1649,8 +1682,8 @@ public:
 
   /// The P3595 configuration query for this contract in function context
   /// \p FnCtx: its kind and keyword location, \p Groups (which must outlive
-  /// the query) and \p AllowedMask -- plus "ignore" for a caller-side query,
-  /// since a caller-side check may always be ignored.
+  /// the query), \p AllowedMask and the label's analysis semantic.  (A
+  /// caller-side check may always be ignored: contractRuntimeAllowedMask.)
   ContractQuery buildConfigQuery(const ASTContext &Ctx,
                                  const DeclContext *FnCtx, unsigned AllowedMask,
                                  ArrayRef<std::string> Groups,

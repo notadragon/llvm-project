@@ -221,12 +221,89 @@ inline constexpr unsigned gatedContractSemanticsMask(bool AllowAssume,
 /// contract stays active up to the point where its check would be emitted,
 /// but no check is emitted and the predicate is never evaluated; instead an
 /// evaluation that cannot be proven is diagnosed there.  Everywhere nothing
-/// would be diagnosed -- constant evaluation, the initialization of
-/// postcondition captures, the value a dynamic selector returns -- they
-/// behave exactly as ignore.
+/// would be diagnosed -- the initialization of postcondition captures, the
+/// value a dynamic selector returns -- they behave exactly as ignore.  D4405:
+/// they apply only to the analysis evaluation; constant evaluation, which is
+/// never analyzed, uses enforce and observe for them
+/// (contractConstantEvaluationSemantic).
 constexpr bool isProvingContractSemantic(ContractEvaluationSemantic S) {
   return S == ContractEvaluationSemantic::Prove ||
          S == ContractEvaluationSemantic::Diagnose;
+}
+
+/// D4405: the analysis evaluation of a contract assertion -- its first, the
+/// only one prove or diagnose is ever applied to -- has one of ignore,
+/// diagnose and prove, ordered by strength: ignore < diagnose < prove.
+/// Return the stronger of \p A and \p B, each one of the three.
+constexpr ContractEvaluationSemantic
+contractAnalysisStronger(ContractEvaluationSemantic A,
+                         ContractEvaluationSemantic B) {
+  auto Rank = [](ContractEvaluationSemantic S) {
+    return S == ContractEvaluationSemantic::Prove      ? 2
+           : S == ContractEvaluationSemantic::Diagnose ? 1
+                                                       : 0;
+  };
+  return Rank(B) > Rank(A) ? B : A;
+}
+
+/// D4405: the allowed set A of a contract assertion (\p Mask, the label's set
+/// intersected with the semantics the flags enable) splits into its runtime
+/// part R, the semantics other than prove and diagnose, and its analysis part
+/// N, those two.  The allowed set of the analysis evaluation is N, plus
+/// ignore when R is not empty (a runtime evaluation then has an allowed
+/// semantic).
+constexpr unsigned contractAnalysisAllowedMask(unsigned Mask) {
+  unsigned N = Mask & ProvingContractSemanticsMask;
+  if (Mask & ~ProvingContractSemanticsMask)
+    N |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  return N;
+}
+
+/// D4405: the allowed set of a runtime evaluation of a contract assertion
+/// whose allowed set is \p Mask.  A caller-side evaluation may always be
+/// ignore: the callee-side evaluation is made with an allowed semantic.  A
+/// callee-side one has R, or {ignore} when R is empty, since the analysis
+/// evaluation must then be prove or diagnose in every translation unit --
+/// decided by the labels alone, never by the configuration.  Zero when both R
+/// and N are empty, which is ill-formed.  (A constant evaluation is adjusted
+/// to \p Mask itself: contractConstantEvaluationSemantic.)
+constexpr unsigned contractRuntimeAllowedMask(unsigned Mask, bool CallerSide) {
+  unsigned R = Mask & ~ProvingContractSemanticsMask;
+  if (CallerSide || (!R && (Mask & ProvingContractSemanticsMask)))
+    R |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  return R;
+}
+
+/// D4405 (notadragon_wg21 DECISIONS.md E142): constant evaluation is never
+/// analyzed, and a prove or diagnose it reaches -- from the configuration, a
+/// flag, or a label's allowed set or compute_semantic -- is not ignore: the
+/// one evaluation being made must satisfy a prove, as under enforce (a
+/// violation makes the expression not a constant expression), and a diagnose
+/// is observe (a violation is a warning).  Return the semantic a constant
+/// evaluation uses for \p S.
+constexpr ContractEvaluationSemantic
+contractConstantEvaluationSemantic(ContractEvaluationSemantic S) {
+  if (S == ContractEvaluationSemantic::Prove)
+    return ContractEvaluationSemantic::Enforce;
+  if (S == ContractEvaluationSemantic::Diagnose)
+    return ContractEvaluationSemantic::Observe;
+  return S;
+}
+
+/// D4405: the one semantic code generation acts on for a \p Runtime semantic
+/// and the \p Analysis semantic of the analysis evaluation, whose prove or
+/// diagnose is diagnosed where a check of the assertion would be when the
+/// runtime evaluation emits none.  An analysis prove or diagnose alongside a
+/// runtime semantic that is not ignore is carried
+/// (ContractStmt::getAnalysisSemantic) but not yet acted on: the analysis
+/// evaluation is not yet placed on its own.
+constexpr ContractEvaluationSemantic
+contractCodegenSemantic(ContractEvaluationSemantic Runtime,
+                        ContractEvaluationSemantic Analysis) {
+  if (Runtime == ContractEvaluationSemantic::Ignore &&
+      isProvingContractSemantic(Analysis))
+    return Analysis;
+  return Runtime;
 }
 
 /// Parse a contract evaluation semantic name (e.g. "observe",
@@ -377,6 +454,11 @@ struct ContractQuery {
   bool CallerSide = false;
   bool InConstantEvaluation = false;
   unsigned AllowedMask = AllContractSemanticsMask;
+  /// D4405: the semantic the assertion-control object's analysis_semantic
+  /// facet gives the analysis evaluation, which takes the stronger of it and
+  /// its configured semantic; ignore when there is none.  Read only for a
+  /// callee-side query outside constant evaluation.
+  ContractEvaluationSemantic LabelAnalysis = ContractEvaluationSemantic::Ignore;
   llvm::ArrayRef<std::string> Groups;
 
   const DeclContext *FnContext = nullptr;
@@ -395,6 +477,30 @@ private:
   mutable int CachedLocationColumn = 0;
   mutable bool NamespaceComputed = false;
   mutable bool LocationComputed = false;
+};
+
+/// D4405: the result of resolving a ContractQuery (D4405R0, "Adjusting to the
+/// Allowed Semantics"; ContractOptions::resolveContract).
+struct ContractResolution {
+  /// The semantic of the runtime evaluation queried, adjusted to its allowed
+  /// set (contractRuntimeAllowedMask), never prove or diagnose; for a
+  /// constant evaluation, the semantic it uses
+  /// (contractConstantEvaluationSemantic).  InvalidContractEvaluationSemantic
+  /// if resolution failed.
+  ContractEvaluationSemantic Runtime = InvalidContractEvaluationSemantic;
+  /// The semantic of the analysis evaluation -- ignore, diagnose or prove --
+  /// adjusted to its allowed set (contractAnalysisAllowedMask).  For a
+  /// callee-side query it is the assertion's; for a caller-side one only what
+  /// the caller-side lookup moved into it; always ignore in constant
+  /// evaluation.  InvalidContractEvaluationSemantic if resolution failed.
+  ContractEvaluationSemantic Analysis = ContractEvaluationSemantic::Ignore;
+  /// The semantic code generation acts on: contractCodegenSemantic of Runtime
+  /// and Analysis; Runtime for a dynamic entry and in constant evaluation.
+  /// InvalidContractEvaluationSemantic if either resolution failed.
+  ContractEvaluationSemantic Semantic = InvalidContractEvaluationSemantic;
+  /// Whether the matched runtime entry has a dynamic selector (never in
+  /// constant evaluation).
+  bool Dynamic = false;
 };
 
 /// The contract options for a translation unit: the default evaluation
@@ -453,7 +559,22 @@ public:
   /// adjusted to "ignore" (see resolveContractSemantic).
   bool AllowAssume = false;
 
-  /// P3595 configuration: resolve the evaluation semantic for a contract.
+  /// D4405: -fcontract-analysis-semantic=, the semantic of the analysis
+  /// evaluation of every contract assertion: an entry
+  /// {"match": {"analysis": true}, "output": {"semantic": S}} after those of
+  /// the configuration sources (initConfig).  Ignore, the default, adds
+  /// none, which is the same: no analysis entry matching is ignore.
+  ContractEvaluationSemantic AnalysisSemantic =
+      ContractEvaluationSemantic::Ignore;
+
+  /// P3595 configuration, D4405 resolution: the semantics of the runtime
+  /// evaluation \p Query describes and of the analysis evaluation, steps 1 to
+  /// 5 of D4405R0's "Adjusting to the Allowed Semantics" (the label's
+  /// compute_semantic, step 6, is Sema's).
+  ContractResolution resolveContract(const ContractQuery &Query) const;
+
+  /// P3595 configuration: resolve the evaluation semantic for a contract,
+  /// the one code generation acts on (resolveContract's Semantic).
   /// InvalidContractEvaluationSemantic when the query's allowed set is empty
   /// (see clampToAllowed); callers diagnose it.
   ContractEvaluationSemantic
