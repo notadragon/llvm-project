@@ -115,7 +115,12 @@ functions it names other than as a call's callee, skipping templates,
 unevaluated operands, the bodies of lambdas and statement expressions
 (checked on their own) and a lambda's conversion function; a default
 argument is checked where it is written ([dcl.fct.default]), or for a
-template's as it is instantiated, not at the calls that use it.
+template's as it is instantiated, not at the calls that use it.  The
+definition of an object of static or thread storage duration takes the
+address of its destructor, which the implementation calls at exit or
+thread end, and is diagnosed in the same way, with a note saying so
+(`Sema::CheckContractStaticDestructor`, from `FinalizeVarWithDestructor`;
+not for `no_destroy` or constant destruction).
 
 The label facet: `analysis_semantic_label`, a control object whose
 `analysis_semantic()` is callable on a const object with no argument and
@@ -128,8 +133,10 @@ libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
 
 Tests: `p4405-analysis-*.cpp` (configuration errors, the flag, the opt-in
 lookups, labels, the facet, `compute_semantic`, placement, order, drops,
-the address-of rule and lambda conversions, constructor, destructor and
-class-returning calls), `Runnable/p4405-analysis-runtime-run.cpp`,
+the address-of rule and lambda conversions, default arguments, static
+objects' destructors, constructor (with the elided temporaries of a
+prvalue), destructor and class-returning calls, the manifestly
+constant-evaluated contexts, which have none), `Runnable/p4405-analysis-runtime-run.cpp`,
 `p4405-constexpr-enforce.cpp`
 and `p4405-constexpr-matrix-*.cpp` (constant evaluation's `enforce` and
 `observe` under each label and configuration, in both constant
@@ -191,11 +198,11 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 
 ## Contents
 - clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_taken_must_prove\b/, /\bdef\s+warn_contract_address_taken_unanalyzed\b/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_taken_must_prove\b/, /\bdef\s+warn_contract_address_taken_unanalyzed\b/, /\bdef\s+note_contract_static_destructor_address\b/
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
-- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken
+- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
-- clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/
+- clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
 - clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
 - clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/

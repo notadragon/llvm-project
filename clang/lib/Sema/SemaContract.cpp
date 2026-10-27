@@ -4371,19 +4371,22 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
 
 /// D4405 ("Taking the address of a function whose preconditions must be
 /// proven"): a call through a pointer or a reference to \p FD has no analysis
-/// evaluation.  So \p Use, an expression taking its address, is an error when
-/// a precondition of \p FD allows no runtime semantic and is analyzed with
+/// evaluation.  So taking its address, at \p Loc, is an error when a
+/// precondition of \p FD allows no runtime semantic and is analyzed with
 /// prove, and otherwise a -Wcontract-unanalyzed warning when a precondition is
 /// analyzed with prove or diagnose; each with a note at that precondition.
+/// \p Static is the object of static or thread storage duration whose
+/// definition takes the address of its destructor \p FD, if that is the use.
 static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
-                                         const Expr *Use) {
+                                         SourceLocation Loc, SourceRange Range,
+                                         const VarDecl *Static) {
   const FunctionDecl *WithContracts = nullptr;
   for (const FunctionDecl *R : FD->redecls())
     if (R->hasContracts()) {
       WithContracts = R;
       break;
     }
-  if (!WithContracts || !S.ContractAddressTakenDiagnosed.insert(Use).second)
+  if (!WithContracts)
     return;
   const LangOptions &LO = S.getLangOpts();
   unsigned Gate = gatedContractSemanticsMask(
@@ -4409,13 +4412,35 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
   }
   if (!Analyzed)
     return;
-  S.Diag(Use->getExprLoc(), MustProve
-                                ? diag::err_contract_address_taken_must_prove
-                                : diag::warn_contract_address_taken_unanalyzed)
-      << FD << Use->getSourceRange();
-  // The note follows the diagnostic, so it is dropped with a silenced warning.
+  S.Diag(Loc, MustProve ? diag::err_contract_address_taken_must_prove
+                        : diag::warn_contract_address_taken_unanalyzed)
+      << FD << Range;
+  // The notes follow the diagnostic, so they are dropped with a silenced
+  // warning.
+  if (Static)
+    S.Diag(Loc, diag::note_contract_static_destructor_address)
+        << Static << (Static->getTLSKind() != VarDecl::TLS_None);
   S.Diag(Analyzed->getKeywordLoc(), diag::note_contract_precondition_here)
       << Analyzed->getCond()->getSourceRange();
+}
+
+/// \p Use, an expression taking the address of \p FD, each once.
+static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
+                                         const Expr *Use) {
+  if (S.ContractAddressTakenDiagnosed.insert(Use).second)
+    diagnoseContractAddressTaken(S, FD, Use->getExprLoc(),
+                                 Use->getSourceRange(), /*Static=*/nullptr);
+}
+
+void Sema::CheckContractStaticDestructor(const VarDecl *VD,
+                                         const CXXDestructorDecl *Dtor) {
+  // D4405R0 section 2.1 (notadragon_wg21 DECISIONS.md E146 (a)): the runtime
+  // destroys an object of static or thread storage duration by a call
+  // through its destructor's address, so the definition is treated as
+  // taking that address.  A template is checked as it is instantiated.
+  if (getLangOpts().ContractsP4405 && !VD->isTemplated())
+    diagnoseContractAddressTaken(*this, Dtor, VD->getLocation(),
+                                 VD->getSourceRange(), VD);
 }
 
 /// The function call operator a lambda's conversion function \p Conv converts

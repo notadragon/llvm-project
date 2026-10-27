@@ -4601,7 +4601,11 @@ when a precondition is analyzed with `prove` or `diagnose`, a warning
 this flag (on by default, part of `-Wcontracts`; C++ only).  Not diagnosed
 in a template definition (its instantiations are) or in an unevaluated
 operand.  A default argument is diagnosed where it is written (a
-template's where it is instantiated), not at the calls that use it.
+template's where it is instantiated), not at the calls that use it.  The
+definition of an object of static or thread storage duration takes the
+address of its destructor, which the implementation calls at exit or
+thread end, so it is diagnosed in the same way (not for
+`[[clang::no_destroy]]` or constant destruction).
 :::
 
 ### Controlling implementation limits

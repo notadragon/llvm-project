@@ -9,8 +9,7 @@
 // member read by a destructor's precondition is the object's.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-ctor-this.C
-// (GCC defers no evaluation naming `this' at a prvalue's construction,
-// whose object is a placeholder there, so its guarded T(y) is an error)
+// (the elision forms are p4405-analysis-ctor-this-elide.cpp)
 
 #include <contracts>
 

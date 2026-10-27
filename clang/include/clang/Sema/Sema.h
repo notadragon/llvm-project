@@ -9274,6 +9274,10 @@ public:
   void CheckContractAddressTaken(Expr *FullExpr);
   /// The expressions CheckContractAddressTaken diagnosed, each once.
   llvm::SmallPtrSet<const Expr *, 4> ContractAddressTakenDiagnosed;
+  /// D4405 (SemaContract.cpp): the definition of \p VD, an object of static
+  /// or thread storage duration destroyed by \p Dtor, takes its address.
+  void CheckContractStaticDestructor(const VarDecl *VD,
+                                     const CXXDestructorDecl *Dtor);
 
   ExprResult ActOnFinishFullExpr(Expr *Expr, SourceLocation CC,
                                  bool DiscardedValue, bool IsConstexpr = false,

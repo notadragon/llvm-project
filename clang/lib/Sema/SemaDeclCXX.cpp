@@ -17223,6 +17223,8 @@ void Sema::FinalizeVarWithDestructor(VarDecl *VD, CXXRecordDecl *ClassDecl) {
   if (!VD->hasGlobalStorage() || !VD->needsDestruction(Context))
     return;
 
+  CheckContractStaticDestructor(VD, Destructor); // D4405
+
   // Emit warning for non-trivial dtor in global scope (a real global,
   // class-static, function-static).
   if (!VD->hasAttr<AlwaysDestroyAttr>())

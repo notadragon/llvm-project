@@ -731,6 +731,14 @@ void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name) {
   Shadow->setVisibility(llvm::GlobalValue::DefaultVisibility);
   Shadow->setDLLStorageClass(llvm::GlobalValue::DefaultStorageClass);
   Shadow->setComdat(nullptr);
+  // D4405: an indirect return slot is the result object, which exists, so a
+  // precondition naming `this' of a constructor whose temporary is elided
+  // into it (`return T (y);`) can be proven.  The real function does not
+  // mark it nonnull; here the attribute informs only the proofs.
+  if (!getCodeGenOpts().NullPointerIsValid)
+    for (llvm::Argument &A : Shadow->args())
+      if (A.hasStructRetAttr())
+        A.addAttr(llvm::Attribute::NonNull);
 
   ContractShadowFunction State;
   State.InShadow = true;

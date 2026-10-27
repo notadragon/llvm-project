@@ -16,13 +16,13 @@
 // evaluators.
 //
 // Only the constant evaluations are checked here (-fsyntax-only), and
-// they are all Clang diagnoses (CLANG-820): the analysis evaluations in
-// these constexpr functions, which are never emitted, are not diagnosed
-// (DECISIONS.md E130), and a call in a constexpr variable's initializer is
-// evaluated only by constant evaluation, which has no analysis evaluation
-// (D4405R0, "The Analysis Evaluation"); gnu_gcc's mirror also expects the
-// analysis evaluation of a precondition at such a call ("contract
-// predicate is always false").
+// they are all Clang diagnoses: the analysis evaluations in these
+// constexpr functions, which are never emitted, are not diagnosed
+// (DECISIONS.md E130, CLANG-820; gnu_gcc's mirror expects a postcondition's
+// and a contract_assert's), and a call in a constexpr variable's
+// initializer is manifestly constant-evaluated, so has none (D4405R0:
+// "During constant evaluation there is no analysis evaluation"), in
+// gnu_gcc's mirror too.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-constexpr-matrix-analysis.C
 
