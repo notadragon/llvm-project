@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-867
+**Next ID:** CLANG-868
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
 | CLANG-842 | Mirror gnu_gcc `g++.dg/contracts/cpp26/p3097-virtual-reference-return.C` (GCC-678): the P3097 interface wrapper of a virtual function returning a reference must return the final overrider's object.  No Clang test covers it.  Found 2026-10-25 by the cross-compiler owed-work cleanup | task | `clang/test/Contracts/Runnable/` |
+| CLANG-867 | Mirror gnu_gcc `72cdd14889e`'s `g++.dg/contracts/cpp26/p4405-analysis-address-paren.C` (GCC-936): a parenthesized function name takes its address under D4405's address-of rule just as the name does -- bound to an lvalue or rvalue reference, converted to a pointer, `&(fp)`, an argument, `auto` / `auto &` / `decltype(auto)`, nested parentheses, in a template's instantiation and a default argument -- while `decltype(&(fp))`, `sizeof(&(fp))` and a direct call `(fp)(1)` are not.  No Clang test covers it; any form Clang misses is a defect.  Filed 2026-10-27 (AE7h-Clang) | task | `clang/test/Contracts/p4405-analysis-address-paren.cpp` |
