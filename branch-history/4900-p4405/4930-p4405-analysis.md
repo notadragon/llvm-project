@@ -113,7 +113,9 @@ otherwise, when one is analyzed with `prove` or `diagnose`,
 `Sema::CheckContractAddressTaken` walks each full-expression for the
 functions it names other than as a call's callee, skipping templates,
 unevaluated operands, the bodies of lambdas and statement expressions
-(checked on their own) and a lambda's conversion function.
+(checked on their own) and a lambda's conversion function; a default
+argument is checked where it is written ([dcl.fct.default]), or for a
+template's as it is instantiated, not at the calls that use it.
 
 The label facet: `analysis_semantic_label`, a control object whose
 `analysis_semantic()` is callable on a const object with no argument and
@@ -193,6 +195,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
 - clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
+- clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/
 - clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
 - clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/
@@ -203,7 +206,14 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *
+- clang/test/Contracts/Runnable/p4405-analysis-*.json : *
 - clang/test/Contracts/p4405-constexpr-enforce.* : *
 - clang/test/Contracts/p4405-constexpr-matrix-*.cpp : *
 - clang/test/Contracts/p4405-pch-label-analysis.cpp : *
+- clang/test/Contracts/p4405-paper-*.cpp : *
+- clang/test/Contracts/p4405-paper-*.json : *
+- clang/test/Contracts/Runnable/p4405-paper-*.cpp : *
+- clang/test/Contracts/Runnable/p4405-paper-*.json : *
+- clang/test/Contracts/p3400-label-nondependent-template.cpp : *
+- clang/test/Contracts/Runnable/p3400-label-lambda-specifier.cpp : *
 - libcxx/test/std/contracts/p4405_analysis_semantic_label.compile.pass.cpp : *

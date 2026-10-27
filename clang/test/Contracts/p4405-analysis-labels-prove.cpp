@@ -25,6 +25,8 @@ int b(int x) pre<L::always_ignore>(x > 0) { return x; }
 int c() pre<L::symbolic>(true) { return 0; }
 void ae2_calls(int y) {
   a(y); // codegen-error {{contract assertion cannot be proven}}
+  b(y);
+  c();
 }
 #else
 constexpr int t(int x) pre<L::terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}

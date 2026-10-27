@@ -50,6 +50,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -64,6 +65,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -79,6 +81,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -94,6 +97,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -109,6 +113,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -124,6 +129,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -139,6 +145,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -154,6 +161,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -169,6 +177,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}
@@ -184,6 +193,7 @@ int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the p
 
 void ae2_calls(int y) {
   ap(y); // expected-error {{contract assertion cannot be proven}}
+  at();
   ad(y); // expected-warning {{contract assertion cannot be proven}}
   op(y); // expected-error {{contract assertion cannot be proven}}
   od(y); // expected-warning {{contract assertion cannot be proven}}

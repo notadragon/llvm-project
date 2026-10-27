@@ -14,4 +14,5 @@ int h(int x) pre(x > 0) { return x; }
 void ae2_calls(int y) {
   f(y); // expected-error {{contract assertion cannot be proven}}
   g(y); // expected-warning {{contract assertion cannot be proven}}
+  h(y);
 }

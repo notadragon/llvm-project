@@ -29,6 +29,14 @@ int guarded(const int *a, int i, int n)
   return 0;
 }
 
+int call_guarded(const int *a, int i, int n)
+{
+  int r = guarded(a, i, 4);
+  if (n > 0)
+    r += guarded(a, i, n);
+  return r + guarded(a, i, n);  // expected-error {{contract assertion cannot be proven}}
+}
+
 int propagated(int v) {
   int c = clamp(v);
   contract_assert(c >= 0 && c <= 9);
@@ -69,5 +77,3 @@ int always_false(int y) {
   contract_assert(k != 5);      // expected-error {{contract predicate is always false}}
   return k + y;
 }
-
-void ae2_calls1(const int *a, int i, int y) { guarded(a, i, y); } // expected-error {{contract assertion cannot be proven}}

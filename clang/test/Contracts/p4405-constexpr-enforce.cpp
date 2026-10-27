@@ -10,9 +10,14 @@
 // label's allowed set (prove_only, diagnose_only, under ignore) or its
 // compute_semantic (always_prove, under ignore).  Both constant evaluators.
 //
-// Only the constant evaluations are checked here (-fsyntax-only): the
-// analysis evaluations of these constexpr functions, which are never
-// emitted, are not diagnosed by Clang (DECISIONS.md E130).
+// Only the constant evaluations are checked here (-fsyntax-only), and
+// they are all Clang diagnoses (CLANG-820): the analysis evaluations in
+// these constexpr functions, which are never emitted, are not diagnosed
+// (DECISIONS.md E130), and a call in a constexpr variable's initializer is
+// evaluated only by constant evaluation, which has no analysis evaluation
+// (D4405R0, "The Analysis Evaluation"); gnu_gcc's mirror also expects the
+// analysis evaluation of a precondition at such a call ("contract
+// predicate is always false").
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-constexpr-enforce.C
 

@@ -22,4 +22,5 @@ int f(int x)
 
 void ae2_calls(int y) {
   f(y); // expected-warning {{contract assertion cannot be proven}}
+  f(1);
 }

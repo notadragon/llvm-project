@@ -9,9 +9,10 @@
 // ignore, so the definitions are not diagnosed.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-fold-caller-side.C.
-// Two calls differ: Clang does not fold d == d for an unknown d, so
-// either(n, m) is unproven; and a constructor of a class with a virtual base
-// has no in-charge parameter in Clang's AST, so W w(1) is proven.  The calls
+// One call differs: Clang does not fold d == d for an unknown d, so
+// either(n, m) is unproven.  A constructor of a class with a virtual base
+// (no in-charge parameter in Clang's AST) folds as in gnu_gcc since its
+// GCC-917: W w(1) is proven and W w0(0) always false.  The calls
 // through a pointer, on a static object and of an inheriting constructor
 // are in gnu_gcc's mirror too (since GCC-888's fix).
 
@@ -41,7 +42,7 @@ struct T : S {
 
 struct V {};
 struct W : virtual V {
-  W(int x) pre(x > 0);
+  W(int x) pre(x > 0);                  // expected-note {{the predicate of the contract assertion}}
 };
 
 template <class... T>
@@ -74,6 +75,7 @@ void use(int n, int m, S *ps) {
   gs.self(&gs);         // proven: `this` is the static object gs
   ps->self(&gs);        // expected-error {{contract assertion cannot be proven}}
   W w(1);               // proven
+  W w0(0);              // expected-error {{contract predicate is always false}}
   all_positive(1, 2);   // proven
   all_positive(1, 0);   // expected-error {{contract predicate is always false}}
   decltype(divide(n, 0)) z = 0;

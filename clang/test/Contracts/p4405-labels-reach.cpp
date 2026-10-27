@@ -36,12 +36,6 @@ int b(int x) pre<prove_only>(x > 0) { return x; }    // expected-note {{the pred
 int c() pre<prove_only>(true) { return 0; }
 int d(int x) pre<diagnose_only>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 
-void ae2_calls(int y) {
-  a(y); // expected-warning {{contract assertion cannot be proven}}
-  b(y); // expected-error {{contract assertion cannot be proven}}
-  d(y); // expected-warning {{contract assertion cannot be proven}}
-}
-
 // Ignore is preferred to prove.
 int e(int x) pre<ignore_or_prove>(x > 0) { return x; }
 
@@ -49,3 +43,13 @@ int e(int x) pre<ignore_or_prove>(x > 0) { return x; }
 // to diagnose.
 int f(int x) pre<enforce_or_prove>(x > 0) { return x; }
 int g(int x) pre<observe_or_diagnose>(x > 0) { return x; }
+
+void ae2_calls(int y) {
+  a(y); // expected-warning {{contract assertion cannot be proven}}
+  b(y); // expected-error {{contract assertion cannot be proven}}
+  c();
+  d(y); // expected-warning {{contract assertion cannot be proven}}
+  e(y);
+  f(y);
+  g(y);
+}

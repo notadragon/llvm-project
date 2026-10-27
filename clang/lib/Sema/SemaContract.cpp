@@ -4455,7 +4455,8 @@ void Sema::CheckContractAddressTaken(Expr *FullExpr) {
   // a call of the function it names.  Converting a closure to a pointer to
   // function takes the address of its call operator.  The full-expressions
   // within a lambda's body, a statement expression or a block were checked
-  // on their own.
+  // on their own, and a default argument where it is written
+  // (ActOnParamDefaultArgument) or instantiated.
   SmallVector<const Stmt *, 32> Work{FullExpr};
   auto PushCallee = [&](const Expr *Callee) {
     const Expr *E = Callee->IgnoreParens();

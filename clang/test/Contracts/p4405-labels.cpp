@@ -35,6 +35,8 @@ int e(int x) pre<prove_only>(x > 0) { return x; }   // expected-note {{the predi
 void ae2_calls(int y) {
   a(y); // expected-error {{contract assertion cannot be proven}}
   b(y); // expected-warning {{contract assertion cannot be proven}}
+  c(y);
+  d(y);
   e(y); // expected-error {{contract assertion cannot be proven}}
 }
 

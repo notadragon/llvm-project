@@ -4600,7 +4600,8 @@ when a precondition is analyzed with `prove` or `diagnose`, a warning
 "calls through the address of 'F' do not analyze its preconditions" under
 this flag (on by default, part of `-Wcontracts`; C++ only).  Not diagnosed
 in a template definition (its instantiations are) or in an unevaluated
-operand.
+operand.  A default argument is diagnosed where it is written (a
+template's where it is instantiated), not at the calls that use it.
 :::
 
 ### Controlling implementation limits

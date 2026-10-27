@@ -68,14 +68,17 @@ int c5(int x) pre<L::always_enforce | proven>(x > 0) { return x; }
 int c7(int x) pre<prove_only>(x > 0) { return x; }               // expected-note {{the predicate of the contract assertion}}
 
 void ae2_calls(int y) {
+  a1(y);
   a2(y); // expected-warning {{contract assertion cannot be proven}}
   a3(y); // expected-error {{contract assertion cannot be proven}}
   b1(y); // expected-error {{contract assertion cannot be proven}}
   b2(y); // expected-warning {{contract assertion cannot be proven}}
   b3(y); // expected-warning {{contract assertion cannot be proven}}
+  c1(y);
   c2(y); // expected-warning {{contract assertion cannot be proven}}
   c3(y); // expected-error {{contract assertion cannot be proven}}
   c4(y); // expected-error {{contract assertion cannot be proven}}
+  c5(y);
   c7(y); // expected-error {{contract assertion cannot be proven}}
 }
 
