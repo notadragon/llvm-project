@@ -16,9 +16,12 @@
 // once).  Not diagnosed: an automatic reference (the temporary's destructor
 // call is analyzed where it is made), a variable never destroyed
 // ([[clang::no_destroy]]), a destructor whose precondition is not analyzed,
-// a temporary not lifetime-extended.  Clang registers the destructor of
-// such a temporary even when its destruction would be constant, so `DC'
-// is diagnosed too.  (CLANG-863: none was diagnosed.)
+// a temporary not lifetime-extended, a temporary with a trivial destructor
+// (a constexpr std::initializer_list of pointers).  Clang registers the
+// destructor of such a temporary even when its destruction would be
+// constant, so `DC' is diagnosed too.  (CLANG-863: none was diagnosed.)
+//
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-address-static-temp.C
 
 #include <contracts>
 #include <initializer_list>
@@ -63,6 +66,8 @@ thread_local const DP &t1 = DP(); // expected-error {{taking the address of '~DP
 thread_local const DD &t2 = DD(); // expected-warning {{calls through the address of '~DD' do not analyze its preconditions}} expected-note {{a temporary lifetime-extended by 't2', of thread storage duration, is destroyed by a call through the address of its destructor}}
 [[clang::no_destroy]] const DP &nd = DP();
 bool b = (DP(), true);
+// A constexpr temporary of a type with no destructor to call.
+constexpr std::initializer_list<const char *> cl = {"x", "y"};
 
 struct A {
   const DP &m;
