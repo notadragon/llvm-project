@@ -6377,13 +6377,16 @@ namespace {
 /// the expression is evaluated.  The expression is identified by where it
 /// begins, which every wrapper of it shares: static_assert evaluates
 /// `f(g) == 1` twice, and the two evaluations need not see the same node.
-/// Anything not passed through finish() is discarded.
+/// Anything not passed through finish() is discarded.  An evaluation with no
+/// expression (a variable's destruction) is identified by a location.
 class ContractProblemReport {
   EvalInfo &Info;
-  const Expr *Outer;
+  SourceLocation Where;
 public:
   ContractProblemReport(EvalInfo &Info, const Expr *Outer)
-      : Info(Info), Outer(Outer) {}
+      : Info(Info), Where(Outer->getBeginLoc()) {}
+  ContractProblemReport(EvalInfo &Info, SourceLocation Where)
+      : Info(Info), Where(Where) {}
   ~ContractProblemReport() { Info.ContractProblems.clear(); }
 
   bool finish(bool Success) {
@@ -6404,7 +6407,7 @@ public:
         continue;
       }
       if (!Info.Ctx.ReportedConstexprContractWarnings
-               .insert({P.S, Outer->getBeginLoc().getRawEncoding()})
+               .insert({P.S, Where.getRawEncoding()})
                .second)
         continue;
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
@@ -23319,11 +23322,15 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
   return Report.finish(true);
 }
 
+/// \p MustBeConstant: the destruction is required to be constant (a constexpr
+/// variable, a class-type template argument), rather than evaluated only to
+/// learn whether the object needs destroying at run time.
 static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
                                 APValue::LValueBase Base,
                                 APValue DestroyedValue, QualType Type,
                                 SourceLocation Loc, Expr::EvalStatus &EStatus,
-                                bool IsConstantDestruction) {
+                                bool IsConstantDestruction,
+                                bool MustBeConstant) {
   EvalInfo Info(Ctx, SProxy, EStatus,
                 IsConstantDestruction ? EvaluationMode::ConstantExpression
                                       : EvaluationMode::ConstantFold);
@@ -23334,6 +23341,7 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   LValue LVal;
   LVal.set(Base);
 
+  ContractProblemReport Report(Info, Loc);
   if (!HandleDestruction(Info, Loc, Base, DestroyedValue, Type) ||
       EStatus.HasSideEffects)
     return false;
@@ -23341,7 +23349,14 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   if (!Info.discardCleanups())
     llvm_unreachable("Unhandled cleanup; missing full expression marker?");
 
-  return true;
+  // A contract problem of the destructor (a violation, or a predicate that is
+  // not a core constant expression) is reported as in any other constant
+  // evaluation when the destruction must be constant.  Otherwise it only
+  // makes the destruction non-constant, silently: the object is destroyed at
+  // run time, where the assertion is evaluated (CLANG-862).
+  if (!MustBeConstant && !Info.ContractProblems.empty())
+    return false;
+  return Report.finish(true);
 }
 
 static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
@@ -23406,7 +23421,8 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
   // destruction too.
   if (Kind == ConstantExprKind::ClassTemplateArgument &&
       (!EvaluateDestruction(Ctx, Info.getSemaProxy(), Base, Result.Val, T,
-                            E->getBeginLoc(), Result, true) ||
+                            E->getBeginLoc(), Result, true,
+                            /*MustBeConstant=*/true) ||
        Result.HasSideEffects)) {
     // FIXME: Prefix a note to indicate that the problem is lack of constant
     // destruction.
@@ -23571,7 +23587,8 @@ static bool doEvaluateDestruction(const VarDecl *VD, SemaProxy *SProxy,
   }
 
   if (!EvaluateDestruction(Ctx, SProxy, VD, std::move(DestroyedValue), VarTy,
-                           VD->getLocation(), EStatus, IsConstantDestruction) ||
+                           VD->getLocation(), EStatus, IsConstantDestruction,
+                           /*MustBeConstant=*/VD->isConstexpr()) ||
       EStatus.HasSideEffects)
     return false;
 

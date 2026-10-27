@@ -4376,10 +4376,13 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
 /// prove, and otherwise a -Wcontract-unanalyzed warning when a precondition is
 /// analyzed with prove or diagnose; each with a note at that precondition.
 /// \p Static is the object of static or thread storage duration whose
-/// definition takes the address of its destructor \p FD, if that is the use.
+/// definition takes the address of its destructor \p FD, if that is the use;
+/// \p Temporary, that it is the variable a temporary destroyed by \p FD is
+/// lifetime-extended by.
 static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
                                          SourceLocation Loc, SourceRange Range,
-                                         const VarDecl *Static) {
+                                         const VarDecl *Static,
+                                         bool Temporary = false) {
   const FunctionDecl *WithContracts = nullptr;
   for (const FunctionDecl *R : FD->redecls())
     if (R->hasContracts()) {
@@ -4419,7 +4422,8 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
   // warning.
   if (Static)
     S.Diag(Loc, diag::note_contract_static_destructor_address)
-        << Static << (Static->getTLSKind() != VarDecl::TLS_None);
+        << Static << (Static->getTLSKind() != VarDecl::TLS_None)
+        << Temporary;
   S.Diag(Analyzed->getKeywordLoc(), diag::note_contract_precondition_here)
       << Analyzed->getCond()->getSourceRange();
 }
@@ -4441,6 +4445,32 @@ void Sema::CheckContractStaticDestructor(const VarDecl *VD,
   if (getLangOpts().ContractsP4405 && !VD->isTemplated())
     diagnoseContractAddressTaken(*this, Dtor, VD->getLocation(),
                                  VD->getSourceRange(), VD);
+}
+
+void Sema::CheckContractStaticTemporary(const MaterializeTemporaryExpr *MTE) {
+  // D4405R0 section 2.1 (notadragon_wg21 DECISIONS.md E147 (a)): a temporary
+  // whose lifetime is extended to static or thread storage duration is
+  // destroyed as an object defined with it is, through its destructor's
+  // address (which CodeGen registers, unless the variable is never
+  // destroyed).  A template is checked as it is instantiated.
+  if (!getLangOpts().ContractsP4405 ||
+      (MTE->getStorageDuration() != SD_Static &&
+       MTE->getStorageDuration() != SD_Thread))
+    return;
+  const auto *VD = dyn_cast_if_present<VarDecl>(MTE->getExtendingDecl());
+  if (!VD || VD->isTemplated() || VD->isNoDestroy(Context) ||
+      MTE->getType()->isDependentType())
+    return;
+  const CXXRecordDecl *RD =
+      MTE->getType()->getBaseElementTypeUnsafe()->getAsCXXRecordDecl();
+  if (!RD || RD->hasTrivialDestructor())
+    return;
+  // A destructor with contract assertions is user-declared, so declared.
+  const CXXDestructorDecl *Dtor = RD->getDestructor();
+  if (Dtor && ContractAddressTakenDiagnosed.insert(MTE).second)
+    diagnoseContractAddressTaken(*this, Dtor, MTE->getExprLoc(),
+                                 MTE->getSourceRange(), VD,
+                                 /*Temporary=*/true);
 }
 
 /// The function call operator a lambda's conversion function \p Conv converts

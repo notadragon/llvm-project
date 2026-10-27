@@ -13358,8 +13358,9 @@ def warn_contract_address_taken_unanalyzed : Warning<
   "calls through the address of %0 do not analyze its preconditions">,
   InGroup<ContractUnanalyzed>;
 def note_contract_static_destructor_address : Note<
-  "%0, of %select{static|thread}1 storage duration, is destroyed by a call "
-  "through the address of its destructor">;
+  "%select{|a temporary lifetime-extended by }2%0, of %select{static|thread}1 "
+  "storage duration, is destroyed by a call through the address of its "
+  "destructor">;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
   "'::handle_contract_violation' must not be declared 'inline'|"

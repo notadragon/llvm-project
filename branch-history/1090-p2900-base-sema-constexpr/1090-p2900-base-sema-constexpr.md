@@ -58,6 +58,16 @@ its own for exactly that reason -- written as
 `return ContractsOK && CaptureScope.destroy();` the two features share a
 line and no cut can divide them.
 
+**A variable's constant destruction reports its problems too.**
+`EvaluateDestruction` runs the destructor in an `EvalInfo` of its own, so
+it has a `ContractProblemReport` of its own, keyed by the variable's
+location: a `constexpr` variable or a class-type template argument, whose
+destruction must be constant, reports them as any constant evaluation does;
+for any other variable the destruction is evaluated only to learn whether
+the object needs destroying at exit, so a problem just makes it
+non-constant and the object is destroyed, and its destructor's assertions
+evaluated, at run time.  `constexpr-dtor-contracts-constant-destruction.cpp`.
+
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
@@ -104,7 +114,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #1, #2
-- clang/lib/AST/ExprConstant.cpp : @namespace, #34, #43, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #21:0, #24:1, @EvaluateAsInitializer, @doEvaluateInitializer, @EvaluateAsMandatedConstantInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, #14, #15, /InPredicate\(/
+- clang/lib/AST/ExprConstant.cpp : @namespace, #34, #43, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #21:0, #24:1, @EvaluateAsInitializer, @doEvaluateInitializer, @EvaluateAsMandatedConstantInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -124,3 +134,4 @@ the same function runs.
 - clang/test/Contracts/contract-nested-modifiable-tracker.cpp : *
 - clang/test/Contracts/contract-assume-nesting-permutations.cpp : *
 - clang/test/Contracts/contract-discardable-evaluation.cpp : *
+- clang/test/Contracts/constexpr-dtor-contracts-constant-destruction.cpp : *

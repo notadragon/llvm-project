@@ -17,6 +17,17 @@
 // never destroyed ([[clang::no_destroy]]) or with constant destruction,
 // and a template's definition -- its instantiations are, each once.
 // (CLANG-861: no such definition was diagnosed.)
+//
+// Constant destruction (DECISIONS.md E149 (a), the Divergences row
+// CLANG-865): Clang does not destroy a non-constexpr object whose
+// destruction is a constant expression, so `DC c2;' is not diagnosed;
+// gnu_gcc evaluates constant destruction only for a constexpr variable, so
+// it registers c2's destructor and diagnoses it.  A destructor precondition
+// that is not a core constant expression makes the destruction non-constant
+// (CLANG-862), so `DG g1;' is destroyed through the address and diagnosed.
+// Temporaries of static storage duration are
+// p4405-analysis-address-static-temp.cpp; the code generation of arrays,
+// p4405-analysis-static-array-dtor.cpp.
 
 #include <contracts>
 
@@ -50,6 +61,9 @@ struct DI {
 struct DC {
   constexpr ~DC() pre<always_prove>(true) {}
 };
+struct DG {
+  constexpr ~DG() pre<always_prove>(g > 0) {} // expected-note {{precondition here}}
+};
 
 DP p1;  // expected-error {{taking the address of '~DP', whose precondition must be proven at each call}} expected-note {{'p1', of static storage duration, is destroyed by a call through the address of its destructor}}
 DD d1;  // expected-warning {{calls through the address of '~DD' do not analyze its preconditions}} expected-note {{'d1', of static storage duration, is destroyed by a call through the address of its destructor}}
@@ -60,6 +74,8 @@ thread_local DD t2; // expected-warning {{calls through the address of '~DD' do 
 extern DP e1;
 [[clang::no_destroy]] DP nd;
 constexpr DC c1;
+DC c2;
+DG g1; // expected-error {{taking the address of '~DG', whose precondition must be proven at each call}} expected-note {{'g1', of static storage duration, is destroyed by a call through the address of its destructor}}
 
 struct S {
   static DP s1;

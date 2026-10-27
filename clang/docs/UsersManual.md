@@ -4605,7 +4605,14 @@ template's where it is instantiated), not at the calls that use it.  The
 definition of an object of static or thread storage duration takes the
 address of its destructor, which the implementation calls at exit or
 thread end, so it is diagnosed in the same way (not for
-`[[clang::no_destroy]]` or constant destruction).
+`[[clang::no_destroy]]` or constant destruction), and so is a temporary
+whose lifetime is extended to static or thread storage duration, at the
+temporary.  Clang does not destroy a non-`constexpr` object whose
+destruction is a constant expression, so it is not diagnosed; a
+destructor contract assertion that is violated or is not a core constant
+expression makes the destruction non-constant.  The destructor calls the
+implementation generates for the elements of such an array are analyzed
+like any other call.
 :::
 
 ### Controlling implementation limits

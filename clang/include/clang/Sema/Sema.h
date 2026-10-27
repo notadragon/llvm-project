@@ -9278,6 +9278,9 @@ public:
   /// or thread storage duration destroyed by \p Dtor, takes its address.
   void CheckContractStaticDestructor(const VarDecl *VD,
                                      const CXXDestructorDecl *Dtor);
+  /// D4405 (SemaContract.cpp): the same for \p MTE, a temporary just
+  /// lifetime-extended, if that gives it static or thread storage duration.
+  void CheckContractStaticTemporary(const MaterializeTemporaryExpr *MTE);
 
   ExprResult ActOnFinishFullExpr(Expr *Expr, SourceLocation CC,
                                  bool DiscardedValue, bool IsConstexpr = false,

@@ -120,7 +120,13 @@ definition of an object of static or thread storage duration takes the
 address of its destructor, which the implementation calls at exit or
 thread end, and is diagnosed in the same way, with a note saying so
 (`Sema::CheckContractStaticDestructor`, from `FinalizeVarWithDestructor`;
-not for `no_destroy` or constant destruction).
+not for `no_destroy` or constant destruction), and so is a temporary whose
+lifetime is extended to static or thread storage duration, at the
+temporary (`Sema::CheckContractStaticTemporary`, from lifetime extension in
+`CheckExprLifetime.cpp`).  The destructor calls the implementation
+generates for a static array's elements are analyzed like any other, so
+such an array also gets "cannot be proven" in code generation
+(`p4405-analysis-static-array-dtor.cpp`).
 
 The label facet: `analysis_semantic_label`, a control object whose
 `analysis_semantic()` is callable on a const object with no argument and
@@ -134,7 +140,7 @@ libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
 Tests: `p4405-analysis-*.cpp` (configuration errors, the flag, the opt-in
 lookups, labels, the facet, `compute_semantic`, placement, order, drops,
 the address-of rule and lambda conversions, default arguments, static
-objects' destructors, constructor (with the elided temporaries of a
+objects' and temporaries' destructors, constructor (with the elided temporaries of a
 prvalue), destructor and class-returning calls, the manifestly
 constant-evaluated contexts, which have none), `Runnable/p4405-analysis-runtime-run.cpp`,
 `p4405-constexpr-enforce.cpp`
@@ -200,7 +206,8 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_taken_must_prove\b/, /\bdef\s+warn_contract_address_taken_unanalyzed\b/, /\bdef\s+note_contract_static_destructor_address\b/
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
-- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor
+- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
+- clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
 - clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
