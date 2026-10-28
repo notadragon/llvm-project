@@ -37,6 +37,7 @@ digraph branch_history {
   "4910-p4405-fold";
   "4920-p4405-shadow";
   "4930-p4405-analysis";
+  "4940-p4405-override";
   "4990-library-open-bug-watch";
   "5000-p4299";
   "5200-p4301";
@@ -94,6 +95,7 @@ digraph branch_history {
   "4900-p4405" -> "4910-p4405-fold";
   "4910-p4405-fold" -> "4920-p4405-shadow";
   "4920-p4405-shadow" -> "4930-p4405-analysis";
+  "4930-p4405-analysis" -> "4940-p4405-override";
   "4200-p3400-core" -> "4990-library-open-bug-watch";
   "4800-p4298" -> "4990-library-open-bug-watch";
   "4900-p4405" -> "4990-library-open-bug-watch";
