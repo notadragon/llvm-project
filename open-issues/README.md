@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-870
+**Next ID:** CLANG-871
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
 | CLANG-842 | Mirror gnu_gcc `g++.dg/contracts/cpp26/p3097-virtual-reference-return.C` (GCC-678): the P3097 interface wrapper of a virtual function returning a reference must return the final overrider's object.  No Clang test covers it.  Found 2026-10-25 by the cross-compiler owed-work cleanup | task | `clang/test/Contracts/Runnable/` |
+| CLANG-870 | D4405R0 "Taking the Address of a Function" rework (notadragon_wg21 `p4405-milestones.md` "Address-of rework (user, 2026-10-28)", AX2-Clang), mirroring gnu_gcc AX1-GCC (`ffaa388f456`).  Diagnose taking a function's address (and the definition of a static or thread-local object, or a lifetime-extended temporary, for its destructor) only for a precondition whose labels allow no runtime semantic and whose analysis evaluation is prove or diagnose, and only when folding with no call context does not prove it: "contract assertion cannot be proven for a call through the address of 'F'" / "contract predicate is always false ...", an error under prove, a `-Wcontract-unproven` warning under diagnose; configuration-only prove/diagnose no longer diagnosed; `-Wcontract-unanalyzed` removed; mirror `p4405-analysis-address-tautological.C`, `-nofold.C`, the rewritten `p4405-paper-analysis-address.C` and the updated tests.  Filed 2026-10-28 (AX2-Clang) | task | `clang/lib/Sema/SemaContract.cpp` (`diagnoseContractAddressTaken`); `clang/test/Contracts/p4405-analysis-address*.cpp` |
