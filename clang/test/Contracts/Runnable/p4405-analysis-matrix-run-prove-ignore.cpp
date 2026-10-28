@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -Wno-contract-unproven -Wno-contract-unanalyzed -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=ignore %libcxx_flags -o %t
+// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -Wno-contract-unproven -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=ignore %libcxx_flags -o %t
 // RUN: %t
 // REQUIRES: contracts-libcxx
 

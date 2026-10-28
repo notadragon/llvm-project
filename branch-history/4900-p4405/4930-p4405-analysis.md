@@ -102,14 +102,23 @@ obligation was, so it drops the checks after it in the same code
 not inlined, and a callee-side runtime evaluation is `ignore` only when R is
 empty.
 
-Indirect calls.  A call through a pointer or a reference has no analysis
-evaluation, so taking the address of a function -- the unary `&`, the
-function-to-pointer conversion, a static member through an object, a
-pointer to member function, a reference bound to it, a lambda converted to
-a pointer to function (its call operator's address) -- is an error when a
-precondition allows no runtime semantic and is analyzed with `prove`, and
-otherwise, when one is analyzed with `prove` or `diagnose`,
-`-Wcontract-unanalyzed` (on by default, in `-Wcontracts`, C++ only).
+Indirect calls.  A call through a pointer or a reference cannot identify
+the function, so it has no analysis evaluation, and a precondition can be
+proven for it only if it is tautological.  Taking the address of a function
+-- the unary `&`, the function-to-pointer conversion, a static member
+through an object, a pointer to member function, a reference bound to it,
+a lambda converted to a pointer to function (its call operator's address)
+-- is diagnosed only where it is known that calls through the address need
+a proof: a precondition whose labels allow no runtime semantic and whose
+analysis evaluation is `prove` or `diagnose`, which folding with nothing
+known of the arguments does not prove (none under
+`-fno-contracts-prove-fold`).  "Contract assertion cannot be proven (or
+predicate is always false) for a call through the address of 'F'" is an
+error under `prove` and a `-Wcontract-unproven` warning under `diagnose`
+(C++ only); the first unproven `prove` precondition is reported, else the
+first `diagnose` one.  A precondition that only the configuration analyzes
+is not diagnosed: that translation unit's configuration does not determine
+what the calls through the address are.
 `Sema::CheckContractAddressTaken` walks each full-expression for the
 functions it names other than as a call's callee, skipping templates,
 unevaluated operands, the bodies of lambdas and statement expressions
@@ -169,8 +178,7 @@ call's in `DiagnoseCallerSideProvingContracts` and the constructor hook
 the shadow's substitution and the members and declarations beside its own
 (`4920-p4405-shadow`), folding's (`4910-p4405-fold`, with
 `p4405-fold-static-operator.cpp`), the caller-side analysis cache
-(`1020-p2900-base-ast`), and the `-Wcontract-unanalyzed` group with the
-other P4405 groups (`2400-p3595`).  This commit holds what is the analysis
+(`1020-p2900-base-ast`).  This commit holds what is the analysis
 evaluation's alone: the flag, its documentation, the facet's detection and
 its diagnostic, the implicit destructor calls' sites and hooks, the array
 new-expression's hook, the address-of rule and its diagnostics, and the
@@ -204,9 +212,9 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 
 ## Contents
 - clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_taken_must_prove\b/, /\bdef\s+warn_contract_address_taken_unanalyzed\b/, /\bdef\s+note_contract_static_destructor_address\b/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_unproven\b/, /\bdef\s+warn_contract_address_unproven\b/, /\bdef\s+note_contract_static_destructor_address\b/
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
-- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
+- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^enum class AddressTakenProof \{ Proven, Unproven, AlwaysFalse \};$/, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/

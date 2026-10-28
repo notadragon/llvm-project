@@ -1,16 +1,18 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -fsyntax-only -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
-// D4405 ("Taking the address of a function whose preconditions must be
-// proven"): a call through a pointer or a reference to a function has no
-// analysis evaluation.  Taking the address of a function -- the unary &,
-// the function-to-pointer conversion, forming a pointer to member function,
-// binding a reference -- is an error when a precondition of it allows no
-// runtime semantic and is analyzed with prove (always_prove), and a
-// -Wcontract-unanalyzed warning when a precondition is otherwise analyzed
-// with prove or diagnose (always_diagnose).  A precondition that is not
-// analyzed draws nothing, nor does an unevaluated operand, nor a virtual
-// call (P3097), which analyzes the precondition of the function it names.
+// D4405 ("Taking the Address of a Function"): a call through a pointer or
+// a reference to a function cannot identify the function, so it has no
+// analysis evaluation and a precondition can be proven for it only if it is
+// tautological.  Taking the address of a function -- the unary &, the
+// function-to-pointer conversion, forming a pointer to member function,
+// binding a reference -- is diagnosed when a precondition of it allows no
+// runtime semantic and folding does not prove it: "contract assertion
+// cannot be proven for a call through the address of", an error under
+// prove (always_prove) and a -Wcontract-unproven warning under diagnose
+// (always_diagnose).  A precondition that is not analyzed draws nothing,
+// nor does an unevaluated operand, nor a virtual call (P3097), which
+// analyzes the precondition of the function it names.
 // Diagnosed in Sema, so -fsyntax-only shows it.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-address.C
@@ -49,21 +51,21 @@ struct S {
 template <typename T>
 void tp(T x) pre<always_prove>(x > 0); // expected-note {{precondition here}}
 
-void (*gp)(int) = fp; // expected-error {{taking the address of 'fp', whose precondition must be proven at each call}}
+void (*gp)(int) = fp; // expected-error {{contract assertion cannot be proven for a call through the address of 'fp'}}
 
 void use(S &s) {
-  void (*p1)(int) = fp;   // expected-error {{taking the address of 'fp'}}
-  void (*p2)(int) = &fp;  // expected-error {{taking the address of 'fp'}}
-  void (&r1)(int) = fp;   // expected-error {{taking the address of 'fp'}}
-  void (*p3)(int) = fd;   // expected-warning {{calls through the address of 'fd' do not analyze its preconditions}}
+  void (*p1)(int) = fp;   // expected-error {{cannot be proven for a call through the address of 'fp'}}
+  void (*p2)(int) = &fp;  // expected-error {{cannot be proven for a call through the address of 'fp'}}
+  void (&r1)(int) = fp;   // expected-error {{cannot be proven for a call through the address of 'fp'}}
+  void (*p3)(int) = fd;   // expected-warning {{contract assertion cannot be proven for a call through the address of 'fd'}}
   void (*p4)(int) = fn;
   void (*p5)(int) = fo;
-  void (*p6)(double) = fo; // expected-error {{taking the address of 'fo'}}
-  auto pm = &S::mp;        // expected-error {{taking the address of 'mp'}}
-  void (*ps)(int) = &S::sd; // expected-warning {{do not analyze}}
-  void (*ps2)(int) = s.sd;  // expected-warning {{do not analyze}}
-  auto pv = &S::vd;         // expected-warning {{do not analyze}}
-  void (*pt)(int) = tp<int>; // expected-error {{taking the address of 'tp<int>'}}
+  void (*p6)(double) = fo; // expected-error {{cannot be proven for a call through the address of 'fo'}}
+  auto pm = &S::mp;        // expected-error {{cannot be proven for a call through the address of 'mp'}}
+  void (*ps)(int) = &S::sd; // expected-warning {{cannot be proven for a call through the address}}
+  void (*ps2)(int) = s.sd;  // expected-warning {{cannot be proven for a call through the address}}
+  auto pv = &S::vd;         // expected-warning {{cannot be proven for a call through the address}}
+  void (*pt)(int) = tp<int>; // expected-error {{cannot be proven for a call through the address of 'tp<int>'}}
   decltype(&fp) q = nullptr;
   (void)sizeof(&fp);
   (void)noexcept(&fp);
@@ -81,7 +83,7 @@ void call(S &s) {
 
 // In a template, at instantiation only.
 template <typename T> void in_template() {
-  void (*p)(int) = fp; // expected-error {{taking the address of 'fp'}}
+  void (*p)(int) = fp; // expected-error {{cannot be proven for a call through the address of 'fp'}}
   (void)p;
 }
 template void in_template<int>(); // expected-note {{in instantiation of function template specialization 'in_template<int>' requested here}}

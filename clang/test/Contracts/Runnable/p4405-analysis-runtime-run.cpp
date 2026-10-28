@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=diagnose -Wno-contract-unanalyzed %libcxx_flags -o %t -Xclang -verify
+// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=diagnose %libcxx_flags -o %t -Xclang -verify
 // RUN: %t
 
 // D4405 ("The Analysis Evaluation"): the analysis evaluation is separate

@@ -6,19 +6,21 @@
 // call operator with its own (unknown) arguments; that call is part of the
 // indirect call and has no analysis evaluation -- for a generic lambda too,
 // whose invoker is instantiated on conversion, and whether or not the
-// operator was called directly before.  Only the conversion is diagnosed
-// (-Wcontract-unanalyzed), and the direct calls are analyzed.  Unoptimized,
-// so every analysis evaluation is decided at once.
+// operator was called directly before.  The preconditions here are
+// analyzed only because the configuration says so, so the conversion is
+// not diagnosed either ("Taking the Address of a Function"), and the
+// direct calls are analyzed.  Unoptimized, so every analysis evaluation is
+// decided at once.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-lambda-thunk.C
 
 int use(int y) {
-  auto g = [](auto x) pre(x > 0) { return x; }; // expected-note 2 {{precondition here}} expected-note {{the predicate of the contract assertion}}
+  auto g = [](auto x) pre(x > 0) { return x; }; // expected-note {{the predicate of the contract assertion}}
   int r = g(1);
-  int (*p)(int) = g;    // expected-warning {{do not analyze its preconditions}}
-  long (*pl)(long) = g; // expected-warning {{do not analyze its preconditions}}
-  auto n = [](int x) pre(x > 0) { return x; }; // expected-note {{precondition here}} expected-note {{the predicate of the contract assertion}}
-  int (*q)(int) = n; // expected-warning {{do not analyze its preconditions}}
+  int (*p)(int) = g;
+  long (*pl)(long) = g;
+  auto n = [](int x) pre(x > 0) { return x; }; // expected-note {{the predicate of the contract assertion}}
+  int (*q)(int) = n;
   r += n(y);         // expected-warning {{contract assertion cannot be proven}}
   r += g(y);         // expected-warning {{contract assertion cannot be proven}}
   return r + p(y) + (int)pl(y) + q(y);

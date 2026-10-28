@@ -4366,15 +4366,46 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
 }
 
 //===----------------------------------------------------------------------===//
-// D4405: taking the address of a function whose preconditions are analyzed
+// D4405: taking the address of a function whose preconditions must be proven
 //===----------------------------------------------------------------------===//
 
-/// D4405 ("Taking the address of a function whose preconditions must be
-/// proven"): a call through a pointer or a reference to \p FD has no analysis
-/// evaluation.  So taking its address, at \p Loc, is an error when a
-/// precondition of \p FD allows no runtime semantic and is analyzed with
-/// prove, and otherwise a -Wcontract-unanalyzed warning when a precondition is
-/// analyzed with prove or diagnose; each with a note at that precondition.
+/// D4405: what folding \p Pred, a precondition's predicate, with nothing
+/// known of the arguments gives -- the fold strategy's answer for a query
+/// with no call (CodeGen/ContractProveFold.cpp), and nothing when that
+/// strategy is off (-fno-contracts-prove-fold).
+enum class AddressTakenProof { Proven, Unproven, AlwaysFalse };
+static AddressTakenProof proveForAddressTaken(Sema &S, const Expr *Pred) {
+  if (!S.getLangOpts().ContractsProveFold || Pred->isValueDependent())
+    return AddressTakenProof::Unproven;
+  bool Value;
+  Expr::EvalStatus Status;
+  if (!Pred->EvaluateAsBooleanConditionInCall(Value, Status, S.Context) ||
+      Status.HasUndefinedBehavior)
+    return AddressTakenProof::Unproven;
+  // As in the fold strategy: a predicate that may have side effects of its
+  // own is not proven by its value.
+  if (Status.HasSideEffects && Pred->HasSideEffects(S.Context))
+    return AddressTakenProof::Unproven;
+  return Value ? AddressTakenProof::Proven : AddressTakenProof::AlwaysFalse;
+}
+
+/// D4405 ("Taking the Address of a Function"): \p FD's address is taken at
+/// \p Loc.  A call through the result cannot identify \p FD, so it has no
+/// analysis evaluation, and a precondition of \p FD can be proven for it
+/// only if it is tautological.  How hard to try, and when to report one that
+/// is not, is the implementation's: this one diagnoses only where it is
+/// known that calls through the address need a proof -- a precondition
+/// whose labels allow no runtime semantic (always_prove, always_diagnose),
+/// so that its analysis evaluation is prove or diagnose in every
+/// translation unit and nothing checks it at run time.  Unless folding with
+/// nothing known of the arguments proves it, that is an error for prove and
+/// a -Wcontract-unproven warning for diagnose, saying the precondition
+/// cannot be proven (or is always false) for a call through the address;
+/// the first unproven prove precondition is reported, else the first
+/// diagnose one, with a note at it.  Taking the address is not itself
+/// ill-formed.  When only the configuration selects prove or diagnose,
+/// nothing is diagnosed: this translation unit's configuration does not
+/// determine what calls through the address are.
 /// \p Static is the object of static or thread storage duration whose
 /// definition takes the address of its destructor \p FD, if that is the use;
 /// \p Temporary, that it is the variable a temporary destroyed by \p FD is
@@ -4394,8 +4425,8 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
   const LangOptions &LO = S.getLangOpts();
   unsigned Gate = gatedContractSemanticsMask(
       LO.ContractOpts.AllowAssume, LO.ContractsP4298, LO.ContractsP4405);
-  const ContractStmt *Analyzed = nullptr;
-  bool MustProve = false;
+  const ContractStmt *Unproven = nullptr;
+  bool UnprovenProve = false, UnprovenFalse = false;
   for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
     if (CS->getContractKind() != ContractKind::Pre || CS->isInvalid() ||
         CS->getCond()->isValueDependent())
@@ -4404,28 +4435,32 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
         S.Context, WithContracts->getDeclContext());
     if (!isProvingContractSemantic(A))
       continue;
-    if (A == ContractEvaluationSemantic::Prove &&
-        !(CS->getAllowedMask() & Gate & ~ProvingContractSemanticsMask)) {
-      Analyzed = CS;
-      MustProve = true;
-      break;
-    }
-    if (!Analyzed)
-      Analyzed = CS;
+    // Only a precondition whose labels allow no runtime semantic.
+    if (CS->getAllowedMask() & Gate & ~ProvingContractSemanticsMask)
+      continue;
+    bool IsProve = A == ContractEvaluationSemantic::Prove;
+    if (Unproven && (UnprovenProve || !IsProve))
+      continue;
+    AddressTakenProof P = proveForAddressTaken(S, CS->getCond());
+    if (P == AddressTakenProof::Proven)
+      continue;
+    Unproven = CS;
+    UnprovenProve = IsProve;
+    UnprovenFalse = P == AddressTakenProof::AlwaysFalse;
   }
-  if (!Analyzed)
+  if (!Unproven)
     return;
-  S.Diag(Loc, MustProve ? diag::err_contract_address_taken_must_prove
-                        : diag::warn_contract_address_taken_unanalyzed)
-      << FD << Range;
+  S.Diag(Loc, UnprovenProve ? diag::err_contract_address_unproven
+                            : diag::warn_contract_address_unproven)
+      << UnprovenFalse << FD << Range;
   // The notes follow the diagnostic, so they are dropped with a silenced
   // warning.
   if (Static)
     S.Diag(Loc, diag::note_contract_static_destructor_address)
         << Static << (Static->getTLSKind() != VarDecl::TLS_None)
         << Temporary;
-  S.Diag(Analyzed->getKeywordLoc(), diag::note_contract_precondition_here)
-      << Analyzed->getCond()->getSourceRange();
+  S.Diag(Unproven->getKeywordLoc(), diag::note_contract_precondition_here)
+      << Unproven->getCond()->getSourceRange();
 }
 
 /// \p Use, an expression taking the address of \p FD, each once.

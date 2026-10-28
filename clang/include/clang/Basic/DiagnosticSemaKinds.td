@@ -13351,12 +13351,13 @@ def err_contract_analysis_semantic_invalid : Error<
   "analysis_semantic result of assertion-control label of type %0 is not "
   "'ignore', 'diagnose' or 'prove'">, NoSFINAE;
 def note_contract_precondition_here : Note<"precondition here">;
-def err_contract_address_taken_must_prove : Error<
-  "taking the address of %0, whose precondition must be proven at each "
-  "call">;
-def warn_contract_address_taken_unanalyzed : Warning<
-  "calls through the address of %0 do not analyze its preconditions">,
-  InGroup<ContractUnanalyzed>;
+def err_contract_address_unproven : Error<
+  "%select{contract assertion cannot be proven|contract predicate is always "
+  "false}0 for a call through the address of %1">;
+def warn_contract_address_unproven : Warning<
+  "%select{contract assertion cannot be proven|contract predicate is always "
+  "false}0 for a call through the address of %1">,
+  InGroup<ContractUnproven>;
 def note_contract_static_destructor_address : Note<
   "%select{|a temporary lifetime-extended by }2%0, of %select{static|thread}1 "
   "storage duration, is destroyed by a call through the address of its "

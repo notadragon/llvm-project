@@ -4587,33 +4587,39 @@ proof's caller calls (unless the optimizers inline it).  In C, which knows a
 function's preconditions only where it is defined, a precondition's
 analysis evaluation is made in the function's body, ahead of its check.
 
-:::{option} -Wcontract-unanalyzed
-
-A call through a pointer or a reference to a function has no analysis
-evaluation.  So taking the address of a function -- the unary `&`, the
-function-to-pointer conversion, forming a pointer to member function,
-binding a reference to it, converting a lambda to a pointer to function
-(which takes the address of its call operator) -- is an error when a
-precondition of the function allows no runtime semantic (a label allowing
-only `prove` and `diagnose`) and is analyzed with `prove`, and otherwise,
-when a precondition is analyzed with `prove` or `diagnose`, a warning
-"calls through the address of 'F' do not analyze its preconditions" under
-this flag (on by default, part of `-Wcontracts`; C++ only).  Not diagnosed
-in a template definition (its instantiations are) or in an unevaluated
-operand.  A default argument is diagnosed where it is written (a
-template's where it is instantiated), not at the calls that use it.  The
-definition of an object of static or thread storage duration takes the
-address of its destructor, which the implementation calls at exit or
-thread end, so it is diagnosed in the same way (not for
-`[[clang::no_destroy]]` or constant destruction), and so is a temporary
-whose lifetime is extended to static or thread storage duration, at the
-temporary.  Clang does not destroy a non-`constexpr` object whose
+A call through a pointer or a reference to a function cannot identify the
+function, so it has no analysis evaluation, and a precondition can be
+proven for it only if it is tautological.  Clang diagnoses taking the
+address of a function -- the unary `&`, the function-to-pointer
+conversion, forming a pointer to member function, binding a reference to
+it, converting a lambda to a pointer to function (which takes the address
+of its call operator) -- only where it is known that calls through the
+address need a proof: when a precondition's labels allow no runtime
+semantic (a label allowing only `prove` and `diagnose`) and its analysis
+evaluation is `prove` or `diagnose`.  Such a precondition is folded with
+nothing known of the arguments (`-fcontracts-prove-fold`; with
+`-fno-contracts-prove-fold` nothing is proven); if that does not prove it,
+"contract assertion cannot be proven for a call through the address of
+'F'" (or "contract predicate is always false ...") is an error under
+`prove` and a `-Wcontract-unproven` warning under `diagnose`, the first
+such precondition under `prove` reported, else the first under `diagnose`,
+with a note at it (C++ only, also under `-fsyntax-only`).  A precondition
+that only the configuration analyzes is not diagnosed: the configuration
+of the translation unit taking the address does not determine what the
+calls through it are.  Not diagnosed in a template definition (its
+instantiations are) or in an unevaluated operand.  A default argument is
+diagnosed where it is written (a template's where it is instantiated), not
+at the calls that use it.  The definition of an object of static or thread
+storage duration takes the address of its destructor, which the
+implementation calls at exit or thread end, so it is diagnosed in the same
+way (not for `[[clang::no_destroy]]` or constant destruction), and so is a
+temporary whose lifetime is extended to static or thread storage duration,
+at the temporary.  Clang does not destroy a non-`constexpr` object whose
 destruction is a constant expression, so it is not diagnosed; a
 destructor contract assertion that is violated or is not a core constant
 expression makes the destruction non-constant.  The destructor calls the
 implementation generates for the elements of such an array are analyzed
 like any other call.
-:::
 
 :::{option} -fcontracts-prove-override
 

@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -Wno-contract-unproven -Wno-contract-unanalyzed -fcontract-configuration-file=%S/p4405-analysis-matrix-run-json-diagnose-enforce.json %libcxx_flags -o %t
+// RUN: %clangxx -std=c++26 %s -O2 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -Wno-contract-unproven -fcontract-configuration-file=%S/p4405-analysis-matrix-run-json-diagnose-enforce.json %libcxx_flags -o %t
 // RUN: %t
 // REQUIRES: contracts-libcxx
 
