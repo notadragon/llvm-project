@@ -247,8 +247,12 @@ Two declarations' contracts differ in their message when one has
 `EmitPostContracts` is the base facility's, but its tail makes P3100's
 `[[noreturn]]` check, which a `[[noreturn]]` function that returns owes
 after its postconditions have been evaluated
-(`6380-p3100-check-noreturn`).
+(`6380-p3100-check-noreturn`), and its head holds the object that, on the
+way out, makes the obligations of a virtual function's override pairs
+(`4940-p4405-override`).
 
+- +/^  \/\/ D4405: then the obligations of a virtual function's override pairs\.$/
+- +/^  if \(!FD \|\| !FD->hasContracts\(\) \|\| structorVariantDelegates\(\)\)$/
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
@@ -318,23 +322,32 @@ evaluation a P3400 label settles is `4230-p3400-facet-allowed-semantics`'s.
 ## clang/lib/CodeGen/CMakeLists.txt#1
 
 The P4405 proving interface's source (`4900-p4405`), the folding
-strategy's (`4910-p4405-fold`) and the proof shadow's
-(`4920-p4405-shadow`).
+strategy's (`4910-p4405-fold`), the override shadows'
+(`4940-p4405-override`) and the proof shadow's (`4920-p4405-shadow`), in
+the list's alphabetical order.
 
 - +/^  ContractProveFold\.cpp$/
+- +/^  ContractProveOverride\.cpp$/
 - +/^  ContractProveShadow\.cpp$/
 
-## clang/lib/CodeGen/ContractProve.h#0.12
+## clang/lib/CodeGen/ContractProve.h#0.15
 
 The folding strategy's declaration is `4910-p4405-fold`'s, whole: cut at
 its declaration only so that `4900-p4405`'s `#0` leaves it alone.
 
 - +/^extern const ContractProofStrategy ContractProveFoldStrategy;$/
 
-## clang/lib/CodeGen/ContractProve.h#0.13
+## clang/lib/CodeGen/ContractProve.h#0.16
 
-The proof shadow strategy's declaration is `4920-p4405-shadow`'s; the end
-of the header, `4900-p4405`'s.
+The proof shadow strategy's declaration is `4920-p4405-shadow`'s, whole:
+cut at its declaration only so that `4900-p4405`'s `#0` leaves it alone.
+
+- +/^extern const ContractProofStrategy ContractProveShadowStrategy;$/
+
+## clang/lib/CodeGen/ContractProve.h#0.17
+
+The override shadows' strategy's declaration is `4940-p4405-override`'s;
+the end of the header, `4900-p4405`'s.
 
 - +/^} \/\/ namespace CodeGen$/
 
@@ -342,18 +355,23 @@ of the header, `4900-p4405`'s.
 
 The registry is `4900-p4405`'s, null-terminated so that it is valid with
 no strategy; the folding strategy's entry is `4910-p4405-fold`'s, the proof
-shadow's `4920-p4405-shadow`'s.
+shadow's `4920-p4405-shadow`'s, the override shadows'
+`4940-p4405-override`'s.
 
 - +/^    &ContractProveFoldStrategy,$/
 - +/^    &ContractProveShadowStrategy,$/
+- +/^    &ContractProveOverrideStrategy,$/
 - +/^    nullptr,$/
 
 ## clang/lib/CodeGen/CodeGenFunction.h#2
 
 The contract emission state is the base facility's; the proof shadow's
-state and helpers in the middle of it are `4920-p4405-shadow`'s.
+state and helpers in the middle of it are `4920-p4405-shadow`'s, but for
+the two hooks of the override shadows (`4940-p4405-override`).
 
 - +/^  \/\/\/ P4405 proof shadows \(ContractProveShadow\.cpp\): set while a proof shadow,$/
+- +/^  \/\/\/ D4405 \(ContractProveOverride\.cpp\): at the entry of a virtual function's$/
+- +/^  \/\/\/ D4405: whether the analysis evaluation of \\p S is placed where \\p S is$/
 - +/^  CurrentContractInfo \*CurContract\(\);$/
 
 ## clang/lib/CodeGen/CodeGenModule.h#5.1
@@ -369,3 +387,20 @@ The set of evaluations already diagnosed is `4900-p4405`'s; the proof
 shadow's state after it, `4920-p4405-shadow`'s.
 
 - +/^  \/\/\/ P4405: the proof shadow strategy's state\.$/
+
+## clang/lib/CodeGen/CodeGenFunction.cpp#8
+
+`GenerateCode`'s evaluation of the preconditions and postcondition
+captures after the prologue is the base facility's; the hook ahead of it
+that makes a virtual function's override pairs' obligations at entry is
+`4940-p4405-override`'s.
+
+- +/^  \/\/ Emit preconditions and postcondition capture initializations in$/
+
+## clang/docs/UsersManual.md#0.38
+
+The analysis evaluation's section is `4930-p4405-analysis`'s; the
+`-fcontracts-prove-override` option at its end, written as a list so that
+no line of it starts an anchor piece of its own, is `4940-p4405-override`'s.
+
+- +/^:::\{option\} -fcontracts-prove-override$/

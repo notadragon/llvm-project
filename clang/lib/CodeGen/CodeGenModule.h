@@ -2297,12 +2297,16 @@ public:
   /// called, for a caller-side precondition, whose arguments a strategy may
   /// use.  The predicate is never evaluated.
   /// \p CGF is the function being emitted, where a deferring strategy
-  /// places its marker.
-  void diagnoseUnprovenContract(const ContractStmt &S,
-                                ContractEvaluationSemantic Sem,
-                                const Expr *CallSite = nullptr,
-                                const FunctionDecl *Callee = nullptr,
-                                CodeGenFunction *CGF = nullptr);
+  /// places its marker.  \p Override: for an override pair's obligation
+  /// (D4405, CallSite its Site), the pair, diagnosed at D::f's definition
+  /// naming B::f, and \p OverrideShadow whether it is decided in the pair's
+  /// override shadow (ContractProofQuery).
+  void diagnoseUnprovenContract(
+      const ContractStmt &S, ContractEvaluationSemantic Sem,
+      const Expr *CallSite = nullptr, const FunctionDecl *Callee = nullptr,
+      CodeGenFunction *CGF = nullptr,
+      const struct ContractOverridePair *Override = nullptr,
+      bool OverrideShadow = false);
 
   /// P4405 proof shadows (ContractProveShadow.cpp): the strategy's state,
   /// created on first use.
@@ -2332,8 +2336,11 @@ private:
   /// P4405: the proof shadow strategy's state.
   /// (A shared_ptr, which needs the type complete only where it is made.)
   std::shared_ptr<ContractShadowModuleState> ContractShadowData;
-  /// P4405: emit the proof shadow of \p GD, whose definition is \p Name.
-  void emitContractProofShadow(GlobalDecl GD, llvm::StringRef Name);
+  /// P4405: emit the proof shadow of \p GD, whose definition is \p Name --
+  /// or, for a non-zero \p Pair, its override shadow for that override pair
+  /// (D4405).
+  void emitContractProofShadow(GlobalDecl GD, llvm::StringRef Name,
+                               unsigned Pair = 0);
 };
 
 }  // end namespace CodeGen

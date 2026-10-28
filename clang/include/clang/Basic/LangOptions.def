@@ -134,6 +134,7 @@ LANGOPT(ContractsP4405    , 1, 0, NotCompatible, "P4405 prove and diagnose evalu
 LANGOPT(ContractsProveFold, 1, 0, NotCompatible, "P4405 proving strategy: folding")
 LANGOPT(ContractsProveShadow, 1, 0, NotCompatible, "P4405 proving strategy: proof shadows")
 LANGOPT(ContractsProveAssume, 1, 0, NotCompatible, "P4405: soundly proven evaluations lowered as assume")
+LANGOPT(ContractsProveOverride, 1, 0, NotCompatible, "D4405 proving strategy: override shadows")
 LANGOPT(ContractsP4301    , 1, 0, NotCompatible, "P4301 contract_violation::report() ASan/UBSan diagnostic accessor")
 LANGOPT(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")

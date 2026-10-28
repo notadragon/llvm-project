@@ -74,3 +74,4 @@ call sites are in the later commits, not stubbed here.
 - clang/test/Contracts/nested-class-contracts.cpp : *
 - clang/test/Contracts/Sema/over.call.func.cpp : *
 - clang/test/Contracts/postcondition-redecl-no-diagnostics.cpp : *
+- clang/test/Contracts/postcondition-nonconst-param-redecl.cpp : *

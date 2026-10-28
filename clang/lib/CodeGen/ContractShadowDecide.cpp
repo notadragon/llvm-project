@@ -104,6 +104,7 @@
 #include "llvm/Transforms/Utils/Local.h"
 #include "llvm/Transforms/Utils/ModuleUtils.h"
 #include "llvm/Transforms/Utils/ValueMapper.h"
+#include <algorithm>
 #include <list>
 #include <set>
 #include <string>
@@ -129,6 +130,8 @@ struct ObligationRecord {
   unsigned Flags = 0;
   unsigned Decision = cs::Deferred;
   unsigned DiagContext = 0;
+  /// D4405: for an override pair's obligation, B::f's name.
+  std::string OverrideName;
 };
 
 /// What the back end concluded, in increasing order of severity: copies of
@@ -159,6 +162,10 @@ struct ShadowFacts {
   /// module) of replaceable functions holding unsettled evaluations that its
   /// code relies on, which the real code must make too.
   SmallVector<std::pair<std::string, std::string>, 2> Inlinings;
+  /// D4405: an override shadow, and the ordinary obligations it takes as
+  /// premises (ReliedMD): its proofs are sound only if they all are.
+  bool Override = false;
+  SmallVector<unsigned, 4> Relied;
 };
 
 /// What the proof module knows of a function before it is optimized.
@@ -526,7 +533,12 @@ static void optimizeProofModule(llvm::Module &P, TargetMachine *TM,
 /// The real function a proof-module function named \p Name stands for: the
 /// shadow's real function, or the function of that name.
 static Function *getRealFunction(llvm::Module &M, StringRef Name) {
-  Name.consume_back(".contract.proof");
+  if (!Name.consume_back(".contract.proof")) {
+    // D4405: "<name>.contract.override.<pair>".
+    size_t Pos = Name.rfind(".contract.override.");
+    if (Pos != StringRef::npos)
+      Name = Name.take_front(Pos);
+  }
   return M.getFunction(Name);
 }
 
@@ -676,6 +688,10 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     SF.Fn = PS;
     SF.Conditional =
         PS->getFnAttribute(cs::ShadowAttr).getValueAsString() == "conditional";
+    SF.Override = PS->hasFnAttribute(cs::OverrideAttr);
+    if (const MDNode *R = S->getMetadata(cs::ReliedMD))
+      for (const MDOperand &Op : R->operands())
+        SF.Relied.push_back(mdconst::extract<ConstantInt>(Op)->getZExtValue());
     SmallPtrSet<Function *, 4> Callees;
     for (Instruction &I : instructions(*PS)) {
       if (auto *CB = dyn_cast<CallBase>(&I))
@@ -821,14 +837,17 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
       }
       // "Always false": a single obligation's failure, in a shadow without
       // any doubtful premise, reached whenever the shadow is, and not a
-      // loop's (where the predicate may hold on other iterations).
+      // loop's (where the predicate may hold on other iterations).  (An
+      // override shadow's premises from ordinary obligations count as
+      // doubtful: they are decided only below.)
       bool AlwaysFalse = false;
       if (Ids.size() == 1 && Ids[0] < Records.size() &&
           !(Records[Ids[0]].Flags & cs::InLoop) &&
           isReachedUnconditionally(*CB)) {
         Function *F = CB->getFunction();
         for (const ShadowFacts &SF : Facts)
-          if (SF.Fn == F && !SF.Conditional && SF.Callees.empty())
+          if (SF.Fn == F && !SF.Conditional && SF.Callees.empty() &&
+              SF.Relied.empty())
             AlwaysFalse = true;
       }
       for (unsigned Id : Ids) {
@@ -840,9 +859,18 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     }
   }
 
+  // D4405: the override shadows last, so that the ordinary obligations they
+  // take as premises are decided when they are: one not proven soundly (or
+  // not decided by any shadow) makes their proofs conditional.
+  std::stable_partition(Facts.begin(), Facts.end(),
+                        [](const ShadowFacts &SF) { return !SF.Override; });
   DenseMap<Function *, bool> Memo;
   for (const ShadowFacts &SF : Facts) {
     bool Conditional = SF.Conditional || SF.Undecided;
+    for (unsigned Id : SF.Relied)
+      if (Id >= Results.size() || Results[Id] != Outcome::Sound ||
+          (Records[Id].Flags & cs::Unshadowed) || Surviving.count(Id))
+        Conditional = true;
     for (Function *F : SF.Callees)
       if (!isSideEffectFree(F, Memo))
         Conditional = true;
@@ -921,6 +949,9 @@ bool CodeGen::decideContractProofs(
     R.Flags = toUnsigned(N, 5);
     R.Decision = toUnsigned(N, 6);
     R.DiagContext = toUnsigned(N, 7);
+    if (N->getNumOperands() > 8)
+      if (const auto *Name = dyn_cast<MDString>(N->getOperand(8)))
+        R.OverrideName = Name->getString().str();
     Records.push_back(R);
   }
 
@@ -1020,14 +1051,15 @@ bool CodeGen::decideContractProofs(
                        : O == Outcome::Conditional ? 1
                        : O == Outcome::Unproven    ? 2
                                                    : 3;
-      Diags.Report(R.Loc, diag::remark_contract_proof) << Index << Assumed[Id];
+      Diags.Report(R.Loc, diag::remark_contract_proof)
+          << Index << Assumed[Id] << bool(R.Flags & cs::OverrideShadow);
       if (O == Outcome::Sound || O == Outcome::Conditional)
         continue;
       Result = O == Outcome::AlwaysFalse ? ContractProofResult::AlwaysFalse
                                          : ContractProofResult::Unproven;
     }
     reportContractObligation(Diags, R.Flags, R.Loc, R.Range, R.PredRange,
-                             Result, Ctx, R.DiagContext);
+                             Result, Ctx, R.DiagContext, R.OverrideName);
   }
   return !WithRegions.empty() || !Forced.empty();
 }

@@ -33,7 +33,7 @@ earlier hunks of `CodeGenFunction.h`.
 
 ## Contents
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNoreturnCheck
-- clang/lib/CodeGen/CGCall.cpp : #3:1
+- clang/lib/CodeGen/CGCall.cpp : #3:3
 - clang/lib/CodeGen/CodeGenFunction.cpp : #2
 - clang/test/Contracts/Runnable/p3100-noreturn-edges.cpp : *
 - clang/test/Contracts/Runnable/p3100-noreturn-enforce.cpp : *

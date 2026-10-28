@@ -534,18 +534,17 @@ void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
   EmitContractStmtAsFullStmt(S);
 }
 
-void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
-                                             ContractEvaluationSemantic Sem,
-                                             const Expr *CallSite,
-                                             const FunctionDecl *Callee,
-                                             CodeGenFunction *CGF) {
+void CodeGenModule::diagnoseUnprovenContract(
+    const ContractStmt &S, ContractEvaluationSemantic Sem, const Expr *CallSite,
+    const FunctionDecl *Callee, CodeGenFunction *CGF,
+    const ContractOverridePair *Override, bool OverrideShadow) {
   assert(isProvingContractSemantic(Sem) && "not prove or diagnose");
   // An invalid assertion has been diagnosed already.
   if (S.isInvalid())
     return;
   // P4405 proving hook.
-  ContractProofQuery Query{getContext(), S,      Sem, S.getCond(),
-                           CallSite,     Callee, CGF};
+  ContractProofQuery Query{getContext(), S,   Sem,      S.getCond(),   CallSite,
+                           Callee,       CGF, Override, OverrideShadow};
   // An evaluation deferred to a strategy is placed wherever it is emitted.
   if (placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/false) ||
       !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
@@ -570,12 +569,18 @@ void CodeGenModule::diagnoseUnprovenContract(const ContractStmt &S,
   // In a template instantiation, the notes Sema would give the diagnostic.
   unsigned Context = getContext().getContractDiagnosticContext(
       CGF ? CGF->CurCodeDecl : nullptr);
+  // D4405: an override pair's is at D::f's definition (its Site), naming
+  // B::f.
+  bool IsOverride = Override != nullptr;
+  StringRef BaseName = Override ? StringRef(Override->BaseName) : StringRef();
   if (!CallSite) {
-    getDiags().Report(S.getKeywordLoc(), ID) << PredRange;
+    getDiags().Report(S.getKeywordLoc(), ID)
+        << PredRange << IsOverride << BaseName;
     getContext().emitContractDiagnosticContext(getDiags(), Context);
     return;
   }
-  getDiags().Report(CallSite->getExprLoc(), ID) << CallSite->getSourceRange();
+  getDiags().Report(CallSite->getExprLoc(), ID)
+      << CallSite->getSourceRange() << IsOverride << BaseName;
   getContext().emitContractDiagnosticContext(getDiags(), Context);
   // The note follows the diagnostic, so it is dropped with a silenced warning.
   getDiags().Report(PredRange.getBegin(),

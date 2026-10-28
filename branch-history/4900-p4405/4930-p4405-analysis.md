@@ -216,7 +216,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/
 - clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/
 - clang/lib/CodeGen/CGExprCXX.cpp : /^    DiagnoseCallerSideProvingContracts\(Ctor, CCE\); \/\/ P4405, as for a call$/, #22:1, /^  CGF\.noteContractDestroySite\(Ptr, DE\); \/\/ D4405$/
-- clang/docs/UsersManual.md : #0
+- clang/docs/UsersManual.md : #0, #0:0
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *

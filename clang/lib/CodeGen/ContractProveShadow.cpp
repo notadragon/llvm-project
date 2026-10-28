@@ -48,6 +48,16 @@
 // prove): another TU's copy of such a function may not check, so the back
 // end relies on this copy's check only where the real code runs this copy.
 //
+// D4405's override shadows (ContractProveOverride.cpp) are emitted here too,
+// as "<name>.contract.override.<pair>", with the attribute
+// "clang.contract.override": there an ordinary obligation is a premise,
+// `if (!pred) unreachable', listed in the shadow's "clang.contract.relied"
+// metadata so that the back end makes its proofs conditional unless every
+// one is proven soundly, and an override pair's assertions of B::f see
+// D::f's parameters and the B subobject (OverrideBinding).  Without override
+// shadows, an override pair's B::f postconditions are this strategy's
+// obligations of D::f, never assumptions in the real code.
+//
 // While shadows are made, every evaluation decided at once (folding's
 // "always false", an evaluation that cannot be deferred) is recorded too
 // instead of diagnosed, so that the back end diagnoses everything in the
@@ -69,6 +79,7 @@
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/DiagnosticIDs.h"
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
@@ -84,7 +95,7 @@ namespace cs = contract_shadow;
 // When shadows are made
 //===----------------------------------------------------------------------===//
 
-/// Whether proof shadows are made in this module at all: the flag, the
+/// Whether proof shadows, of any kind, can be made in this module: the
 /// module is optimized (-O1 and up; with the LLVM passes disabled too, as
 /// -save-temps does for the step that writes the bitcode, the proof module
 /// being optimized at the -O level all the same), and nothing would
@@ -93,17 +104,28 @@ namespace cs = contract_shadow;
 /// coverage mapping), stream the shadows' optimization remarks to a file, or
 /// lower functions through another runtime (OpenMP, CUDA/HIP, OpenCL, SYCL,
 /// HLSL, the incremental compiler).
+bool CodeGen::canMakeContractShadows(CodeGenModule &CGM) {
+  ContractShadowModuleState &St = CGM.getContractShadowState();
+  if (St.CanShadow >= 0)
+    return St.CanShadow;
+  const LangOptions &LO = CGM.getLangOpts();
+  const CodeGenOptions &CO = CGM.getCodeGenOpts();
+  bool Can = CO.OptimizationLevel > 0 && !LO.OpenMP && !LO.CUDA && !LO.OpenCL &&
+             !LO.SYCLIsDevice && !LO.HLSL && !LO.IncrementalExtensions &&
+             !CO.hasProfileClangInstr() && !CO.hasProfileClangUse() &&
+             !CO.CoverageMapping && CO.OptRecordFile.empty();
+  St.CanShadow = Can;
+  return Can;
+}
+
+/// Whether proof shadows are made in this module at all: the flag, and
+/// canMakeContractShadows.
 static bool isContractShadowActive(CodeGenModule &CGM) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
   if (St.Active >= 0)
     return St.Active;
-  const LangOptions &LO = CGM.getLangOpts();
-  const CodeGenOptions &CO = CGM.getCodeGenOpts();
-  bool Active = LO.ContractsProveShadow && CO.OptimizationLevel > 0 &&
-                !LO.OpenMP && !LO.CUDA && !LO.OpenCL && !LO.SYCLIsDevice &&
-                !LO.HLSL && !LO.IncrementalExtensions &&
-                !CO.hasProfileClangInstr() && !CO.hasProfileClangUse() &&
-                !CO.CoverageMapping && CO.OptRecordFile.empty();
+  bool Active =
+      CGM.getLangOpts().ContractsProveShadow && canMakeContractShadows(CGM);
   St.Active = Active;
   return Active;
 }
@@ -364,7 +386,96 @@ public:
     ThisAlignment = SavedAlignment;
   }
 };
+
+/// D4405: gives an assertion of an override pair's B::f, emitted in a shadow
+/// of D::f, D::f's parameters (or their snapshots, ContractOverrideSnapshot)
+/// for B::f's, by position, and the B subobject for `this', for the scope of
+/// the object.  (B::f's result is the caller's: CodeGenFunction::ReturnValue.)
+class OverrideBinding {
+  CodeGenFunction &CGF;
+  llvm::DenseMap<const Decl *, Address> &Map;
+  llvm::SmallVector<std::pair<const ParmVarDecl *, std::optional<Address>>, 4>
+      Saved;
+  llvm::Value *&ThisValue;
+  CharUnits &ThisAlignment;
+  llvm::Value *SavedThis;
+  CharUnits SavedAlignment;
+
+public:
+  OverrideBinding(CodeGenFunction &CGF,
+                  llvm::DenseMap<const Decl *, Address> &Map,
+                  llvm::Value *&ThisValue, CharUnits &ThisAlignment)
+      : CGF(CGF), Map(Map), ThisValue(ThisValue), ThisAlignment(ThisAlignment),
+        SavedThis(ThisValue), SavedAlignment(ThisAlignment) {}
+
+  void bind(const Expr *Pred, const ContractOverridePair &P,
+            const ContractOverrideSnapshot *Snap) {
+    const Decl *Canon = P.Base->getCanonicalDecl();
+    llvm::SmallVector<const ParmVarDecl *, 4> Parms;
+    llvm::SmallVector<const Stmt *, 16> Work{Pred};
+    while (!Work.empty()) {
+      const Stmt *S = Work.pop_back_val();
+      if (!S)
+        continue;
+      if (const auto *DRE = dyn_cast<DeclRefExpr>(S))
+        if (const auto *PVD = dyn_cast<ParmVarDecl>(DRE->getDecl()))
+          if (const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext()))
+            if (FD->getCanonicalDecl() == Canon &&
+                !llvm::is_contained(Parms, PVD))
+              Parms.push_back(PVD);
+      for (const Stmt *Child : S->children())
+        Work.push_back(Child);
+    }
+    for (const ParmVarDecl *PVD : Parms) {
+      unsigned I = PVD->getFunctionScopeIndex();
+      if (I >= P.Derived->getNumParams())
+        continue;
+      Address A = Snap && I < Snap->Params.size() && Snap->Params[I].isValid()
+                      ? Snap->Params[I]
+                      : CGF.GetAddrOfLocalVar(P.Derived->getParamDecl(I));
+      auto It = Map.find(PVD);
+      if (It != Map.end()) {
+        Saved.push_back({PVD, It->second});
+        It->second = A;
+      } else {
+        Saved.push_back({PVD, std::nullopt});
+        Map.insert({PVD, A});
+      }
+    }
+    ThisValue =
+        Snap && Snap->This ? Snap->This : getContractOverrideThis(CGF, P);
+    ThisAlignment = CGF.CGM.getClassPointerAlignment(P.Base->getParent());
+  }
+
+  ~OverrideBinding() {
+    for (auto &[PVD, Old] : llvm::reverse(Saved)) {
+      if (Old)
+        Map.find(PVD)->second = *Old;
+      else
+        Map.erase(PVD);
+    }
+    ThisValue = SavedThis;
+    ThisAlignment = SavedAlignment;
+  }
+};
 } // namespace
+
+llvm::Value *CodeGen::getContractOverrideThis(CodeGenFunction &CGF,
+                                              const ContractOverridePair &P) {
+  return CGF
+      .GetAddressOfBaseClass(CGF.LoadCXXThisAddress(), P.Derived->getParent(),
+                             P.Path.begin(), P.Path.end(),
+                             /*NullCheckValue=*/false, P.Derived->getLocation())
+      .emitRawPointer(CGF);
+}
+
+/// D4405: whether \p S is an assertion of \p P's B::f.
+static bool isOverrideBaseContract(const ContractStmt &S,
+                                   const ContractOverridePair &P) {
+  return P.BaseWithContracts &&
+         llvm::is_contained(P.BaseWithContracts->getContracts()->contracts(),
+                            &S);
+}
 
 //===----------------------------------------------------------------------===//
 // Obligations
@@ -402,14 +513,16 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
     return llvm::ConstantAsMetadata::get(
         llvm::ConstantInt::get(llvm::Type::getInt64Ty(Ctx), V));
   };
-  llvm::Metadata *Fields[] = {Field(Loc.getRawEncoding()),
-                              Field(Range.getBegin().getRawEncoding()),
-                              Field(Range.getEnd().getRawEncoding()),
-                              Field(PredRange.getBegin().getRawEncoding()),
-                              Field(PredRange.getEnd().getRawEncoding()),
-                              Field(O.Flags),
-                              Field(O.Decision),
-                              Field(O.DiagContext)};
+  llvm::Metadata *Fields[] = {
+      Field(Loc.getRawEncoding()),
+      Field(Range.getBegin().getRawEncoding()),
+      Field(Range.getEnd().getRawEncoding()),
+      Field(PredRange.getBegin().getRawEncoding()),
+      Field(PredRange.getEnd().getRawEncoding()),
+      Field(O.Flags),
+      Field(O.Decision),
+      Field(O.DiagContext),
+      llvm::MDString::get(Ctx, O.Override ? O.Override->BaseName : "")};
   llvm::MDNode *N = llvm::MDTuple::get(Ctx, Fields);
   llvm::NamedMDNode *List =
       CGM.getModule().getOrInsertNamedMetadata(cs::ObligationsMD);
@@ -419,9 +532,9 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
     List->addOperand(N);
 }
 
-/// Record a new obligation for \p Q's evaluation, decided \p Decision.
-static unsigned addObligation(CodeGenModule &CGM, const ContractProofQuery &Q,
-                              unsigned Decision) {
+unsigned CodeGen::addContractObligation(CodeGenModule &CGM,
+                                        const ContractProofQuery &Q,
+                                        unsigned Decision) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
   unsigned Id = St.Obligations.size();
   ContractObligation O{&Q.Contract, Q.CallSite, Q.Callee, Q.Semantic};
@@ -431,6 +544,12 @@ static unsigned addObligation(CodeGenModule &CGM, const ContractProofQuery &Q,
     O.Flags |= cs::CallerSide;
   if (Q.CGF && Q.CGF->isInContractShadowLoop())
     O.Flags |= cs::InLoop;
+  if (Q.Override) {
+    O.Flags |= cs::Override;
+    if (Q.OverrideShadow)
+      O.Flags |= cs::OverrideShadow;
+    O.Override = Q.Override;
+  }
   O.Decision = Decision;
   O.DiagContext = CGM.getContext().getContractDiagnosticContext(
       Q.CGF ? Q.CGF->CurCodeDecl : nullptr);
@@ -453,13 +572,21 @@ static bool isShadowEnabled(const LangOptions &LangOpts) {
 /// a predicate being emitted), and, for a caller-side evaluation, it is a
 /// precondition whose arguments can be substituted.  A postcondition with
 /// captures is not (its captures are not initialized under prove or
-/// diagnose).
+/// diagnose).  Of an override pair's obligations (D4405), only those of
+/// D::f itself are this strategy's, without override shadows: a
+/// postcondition of B::f, proven in D::f's shadow with nothing given; D::f's
+/// preconditions must then fold (DECISIONS.md E157).
 static ContractProofResult proveByShadow(const ContractProofQuery &Q) {
   CodeGenFunction *CGF = Q.CGF;
   if (!CGF || CGF->ContractShadow || !isContractShadowActive(CGF->CGM) ||
       !CGF->isContractShadowable() || Q.Predicate->isValueDependent() ||
       Q.Contract.hasCaptures())
     return ContractProofResult::Unproven;
+  if (Q.Override)
+    return !Q.OverrideShadow &&
+                   Q.Contract.getContractKind() == ContractKind::Post
+               ? ContractProofResult::Deferred
+               : ContractProofResult::Unproven;
   if (Q.CallSite && (Q.Contract.getContractKind() != ContractKind::Pre ||
                      !canSubstituteCallerSide(Q)))
     return ContractProofResult::Unproven;
@@ -468,7 +595,8 @@ static ContractProofResult proveByShadow(const ContractProofQuery &Q) {
 
 static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
   CodeGenFunction *CGF = Q.CGF;
-  if (!CGF)
+  // An override shadow's obligation is the override strategy's.
+  if (!CGF || (Q.Override && Q.OverrideShadow))
     return false;
   CodeGenModule &CGM = CGF->CGM;
   ContractShadowModuleState &St = CGM.getContractShadowState();
@@ -477,7 +605,7 @@ static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
   if (It == St.ObligationIds.end()) {
     if (!Defer)
       return false;
-    Id = addObligation(CGM, Q, cs::Deferred);
+    Id = addContractObligation(CGM, Q, cs::Deferred);
   } else {
     Id = It->second;
     if (St.Obligations[Id].Decision != cs::Deferred)
@@ -495,16 +623,28 @@ static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
     }
     StringRef Name = CGF->CurFn->getName();
     if (St.PendingNames.insert(Name).second)
-      St.Pending.push_back({CGF->CurGD, Name.str()});
+      St.Pending.emplace_back(CGF->CurGD, Name.str(), 0u);
     // Under -fcontracts-prove-assume, the assumption the back end may keep;
     // never for a predicate with side effects of its own (one could not be
-    // proven soundly), nor when this module is not optimized.
-    if (!CGM.getLangOpts().ContractsProveAssume ||
+    // proven soundly), nor when this module is not optimized, nor for an
+    // override pair's obligation (D4405: D::f serves calls that are not
+    // through B::f too, and B::f's postconditions are checked elsewhere).
+    if (Q.Override || !CGM.getLangOpts().ContractsProveAssume ||
         CGM.getCodeGenOpts().DisableLLVMPasses ||
         Q.Predicate->HasSideEffects(Q.Ctx, /*IncludePossibleEffects=*/false))
       return true;
   }
-  CGF->emitContractShadowPredicate(Id, Q.Contract, Q.CallSite, Q.Callee);
+  // D4405: an override shadow proves its pair's obligations only; an
+  // ordinary obligation there is a premise, on whose result its proofs
+  // depend (ContractShadowDecide.cpp), and it is never decided there.
+  if (InShadow && CGF->ContractShadow->Override) {
+    if (!Q.Override &&
+        !Q.Predicate->HasSideEffects(Q.Ctx, /*IncludePossibleEffects=*/false))
+      CGF->emitContractShadowPremise(Id, Q.Contract, Q.CallSite, Q.Callee);
+    return true;
+  }
+  CGF->emitContractShadowPredicate(Id, Q.Contract, Q.CallSite, Q.Callee,
+                                   Q.Override);
   return true;
 }
 
@@ -520,9 +660,10 @@ static bool takeShadowDiagnostic(const ContractProofQuery &Q,
     return false;
   if (Q.CGF->ContractShadow)
     return true;
-  addObligation(Q.CGF->CGM, Q,
-                R == ContractProofResult::AlwaysFalse ? cs::TakenAlwaysFalse
-                                                      : cs::TakenUnproven);
+  addContractObligation(Q.CGF->CGM, Q,
+                        R == ContractProofResult::AlwaysFalse
+                            ? cs::TakenAlwaysFalse
+                            : cs::TakenUnproven);
   return true;
 }
 
@@ -560,10 +701,63 @@ static llvm::Function *getMarker(CodeGenModule &CGM, StringRef Name,
   return F;
 }
 
-void CodeGenFunction::emitContractShadowPredicate(unsigned Id,
-                                                  const ContractStmt &S,
-                                                  const Expr *CallSite,
-                                                  const FunctionDecl *Callee) {
+llvm::Value *CodeGenFunction::emitContractShadowCondition(
+    const ContractStmt &S, const Expr *CallSite, const FunctionDecl *Callee,
+    const ContractOverridePair *Override, int Tag) {
+  CallerSideBinding Binding(*this, LocalDeclMap, CXXThisValue,
+                            CXXThisAlignment);
+  OverrideBinding BaseBinding(*this, LocalDeclMap, CXXThisValue,
+                              CXXThisAlignment);
+  if (Override) {
+    if (isOverrideBaseContract(S, *Override)) {
+      const ContractOverrideSnapshot *Snap = nullptr;
+      if (ContractShadow) {
+        auto It = ContractShadow->Snapshots.find(Override);
+        if (It != ContractShadow->Snapshots.end())
+          Snap = &It->second;
+      }
+      BaseBinding.bind(S.getCond(), *Override, Snap);
+    }
+  } else if (CallSite) {
+    Binding.bind(S.getCond(), CallSite, Callee);
+  }
+  ContractShadowFunction Local;
+  ContractShadowFunction *SavedState = ContractShadow;
+  if (!ContractShadow)
+    ContractShadow = &Local;
+  int SavedTag = ContractShadow->PredicateTag;
+  ContractShadow->PredicateTag = Tag;
+  llvm::Value *Pred = EmitScalarExpr(S.getCond());
+  if (Pred->getType() != Builder.getInt1Ty())
+    Pred = Builder.CreateIsNotNull(Pred, "contract.tobool");
+  ContractShadow->PredicateTag = SavedTag;
+  ContractShadow = SavedState;
+  return Pred;
+}
+
+void CodeGenFunction::emitContractShadowUnreachableUnless(llvm::Value *Pred) {
+  llvm::BasicBlock *Cont = createBasicBlock("contract.proof.assumed");
+  llvm::BasicBlock *Dead = createBasicBlock("contract.proof.unreachable");
+  Builder.CreateCondBr(Pred, Cont, Dead);
+  EmitBlock(Dead);
+  Builder.CreateUnreachable();
+  EmitBlock(Cont);
+}
+
+void CodeGenFunction::emitContractShadowPremise(unsigned Id,
+                                                const ContractStmt &S,
+                                                const Expr *CallSite,
+                                                const FunctionDecl *Callee) {
+  EnsureInsertPoint();
+  emitContractShadowUnreachableUnless(
+      emitContractShadowCondition(S, CallSite, Callee, nullptr, Id));
+  if (!llvm::is_contained(ContractShadow->Relied, Id))
+    ContractShadow->Relied.push_back(Id);
+}
+
+void CodeGenFunction::emitContractShadowPredicate(
+    unsigned Id, const ContractStmt &S, const Expr *CallSite,
+    const FunctionDecl *Callee, const ContractOverridePair *Override) {
   bool InShadow = ContractShadow && ContractShadow->InShadow;
   EnsureInsertPoint();
   llvm::BasicBlock *Cont = createBasicBlock("contract.proof.cont");
@@ -579,24 +773,8 @@ void CodeGenFunction::emitContractShadowPredicate(unsigned Id,
     EmitBlock(Region);
   }
 
-  llvm::Value *Pred;
-  {
-    CallerSideBinding Binding(*this, LocalDeclMap, CXXThisValue,
-                              CXXThisAlignment);
-    if (CallSite)
-      Binding.bind(S.getCond(), CallSite, Callee);
-    ContractShadowFunction Local;
-    ContractShadowFunction *SavedState = ContractShadow;
-    if (!ContractShadow)
-      ContractShadow = &Local;
-    int SavedTag = ContractShadow->PredicateTag;
-    ContractShadow->PredicateTag = Id;
-    Pred = EmitScalarExpr(S.getCond());
-    if (Pred->getType() != Builder.getInt1Ty())
-      Pred = Builder.CreateIsNotNull(Pred, "contract.tobool");
-    ContractShadow->PredicateTag = SavedTag;
-    ContractShadow = SavedState;
-  }
+  llvm::Value *Pred =
+      emitContractShadowCondition(S, CallSite, Callee, Override, Id);
 
   if (InShadow) {
     llvm::BasicBlock *Fail = createBasicBlock("contract.proof.unproven");
@@ -624,7 +802,7 @@ void CodeGenFunction::emitContractShadowPredicate(unsigned Id,
 /// ignore, observe, noexcept_observe, diagnose and prove -- only terminating
 /// semantics and assume.  Its evaluation is then a guaranteed premise
 /// wherever its code runs, whichever TU's code that is.
-static bool isContractPremiseSettled(const ContractStmt &S) {
+bool CodeGen::isContractPremiseSettled(const ContractStmt &S) {
   using CES = ContractEvaluationSemantic;
   unsigned Mask = S.getAllowedMask();
   unsigned Continuing = 0;
@@ -678,6 +856,11 @@ bool CodeGenFunction::emitContractShadowAssumption(
   }
   if (Dynamic || S.isInvalid())
     return false;
+  // D4405: an override shadow's obligation of the assertion precedes it, as
+  // an analysis evaluation precedes the runtime one in the body.
+  if (ContractShadow->Override &&
+      ContractShadow->OverrideObligations.contains(&S))
+    return false;
   bool Guaranteed, Evaluated;
   switch (Sem) {
   case ContractEvaluationSemantic::Assume:
@@ -707,25 +890,25 @@ bool CodeGenFunction::emitContractShadowAssumption(
   llvm::Value *Pred = EmitScalarExpr(S.getCond());
   if (Pred->getType() != Builder.getInt1Ty())
     Pred = Builder.CreateIsNotNull(Pred, "contract.tobool");
-  llvm::BasicBlock *Cont = createBasicBlock("contract.proof.assumed");
-  llvm::BasicBlock *Dead = createBasicBlock("contract.proof.unreachable");
-  Builder.CreateCondBr(Pred, Cont, Dead);
-  EmitBlock(Dead);
-  Builder.CreateUnreachable();
-  EmitBlock(Cont);
+  emitContractShadowUnreachableUnless(Pred);
   if (!Guaranteed)
     ContractShadow->UnguaranteedAssumption = true;
   return true;
 }
 
-void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name) {
+void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name,
+                                            unsigned Pair) {
   llvm::Function *Real = getModule().getFunction(Name);
   if (!Real || Real->isDeclaration())
     return;
   const CGFunctionInfo &FI = getTypes().arrangeGlobalDeclaration(GD);
+  // D4405: an override shadow, "<name>.contract.override.<pair>".
+  std::string ShadowName =
+      Pair ? (Name + ".contract.override." + llvm::Twine(Pair)).str()
+           : (Name + ".contract.proof").str();
   llvm::Function *Shadow = llvm::Function::Create(
       Real->getFunctionType(), llvm::GlobalValue::InternalLinkage,
-      Real->getAddressSpace(), Name + ".contract.proof", &getModule());
+      Real->getAddressSpace(), ShadowName, &getModule());
   Shadow->copyAttributesFrom(Real);
   Shadow->setLinkage(llvm::GlobalValue::InternalLinkage);
   Shadow->setVisibility(llvm::GlobalValue::DefaultVisibility);
@@ -742,6 +925,8 @@ void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name) {
 
   ContractShadowFunction State;
   State.InShadow = true;
+  if (Pair)
+    State.Override = &getContractShadowState().OverridePairs[Pair - 1];
   DiagnosticsEngine &Diags = getDiags();
   bool SavedSuppress = Diags.getSuppressAllDiagnostics();
   Diags.setSuppressAllDiagnostics(true);
@@ -754,6 +939,15 @@ void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name) {
   Diags.setSuppressAllDiagnostics(SavedSuppress);
   Shadow->addFnAttr(cs::ShadowAttr,
                     State.UnguaranteedAssumption ? "conditional" : "");
+  if (!Pair)
+    return;
+  Shadow->addFnAttr(cs::OverrideAttr, llvm::utostr(Pair));
+  llvm::SmallVector<llvm::Metadata *, 4> Relied;
+  for (unsigned Id : State.Relied)
+    Relied.push_back(llvm::ConstantAsMetadata::get(
+        llvm::ConstantInt::get(llvm::Type::getInt32Ty(getLLVMContext()), Id)));
+  Shadow->setMetadata(cs::ReliedMD,
+                      llvm::MDTuple::get(getLLVMContext(), Relied));
 }
 
 void CodeGenModule::emitContractProofShadows() {
@@ -764,8 +958,8 @@ void CodeGenModule::emitContractProofShadows() {
   // predicate uses), which may defer evaluations of their own.
   while (St.NextPending < St.Pending.size()) {
     while (St.NextPending < St.Pending.size()) {
-      auto [GD, Name] = St.Pending[St.NextPending++];
-      emitContractProofShadow(GD, Name);
+      auto [GD, Name, Pair] = St.Pending[St.NextPending++];
+      emitContractProofShadow(GD, Name, Pair);
     }
     EmitDeferred();
   }
@@ -778,34 +972,35 @@ void CodeGenModule::reportContractProofsNow() {
     SourceLocation Loc;
     SourceRange Range, PredRange;
     getObligationLocations(O, Loc, Range, PredRange);
-    reportContractObligation(getDiags(), O.Flags, Loc, Range, PredRange,
-                             O.Decision == cs::TakenAlwaysFalse
-                                 ? ContractProofResult::AlwaysFalse
-                                 : ContractProofResult::Unproven,
-                             &getContext(), O.DiagContext);
+    reportContractObligation(
+        getDiags(), O.Flags, Loc, Range, PredRange,
+        O.Decision == cs::TakenAlwaysFalse ? ContractProofResult::AlwaysFalse
+                                           : ContractProofResult::Unproven,
+        &getContext(), O.DiagContext,
+        O.Override ? StringRef(O.Override->BaseName) : StringRef());
   }
   ContractShadowData->Obligations.clear();
 }
 
-void CodeGen::reportContractObligation(DiagnosticsEngine &Diags, unsigned Flags,
-                                       SourceLocation Loc, SourceRange Range,
-                                       SourceRange PredRange,
-                                       ContractProofResult R,
-                                       const ASTContext *Ctx,
-                                       unsigned DiagContext) {
+void CodeGen::reportContractObligation(
+    DiagnosticsEngine &Diags, unsigned Flags, SourceLocation Loc,
+    SourceRange Range, SourceRange PredRange, ContractProofResult R,
+    const ASTContext *Ctx, unsigned DiagContext, StringRef OverrideName) {
   bool AlwaysFalse = R == ContractProofResult::AlwaysFalse;
   unsigned ID = (Flags & cs::Prove)
                     ? (AlwaysFalse ? diag::err_contract_always_false
                                    : diag::err_contract_unproven)
                     : (AlwaysFalse ? diag::warn_contract_always_false
                                    : diag::warn_contract_unproven);
+  // D4405: an override pair's is at D::f's definition, naming B::f.
+  bool Override = Flags & cs::Override;
   if (!(Flags & cs::CallerSide)) {
-    Diags.Report(Loc, ID) << PredRange;
+    Diags.Report(Loc, ID) << PredRange << Override << OverrideName;
     if (Ctx)
       Ctx->emitContractDiagnosticContext(Diags, DiagContext);
     return;
   }
-  Diags.Report(Loc, ID) << Range;
+  Diags.Report(Loc, ID) << Range << Override << OverrideName;
   if (Ctx)
     Ctx->emitContractDiagnosticContext(Diags, DiagContext);
   // The note follows the diagnostic, so it is dropped with a silenced warning.

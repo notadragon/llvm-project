@@ -559,18 +559,22 @@ def warn_contract_proving_semantic_needs_p4405 : Warning<
   "'-fcontract-analysis-semantic=%1' requires}0 '-fcontracts-p4405'; "
   "'ignore' is used instead">,
   InGroup<ContractConfiguration>;
-def err_contract_unproven : Error<"contract assertion cannot be proven">;
-def warn_contract_unproven : Warning<"contract assertion cannot be proven">,
+def err_contract_unproven : Error<
+  "contract assertion cannot be proven%select{| for a call through '%1'}0">;
+def warn_contract_unproven : Warning<
+  "contract assertion cannot be proven%select{| for a call through '%1'}0">,
   InGroup<ContractUnproven>;
-def err_contract_always_false : Error<"contract predicate is always false">;
-def warn_contract_always_false : Warning<"contract predicate is always false">,
+def err_contract_always_false : Error<
+  "contract predicate is always false%select{| for a call through '%1'}0">;
+def warn_contract_always_false : Warning<
+  "contract predicate is always false%select{| for a call through '%1'}0">,
   InGroup<ContractUnproven>;
 def note_contract_unproven_predicate : Note<
   "the predicate of the contract assertion">;
 def note_contract_instantiation_context : Note<"%0">;
 def remark_contract_proof : Remark<
-  "proof shadow: %select{proven, sound|proven, conditional|not proven|always "
-  "false}0%select{|; assumed}1">,
+  "%select{proof|override}2 shadow: %select{proven, sound|proven, "
+  "conditional|not proven|always false}0%select{|; assumed}1">,
   InGroup<ContractProof>;
 def warn_contract_config_unknown_key : Warning<
   "unknown key '%0' in '%1' object in contract configuration from %2">,

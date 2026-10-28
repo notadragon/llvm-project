@@ -26,7 +26,9 @@
 // of the same evaluation (a constructor's other variant, a proof shadow) is
 // placed the same way.  A strategy may also take over a diagnostic decided
 // at once (takeContractDiagnostic), to issue it in order with the deferred
-// ones.
+// ones.  D4405's override shadows (ContractProveOverride.cpp) are a third,
+// deferring strategy, for the obligations of a virtual function made for a
+// call through a function it overrides (ContractOverridePair).
 //
 //===----------------------------------------------------------------------===//
 
@@ -34,10 +36,14 @@
 #define LLVM_CLANG_LIB_CODEGEN_CONTRACTPROVE_H
 
 #include "clang/Basic/ContractOptions.h"
+#include "llvm/ADT/SmallVector.h"
+#include <string>
 
 namespace clang {
 class ASTContext;
 class ContractStmt;
+class CXXBaseSpecifier;
+class CXXMethodDecl;
 class Expr;
 class FunctionDecl;
 class LangOptions;
@@ -70,6 +76,32 @@ inline bool isContractProofProven(ContractProofResult R) {
          R == ContractProofResult::Conditional;
 }
 
+/// D4405, "Virtual Functions": an override pair, a defined virtual function
+/// D::f and one function B::f it overrides, directly or indirectly.  Its
+/// obligations -- D::f's preconditions for a call through B::f (and, without
+/// override shadows, B::f's postconditions) -- are evaluations of D::f's (or
+/// B::f's) assertions made for that pair, at D::f's definition.
+struct ContractOverridePair {
+  /// D::f, the definition.
+  const CXXMethodDecl *Derived = nullptr;
+  /// B::f, and its declaration with the contract assertions (null if it has
+  /// none: its pair has no premises, DECISIONS.md E156).
+  const CXXMethodDecl *Base = nullptr;
+  const FunctionDecl *BaseWithContracts = nullptr;
+  /// The pair's evaluations' identity (with the assertion) and location:
+  /// an expression standing for D::f's definition.
+  const Expr *Site = nullptr;
+  /// The derived-to-base path from D's class to B's, which `this' takes.
+  llvm::SmallVector<const CXXBaseSpecifier *, 4> Path;
+  /// B::f's name, as a diagnostic names it.
+  std::string BaseName;
+  /// Its number in the module, from 1.
+  unsigned Index = 0;
+  /// Whether its obligations are decided in an override shadow of its own
+  /// (-fcontracts-prove-override, the module optimized, D::f shadowable).
+  bool Shadows = false;
+};
+
 /// One evaluation with prove or diagnose, as the emission point sees it.
 struct ContractProofQuery {
   ASTContext &Ctx;
@@ -89,6 +121,13 @@ struct ContractProofQuery {
   /// The function being emitted, in which a deferring strategy places its
   /// marker.  Null if there is none.
   CodeGenFunction *CGF = nullptr;
+  /// D4405: for an obligation of an override pair, the pair (CallSite is its
+  /// Site); null otherwise.
+  const ContractOverridePair *Override = nullptr;
+  /// With Override: decided in the pair's override shadow, with B::f's
+  /// preconditions given (ContractProveOverrideStrategy); otherwise an
+  /// obligation of D::f itself, with nothing given (DECISIONS.md E157).
+  bool OverrideShadow = false;
 };
 
 /// A proving strategy.  A plain aggregate, so that the registry is
@@ -137,6 +176,9 @@ extern const ContractProofStrategy ContractProveFoldStrategy;
 
 /// -fcontracts-prove-shadow (ContractProveShadow.cpp).
 extern const ContractProofStrategy ContractProveShadowStrategy;
+
+/// -fcontracts-prove-override (ContractProveOverride.cpp).
+extern const ContractProofStrategy ContractProveOverrideStrategy;
 
 } // namespace CodeGen
 } // namespace clang

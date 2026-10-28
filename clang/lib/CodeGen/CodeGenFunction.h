@@ -509,9 +509,33 @@ public:
   /// (at the call \p CallSite of \p Callee for a caller-side one, with its
   /// arguments for the parameters): in a proof shadow as the obligation, in a
   /// real function as the assumption -fcontracts-prove-assume may keep.
-  void emitContractShadowPredicate(unsigned Id, const ContractStmt &S,
-                                   const Expr *CallSite,
-                                   const FunctionDecl *Callee);
+  /// For an override pair's obligation (D4405), \p Override, which gives an
+  /// assertion of its B::f D::f's parameters and the B subobject.
+  void emitContractShadowPredicate(
+      unsigned Id, const ContractStmt &S, const Expr *CallSite,
+      const FunctionDecl *Callee,
+      const struct ContractOverridePair *Override = nullptr);
+  /// P4405: emit the predicate of \p S, as emitContractShadowPredicate binds
+  /// it, its calls and writes tagged as obligation \p Tag's (none if -1).
+  llvm::Value *emitContractShadowCondition(
+      const ContractStmt &S, const Expr *CallSite, const FunctionDecl *Callee,
+      const struct ContractOverridePair *Override, int Tag);
+  /// P4405: `if (!Pred) unreachable'.
+  void emitContractShadowUnreachableUnless(llvm::Value *Pred);
+  /// D4405: in an override shadow, emit ordinary obligation \p Id, the
+  /// evaluation of \p S, as a premise its proofs rely on.
+  void emitContractShadowPremise(unsigned Id, const ContractStmt &S,
+                                 const Expr *CallSite,
+                                 const FunctionDecl *Callee);
+  /// D4405 (ContractProveOverride.cpp): at the entry of a virtual function's
+  /// definition, its override pairs' obligations at entry -- in an override
+  /// shadow, with the pair's premises -- and the snapshots their B::f
+  /// assertions read.
+  void emitContractOverrideEntry();
+  /// D4405: after the function's postconditions, with its result \p RV (null
+  /// if none, or returned in memory), the obligations its override pairs
+  /// make at each return.
+  void emitContractOverridePosts(llvm::Value *RV);
   /// D4405: whether the analysis evaluation of \p S is placed where \p S is
   /// emitted in this function -- the body of a function, for a postcondition
   /// or an assertion (in C, for a precondition too), and not a P3097 wrapper.
