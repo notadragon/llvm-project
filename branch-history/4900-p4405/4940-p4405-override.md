@@ -12,29 +12,32 @@ the contract assertions of `B::f`, which the caller sees, and those of the
 final overrider `D::f`, which it does not, so no caller can analyze whether
 `D::f` honors the contract it overrides.  For each function `B::f` that a
 virtual function `D::f` defined in the translation unit overrides, directly
-or indirectly, the analysis evaluations of `D::f`'s preconditions for a call
-through `B::f` -- each with that precondition's own analysis semantic,
-resolved as for any other -- are made in an override shadow of `D::f` that
-takes `B::f`'s preconditions as given.  An unproven one is diagnosed at
-`D::f`'s definition, "contract assertion cannot be proven for a call
-through 'B::f'" (or "contract predicate is always false for a call through
-'B::f'"), with a note at the predicate.  A `B::f` without contract
-assertions gives a pair with nothing given, so `D::f`'s preconditions must
-hold for any argument.
+or indirectly, the analysis evaluations for a call through `B::f` -- of
+`D::f`'s preconditions at entry, and at each return of `D::f`'s
+postconditions, each ahead of its own check, and of `B::f`'s
+postconditions, after all of `D::f`'s checks, each with that assertion's
+own analysis semantic, resolved as for any other -- are made in an override
+shadow of `D::f` that takes `B::f`'s preconditions as given.  An unproven
+one is diagnosed at `D::f`'s definition, "contract assertion cannot be
+proven for a call through 'B::f'" (or "contract predicate is always false
+for a call through 'B::f'"), with a note at the predicate.  A `B::f`
+without contract assertions gives a pair with nothing given, so `D::f`'s
+preconditions must hold for any argument.
 
 `-fcontracts-prove-override` (implied by `-fcontracts-p4405`;
 `-fno-contracts-prove-override` on either side of it) selects the strategy,
 `ContractProveOverrideStrategy` in `CodeGen/ContractProveOverride.cpp`, the
 registry's third entry.  `GenerateCode`, after the prologue, calls
 `emitContractOverrideEntry`: in the real function of a virtual method that
-is not pure, not a destructor and not an `available_externally` copy, it
+is not pure and not an `available_externally` copy, it
 walks `overridden_methods()` recursively, makes one override pair per
 overridden function with an obligation (`ContractOverridePair`, the
 interface's: `D::f`, `B::f`, the derived-to-base path from its last virtual
 base on, as Sema builds a cast's, `B::f`'s name, and an expression standing
 for `D::f`'s definition that identifies the pair's evaluations), and offers
-each obligation with the pair; one the strategy defers queues the pair's
-override shadow, `<name>.contract.override.<n>`, which `4920-p4405-shadow`'s
+each obligation at entry with the pair; one the strategy defers queues the
+pair's override shadow, `<name>.contract.override.<n>`, which
+`4920-p4405-shadow`'s
 machinery emits through `GenerateCode` and decides like any proof shadow.
 There the same hook emits the pair's premises -- `B::f`'s preconditions, as
 `if (!pred) unreachable`, `B::f`'s parameters `D::f`'s by position and
@@ -49,6 +52,33 @@ and an error issued during code generation does not keep it from deciding
 the override shadows.  Clang generates only the functions a translation
 unit emits, so an inline overrider whose vtable is emitted elsewhere is
 never analyzed.
+
+At each return, `EmitContractStmtAsFullStmt` offers each of `D::f`'s
+postconditions for each pair ahead of its own analysis evaluation
+(`emitContractOverrideOwnPost`), and `EmitPostContracts`, on its way out,
+`B::f`'s postconditions (`emitContractOverridePosts`): in the pair's
+override shadow they read `B::f`'s parameters as `D::f`'s -- a by-value one
+`D::f` receives as its own object from a copy taken at entry, since the
+P3097 wrapper checks the postcondition with its own copy --, `this` as the
+`B` subobject converted at entry, and the result as `D::f`'s, converted to
+`B::f`'s return type for a covariant one (null-checked for a pointer).  A
+postcondition with captures is decided at once, as its own analysis
+evaluation is.
+
+Virtual destructors override too, implicitly defined ones included.  Only
+the variant a delete through a base runs whole is analyzed: the
+base-object destructor of a class without virtual bases, and the
+complete-object destructor of one with virtual bases (not of an abstract
+class, whose complete-object destructor is a trap), whose override shadow
+runs the whole destructor instead of calling the base-object one
+(`isContractOverrideWholeDestructor`, consulted by `structorVariantDelegates`
+and `EmitDestructorBody`), so that the overridden destructor's
+postconditions are proven after every base is destroyed; the deleting
+destructor holds nothing.  A base-object destructor overriding one with
+contract assertions is never made an alias of its base's, which would leave
+nothing to analyze.  A base class occurring as several subobjects gives one
+pair per subobject when `B::f`'s contract assertions name `this` (each reads
+a different object), one per overridden function otherwise.
 
 Without override shadows -- the flag off, or none can be made -- the same
 obligations are `D::f`'s own, with nothing given: its preconditions are
@@ -86,5 +116,8 @@ it; until then only a `-cc1` command line sees it.  The `-###` lines of
 - clang/lib/CodeGen/CodeGenFunction.h : #2:2
 - clang/lib/CodeGen/CodeGenFunction.cpp : #8:0
 - clang/lib/CodeGen/CGCall.cpp : #3:1
+- clang/lib/CodeGen/CGContracts.cpp : @EmitContractStmtAsFullStmt:1
+- clang/lib/CodeGen/CGClass.cpp : #0:1, /^    \/\/ D4405: an override shadow runs the whole destructor\.$/
+- clang/lib/CodeGen/CGCXX.cpp : /^static bool overridesDestructorWithContracts\(/, #1:1
 - clang/docs/UsersManual.md : #0:1
 - clang/test/Contracts/p4405-override-*.cpp : *

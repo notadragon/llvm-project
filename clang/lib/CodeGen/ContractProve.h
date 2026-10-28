@@ -77,10 +77,12 @@ inline bool isContractProofProven(ContractProofResult R) {
 }
 
 /// D4405, "Virtual Functions": an override pair, a defined virtual function
-/// D::f and one function B::f it overrides, directly or indirectly.  Its
-/// obligations -- D::f's preconditions for a call through B::f (and, without
-/// override shadows, B::f's postconditions) -- are evaluations of D::f's (or
-/// B::f's) assertions made for that pair, at D::f's definition.
+/// D::f and one function B::f it overrides, directly or indirectly (one per
+/// B subobject when B::f's assertions name `this', DECISIONS.md E154).  Its
+/// obligations -- D::f's preconditions and postconditions and B::f's
+/// postconditions for a call through B::f (without override shadows, only
+/// D::f's preconditions and B::f's postconditions) -- are evaluations of
+/// D::f's or B::f's assertions made for that pair, at D::f's definition.
 struct ContractOverridePair {
   /// D::f, the definition.
   const CXXMethodDecl *Derived = nullptr;
@@ -91,7 +93,8 @@ struct ContractOverridePair {
   /// The pair's evaluations' identity (with the assertion) and location:
   /// an expression standing for D::f's definition.
   const Expr *Site = nullptr;
-  /// The derived-to-base path from D's class to B's, which `this' takes.
+  /// The derived-to-base path from D's class to the B subobject, which
+  /// `this' takes.
   llvm::SmallVector<const CXXBaseSpecifier *, 4> Path;
   /// B::f's name, as a diagnostic names it.
   std::string BaseName;

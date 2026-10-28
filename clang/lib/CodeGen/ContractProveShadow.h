@@ -176,9 +176,10 @@ struct ContractShadowModuleState {
   /// (canMakeContractShadows).
   int CanShadow = -1;
   /// D4405: the override pairs, numbered from 1, by (D::f, B::f) canonical
-  /// declarations, and the numbers of each D::f's.
+  /// declarations and B's subobject (DECISIONS.md E154: 0 unless B::f's
+  /// contract assertions name `this'), and the numbers of each D::f's.
   std::deque<ContractOverridePair> OverridePairs;
-  llvm::DenseMap<std::pair<const Decl *, const Decl *>, unsigned>
+  llvm::DenseMap<std::tuple<const Decl *, const Decl *, unsigned>, unsigned>
       OverridePairIds;
   llvm::DenseMap<const Decl *, llvm::SmallVector<unsigned, 2>> OverridePairsOf;
   /// The functions already listed in the premise list (PremisesMD).

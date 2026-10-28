@@ -12,10 +12,31 @@
 //
 // For a defined virtual function D::f and each function B::f it overrides,
 // directly or indirectly (an override pair), an override shadow of D::f takes
-// B::f's preconditions as given and attempts to prove D::f's preconditions at
-// entry, each an analysis evaluation of that precondition with its own
-// analysis semantic, diagnosed at D::f's definition naming B::f
-// (DECISIONS.md E155).  A B::f without contract assertions still gives a
+// B::f's preconditions as given and attempts to prove, in order, D::f's
+// preconditions at entry, then at each return D::f's postconditions, each
+// ahead of its own check, and B::f's postconditions, after all of D::f's
+// checks (as the P3097 wrapper checks them after D::f returns) -- each an
+// analysis evaluation of that assertion with its own analysis semantic,
+// diagnosed at D::f's definition naming B::f (DECISIONS.md E155).  B::f's
+// postconditions see D::f's result, converted to B::f's return type for a
+// covariant one, `this' converted to the B subobject at entry, and D::f's
+// parameters, a by-value one D::f receives as its own object read from a
+// copy taken at entry (E153: the wrapper checks them with its own copy).
+// A postcondition with captures is decided at once (folding only), as its
+// own analysis evaluation is.
+//
+// Virtual destructors override too, implicitly defined ones included
+// (DECISIONS.md E152).  Only the variant a delete through a base runs whole
+// is analyzed: the base-object destructor of a class without virtual bases
+// (the complete-object one calls it, or is an alias of it), and the
+// complete-object destructor of a class with virtual bases, whose override
+// shadow runs the whole destructor body instead of calling the base-object
+// destructor (isContractOverrideWholeDestructor), so that B::~B's
+// postconditions are proven after every base, virtual ones included, is
+// destroyed and D::~D's own after its own checks' place.  The deleting
+// destructor holds nothing.  A base class occurring as several subobjects
+// gives one pair per subobject when B::f's contract assertions name `this',
+// and one per overridden function otherwise (E154).  A B::f without contract assertions still gives a
 // pair, with no premises, so D::f's preconditions must be proven tautological
 // (E156).  B::f's preconditions are evaluated in the callers' translation
 // units, so a proof relying on one is sound only when its label settles it
@@ -29,10 +50,10 @@
 // made when the module is optimized, as for a proof shadow, and D::f can have
 // one.  Without one -- the flag off (DECISIONS.md E157), or no shadow can be
 // made -- the pair's obligations are D::f's own, with nothing given: D::f's
-// preconditions are settled only by folding, and B::f's postconditions are
-// obligations at each return of D::f, proven in its proof shadow, with B::f's
-// parameters D::f's (a by-value one copied at entry, E153), `this' the B
-// subobject and the result converted to B::f's return type.
+// preconditions are settled only by folding, D::f's postconditions need
+// nothing beyond their own analysis evaluations, and B::f's postconditions
+// are obligations at each return of D::f, proven in its proof shadow, read
+// as in an override shadow.
 //
 // Clang generates only the functions a translation unit emits, so an inline
 // overrider whose vtable is emitted elsewhere is never analyzed here
@@ -100,24 +121,75 @@ static void collectAnalyzed(
   }
 }
 
-/// The derived-to-base path from \p Derived to \p Base, as Sema builds a
-/// cast's (BuildBasePathArray): the first path, from its last virtual base
-/// on, which GetAddressOfBaseClass finds through \p Derived's vtable.
-static void getBasePath(const CXXRecordDecl *Derived, const CXXRecordDecl *Base,
-                        SmallVectorImpl<const CXXBaseSpecifier *> &Path) {
+using BasePath = SmallVector<const CXXBaseSpecifier *, 4>;
+
+/// The derived-to-base paths from \p Derived to each \p Base subobject, as
+/// Sema builds a cast's (BuildBasePathArray): from the path's last virtual
+/// base on, which GetAddressOfBaseClass finds through \p Derived's vtable.
+/// A virtual base reached by several paths is one subobject, its first path.
+static void getBasePaths(const CXXRecordDecl *Derived,
+                         const CXXRecordDecl *Base,
+                         SmallVectorImpl<BasePath> &Out) {
   CXXBasePaths Paths(/*FindAmbiguities=*/true, /*RecordPaths=*/true,
                      /*DetectVirtual=*/false);
   if (!Derived->isDerivedFrom(Base, Paths))
     return;
-  const CXXBasePath &First = Paths.front();
-  unsigned Start = 0;
-  for (unsigned I = First.size(); I != 0; --I)
-    if (First[I - 1].Base->isVirtual()) {
-      Start = I - 1;
-      break;
+  // A subobject is identified by its path from the last virtual base on,
+  // the virtual base by its class (each class deriving from it virtually has
+  // a base specifier of its own for it).
+  SmallVector<SmallVector<const void *, 4>, 2> Keys;
+  for (const CXXBasePath &Path : Paths) {
+    unsigned Start = 0;
+    for (unsigned I = Path.size(); I != 0; --I)
+      if (Path[I - 1].Base->isVirtual()) {
+        Start = I - 1;
+        break;
+      }
+    SmallVector<const void *, 4> Key;
+    BasePath Suffix;
+    for (unsigned I = Start, E = Path.size(); I != E; ++I) {
+      const CXXBaseSpecifier *Spec = Path[I].Base;
+      Key.push_back(Spec->isVirtual() ? static_cast<const void *>(
+                                            Spec->getType()
+                                                ->getAsCXXRecordDecl()
+                                                ->getCanonicalDecl())
+                                      : Spec);
+      Suffix.push_back(Spec);
     }
-  for (unsigned I = Start, E = First.size(); I != E; ++I)
-    Path.push_back(First[I].Base);
+    if (llvm::is_contained(Keys, Key))
+      continue;
+    Keys.push_back(std::move(Key));
+    Out.push_back(std::move(Suffix));
+  }
+}
+
+/// The derived-to-base path from \p Derived to its first \p Base subobject.
+static void getBasePath(const CXXRecordDecl *Derived, const CXXRecordDecl *Base,
+                        BasePath &Path) {
+  SmallVector<BasePath, 2> Paths;
+  getBasePaths(Derived, Base, Paths);
+  if (!Paths.empty())
+    Path = Paths.front();
+}
+
+/// Whether a contract assertion of \p FD's (its declaration with them)
+/// names `this', explicitly or by naming a member (DECISIONS.md E154).
+static bool contractsNameThis(const FunctionDecl *WithContracts) {
+  if (!WithContracts)
+    return false;
+  for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
+    SmallVector<const Stmt *, 16> Work{CS->getCond()};
+    while (!Work.empty()) {
+      const Stmt *S = Work.pop_back_val();
+      if (!S)
+        continue;
+      if (isa<CXXThisExpr>(S))
+        return true;
+      for (const Stmt *Child : S->children())
+        Work.push_back(Child);
+    }
+  }
+  return false;
 }
 
 /// The override pairs of the function being emitted, if any were made.
@@ -130,13 +202,16 @@ static ArrayRef<unsigned> getOverridePairsOf(CodeGenModule &CGM,
   return It->second;
 }
 
-/// The override pair (\p MD, \p Base), made if it is new.
-static ContractOverridePair &getOverridePair(CodeGenModule &CGM,
-                                             const CXXMethodDecl *MD,
-                                             const CXXMethodDecl *Base,
-                                             bool Shadows) {
+/// The override pair (\p MD, \p Base) for B's subobject number \p Subobject,
+/// reached by \p Path, made if it is new.
+static ContractOverridePair &
+getOverridePair(CodeGenModule &CGM, const CXXMethodDecl *MD,
+                const CXXMethodDecl *Base, unsigned Subobject,
+                const BasePath &Path, bool Shadows) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
-  auto Key = std::make_pair(MD->getCanonicalDecl(), Base->getCanonicalDecl());
+  auto Key = std::make_tuple(static_cast<const Decl *>(MD->getCanonicalDecl()),
+                             static_cast<const Decl *>(Base->getCanonicalDecl()),
+                             Subobject);
   auto It = St.OverridePairIds.find(Key);
   if (It != St.OverridePairIds.end())
     return St.OverridePairs[It->second - 1];
@@ -150,27 +225,62 @@ static ContractOverridePair &getOverridePair(CodeGenModule &CGM,
   llvm::raw_string_ostream OS(P.BaseName);
   Base->getNameForDiagnostic(OS, CGM.getContext().getPrintingPolicy(),
                              /*Qualified=*/true);
-  // The first path (DECISIONS.md E154: one pair per overridden function).
-  getBasePath(MD->getParent(), Base->getParent(), P.Path);
+  P.Path.assign(Path.begin(), Path.end());
   St.OverridePairIds.insert({Key, P.Index});
   St.OverridePairsOf[MD->getCanonicalDecl()].push_back(P.Index);
   return P;
 }
 
+/// Whether a delete through a base class runs the destructor variant
+/// \p Type of \p DD whole, so that its override pairs are analyzed there
+/// (DECISIONS.md E152): the base-object destructor of a class without
+/// virtual bases (the complete-object one calls it, or is an alias of it);
+/// the complete-object destructor of one with virtual bases, which the
+/// base-object destructor does not destroy, but not of an abstract class,
+/// whose complete-object destructor is a trap (and never the final
+/// overrider of a virtual destructor call anyway).  Never the deleting
+/// destructor, which calls the complete-object one.
+static bool isAnalyzedDestructorVariant(const CXXDestructorDecl *DD,
+                                        CXXDtorType Type) {
+  const CXXRecordDecl *RD = DD->getParent();
+  if (RD->getNumVBases() == 0)
+    return Type == Dtor_Base;
+  return Type == Dtor_Complete && !RD->isAbstract();
+}
+
 /// The virtual function whose definition \p CGF emits, if its override pairs
-/// are analyzed: not a destructor (VF2b), a pure virtual function (never the
-/// final overrider of a call through a base), a P3097 wrapper or anything
-/// but the definition.
-static const CXXMethodDecl *getOverrider(CodeGenFunction &CGF) {
+/// are analyzed: not a pure virtual function (never the final overrider of a
+/// call through a base), a P3097 wrapper, a destructor variant other than
+/// isAnalyzedDestructorVariant's, or anything but the definition.
+static const CXXMethodDecl *getOverrider(const CodeGenFunction &CGF) {
   const LangOptions &LO = CGF.getLangOpts();
   if (!LO.CPlusPlus || !LO.ContractsP4405 || !LO.ContractsP3097 ||
       CGF.InContractInterfaceEvaluation || CGF.CurFuncIsThunk)
     return nullptr;
   const auto *MD = dyn_cast_or_null<CXXMethodDecl>(CGF.CurGD.getDecl());
-  if (!MD || !MD->isVirtual() || MD->isPureVirtual() ||
-      isa<CXXDestructorDecl>(MD) || CGF.CurCodeDecl != MD)
+  if (!MD || !MD->isVirtual() || MD->isPureVirtual() || CGF.CurCodeDecl != MD)
+    return nullptr;
+  if (const auto *DD = dyn_cast<CXXDestructorDecl>(MD);
+      DD && !isAnalyzedDestructorVariant(DD, CGF.CurGD.getDtorType()))
     return nullptr;
   return MD;
+}
+
+/// Whether \p CGF emits a shadow, or the real function whose override pairs
+/// were made (E150: not an available_externally copy).
+static bool isOverrideEmission(const CodeGenFunction &CGF) {
+  if (CGF.ContractShadow)
+    return CGF.ContractShadow->InShadow;
+  return CGF.CurFn &&
+         CGF.CurFn->getName() == CGF.CGM.getMangledName(CGF.CurGD) &&
+         !CGF.CurFn->hasAvailableExternallyLinkage();
+}
+
+bool CodeGenFunction::isContractOverrideWholeDestructor() const {
+  return ContractShadow && ContractShadow->InShadow &&
+         ContractShadow->Override &&
+         isa_and_nonnull<CXXDestructorDecl>(CurGD.getDecl()) &&
+         CurGD.getDtorType() == Dtor_Complete && getOverrider(*this);
 }
 
 //===----------------------------------------------------------------------===//
@@ -376,51 +486,99 @@ void CodeGenFunction::emitContractOverrideEntry() {
   }
 
   // The real function: make its pairs, and offer each pair's obligations at
-  // entry -- D::f's preconditions -- at once.  E150: not an
-  // available_externally copy, which the translation unit that emits D::f
-  // analyzes.
+  // entry -- D::f's preconditions -- at once (those at each return are
+  // offered where they are emitted).  E150: not an available_externally
+  // copy, which the translation unit that emits D::f analyzes.
   if (ContractShadow || CurFn->getName() != CGM.getMangledName(CurGD) ||
       CurFn->hasAvailableExternallyLinkage())
     return;
   bool Shadows = getLangOpts().ContractsProveOverride &&
                  canMakeContractShadows(CGM) && isContractShadowable();
   SmallVector<std::pair<const ContractStmt *, ContractEvaluationSemantic>, 4>
-      Pres;
+      Pres, OwnPosts;
   collectAnalyzed(Ctx, WithContracts, ContractKind::Pre, Pres);
+  // D::f's postconditions are obligations of each override shadow; without
+  // override shadows their own analysis evaluations are all they need.
+  if (Shadows)
+    collectAnalyzed(Ctx, WithContracts, ContractKind::Post, OwnPosts);
   SmallVector<const CXXMethodDecl *, 4> Bases;
   llvm::SmallPtrSet<const Decl *, 4> Seen;
   collectOverridden(MD, Bases, Seen);
   for (const CXXMethodDecl *Base : Bases) {
-    // Without override shadows, B::f's postconditions are obligations of
-    // D::f's at each return (emitContractOverridePosts).  With them, they
-    // are not analyzed yet (VF2b).
+    const FunctionDecl *BaseWithContracts = getDeclWithContracts(Base);
     SmallVector<std::pair<const ContractStmt *, ContractEvaluationSemantic>, 4>
         Posts;
-    if (!Shadows)
-      collectAnalyzed(Ctx, getDeclWithContracts(Base), ContractKind::Post,
-                      Posts);
-    if (Pres.empty() && Posts.empty())
+    collectAnalyzed(Ctx, BaseWithContracts, ContractKind::Post, Posts);
+    if (Pres.empty() && OwnPosts.empty() && Posts.empty())
       continue;
-    ContractOverridePair &P = getOverridePair(CGM, MD, Base, Shadows);
-    for (auto [CS, Sem] : Pres)
-      CGM.diagnoseUnprovenContract(*CS, Sem, P.Site, /*Callee=*/nullptr, this,
-                                   &P, P.Shadows);
+    // DECISIONS.md E154: one pair per B subobject if B::f's assertions name
+    // `this', which reads a different object in each; otherwise one.
+    SmallVector<BasePath, 2> Paths;
+    getBasePaths(MD->getParent(), Base->getParent(), Paths);
+    if (Paths.empty())
+      Paths.emplace_back();
+    if (!contractsNameThis(BaseWithContracts))
+      Paths.resize(1);
+    for (unsigned I = 0, E = Paths.size(); I != E; ++I) {
+      ContractOverridePair &P =
+          getOverridePair(CGM, MD, Base, I, Paths[I], Shadows);
+      for (auto [CS, Sem] : Pres)
+        CGM.diagnoseUnprovenContract(*CS, Sem, P.Site, /*Callee=*/nullptr,
+                                     this, &P, P.Shadows);
+    }
+  }
+}
+
+void CodeGenFunction::emitContractOverrideOwnPost(const ContractStmt &S) {
+  if (S.getContractKind() != ContractKind::Post || S.isInvalid())
+    return;
+  const CXXMethodDecl *MD = getOverrider(*this);
+  if (!MD || !isOverrideEmission(*this))
+    return;
+  const FunctionDecl *WithContracts = getDeclWithContracts(MD);
+  if (!WithContracts ||
+      !llvm::is_contained(WithContracts->getContracts()->contracts(), &S))
+    return;
+  ContractEvaluationSemantic Sem =
+      S.ensureAnalysisSemantic(getContext(), WithContracts->getDeclContext());
+  if (!isProvingContractSemantic(Sem))
+    return;
+  for (unsigned I : getOverridePairsOf(CGM, MD)) {
+    const ContractOverridePair &P =
+        CGM.getContractShadowState().OverridePairs[I - 1];
+    // In an override shadow, only its own pair's obligation is emitted.
+    if (!P.Shadows || (ContractShadow && ContractShadow->InShadow &&
+                       ContractShadow->Override != &P))
+      continue;
+    CGM.diagnoseUnprovenContract(S, Sem, P.Site, /*Callee=*/nullptr, this, &P,
+                                 /*OverrideShadow=*/true);
   }
 }
 
 void CodeGenFunction::emitContractOverridePosts(llvm::Value *RV) {
   const CXXMethodDecl *MD = getOverrider(*this);
-  if (!MD)
+  if (!MD || !isOverrideEmission(*this))
     return;
   ArrayRef<unsigned> Pairs = getOverridePairsOf(CGM, MD);
   if (Pairs.empty())
     return;
   ASTContext &Ctx = getContext();
   bool InShadow = ContractShadow && ContractShadow->InShadow;
+  // A complete-object destructor that calls the base-object one emits none
+  // of D::~D's own postconditions: offer their obligations here, in the real
+  // function (its override shadows run the whole destructor and emit them
+  // ahead of their checks, isContractOverrideWholeDestructor).
+  if (!InShadow && structorVariantDelegates())
+    if (const FunctionDecl *WithContracts = getDeclWithContracts(MD))
+      for (const ContractStmt *CS : WithContracts->getContracts()->contracts())
+        emitContractOverrideOwnPost(*CS);
   for (unsigned I : Pairs) {
     const ContractOverridePair &P =
         CGM.getContractShadowState().OverridePairs[I - 1];
-    if (P.Shadows)
+    // With override shadows, B::f's postconditions are emitted in the pair's
+    // own; without them, in D::f's proof shadow.
+    if (InShadow && (P.Shadows ? ContractShadow->Override != &P
+                               : ContractShadow->Override != nullptr))
       continue;
     SmallVector<std::pair<const ContractStmt *, ContractEvaluationSemantic>, 4>
         Posts;
@@ -473,7 +631,7 @@ void CodeGenFunction::emitContractOverridePosts(llvm::Value *RV) {
     }
     for (auto [CS, Sem] : Posts)
       CGM.diagnoseUnprovenContract(*CS, Sem, P.Site, /*Callee=*/nullptr, this,
-                                   &P, /*OverrideShadow=*/false);
+                                   &P, P.Shadows);
     ReturnValue = SavedReturnValue;
   }
 }

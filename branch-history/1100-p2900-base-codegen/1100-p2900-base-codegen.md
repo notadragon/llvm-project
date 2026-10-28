@@ -70,6 +70,14 @@ call `noteContractEvaluation`.  `CodeGenFunction.cpp` has the guard,
 `CGContracts.cpp` the note, `CodeGenFunction.h` the flag; the tests are
 `6970-refinable-body-tests`.
 
+**A destructor with contract assertions is never an alias of its base's.**
+With constructor aliases on and optimization, `TryEmitBaseDestructorAsAlias`
+emits a base-object destructor whose body is empty, whose members need no
+destruction and whose one base with a nontrivial destructor is at offset 0
+as an alias of that base's base-object destructor; an empty body still
+evaluates the destructor's contract assertions, so a destructor with any is
+emitted as a function of its own.
+
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and
 `ASTContext::BuildViolationObject`, `1060-p2900-base-sema-core` and
@@ -96,9 +104,10 @@ every contract at its default semantic and silently ignores any
 configuration, rather than failing to build.
 
 ## Contents
-- clang/lib/CodeGen/CGClass.cpp : #0
+- clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2
+- clang/lib/CodeGen/CGCXX.cpp : #1:0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2, #3:4
-- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
+- clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:2, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
 - clang/lib/CodeGen/CGDecl.cpp : #0, #1
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #2, #4

@@ -3,9 +3,9 @@
 
 // D4405R0, "Virtual Functions": a constexpr virtual function gets its
 // override shadows like any other, and constant evaluation of it is
-// unaffected: nothing of an override shadow is in the function's code.
-// D::g modifies a parameter B::g's postcondition names, which is not
-// analyzed in an override shadow yet (VF2b-Clang).
+// unaffected: nothing of an override shadow is in the function's code,
+// neither the obligations nor the copy of D::g's `x' that B::g's
+// postcondition reads (DECISIONS.md E153), proven.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-constexpr.C
 

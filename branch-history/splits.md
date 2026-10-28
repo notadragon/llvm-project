@@ -256,6 +256,25 @@ way out, makes the obligations of a virtual function's override pairs
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
+## clang/lib/CodeGen/CGClass.cpp#0
+
+`structorVariantDelegates` is the base facility's; the early exit for the
+override shadow of a complete-object destructor, which runs the whole
+destructor instead of calling the base-object one, is
+`4940-p4405-override`'s.
+
+- +/^      \/\/ D4405: an override shadow runs the whole destructor\.$/
+- +/^      return !isa_and_nonnull<CXXTryStmt>\(Dtor->getBody\(\)\);$/
+
+## clang/lib/CodeGen/CGCXX.cpp#1
+
+`TryEmitBaseDestructorAsAlias` refuses a destructor with contract
+assertions, whose body evaluates them (the base facility's, CLANG-869),
+and, under D4405, one overriding a destructor with contract assertions,
+whose override pairs are analyzed in its own body (`4940-p4405-override`).
+
+- +/^  \/\/ D4405: a virtual destructor overriding one with contract assertions is$/
+
 ## clang/lib/CodeGen/CGExprCXX.cpp#2
 
 Two lexical P3100 checks of a member function called on `*this`, one
@@ -301,6 +320,15 @@ those apply to the analysis evaluation, placed on its own) is
 - +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  const auto Style = \[&\]\(\) \{$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.92
+
+`EmitContractStmtAsFullStmt` is the base facility's; ahead of a
+postcondition's own analysis evaluation, the hook placing a virtual
+function's override pairs' obligations of it is `4940-p4405-override`'s.
+
+- +/^  \/\/ D4405: a virtual function's postcondition is analyzed first for each$/
+- +/^  if \(isContractAnalyzedHere\(S\)\) \{$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.0
 

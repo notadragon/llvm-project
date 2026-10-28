@@ -149,6 +149,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/default-handler-demangle-leak.cpp : *
 - clang/test/Contracts/default-outofline-contract.cpp : *
 - clang/test/Contracts/deleted-violation-handler.cpp : *
+- clang/test/Contracts/dtor-contracts-base-alias.cpp : *
 - clang/test/Contracts/dtor-contracts-no-ctor-aliases.cpp : *
 - clang/test/Contracts/dtor-redecl-contracts-not-compared.cpp : *
 - clang/test/Contracts/explicit-spec-contract-dropped.cpp : *
