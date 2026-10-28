@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-868
+**Next ID:** CLANG-869
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
 | CLANG-842 | Mirror gnu_gcc `g++.dg/contracts/cpp26/p3097-virtual-reference-return.C` (GCC-678): the P3097 interface wrapper of a virtual function returning a reference must return the final overrider's object.  No Clang test covers it.  Found 2026-10-25 by the cross-compiler owed-work cleanup | task | `clang/test/Contracts/Runnable/` |
+| CLANG-868 | D4405R0 "Virtual Functions": override shadows (notadragon_wg21 `p4405-milestones.md` VF2a-Clang and VF2b-Clang; design `docs/superpowers/specs/2026-10-27-d4405-override-shadows-design.md`, DECISIONS.md E150-E157), mirroring gnu_gcc VF1a-VF1c (`6026d48a911`, `3e053ad1217`, `f7f8ead19af`).  For each function `B::f` a defined virtual `D::f` overrides, directly or indirectly, an override shadow of `D::f` takes `B::f`'s preconditions as given and proves `D::f`'s preconditions (entry), `D::f`'s postconditions and `B::f`'s postconditions (each return), diagnosed at `D::f`'s definition naming `B::f`; `-fcontracts-prove-override` (implied by `-fcontracts-p4405`) and its fallback without override shadows (E157).  VF2a: the machinery, the entry side, E150/E151/E155/E156/E157.  VF2b: the return side in override shadows, destructors (E152), parameter snapshots (E153), repeated subobjects (E154), templates, cost.  Filed 2026-10-27 (VF2a-Clang) | task | `clang/lib/CodeGen/ContractProve*.cpp`, `ContractShadowDecide.cpp`; `clang/test/Contracts/p4405-override-*.cpp` |
