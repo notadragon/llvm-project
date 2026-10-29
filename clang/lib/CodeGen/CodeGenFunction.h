@@ -489,6 +489,15 @@ public:
   void DiagnoseImplicitDtorProvingContracts(const CXXDestructorDecl *DD,
                                             Address This,
                                             const Expr *Site = nullptr);
+  /// D4405: where an implicit destructor call that no expression shows is
+  /// diagnosed: the end of the function being emitted.
+  const Expr *getContractFallbackDestroySite();
+  /// D4405 (notadragon_wg21 DECISIONS.md E160 (a)): place the analysis
+  /// evaluations of the destructor call that destroys the already-built
+  /// subobject of type \p Ty at \p Addr of an aggregate whose initialization
+  /// goes on, whether or not that partial-destruction cleanup is ever
+  /// emitted.  Emits no code of its own.
+  void DiagnosePartialAggregateDtorProvingContracts(QualType Ty, Address Addr);
 
   /// P4405: InsertHelper's hook, which tags \p I if it is emitted for the
   /// predicate of an obligation.

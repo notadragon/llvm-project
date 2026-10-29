@@ -685,18 +685,38 @@ void CodeGenFunction::DiagnoseImplicitDtorProvingContracts(
     if (It != ContractDestroySites.end())
       Site = It->second;
   }
-  if (!Site) {
-    // A member or a base destroyed by the function being emitted, an array
-    // element, an object whose destruction no expression shows: diagnosed
-    // at the end of that function.
-    SourceLocation Loc = CurCodeDecl ? CurCodeDecl->getLocation()
-                                     : SourceLocation();
-    if (const auto *FD = dyn_cast_or_null<FunctionDecl>(CurCodeDecl))
-      if (const Stmt *Body = FD->getBody())
-        Loc = Body->getEndLoc();
-    Site = CGM.getContractImplicitCallSite(CurCodeDecl, Loc);
-  }
+  if (!Site)
+    Site = getContractFallbackDestroySite();
   DiagnoseCallerSideProvingContracts(DD, Site, This.emitRawPointer(*this));
+}
+
+const Expr *CodeGenFunction::getContractFallbackDestroySite() {
+  // A member or a base destroyed by the function being emitted, an array
+  // element, an object whose destruction no expression shows: diagnosed at
+  // the end of that function.
+  SourceLocation Loc =
+      CurCodeDecl ? CurCodeDecl->getLocation() : SourceLocation();
+  if (const auto *FD = dyn_cast_or_null<FunctionDecl>(CurCodeDecl))
+    if (const Stmt *Body = FD->getBody())
+      Loc = Body->getEndLoc();
+  return CGM.getContractImplicitCallSite(CurCodeDecl, Loc);
+}
+
+void CodeGenFunction::DiagnosePartialAggregateDtorProvingContracts(
+    QualType Ty, Address Addr) {
+  if (!getLangOpts().ContractsP4405 || !HaveInsertPoint() ||
+      Ty.isDestructedType() != QualType::DK_cxx_destructor)
+    return;
+  const auto *RD = getContext().getBaseElementType(Ty)->getAsCXXRecordDecl();
+  if (!RD)
+    return;
+  // Where the cleanup itself would place it, so that the evaluation is the
+  // same one when the cleanup is emitted too: an array is destroyed element
+  // by element, at addresses no expression shows.
+  DiagnoseImplicitDtorProvingContracts(
+      RD->getDestructor(), Addr,
+      getContext().getAsArrayType(Ty) ? getContractFallbackDestroySite()
+                                      : nullptr);
 }
 
 bool CodeGenFunction::isContractAnalyzedHere(const ContractStmt &S) const {

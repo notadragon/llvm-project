@@ -20,6 +20,19 @@
 // diagnostic; Clang gives A's implicit destructor no "synthesized method"
 // note.
 //
+// The member's destructor is potentially invoked ([dcl.init.aggr]) even when
+// nothing after it can throw (`A e1{DP(), 1};', a `noexcept' call after it):
+// Clang then emits no partial-destruction cleanup, but the call is analyzed
+// all the same, as gnu_gcc does (notadragon_wg21 DECISIONS.md E160 (a)) --
+// for a base, a member initialized by parentheses, a lambda's capture and an
+// array's element too.  A later initialization is one the initializer or a
+// default member initializer gives; a member left to implicit
+// value-initialization (`A e6{DP()};') is not one, and the last member
+// (`L e7{1, DP()};') has nothing after it.  A base or an array element built
+// by no expression of its own is diagnosed at the end of the function or at
+// the variable.  Analysis only: p4405-analysis-elided-temporary-aggregate-
+// same-code.cpp shows the code is unchanged.
+//
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-elided-temporary-aggregate.C
 
 #include <contracts>
@@ -38,7 +51,7 @@ int g;
 
 struct DP {
   DP();
-  ~DP() pre<always_diagnose>(g > 0); // expected-note 6 {{the predicate of the contract assertion}}
+  ~DP() pre<always_diagnose>(g > 0); // expected-note 21 {{the predicate of the contract assertion}}
 };
 DP make();
 int thr();
@@ -57,3 +70,47 @@ void f() {
   (void)b;
   (void)c;
 }
+
+// E160 (a): nothing after the member can throw.
+int nothr() noexcept;
+struct DN {
+  DN() noexcept;
+  ~DN() pre<always_diagnose>(g > 0); // expected-note 3 {{the predicate of the contract assertion}} expected-note 2 {{precondition here}}
+};
+struct AI { DP p; int i = 5; }; // expected-warning {{contract assertion cannot be proven}}
+struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be proven}}
+// D declares its destructor (an aggregate may), defined in no TU here, so
+// only its base's partial cleanup is analyzed; an implicit one would be an
+// alias of `~DP' with optimization, and never analyzed.
+struct D : DP { int i; ~D(); };
+
+A e1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
+A e2{DP(), nothr()}; // expected-warning {{contract assertion cannot be proven}}
+A e3(DP(), 1); // expected-warning {{contract assertion cannot be proven}}
+D e4{{}, 1}; // expected-warning {{contract assertion cannot be proven}}
+AI e5{DP()}; // expected-warning {{contract assertion cannot be proven}}
+A e6{DP()};
+L e7{1, DP()};
+struct SE { static A se; };
+A SE::se{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
+DN e8[2] = {DN(), DN()}; // expected-warning 2 {{contract assertion cannot be proven}} expected-note {{'e8', of static storage duration, is destroyed by a call through the address of its destructor}}
+
+void h() {
+  A b1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
+  static A b2{DP(), nothr()}; // expected-warning {{contract assertion cannot be proven}}
+  A b3(DP(), 1); // expected-warning {{contract assertion cannot be proven}}
+  D b4{{}, 1};
+  static AI b5{DP()}; // expected-warning {{contract assertion cannot be proven}}
+  A b6{DP()};
+  L b7{1, DP()};
+  auto b8 = [p = DP(), i = 1] {}; // expected-warning 2 {{contract assertion cannot be proven}}
+  static DN b9[2] = {DN(), DN()}; // expected-warning 2 {{contract assertion cannot be proven}} expected-note {{'b9', of static storage duration, is destroyed by a call through the address of its destructor}}
+  (void)b1;
+  (void)b2;
+  (void)b3;
+  (void)b4;
+  (void)b5;
+  (void)b6;
+  (void)b7;
+  (void)b8;
+} // expected-warning 2 {{contract assertion cannot be proven}}

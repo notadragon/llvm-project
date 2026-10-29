@@ -81,7 +81,15 @@ call -- an automatic variable or a temporary going out of scope, a
 delete-expression (also through P3097's wrapper), a member or base
 destroyed -- whose site is an expression standing for the call
 (`getContractImplicitCallSite`, `noteContractDestroySite`,
-`DiagnoseImplicitDtorProvingContracts`, from `EmitCXXDestructorCall`).  A
+`DiagnoseImplicitDtorProvingContracts`, from `EmitCXXDestructorCall`).
+The destructor of an aggregate's subobject is potentially invoked by the
+aggregate's initialization ([dcl.init.aggr]): once a later subobject is
+initialized by the initializer or a default member initializer, the call
+that would destroy an already-built base, member, capture or array element
+is analyzed, whether or not the partial-destruction cleanup is emitted --
+it is not when nothing after the subobject can throw -- and nothing is
+emitted for it (`PartialDtorAnalysis` in `CGExprAgg.cpp`,
+`DiagnosePartialAggregateDtorProvingContracts`).  A
 constructor or destructor call gives a predicate naming `this` its object
 (`CodeGenFunction::ContractCallObject`); the proof shadow now defers such
 calls, and a lambda's call operator whose predicate names no capture
@@ -153,7 +161,8 @@ objects' and temporaries' destructors, constructor (with the elided temporaries 
 prvalue), destructor and class-returning calls, the manifestly
 constant-evaluated contexts and constant destruction, which have none, an
 elided temporary's destructor call, which has none either, and the
-cleanup of an aggregate member built before the initialization throws),
+cleanup of an aggregate member built before the initialization throws,
+analyzed also when nothing after it can throw, with the code unchanged),
 `Runnable/p4405-analysis-runtime-run.cpp`, `-elided-temporary-run.cpp`,
 `-elided-temporary-aggregate-run.cpp`,
 `p4405-constexpr-enforce.cpp`
@@ -222,11 +231,11 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
-- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
+- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
 - clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/
 - clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/
-- clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/
+- clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/, /\bPartial(DtorAnalysis)?\b/
 - clang/lib/CodeGen/CGExprCXX.cpp : /^    DiagnoseCallerSideProvingContracts\(Ctor, CCE\); \/\/ P4405, as for a call$/, #22:1, /^  CGF\.noteContractDestroySite\(Ptr, DE\); \/\/ D4405$/
 - clang/docs/UsersManual.md : #0, #0:0
 - clang/test/Contracts/p4405-analysis-*.cpp : *
