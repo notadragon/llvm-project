@@ -217,5 +217,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/postcondition-unnamed-param-definition.cpp : *
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
 - clang/test/Contracts/violation-handler-signature-wording.cpp : *
+- clang/test/Contracts/violation-handler-constexpr.cpp : *
+- clang/test/Contracts/Runnable/post-empty-class-member-call.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind-coro.cpp : *
 - clang/test/Contracts/Runnable/post-result-address-register-returned.cpp : *

@@ -61,6 +61,7 @@ default is off.
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:10, #1:0
 - clang/test/Contracts/Runnable/p3100-assume-allowed.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-ignore.cpp : *
+- clang/test/Contracts/Runnable/p3100-assume-member-precondition-O2.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-nonpure-p4298.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-nonpure-p4298.json : *
 - clang/test/Contracts/p3100-allow-assume-ftm.cpp : *

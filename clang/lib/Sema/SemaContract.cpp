@@ -302,7 +302,9 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
 
   SourceLocation Loc = FD->getLocation();
 
-  if (FD->isInlineSpecified())
+  // constexpr and consteval make a function implicitly inline
+  // ([dcl.constexpr]), which a replacement function must not be.
+  if (FD->isInlineSpecified() || FD->isConstexpr())
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 0;
 
   if (FD->isExternC())
