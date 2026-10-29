@@ -16,14 +16,10 @@ of these changes can be found at https://github.com/notadragon/contracts-p3850.
 
 A build of this branch is available on compiler explorer.  You can use it by
 selecting the "x86-64 clang (P3850 contracts)" entry in the compiler dropdown
-when editing C++ code at https://godbolt.org/.   
+when editing C++ code at https://godbolt.org/.
 
 Current nightly build status:
 [![Status](https://github.com/compiler-explorer/compiler-workflows/actions/workflows/build-daily-clang_notadragon_contracts_p3850.yml/badge.svg)](https://github.com/compiler-explorer/compiler-workflows/actions/workflows/build-daily-clang_notadragon_contracts_p3850.yml)![Last success](https://img.shields.io/badge/dynamic/json?color=success&label=Last+OK&query=%24.last_success.timestamp&url=https%3A%2F%2Flambda.compiler-explorer.com%2Fcompiler-build%2Fclang_notadragon_contracts_p3850)![Last build](https://img.shields.io/badge/dynamic/json?color=yellow&label=Last+build&query=%24.last_build.timestamp&url=https%3A%2F%2Flambda.compiler-explorer.com%2Fcompiler-build%2Fclang_notadragon_contracts_p3850)
-
-## Branch
-
-- `contracts-p3850` -- Full P3850 implementation
 
 ## Known Bugs and Open Issues
 
