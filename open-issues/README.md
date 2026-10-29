@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-871
+**Next ID:** CLANG-872
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
 | CLANG-842 | Mirror gnu_gcc `g++.dg/contracts/cpp26/p3097-virtual-reference-return.C` (GCC-678): the P3097 interface wrapper of a virtual function returning a reference must return the final overrider's object.  No Clang test covers it.  Found 2026-10-25 by the cross-compiler owed-work cleanup | task | `clang/test/Contracts/Runnable/` |
+| CLANG-871 | Mirror gnu_gcc AX3b-GCC (`bc3b1dc68a7`, GCC-943) and AX3c-GCC (`d5cb16a66bf`, GCC-944/945) (notadragon_wg21 `p4405-milestones.md` "AX3d-Clang"): `p4405-analysis-constant-destruction-cgen.C` (code generation: no analysis evaluation for constant destruction or the temporaries of a constexpr/constinit variable's initialization; run-time destroyed objects diagnosed once) and `p4405-analysis-elided-temporary{,-shadow,-run}.C` (an elided temporary's destructor call is never analyzed, a materialized one is; objects destroyed exactly once).  Filed 2026-10-28 (AX3d-Clang) | task | `clang/test/Contracts/p4405-analysis-{constant-destruction-cgen,elided-temporary}.cpp`; `clang/test/Contracts/Runnable/` |
