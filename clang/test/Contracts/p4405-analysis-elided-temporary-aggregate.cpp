@@ -54,7 +54,7 @@ int g;
 
 struct DP {
   DP();
-  ~DP() pre<always_diagnose>(g > 0); // expected-note 21 {{the predicate of the contract assertion}}
+  ~DP() pre<always_diagnose>(g > 0); // expected-note 22 {{the predicate of the contract assertion}}
 };
 DP make();
 int thr();
@@ -78,7 +78,7 @@ void f() {
 int nothr() noexcept;
 struct DN {
   DN() noexcept;
-  ~DN() pre<always_diagnose>(g > 0); // expected-note 5 {{the predicate of the contract assertion}} expected-note 2 {{precondition here}}
+  ~DN() pre<always_diagnose>(g > 0); // expected-note 6 {{the predicate of the contract assertion}} expected-note 2 {{precondition here}}
 };
 struct AI { DP p; int i = 5; }; // expected-warning {{contract assertion cannot be proven}}
 struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be proven}}
@@ -88,6 +88,10 @@ struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be pr
 struct D : DP { int i; ~D(); };
 // An array member's elements are destroyed in a loop.
 struct AR { DN a[2]; int i; }; // expected-warning {{contract assertion cannot be proven}}
+// A nested aggregate with nothing after its member `a': `a.p''s cleanup is
+// not potentially invoked.  (`O e9{{DP()}, 1};' is not mirrored:
+// notadragon_wg21 DECISIONS.md E161.)
+struct O { A a; int j; };
 
 A e1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
 A e2{DP(), nothr()}; // expected-warning {{contract assertion cannot be proven}}
@@ -99,6 +103,7 @@ L e7{1, DP()};
 struct SE { static A se; };
 A SE::se{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
 DN e8[2] = {DN(), DN()}; // expected-warning 2 {{contract assertion cannot be proven}} expected-note {{'e8', of static storage duration, is destroyed by a call through the address of its destructor}}
+O e10{{DP()}};
 
 void h() {
   A b1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
@@ -110,6 +115,10 @@ void h() {
   L b7{1, DP()};
   auto b8 = [p = DP(), i = 1] {}; // expected-warning 2 {{contract assertion cannot be proven}}
   static DN b9[2] = {DN(), DN()}; // expected-warning 2 {{contract assertion cannot be proven}} expected-note {{'b9', of static storage duration, is destroyed by a call through the address of its destructor}}
+  // A capture that comes last: only the closure's destructor, no partial
+  // cleanup of p.
+  auto b11 = [i = 1, p = DP()] // expected-warning {{contract assertion cannot be proven}}
+    {};
   (void)b1;
   (void)b2;
   (void)b3;
@@ -118,9 +127,18 @@ void h() {
   (void)b6;
   (void)b7;
   (void)b8;
+  (void)b11;
 } // expected-warning 2 {{contract assertion cannot be proven}}
 
 void h2() {
   AR b10{{DN(), DN()}, 1};
   (void)b10;
+} // expected-warning {{contract assertion cannot be proven}}
+
+// An array member with no later member: a[1] follows a[0], so a[0]'s
+// cleanup is still potentially invoked; diagnosed at the end of the
+// function, which `h3' has to itself, as `h2' for `b10'.
+void h3() {
+  AR b12{{DN(), DN()}};
+  (void)b12;
 } // expected-warning {{contract assertion cannot be proven}}
