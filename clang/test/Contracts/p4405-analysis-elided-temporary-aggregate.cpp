@@ -88,9 +88,13 @@ struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be pr
 struct D : DP { int i; ~D(); };
 // An array member's elements are destroyed in a loop.
 struct AR { DN a[2]; int i; }; // expected-warning {{contract assertion cannot be proven}}
-// A nested aggregate with nothing after its member `a': `a.p''s cleanup is
-// not potentially invoked.  (`O e9{{DP()}, 1};' is not mirrored:
-// notadragon_wg21 DECISIONS.md E161.)
+// A nested aggregate with nothing after its member `a' (`e10'): `a.p''s
+// cleanup is not potentially invoked.  With `j' after it (`e9'), Clang's
+// partial cleanup destroys `a' with `~A', which has no precondition; the
+// call of `~DP' in A's implicit destructor is analyzed there, once, so
+// nothing is diagnosed at `e9'.  An accepted divergence: gnu_gcc's cleanup
+// destroys `a.p' with `~DP' directly and diagnoses it at `e9'
+// (notadragon_wg21 DECISIONS.md E161 (a); open-issues/ CLANG-876).
 struct O { A a; int j; };
 
 A e1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
@@ -103,6 +107,7 @@ L e7{1, DP()};
 struct SE { static A se; };
 A SE::se{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
 DN e8[2] = {DN(), DN()}; // expected-warning 2 {{contract assertion cannot be proven}} expected-note {{'e8', of static storage duration, is destroyed by a call through the address of its destructor}}
+O e9{{DP()}, 1};
 O e10{{DP()}};
 
 void h() {
