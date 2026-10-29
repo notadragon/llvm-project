@@ -13,8 +13,8 @@ it, gathered into the last commit so that dropping one commit leaves a
 purely upstreamable series.
 
 Four things live here.  `README.md` gains a prepended description of the
-fork, the papers it implements and how to enable them, along with the
-attribution: the P2900 implementation this builds on is Eric Fiselier's and
+fork and a pointer to the umbrella contracts-p3850 project, which
+tracks status and scope, along with the attribution: the P2900 implementation this builds on is Eric Fiselier's and
 Corentin Jabot's work, and everything added here is prototype-quality, for
 implementation experience rather than for production.  `bug-reports/` holds
 the defects that reproduce on **stock upstream Clang** -- five of them, each

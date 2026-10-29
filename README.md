@@ -8,8 +8,9 @@ was done by Eric Fiselier and Corentin Jabot.  The additions in this
 fork are all prototype-quality implementations to gain implementation
 experience and explore design alternatives.
 
-A concurrent implementation of this same work in GCC is available at:
-https://github.com/notadragon/gnu_gcc (contracts-p3850 branch)
+This branch is part of a larger project to implement Contracts features in
+all open-source C++ compilers, and details on the current status and scope
+of these changes can be found at https://github.com/notadragon/contracts-p3850.
 
 ## Compiler Explorer
 
@@ -23,30 +24,6 @@ Current nightly build status:
 ## Branch
 
 - `contracts-p3850` -- Full P3850 implementation
-
-## Implemented Papers --- [P3850R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3850r1.pdf) -- A proposed plan for extending Contracts in C++29
-
-All of the following can be activated with `-fcontracts-p3850`, or `-fcontracts-p####` to enable specific paper support.  (Not all variations have been thoroughly tested).
-
-Some papers were called out as ready in P3850, others have been written and implemented in support of the other papers, and others fall in the "small yet fully formed" category.
-
-- 100% [P2900R14](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p2900r14.pdf) -- Contracts for C++
-- 100% [P3099R3](https://isocpp.org/files/papers/P3099R3.pdf) -- Contracts for C++: User-defined Diagnostic Messages
-- 46% -- [P3100R7](https://isocpp.org/files/papers/P3100R7.pdf) -- A framework for systematically addressing undefined behaviour in the C++ Standard
-  - [D4277R0](https://isocpp.org/files/papers/D4277R0.pdf) --- Overview and Implementation Report for P3100 (pending publication)
-- 100% [P3290R6](https://isocpp.org/files/papers/P3290R6.pdf) -- Integrating Existing Assertions with Contracts
-- 95% [P3400R4](https://isocpp.org/files/papers/P3400R4.pdf) -- Controlling Contract-Assertion Properties
-- 100% [P3595R0](https://isocpp.org/files/papers/P3595R0.pdf) -- Configuration of Contract Evaluation Semantics
-- 100% [P3098R3](https://isocpp.org/files/papers/P3098R3.pdf) -- Contracts for C++: Postcondition Captures
-- 100% [P3097R3](https://isocpp.org/files/papers/P3097R3.pdf) -- Contracts for C++: Support for Virtual Functions
-- 100% [P4283R0](https://isocpp.org/files/papers/P4283R0.pdf) -- Requires Clauses for Contract Assertions
-- 100% [P4298R0](https://isocpp.org/files/papers/P4298R0.pdf) -- Nonthrowing Evaluation Semantics
-- 100% [D4299R0](https://isocpp.org/files/papers/D4299R0.pdf) -- C++ Contracts for C (pending publication)
-- 100% [D4301R0](https://isocpp.org/files/papers/D4301R0.pdf) -- Context Reports for the Contract-Violation Handler
-
-## Key features:
-- ABI compatability: This compiler is fully ABI-compatible with the corresponding
-  clang implementation.
 
 ## Known Bugs and Open Issues
 
