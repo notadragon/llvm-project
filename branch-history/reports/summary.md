@@ -4,7 +4,7 @@
 | 1000 | 1000-p2900-base-basic | +561/-10 | +70/-0 | 15 | -- |
 | 1020 | 1020-p2900-base-ast | +2579/-79 | +0/-0 | 35 | -- |
 | 1040 | 1040-p2900-base-parse | +1347/-39 | +806/-0 | 23 | -- |
-| 1060 | 1060-p2900-base-sema-core | +2903/-17 | +594/-0 | 28 | -- |
+| 1060 | 1060-p2900-base-sema-core | +2905/-17 | +594/-0 | 28 | -- |
 | 1070 | 1070-p2900-base-sema-predicate-scope | +311/-24 | +1293/-0 | 26 | -- |
 | 1080 | 1080-p2900-base-sema-templates | +512/-7 | +870/-0 | 15 | -- |
 | 1090 | 1090-p2900-base-sema-constexpr | +788/-33 | +11486/-0 | 43 | -- |
@@ -13,7 +13,7 @@
 | 1140 | 1140-p2900-base-driver | +128/-0 | +123/-0 | 8 | -- |
 | 1160 | 1160-p2900-base-libcxx | +825/-1 | +1384/-3 | 27 | -- |
 | 1170 | 1170-p2900-base-lambdas | +677/-74 | +3117/-0 | 74 | -- |
-| 1180 | 1180-p2900-base-tests | +0/-0 | +6632/-0 | 138 | -- |
+| 1180 | 1180-p2900-base-tests | +0/-0 | +6726/-0 | 140 | -- |
 | 1190 | 1190-base-open-bug-watch | +0/-0 | +2148/-0 | 70 | 1180-p2900-base-tests |
 | 2200 | 2200-libcontracts | +1819/-6 | +413/-0 | 35 | -- |
 | 2400 | 2400-p3595 | +2142/-0 | +3027/-0 | 176 | -- |
@@ -66,7 +66,7 @@
 | 6300 | 6300-p3100-check-pure-virtual | +87/-7 | +737/-0 | 22 | 6000-p3100-core |
 | 6310 | 6310-p3100-check-enum-cast | +0/-0 | +278/-0 | 17 | 6000-p3100-core |
 | 6320 | 6320-p3100-check-coroutine-flow-off | +51/-3 | +168/-0 | 10 | 6000-p3100-core |
-| 6330 | 6330-p3100-check-assume-attribute | +199/-8 | +613/-0 | 33 | 6000-p3100-core |
+| 6330 | 6330-p3100-check-assume-attribute | +199/-8 | +634/-0 | 34 | 6000-p3100-core |
 | 6340 | 6340-p3100-check-pointer-arithmetic | +33/-0 | +1407/-0 | 47 | 6000-p3100-core, 6110-p3100-check-null-and-alignment, 6220-p3100-check-bounds |
 | 6350 | 6350-p3100-check-null-member-pointer | +68/-0 | +629/-0 | 21 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6360 | 6360-p3100-check-placement-new | +87/-0 | +777/-0 | 25 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
@@ -77,5 +77,5 @@
 | 6900 | 6900-cross-paper-options | +111/-0 | +79/-0 | 5 | 2900-umbrella-option, 3000-p3097, 3300-p3290, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283, 4800-p4298, 5000-p4299, 5200-p4301, 6000-p3100-core |
 | 6970 | 6970-refinable-body-tests | +0/-0 | +1532/-0 | 17 | 1100-p2900-base-codegen, 2400-p3595, 3000-p3097, 4200-p3400-core, 4230-p3400-facet-allowed-semantics, 4800-p4298, 5000-p4299, 6000-p3100-core |
 | 6990 | 6990-p3100-user-docs | +200/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
-| 9900 | 9900-fork-metadata | +11594/-0 | +0/-0 | 161 | -- |
+| 9900 | 9900-fork-metadata | +11647/-0 | +0/-0 | 162 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
