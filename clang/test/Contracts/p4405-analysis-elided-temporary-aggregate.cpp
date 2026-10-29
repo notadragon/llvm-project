@@ -30,8 +30,11 @@
 // value-initialization (`A e6{DP()};') is not one, and the last member
 // (`L e7{1, DP()};') has nothing after it.  A base or an array element built
 // by no expression of its own is diagnosed at the end of the function or at
-// the variable.  Analysis only: p4405-analysis-elided-temporary-aggregate-
-// same-code.cpp shows the code is unchanged.
+// the variable.  So is an array member (`AR b10{{DN(), DN()}, 1};'), its
+// elements destroyed one by one: in `h' that evaluation would be the one
+// already diagnosed for `b9', so `b10' has a function of its own.  Analysis
+// only: p4405-analysis-elided-temporary-aggregate-same-code.cpp shows the
+// code is unchanged.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-elided-temporary-aggregate.C
 
@@ -75,7 +78,7 @@ void f() {
 int nothr() noexcept;
 struct DN {
   DN() noexcept;
-  ~DN() pre<always_diagnose>(g > 0); // expected-note 3 {{the predicate of the contract assertion}} expected-note 2 {{precondition here}}
+  ~DN() pre<always_diagnose>(g > 0); // expected-note 5 {{the predicate of the contract assertion}} expected-note 2 {{precondition here}}
 };
 struct AI { DP p; int i = 5; }; // expected-warning {{contract assertion cannot be proven}}
 struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be proven}}
@@ -83,6 +86,8 @@ struct L { int i; DP p; }; // expected-warning {{contract assertion cannot be pr
 // only its base's partial cleanup is analyzed; an implicit one would be an
 // alias of `~DP' with optimization, and never analyzed.
 struct D : DP { int i; ~D(); };
+// An array member's elements are destroyed in a loop.
+struct AR { DN a[2]; int i; }; // expected-warning {{contract assertion cannot be proven}}
 
 A e1{DP(), 1}; // expected-warning {{contract assertion cannot be proven}}
 A e2{DP(), nothr()}; // expected-warning {{contract assertion cannot be proven}}
@@ -114,3 +119,8 @@ void h() {
   (void)b7;
   (void)b8;
 } // expected-warning 2 {{contract assertion cannot be proven}}
+
+void h2() {
+  AR b10{{DN(), DN()}, 1};
+  (void)b10;
+} // expected-warning {{contract assertion cannot be proven}}
