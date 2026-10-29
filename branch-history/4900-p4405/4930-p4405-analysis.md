@@ -152,8 +152,10 @@ the address-of rule and lambda conversions, default arguments, static
 objects' and temporaries' destructors, constructor (with the elided temporaries of a
 prvalue), destructor and class-returning calls, the manifestly
 constant-evaluated contexts and constant destruction, which have none, an
-elided temporary's destructor call, which has none either),
+elided temporary's destructor call, which has none either, and the
+cleanup of an aggregate member built before the initialization throws),
 `Runnable/p4405-analysis-runtime-run.cpp`, `-elided-temporary-run.cpp`,
+`-elided-temporary-aggregate-run.cpp`,
 `p4405-constexpr-enforce.cpp`
 and `p4405-constexpr-matrix-*.cpp` (constant evaluation's `enforce` and
 `observe` under each label and configuration, in both constant
