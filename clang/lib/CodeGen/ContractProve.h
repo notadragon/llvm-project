@@ -30,12 +30,27 @@
 // deferring strategy, for the obligations of a virtual function made for a
 // call through a function it overrides (ContractOverridePair).
 //
+// An evaluation also depends on the analysis evaluations of the
+// preconditions of the calls its predicate makes, recursively
+// (notadragon_wg21 DECISIONS.md E169): its nested evaluations.  A nested
+// prove evaluation that is not proven makes the evaluation unproven (with a
+// note at it, and no diagnostic of its own), one proven conditionally makes
+// it conditional; a nested diagnose evaluation is diagnosed on its own, and
+// makes the evaluation conditional unless it is proven soundly.  Nested
+// evaluations are decided where their calls are evaluated, so an evaluation
+// with any is deferred when a strategy can defer it, even if folding proves
+// it; one decided at once has them decided at once too, by folding
+// (clang/AST/ContractFold.h), and passes them to TakeDiagnostic or reports
+// them with its own.
+//
 //===----------------------------------------------------------------------===//
 
 #ifndef LLVM_CLANG_LIB_CODEGEN_CONTRACTPROVE_H
 #define LLVM_CLANG_LIB_CODEGEN_CONTRACTPROVE_H
 
+#include "clang/AST/ContractFold.h"
 #include "clang/Basic/ContractOptions.h"
+#include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/SmallVector.h"
 #include <string>
 
@@ -131,6 +146,13 @@ struct ContractProofQuery {
   /// preconditions given (ContractProveOverrideStrategy); otherwise an
   /// obligation of D::f itself, with nothing given (DECISIONS.md E157).
   bool OverrideShadow = false;
+  /// DECISIONS.md E169: the evaluation has nested evaluations, which are
+  /// decided only where a deferring strategy places them, so such a strategy
+  /// is preferred even to a sound proof.
+  bool HasNested = false;
+  /// For a nested evaluation, the frame its call's arguments are folded in
+  /// (that of the predicate holding the call); null otherwise.
+  const ContractFoldFrame *OuterFrame = nullptr;
 };
 
 /// A proving strategy.  A plain aggregate, so that the registry is
@@ -150,16 +172,19 @@ struct ContractProofStrategy {
   /// return whether it did.
   bool (*PlaceDeferred)(const ContractProofQuery &Q, bool Defer) = nullptr;
   /// Optional: take over the diagnostic of \p Q's evaluation, decided \p R
-  /// (Unproven or AlwaysFalse) at once, to issue it later; return whether it
-  /// did.
-  bool (*TakeDiagnostic)(const ContractProofQuery &Q,
-                         ContractProofResult R) = nullptr;
+  /// at once (Unproven or AlwaysFalse; or proven, with \p Nested not empty),
+  /// with its nested evaluations \p Nested decided at once too, to issue it
+  /// later; return whether it did.
+  bool (*TakeDiagnostic)(const ContractProofQuery &Q, ContractProofResult R,
+                         ArrayRef<ContractNestedEvaluation> Nested) = nullptr;
 };
 
 /// Ask each enabled strategy about \p Q: the first Sound or AlwaysFalse
 /// answer wins, else Conditional if any strategy gave it, else Deferred if a
 /// strategy deferred it, else Unproven.  With every strategy disabled,
-/// Unproven.
+/// Unproven.  For an evaluation with nested ones (\p Q.HasNested), only
+/// AlwaysFalse wins at once, and Deferred is preferred to Sound and
+/// Conditional.
 ContractProofResult proveContract(const ContractProofQuery &Q,
                                   const LangOptions &LangOpts);
 
@@ -170,8 +195,10 @@ bool placeDeferredContractProof(const ContractProofQuery &Q,
                                 const LangOptions &LangOpts, bool Defer);
 
 /// Let an enabled strategy take over the diagnostic of \p Q's evaluation,
-/// decided \p R at once; return whether one did.
+/// decided \p R at once with its nested evaluations \p Nested; return
+/// whether one did.
 bool takeContractDiagnostic(const ContractProofQuery &Q, ContractProofResult R,
+                            ArrayRef<ContractNestedEvaluation> Nested,
                             const LangOptions &LangOpts);
 
 /// -fcontracts-prove-fold (ContractProveFold.cpp).

@@ -64,6 +64,20 @@
 // order code generation met it.  An error that stops compilation before the
 // back end runs makes reportContractProofsNow diagnose them instead.
 //
+// The evaluations nested in an obligation (DECISIONS.md E169) are placed in
+// its shadow as its predicate is emitted, at each call there
+// (emitContractShadowNested): folded first, in the frame of the call, whose
+// arguments fold in the frame of the predicate holding it; recorded with
+// the result if folding decides it (and it has no nested evaluations of its
+// own) or if it cannot be deferred -- a constructor call, or arguments that
+// cannot be given again -- with those nested in it decided by folding too;
+// otherwise a nested obligation, its region a side branch ahead of the call
+// (see ContractProveShadow.h).  In a real function's assumption nothing is
+// placed at the calls: the predicate is never evaluated there, and an
+// evaluation at a call that the program does make must not be taken for
+// one made in an assumption.  An evaluation decided at once with nested
+// evaluations is recorded with them, decided at once too.
+//
 //===----------------------------------------------------------------------===//
 
 #include "ContractProveShadow.h"
@@ -72,6 +86,7 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ASTLambda.h"
 #include "clang/AST/Attr.h"
+#include "clang/AST/ContractFold.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/StmtCXX.h"
@@ -83,9 +98,12 @@
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/IR/Intrinsics.h"
 #include "llvm/IR/Metadata.h"
 #include "llvm/IR/Module.h"
 #include <optional>
+#include <set>
+#include <tuple>
 
 using namespace clang;
 using namespace CodeGen;
@@ -522,7 +540,8 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
       Field(O.Flags),
       Field(O.Decision),
       Field(O.DiagContext),
-      llvm::MDString::get(Ctx, O.Override ? O.Override->BaseName : "")};
+      llvm::MDString::get(Ctx, O.Override ? O.Override->BaseName : ""),
+      Field(O.Parent + 1)};
   llvm::MDNode *N = llvm::MDTuple::get(Ctx, Fields);
   llvm::NamedMDNode *List =
       CGM.getModule().getOrInsertNamedMetadata(cs::ObligationsMD);
@@ -534,7 +553,7 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
 
 unsigned CodeGen::addContractObligation(CodeGenModule &CGM,
                                         const ContractProofQuery &Q,
-                                        unsigned Decision) {
+                                        unsigned Decision, int Parent) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
   unsigned Id = St.Obligations.size();
   ContractObligation O{&Q.Contract, Q.CallSite, Q.Callee, Q.Semantic};
@@ -553,10 +572,88 @@ unsigned CodeGen::addContractObligation(CodeGenModule &CGM,
   O.Decision = Decision;
   O.DiagContext = CGM.getContext().getContractDiagnosticContext(
       Q.CGF ? Q.CGF->CurCodeDecl : nullptr);
+  O.Parent = Parent;
   St.Obligations.push_back(O);
-  St.ObligationIds.insert({{&Q.Contract, Q.CallSite}, Id});
+  if (Parent < 0)
+    St.ObligationIds.insert({{&Q.Contract, Q.CallSite}, Id});
+  else
+    St.NestedIds.insert(
+        {{&Q.Contract, Q.CallSite, static_cast<unsigned>(Parent)}, Id});
   writeObligation(CGM, Id);
   return Id;
+}
+
+/// The decision recorded for an evaluation decided \p R at once.
+static unsigned takenDecision(ContractProofResult R) {
+  return R == ContractProofResult::AlwaysFalse ? cs::TakenAlwaysFalse
+         : isContractProofProven(R)            ? cs::TakenSound
+                                               : cs::TakenUnproven;
+}
+
+static unsigned takenDecision(ContractFoldResult R) {
+  return R == ContractFoldResult::False  ? cs::TakenAlwaysFalse
+         : R == ContractFoldResult::True ? cs::TakenSound
+                                         : cs::TakenUnproven;
+}
+
+/// Record \p Nested, evaluations decided at once (by folding) that are
+/// nested, directly or not, in obligation \p Parent; \p Q is \p Parent's
+/// query.
+static void recordNestedDecided(CodeGenModule &CGM, const ContractProofQuery &Q,
+                                ArrayRef<ContractNestedEvaluation> Nested,
+                                unsigned Parent) {
+  SmallVector<unsigned, 4> Ids;
+  for (const ContractNestedEvaluation &N : Nested) {
+    ContractProofQuery NQ{
+        Q.Ctx,      *N.Contract, N.Semantic, N.Contract->getCond(),
+        N.CallSite, N.Callee,    Q.CGF};
+    Ids.push_back(addContractObligation(CGM, NQ, takenDecision(N.Result),
+                                        N.Parent < 0 ? static_cast<int>(Parent)
+                                                     : Ids[N.Parent]));
+  }
+}
+
+unsigned CodeGen::addTakenContractObligation(
+    CodeGenModule &CGM, const ContractProofQuery &Q, ContractProofResult R,
+    ArrayRef<ContractNestedEvaluation> Nested) {
+  unsigned Id = addContractObligation(CGM, Q, takenDecision(R));
+  recordNestedDecided(CGM, Q, Nested, Id);
+  return Id;
+}
+
+void CodeGen::combineNestedContractResults(
+    ArrayRef<int> Parent, ArrayRef<bool> Prove,
+    ArrayRef<ContractProofResult> Raw,
+    SmallVectorImpl<ContractProofResult> &Effective,
+    SmallVectorImpl<SmallVector<unsigned, 2>> &Causes) {
+  size_t N = Raw.size();
+  Effective.assign(Raw.begin(), Raw.end());
+  Causes.assign(N, {});
+  SmallVector<bool, 16> Conditional(N, false);
+  // Each nested obligation counts for every obligation above it.
+  for (size_t D = 0; D != N; ++D) {
+    if (Parent[D] < 0)
+      continue;
+    ContractProofResult R = Raw[D];
+    bool Fails = !isContractProofProven(R);
+    bool Doubtful = Prove[D] ? R == ContractProofResult::Conditional
+                             : R != ContractProofResult::Sound;
+    for (int A = Parent[D]; A >= 0 && static_cast<size_t>(A) < N;
+         A = Parent[A]) {
+      if (Prove[D] && Fails)
+        Causes[A].push_back(D);
+      else if (Doubtful)
+        Conditional[A] = true;
+    }
+  }
+  for (size_t I = 0; I != N; ++I) {
+    if (!isContractProofProven(Raw[I]))
+      continue;
+    if (!Causes[I].empty())
+      Effective[I] = ContractProofResult::Unproven;
+    else if (Conditional[I])
+      Effective[I] = ContractProofResult::Conditional;
+  }
 }
 
 //===----------------------------------------------------------------------===//
@@ -648,22 +745,19 @@ static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
   return true;
 }
 
-/// While shadows are made, take every diagnostic decided at once, so that the
-/// back end issues it in order with the deferred ones.  One met while a
-/// shadow or a predicate is emitted is dropped: an evaluation the real code
-/// emits has been decided already, and one that only a predicate holds (a
-/// caller-side evaluation of a call in the predicate) is not evaluated by
-/// the program.
+/// While shadows are made, take every diagnostic decided at once, with the
+/// evaluations nested in it decided at once too (DECISIONS.md E169), so that
+/// the back end issues it in order with the deferred ones.  One met while a
+/// shadow is emitted is dropped: an evaluation the real code emits has been
+/// decided already.
 static bool takeShadowDiagnostic(const ContractProofQuery &Q,
-                                 ContractProofResult R) {
+                                 ContractProofResult R,
+                                 ArrayRef<ContractNestedEvaluation> Nested) {
   if (!Q.CGF || !isContractShadowActive(Q.CGF->CGM))
     return false;
   if (Q.CGF->ContractShadow)
     return true;
-  addContractObligation(Q.CGF->CGM, Q,
-                        R == ContractProofResult::AlwaysFalse
-                            ? cs::TakenAlwaysFalse
-                            : cs::TakenUnproven);
+  addTakenContractObligation(Q.CGF->CGM, Q, R, Nested);
   return true;
 }
 
@@ -755,6 +849,169 @@ void CodeGenFunction::emitContractShadowPremise(unsigned Id,
     ContractShadow->Relied.push_back(Id);
 }
 
+/// DECISIONS.md E169: in a proof shadow, emit the region of nested
+/// obligation \p Id, the evaluation of the precondition \p S at the call
+/// \p CallSite of \p Callee, ahead of the call: a side branch, behind a guard
+/// the optimizers know nothing of, that never rejoins the path -- `if
+/// (__clang_contract_nested(id)) { if (!pred) __clang_contract_unproven(id);
+/// llvm.trap(); }` -- so that it is decided where the call is evaluated,
+/// before anything the callee does, and is no premise for what follows.
+/// The evaluations at the calls in its predicate are nested in it, with
+/// \p Chain and \p Frame (its call's frame).
+static void emitNestedRegion(CodeGenFunction &CGF, unsigned Id,
+                             const ContractStmt &S, const Expr *CallSite,
+                             const FunctionDecl *Callee,
+                             ArrayRef<const ContractStmt *> Chain,
+                             const ContractFoldFrame &Frame) {
+  ContractShadowFunction &St = *CGF.ContractShadow;
+  CGBuilderTy &B = CGF.Builder;
+  CodeGenModule &CGM = CGF.CGM;
+  CGF.EnsureInsertPoint();
+  // The guard, the trap and the marker are not the predicate's: untagged.
+  int SavedTag = St.PredicateTag;
+  St.PredicateTag = -1;
+  llvm::Function *Guard = CGM.getModule().getFunction(cs::NestedFn);
+  if (!Guard) {
+    Guard = llvm::Function::Create(
+        llvm::FunctionType::get(B.getInt1Ty(), {B.getInt32Ty()}, false),
+        llvm::GlobalValue::ExternalLinkage, cs::NestedFn, CGM.getModule());
+    // Opaque, yet it neither throws nor fails to return, and it touches no
+    // memory the program can see; two calls are never merged.
+    Guard->setDoesNotThrow();
+    Guard->setWillReturn();
+    Guard->setOnlyAccessesInaccessibleMemory();
+  }
+  llvm::Value *Taken = B.CreateCall(Guard, {B.getInt32(Id)});
+  llvm::BasicBlock *Region = CGF.createBasicBlock("contract.proof.nested");
+  llvm::BasicBlock *Cont = CGF.createBasicBlock("contract.proof.nested.cont");
+  B.CreateCondBr(Taken, Region, Cont);
+  CGF.EmitBlock(Region);
+  St.PredicateTag = SavedTag;
+
+  int SavedParent = St.NestParent;
+  const ContractFoldFrame *SavedFrame = St.NestFrame;
+  llvm::SmallVector<const ContractStmt *, 4> SavedChain =
+      std::move(St.NestChain);
+  St.NestParent = Id;
+  St.NestChain.assign(Chain.begin(), Chain.end());
+  St.NestFrame = &Frame;
+  llvm::Value *Pred;
+  {
+    CodeGenFunction::RunCleanupsScope Scope(CGF);
+    Pred = CGF.emitContractShadowCondition(S, CallSite, Callee, nullptr, Id);
+    Scope.ForceCleanup({&Pred});
+  }
+  St.NestParent = SavedParent;
+  St.NestChain = std::move(SavedChain);
+  St.NestFrame = SavedFrame;
+
+  SavedTag = St.PredicateTag;
+  St.PredicateTag = -1;
+  llvm::BasicBlock *Holds = CGF.createBasicBlock("contract.proof.nested.end");
+  llvm::BasicBlock *Fail = CGF.createBasicBlock("contract.proof.unproven");
+  B.CreateCondBr(Pred, Holds, Fail);
+  CGF.EmitBlock(Fail);
+  llvm::Function *Unproven =
+      getMarker(CGM, cs::UnprovenFn,
+                llvm::FunctionType::get(B.getVoidTy(), {B.getInt32Ty()}, false),
+                /*NoReturn=*/true);
+  llvm::CallInst *Call = B.CreateCall(Unproven, {B.getInt32(Id)});
+  Call->setDoesNotReturn();
+  Call->setDoesNotThrow();
+  B.CreateUnreachable();
+  CGF.EmitBlock(Holds);
+  // A trap, not `unreachable': the predicate holding there must not be taken
+  // for undefined behavior, which would make the marker unconditional.
+  llvm::CallInst *Trap = B.CreateCall(CGM.getIntrinsic(llvm::Intrinsic::trap));
+  Trap->setDoesNotReturn();
+  Trap->setDoesNotThrow();
+  B.CreateUnreachable();
+  St.PredicateTag = SavedTag;
+  CGF.EmitBlock(Cont);
+}
+
+/// DECISIONS.md E169: place the evaluation of the precondition \p S with
+/// \p Sem at the call \p CallSite of \p Callee, nested in the obligation
+/// whose predicate is being emitted in \p CGF's proof shadow.
+static void placeNestedEvaluation(CodeGenFunction &CGF, const ContractStmt &S,
+                                  ContractEvaluationSemantic Sem,
+                                  const Expr *CallSite,
+                                  const FunctionDecl *Callee) {
+  CodeGenModule &CGM = CGF.CGM;
+  ASTContext &Ctx = CGM.getContext();
+  ContractShadowFunction &St = *CGF.ContractShadow;
+  ContractShadowModuleState &MS = CGM.getContractShadowState();
+  unsigned Parent = St.NestParent;
+  ContractProofQuery Q{Ctx, S, Sem, S.getCond(), CallSite, Callee, &CGF};
+  Q.OuterFrame = St.NestFrame;
+  ContractFoldFrame Frame(Ctx, S.getCond(), CallSite, Callee, St.NestFrame);
+  llvm::SmallVector<const ContractStmt *, 8> Chain(St.NestChain.begin(),
+                                                   St.NestChain.end());
+  Chain.push_back(&S);
+
+  auto It = MS.NestedIds.find({&S, CallSite, Parent});
+  if (It != MS.NestedIds.end()) {
+    // Another copy of the code (a constructor's other variant, say).
+    if (MS.Obligations[It->second].Decision == cs::Deferred)
+      emitNestedRegion(CGF, It->second, S, CallSite, Callee, Chain, Frame);
+    return;
+  }
+
+  bool Fold = CGM.getLangOpts().ContractsProveFold;
+  ContractFoldResult R = Fold ? foldContractPredicate(Ctx, S.getCond(), Frame)
+                              : ContractFoldResult::Unknown;
+  bool HasNested = hasNestedContractEvaluations(Ctx, S.getCond(),
+                                                Fold ? &Frame : nullptr, Chain);
+  if (R == ContractFoldResult::True && !HasNested)
+    return;
+  // Deferred only at a call (not a constructor's) whose arguments can be
+  // given again, as for a caller-side obligation.
+  bool CanDefer = R != ContractFoldResult::False && isa<CallExpr>(CallSite) &&
+                  !isa<CXXConstructorDecl, CXXDestructorDecl>(Callee) &&
+                  canSubstituteCallerSide(Q);
+  if (CanDefer) {
+    unsigned Id = addContractObligation(CGM, Q, cs::Deferred, Parent);
+    emitNestedRegion(CGF, Id, S, CallSite, Callee, Chain, Frame);
+    return;
+  }
+  // Decided at once, by folding, with those nested in it.
+  unsigned Id = addContractObligation(CGM, Q, takenDecision(R), Parent);
+  SmallVector<ContractNestedEvaluation, 4> Nested;
+  decideNestedContractEvaluations(Ctx, S.getCond(), &Frame, Fold, Nested,
+                                  /*Parent=*/-1, Chain);
+  recordNestedDecided(CGM, Q, Nested, Id);
+}
+
+bool CodeGenFunction::emitContractShadowNested(const FunctionDecl *FD,
+                                               const Expr *CallSite) {
+  // A real function's assumption: its predicate is never evaluated, and
+  // nothing is decided at its calls.
+  if (!ContractShadow->InShadow)
+    return true;
+  if (ContractShadow->NestParent < 0)
+    return false;
+  // In an obligation's predicate in a proof shadow: the analysis evaluations
+  // of the callee's preconditions, nested in it.  The callee's other
+  // assertions are analyzed in its body (DECISIONS.md E169 (1)), and a
+  // destructor's preconditions are not nested.
+  const FunctionDecl *WithContracts;
+  const FunctionDecl *Callee = getContractEvaluatedCallee(FD, WithContracts);
+  if (!WithContracts || isa<CXXDestructorDecl>(Callee) ||
+      !getLangOpts().CPlusPlus)
+    return true;
+  for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
+    if (CS->getContractKind() != ContractKind::Pre || CS->isInvalid() ||
+        CS->getCond()->isValueDependent() ||
+        !canNestContractEvaluation(*CS, ContractShadow->NestChain))
+      continue;
+    ContractEvaluationSemantic Sem =
+        getContractCallAnalysisSemantic(getContext(), *CS, WithContracts);
+    if (isProvingContractSemantic(Sem))
+      placeNestedEvaluation(*this, *CS, Sem, CallSite, Callee);
+  }
+  return true;
+}
+
 void CodeGenFunction::emitContractShadowPredicate(
     unsigned Id, const ContractStmt &S, const Expr *CallSite,
     const FunctionDecl *Callee, const ContractOverridePair *Override) {
@@ -773,8 +1030,30 @@ void CodeGenFunction::emitContractShadowPredicate(
     EmitBlock(Region);
   }
 
+  // DECISIONS.md E169: in a proof shadow, the evaluations at the calls in
+  // the predicate are nested in this obligation (not for an override pair's,
+  // nor in an override shadow).
+  ContractShadowFunction *St = ContractShadow;
+  bool Nests = InShadow && !Override && !St->Override;
+  std::optional<ContractFoldFrame> Frame;
+  int SavedParent = Nests ? St->NestParent : -1;
+  const ContractFoldFrame *SavedFrame = Nests ? St->NestFrame : nullptr;
+  llvm::SmallVector<const ContractStmt *, 4> SavedChain;
+  if (Nests) {
+    Frame.emplace(getContext(), S.getCond(), CallSite, Callee,
+                  /*Outer=*/nullptr);
+    SavedChain = std::move(St->NestChain);
+    St->NestParent = Id;
+    St->NestChain.assign({&S});
+    St->NestFrame = &*Frame;
+  }
   llvm::Value *Pred =
       emitContractShadowCondition(S, CallSite, Callee, Override, Id);
+  if (Nests) {
+    St->NestParent = SavedParent;
+    St->NestChain = std::move(SavedChain);
+    St->NestFrame = SavedFrame;
+  }
 
   if (InShadow) {
     llvm::BasicBlock *Fail = createBasicBlock("contract.proof.unproven");
@@ -968,24 +1247,78 @@ void CodeGenModule::emitContractProofShadows() {
 void CodeGenModule::reportContractProofsNow() {
   if (!ContractShadowData)
     return;
-  for (const ContractObligation &O : ContractShadowData->Obligations) {
+  // Each as decided, a deferred one unproven, combined with those nested in
+  // it (DECISIONS.md E169).
+  std::vector<ContractObligation> &Obs = ContractShadowData->Obligations;
+  SmallVector<int, 16> Parent;
+  SmallVector<bool, 16> Prove;
+  SmallVector<ContractProofResult, 16> Raw;
+  for (const ContractObligation &O : Obs) {
+    Parent.push_back(O.Parent);
+    Prove.push_back(O.Flags & cs::Prove);
+    Raw.push_back(
+        O.Decision == cs::TakenAlwaysFalse ? ContractProofResult::AlwaysFalse
+        : O.Decision == cs::TakenSound     ? ContractProofResult::Sound
+                                           : ContractProofResult::Unproven);
+  }
+  SmallVector<ContractProofResult, 16> Effective;
+  SmallVector<SmallVector<unsigned, 2>, 16> Causes;
+  combineNestedContractResults(Parent, Prove, Raw, Effective, Causes);
+  // A nested diagnose evaluation's diagnostic is not issued again where the
+  // evaluation at the same call (in a check) issues it (DECISIONS.md E169
+  // (9)).
+  std::set<std::tuple<const ContractStmt *, const Expr *, bool>> Reported;
+  for (size_t Id = 0; Id != Obs.size(); ++Id)
+    if (Obs[Id].Parent < 0 && Obs[Id].CallSite &&
+        !isContractProofProven(Effective[Id]))
+      Reported.insert({Obs[Id].Contract, Obs[Id].CallSite,
+                       Effective[Id] == ContractProofResult::AlwaysFalse});
+  for (size_t Id = 0; Id != Obs.size(); ++Id) {
+    const ContractObligation &O = Obs[Id];
+    // A nested prove evaluation is reported only through those it is nested
+    // in.
+    if ((O.Parent >= 0 && (O.Flags & cs::Prove)) ||
+        isContractProofProven(Effective[Id]))
+      continue;
+    if (O.Parent >= 0 &&
+        !Reported
+             .insert({O.Contract, O.CallSite,
+                      Effective[Id] == ContractProofResult::AlwaysFalse})
+             .second)
+      continue;
     SourceLocation Loc;
     SourceRange Range, PredRange;
     getObligationLocations(O, Loc, Range, PredRange);
+    SmallVector<std::pair<SourceRange, bool>, 2> Notes;
+    for (unsigned C : Causes[Id]) {
+      std::pair<SourceRange, bool> Note{
+          Obs[C].Contract->getCond()->getSourceRange(),
+          Raw[C] == ContractProofResult::AlwaysFalse};
+      if (!llvm::is_contained(Notes, Note))
+        Notes.push_back(Note);
+    }
     reportContractObligation(
-        getDiags(), O.Flags, Loc, Range, PredRange,
-        O.Decision == cs::TakenAlwaysFalse ? ContractProofResult::AlwaysFalse
-                                           : ContractProofResult::Unproven,
+        getDiags(), O.Flags, Loc, Range, PredRange, Effective[Id],
         &getContext(), O.DiagContext,
-        O.Override ? StringRef(O.Override->BaseName) : StringRef());
+        O.Override ? StringRef(O.Override->BaseName) : StringRef(), Notes);
   }
-  ContractShadowData->Obligations.clear();
+  Obs.clear();
+}
+
+/// The notes of the nested prove obligations not proven (DECISIONS.md E169).
+static void
+noteNestedObligations(DiagnosticsEngine &Diags,
+                      ArrayRef<std::pair<SourceRange, bool>> Nested) {
+  for (auto [Range, AlwaysFalse] : Nested)
+    Diags.Report(Range.getBegin(), diag::note_contract_nested_unproven)
+        << AlwaysFalse << Range;
 }
 
 void CodeGen::reportContractObligation(
     DiagnosticsEngine &Diags, unsigned Flags, SourceLocation Loc,
     SourceRange Range, SourceRange PredRange, ContractProofResult R,
-    const ASTContext *Ctx, unsigned DiagContext, StringRef OverrideName) {
+    const ASTContext *Ctx, unsigned DiagContext, StringRef OverrideName,
+    ArrayRef<std::pair<SourceRange, bool>> Nested) {
   bool AlwaysFalse = R == ContractProofResult::AlwaysFalse;
   unsigned ID = (Flags & cs::Prove)
                     ? (AlwaysFalse ? diag::err_contract_always_false
@@ -998,12 +1331,15 @@ void CodeGen::reportContractObligation(
     Diags.Report(Loc, ID) << PredRange << Override << OverrideName;
     if (Ctx)
       Ctx->emitContractDiagnosticContext(Diags, DiagContext);
+    noteNestedObligations(Diags, Nested);
     return;
   }
   Diags.Report(Loc, ID) << Range << Override << OverrideName;
   if (Ctx)
     Ctx->emitContractDiagnosticContext(Diags, DiagContext);
-  // The note follows the diagnostic, so it is dropped with a silenced warning.
+  // The notes follow the diagnostic, so they are dropped with a silenced
+  // warning.
   Diags.Report(PredRange.getBegin(), diag::note_contract_unproven_predicate)
       << PredRange;
+  noteNestedObligations(Diags, Nested);
 }

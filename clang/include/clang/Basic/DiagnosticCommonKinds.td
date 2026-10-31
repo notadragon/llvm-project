@@ -571,10 +571,15 @@ def warn_contract_always_false : Warning<
   InGroup<ContractUnproven>;
 def note_contract_unproven_predicate : Note<
   "the predicate of the contract assertion">;
+def note_contract_nested_unproven : Note<
+  "precondition of a call in the predicate %select{cannot be proven|is always "
+  "false}0">;
 def note_contract_instantiation_context : Note<"%0">;
 def remark_contract_proof : Remark<
-  "%select{proof|override}2 shadow: %select{proven, sound|proven, "
-  "conditional|not proven|always false}0%select{|; assumed}1">,
+  "%select{proof|override}2 shadow: %select{|nested: }3%select{proven, sound|"
+  "proven, conditional|not proven|always false}0%select{|; with those nested "
+  "in it: %select{proven, sound|proven, conditional|not proven|always "
+  "false}5}4%select{|; assumed}1">,
   InGroup<ContractProof>;
 def warn_contract_config_unknown_key : Warning<
   "unknown key '%0' in '%1' object in contract configuration from %2">,

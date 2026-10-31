@@ -28,7 +28,7 @@ static const ContractProofStrategy *const ContractProofStrategies[] = {
 
 ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
                                            const LangOptions &LangOpts) {
-  bool AnyConditional = false, AnyDeferred = false;
+  bool AnySound = false, AnyConditional = false, AnyDeferred = false;
   for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
        ++I) {
     const ContractProofStrategy *S = *I;
@@ -41,9 +41,15 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
     assert((R != ContractProofResult::Deferred || S->PlaceDeferred) &&
            "a deferral from a strategy that cannot place it");
     switch (R) {
-    case ContractProofResult::Sound:
     case ContractProofResult::AlwaysFalse:
       return R;
+    case ContractProofResult::Sound:
+      // DECISIONS.md E169: nested evaluations are decided only where a
+      // deferring strategy places them, so such a strategy is still asked.
+      if (!Q.HasNested)
+        return R;
+      AnySound = true;
+      break;
     case ContractProofResult::Conditional:
       AnyConditional = true;
       break;
@@ -54,6 +60,10 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
       break;
     }
   }
+  if (AnyDeferred && Q.HasNested)
+    return ContractProofResult::Deferred;
+  if (AnySound)
+    return ContractProofResult::Sound;
   if (AnyConditional)
     return ContractProofResult::Conditional;
   return AnyDeferred ? ContractProofResult::Deferred
@@ -75,11 +85,13 @@ bool CodeGen::placeDeferredContractProof(const ContractProofQuery &Q,
 
 bool CodeGen::takeContractDiagnostic(const ContractProofQuery &Q,
                                      ContractProofResult R,
+                                     ArrayRef<ContractNestedEvaluation> Nested,
                                      const LangOptions &LangOpts) {
   for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
        ++I) {
     const ContractProofStrategy *S = *I;
-    if (S->TakeDiagnostic && S->IsEnabled(LangOpts) && S->TakeDiagnostic(Q, R))
+    if (S->TakeDiagnostic && S->IsEnabled(LangOpts) &&
+        S->TakeDiagnostic(Q, R, Nested))
       return true;
   }
   return false;

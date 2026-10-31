@@ -42,6 +42,19 @@
 // proofs are only conditional unless every such premise is proven soundly;
 // no override proof is ever an assumption in the real code.
 //
+// An obligation's evaluations nested in it (notadragon_wg21 DECISIONS.md
+// E169: the analysis evaluations of the preconditions of the calls in its
+// predicate, recursively) are obligations too, registered with it as their
+// parent: in its shadow each is placed ahead of its call in the obligation's
+// predicate, on a side branch that never rejoins the path, `if
+// (__clang_contract_nested(id)) { if (!pred) __clang_contract_unproven(id);
+// llvm.trap(); }`, the guard being unknown to the optimizers.  So it is
+// decided where the call is evaluated, before anything the callee does can
+// make the path unreachable, and it is no premise for what follows.  One
+// folding decides is recorded with its result.  The back end combines each
+// obligation's result with those nested in it (combineNestedContractResults)
+// for the diagnostics and the assumptions.
+//
 // ContractProveShadow.cpp is the code generation side, ContractShadowDecide.cpp
 // the back end side; this header is what they, ContractProveOverride.cpp,
 // CodeGenModule, CodeGenFunction and BackendUtil share.
@@ -122,6 +135,10 @@ inline constexpr llvm::StringLiteral RefinableMD = "clang.contract.refinable";
 inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
 /// void(i32): an obligation's failure in a shadow; noreturn.
 inline constexpr llvm::StringLiteral UnprovenFn = "__clang_contract_unproven";
+/// i1(i32): in a shadow, the guard of the side branch holding a nested
+/// obligation (DECISIONS.md E169), unknown to the optimizers and never
+/// merged with another.
+inline constexpr llvm::StringLiteral NestedFn = "__clang_contract_nested";
 /// i1(i32): in a real function under -fcontracts-prove-assume, whether the
 /// assumption made of an obligation is kept; replaced before optimization.
 inline constexpr llvm::StringLiteral ProvenFn = "__clang_contract_proven";
@@ -141,6 +158,8 @@ enum : unsigned {
   Deferred = 0,         // decided by the shadows
   TakenUnproven = 1,    // decided unproven at once
   TakenAlwaysFalse = 2, // decided always false at once
+  TakenSound = 3,       // decided proven at once (recorded for those nested
+                        // in it, DECISIONS.md E169)
 };
 } // namespace contract_shadow
 
@@ -157,6 +176,8 @@ struct ContractObligation {
   unsigned DiagContext = 0;
   /// D4405: the override pair it belongs to, or null.
   const ContractOverridePair *Override = nullptr;
+  /// DECISIONS.md E169: the obligation it is nested in, or -1.
+  int Parent = -1;
 };
 
 /// The strategy's state for a module (CodeGenModule::getContractShadowState).
@@ -165,6 +186,11 @@ struct ContractShadowModuleState {
   std::vector<ContractObligation> Obligations;
   llvm::DenseMap<std::pair<const ContractStmt *, const Expr *>, unsigned>
       ObligationIds;
+  /// DECISIONS.md E169: the nested obligations, by (precondition, call,
+  /// parent obligation).
+  llvm::DenseMap<std::tuple<const ContractStmt *, const Expr *, unsigned>,
+                 unsigned>
+      NestedIds;
   /// Functions whose shadow is still to be emitted, by mangled name, with
   /// the override pair whose override shadow it is (0 for its proof shadow).
   std::vector<std::tuple<GlobalDecl, std::string, unsigned>> Pending;
@@ -215,6 +241,13 @@ struct ContractShadowFunction {
   /// D4405: the override pairs' snapshots taken at entry.
   llvm::DenseMap<const ContractOverridePair *, ContractOverrideSnapshot>
       Snapshots;
+  /// DECISIONS.md E169: in a proof shadow, the obligation whose predicate is
+  /// being emitted, in which the evaluations at its calls are nested, or -1;
+  /// the assertions of it and of those it is nested in (outermost first);
+  /// and the frame its call's arguments fold in.
+  int NestParent = -1;
+  llvm::SmallVector<const ContractStmt *, 4> NestChain;
+  const ContractFoldFrame *NestFrame = nullptr;
 };
 
 /// Whether proof shadows of any kind can be made in \p CGM's module: it is
@@ -223,10 +256,34 @@ struct ContractShadowFunction {
 bool canMakeContractShadows(CodeGenModule &CGM);
 
 /// Record a new obligation for \p Q's evaluation, decided \p Decision
-/// (contract_shadow::Deferred, TakenUnproven or TakenAlwaysFalse), in the
-/// module's list; return its id.
+/// (contract_shadow::Deferred, TakenUnproven, TakenAlwaysFalse or
+/// TakenSound), nested in obligation \p Parent (-1: none), in the module's
+/// list; return its id.
 unsigned addContractObligation(CodeGenModule &CGM, const ContractProofQuery &Q,
-                               unsigned Decision);
+                               unsigned Decision, int Parent = -1);
+
+/// Record a new obligation for \p Q's evaluation, decided \p R at once
+/// (Unproven or AlwaysFalse; or proven, with \p Nested not empty), and the
+/// evaluations nested in it, \p Nested, decided at once too (DECISIONS.md
+/// E169); return its id.
+unsigned
+addTakenContractObligation(CodeGenModule &CGM, const ContractProofQuery &Q,
+                           ContractProofResult R,
+                           llvm::ArrayRef<ContractNestedEvaluation> Nested);
+
+/// DECISIONS.md E169: from each obligation's own result, \p Raw (Sound,
+/// Conditional, Unproven or AlwaysFalse), its parent, \p Parent (-1: none),
+/// and whether it is prove, \p Prove, compute its result with the
+/// obligations nested in it (directly or not), \p Effective: a nested prove
+/// one not proven makes it unproven (it stays always false if it is), one
+/// proven conditionally makes a sound proof conditional, and so does a nested
+/// diagnose one not proven soundly; and, in \p Causes, the nested prove
+/// obligations not proven below each one, which its diagnostic notes.
+void combineNestedContractResults(
+    llvm::ArrayRef<int> Parent, llvm::ArrayRef<bool> Prove,
+    llvm::ArrayRef<ContractProofResult> Raw,
+    llvm::SmallVectorImpl<ContractProofResult> &Effective,
+    llvm::SmallVectorImpl<llvm::SmallVector<unsigned, 2>> &Causes);
 
 /// D4405: `this' converted to \p P's B subobject, in a function of D::f's.
 llvm::Value *getContractOverrideThis(CodeGenFunction &CGF,
@@ -243,11 +300,14 @@ bool isContractPremiseSettled(const ContractStmt &S);
 /// at a call -- or at D::f's definition, naming \p OverrideName, for an
 /// override pair's (D4405).  In a template instantiation, followed by the
 /// instantiation notes of \p DiagContext, held by \p Ctx (none without one).
-void reportContractObligation(DiagnosticsEngine &Diags, unsigned Flags,
-                              SourceLocation Loc, SourceRange Range,
-                              SourceRange PredRange, ContractProofResult R,
-                              const ASTContext *Ctx, unsigned DiagContext,
-                              llvm::StringRef OverrideName = {});
+/// Then a note at the predicate of each of \p Nested (DECISIONS.md E169: the
+/// nested prove obligations not proven, with whether each is always false).
+void reportContractObligation(
+    DiagnosticsEngine &Diags, unsigned Flags, SourceLocation Loc,
+    SourceRange Range, SourceRange PredRange, ContractProofResult R,
+    const ASTContext *Ctx, unsigned DiagContext,
+    llvm::StringRef OverrideName = {},
+    llvm::ArrayRef<std::pair<SourceRange, bool>> Nested = {});
 
 /// BackendUtil: whether \p M holds anything decideContractProofs handles.
 bool moduleHasContractProofs(const llvm::Module &M);

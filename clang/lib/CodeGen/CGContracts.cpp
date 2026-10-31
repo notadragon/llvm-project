@@ -549,49 +549,137 @@ void CodeGenModule::diagnoseUnprovenContract(
   if (placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/false) ||
       !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
     return;
+  // DECISIONS.md E169: the analysis evaluations of the preconditions of the
+  // calls in the predicate, recursively (none for an override pair's).  The
+  // walk folds in the frame of this evaluation's call.
+  bool Fold = getLangOpts().ContractsProveFold;
+  ContractFoldFrame Frame(getContext(), S.getCond(), CallSite, Callee,
+                          /*Outer=*/nullptr);
+  const ContractStmt *Chain[] = {&S};
+  Query.HasNested =
+      !Override && hasNestedContractEvaluations(getContext(), S.getCond(),
+                                                Fold ? &Frame : nullptr, Chain);
   ContractProofResult Proof = proveContract(Query, getLangOpts());
-  if (isContractProofProven(Proof))
+  if (isContractProofProven(Proof) && !Query.HasNested)
     return;
   if (Proof == ContractProofResult::Deferred &&
       placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/true))
     return;
   if (Proof == ContractProofResult::Deferred)
     Proof = ContractProofResult::Unproven;
-  if (takeContractDiagnostic(Query, Proof, getLangOpts()))
+  // Decided at once: so are the nested evaluations, by folding.
+  SmallVector<ContractNestedEvaluation, 4> Nested;
+  if (Query.HasNested)
+    decideNestedContractEvaluations(getContext(), S.getCond(), &Frame, Fold,
+                                    Nested, /*Parent=*/-1, Chain);
+  if (isContractProofProven(Proof) && Nested.empty())
     return;
-  bool AlwaysFalse = Proof == ContractProofResult::AlwaysFalse;
-  unsigned ID = Sem == ContractEvaluationSemantic::Prove
-                    ? (AlwaysFalse ? diag::err_contract_always_false
-                                   : diag::err_contract_unproven)
-                    : (AlwaysFalse ? diag::warn_contract_always_false
-                                   : diag::warn_contract_unproven);
-  SourceRange PredRange = S.getCond()->getSourceRange();
+  if (takeContractDiagnostic(Query, Proof, Nested, getLangOpts()))
+    return;
+
+  // The nested prove evaluations below the one at index \p Index of Nested
+  // (-1: this one) that are not proven, each noted once.
+  auto IsBelow = [&](size_t I, int Index) {
+    for (int P = Nested[I].Parent; P >= 0; P = Nested[P].Parent)
+      if (P == Index)
+        return true;
+    return Index < 0;
+  };
+  auto Causes = [&](int Index) {
+    SmallVector<std::pair<const ContractStmt *, bool>, 2> C;
+    for (size_t I = 0; I != Nested.size(); ++I) {
+      const ContractNestedEvaluation &N = Nested[I];
+      if (N.Semantic != ContractEvaluationSemantic::Prove ||
+          N.Result == ContractFoldResult::True || !IsBelow(I, Index))
+        continue;
+      std::pair<const ContractStmt *, bool> Cause{
+          N.Contract, N.Result == ContractFoldResult::False};
+      if (!llvm::is_contained(C, Cause))
+        C.push_back(Cause);
+    }
+    return C;
+  };
+  auto NoteCauses = [&](ArrayRef<std::pair<const ContractStmt *, bool>> C) {
+    for (auto [Pre, AlwaysFalse] : C) {
+      SourceRange R = Pre->getCond()->getSourceRange();
+      getDiags().Report(R.getBegin(), diag::note_contract_nested_unproven)
+          << AlwaysFalse << R;
+    }
+  };
   // In a template instantiation, the notes Sema would give the diagnostic.
   unsigned Context = getContext().getContractDiagnosticContext(
       CGF ? CGF->CurCodeDecl : nullptr);
-  // D4405: an override pair's is at D::f's definition (its Site), naming
-  // B::f.
-  bool IsOverride = Override != nullptr;
-  StringRef BaseName = Override ? StringRef(Override->BaseName) : StringRef();
-  if (!CallSite) {
-    getDiags().Report(S.getKeywordLoc(), ID)
-        << PredRange << IsOverride << BaseName;
+  auto Report = [&](const ContractStmt &C, ContractEvaluationSemantic CSem,
+                    const Expr *Site, ContractProofResult R,
+                    ArrayRef<std::pair<const ContractStmt *, bool>> Notes) {
+    bool AlwaysFalse = R == ContractProofResult::AlwaysFalse;
+    // A caller-side diagnostic is issued once, though a nested diagnose
+    // evaluation and the evaluation at the same call in a check both make it
+    // (DECISIONS.md E169 (9)).
+    if (Site &&
+        !ReportedCallerSideContracts.insert({&C, Site, unsigned(AlwaysFalse)})
+             .second)
+      return;
+    unsigned ID = CSem == ContractEvaluationSemantic::Prove
+                      ? (AlwaysFalse ? diag::err_contract_always_false
+                                     : diag::err_contract_unproven)
+                      : (AlwaysFalse ? diag::warn_contract_always_false
+                                     : diag::warn_contract_unproven);
+    SourceRange PredRange = C.getCond()->getSourceRange();
+    // D4405: an override pair's is at D::f's definition (its Site), naming
+    // B::f.
+    bool IsOverride = Override != nullptr;
+    StringRef BaseName = Override ? StringRef(Override->BaseName) : StringRef();
+    if (!Site) {
+      getDiags().Report(C.getKeywordLoc(), ID)
+          << PredRange << IsOverride << BaseName;
+      getContext().emitContractDiagnosticContext(getDiags(), Context);
+      NoteCauses(Notes);
+      return;
+    }
+    getDiags().Report(Site->getExprLoc(), ID)
+        << Site->getSourceRange() << IsOverride << BaseName;
     getContext().emitContractDiagnosticContext(getDiags(), Context);
-    return;
+    // The notes follow the diagnostic, so they are dropped with a silenced
+    // warning.
+    getDiags().Report(PredRange.getBegin(),
+                      diag::note_contract_unproven_predicate)
+        << PredRange;
+    NoteCauses(Notes);
+  };
+
+  // A nested prove evaluation not proven makes this one unproven, noting it.
+  auto C = Causes(-1);
+  if (!C.empty() && isContractProofProven(Proof))
+    Proof = ContractProofResult::Unproven;
+  if (!isContractProofProven(Proof))
+    Report(S, Sem, CallSite, Proof, C);
+  // A nested diagnose evaluation is diagnosed on its own, with its own
+  // nested ones; a nested prove one only through those it is nested in.
+  for (size_t I = 0; I != Nested.size(); ++I) {
+    const ContractNestedEvaluation &N = Nested[I];
+    if (N.Semantic != ContractEvaluationSemantic::Diagnose)
+      continue;
+    ContractProofResult R = N.Result == ContractFoldResult::True
+                                ? ContractProofResult::Sound
+                            : N.Result == ContractFoldResult::False
+                                ? ContractProofResult::AlwaysFalse
+                                : ContractProofResult::Unproven;
+    auto NC = Causes(I);
+    if (!NC.empty() && isContractProofProven(R))
+      R = ContractProofResult::Unproven;
+    if (!isContractProofProven(R))
+      Report(*N.Contract, N.Semantic, N.CallSite, R, NC);
   }
-  getDiags().Report(CallSite->getExprLoc(), ID)
-      << CallSite->getSourceRange() << IsOverride << BaseName;
-  getContext().emitContractDiagnosticContext(getDiags(), Context);
-  // The note follows the diagnostic, so it is dropped with a silenced warning.
-  getDiags().Report(PredRange.getBegin(),
-                    diag::note_contract_unproven_predicate)
-      << PredRange;
 }
 
 void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
                                                          const Expr *CallSite,
                                                          llvm::Value *Object) {
   if (!FD || !getLangOpts().ContractsP4405)
+    return;
+  // P4405 proving hook: a call in a predicate the proof shadow emits.
+  if (ContractShadow && emitContractShadowNested(FD, CallSite))
     return;
   // A call of an inheriting constructor calls the inherited one, with the
   // same arguments, whose contracts are the ones evaluated -- for a base

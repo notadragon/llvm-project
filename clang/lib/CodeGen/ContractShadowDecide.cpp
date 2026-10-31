@@ -55,6 +55,17 @@
 // always_inline in the real module (checked to be possible, and at the end
 // of the pipeline to have happened); otherwise it is conditional.
 //
+// Nested obligations (DECISIONS.md E169).  An obligation's nested ones are
+// decided as any other, but a surviving failure of one is no premise for
+// what follows (its region never rejoins the path), so it does not make the
+// shadow's other proofs conditional.  Each obligation's result is then
+// combined with those nested in it (combineNestedContractResults): that is
+// the result diagnosed (with a note for each nested prove obligation not
+// proven, which is not diagnosed on its own) and the one an assumption
+// needs.  A nested diagnose obligation is diagnosed on its own, once even
+// where the evaluation at the same call (in a check) gives the same
+// diagnostic.
+//
 // The real module.  The shadows are deleted, each __clang_contract_proven
 // region is kept (a sound proof: the predicate's calls are marked as only
 // reading memory, so that nothing of it is left once the assumption is
@@ -108,6 +119,7 @@
 #include <list>
 #include <set>
 #include <string>
+#include <tuple>
 
 using namespace clang;
 using namespace CodeGen;
@@ -132,6 +144,8 @@ struct ObligationRecord {
   unsigned DiagContext = 0;
   /// D4405: for an override pair's obligation, B::f's name.
   std::string OverrideName;
+  /// DECISIONS.md E169: the obligation it is nested in, or -1.
+  int Parent = -1;
 };
 
 /// What the back end concluded, in increasing order of severity: copies of
@@ -390,17 +404,21 @@ foldPlaceholders(llvm::Module &M, function_ref<bool(unsigned)> Keep,
     }
     reachableBlocks(*F, After);
     SmallVector<BasicBlock *, 8> Dead;
+    SmallPtrSet<BasicBlock *, 8> DeadSet;
     for (BasicBlock &BB : *F)
       if (Before.count(&BB) && !After.count(&BB)) {
         Dead.push_back(&BB);
+        DeadSet.insert(&BB);
         collectReferences(BB, Refs, Seen);
       }
     DeleteDeadBlocks(Dead);
-    // Where a region was deleted, rejoin the code around it, as without it.
+    // Where a region was deleted, rejoin the code around it, as without it --
+    // unless it was itself inside a region deleted (and so is gone).
     for (BasicBlock *BB : Dropped)
-      if (BasicBlock *Succ = BB->getSingleSuccessor();
-          Succ && Succ->getSinglePredecessor() == BB)
-        MergeBlockIntoPredecessor(Succ);
+      if (!DeadSet.count(BB))
+        if (BasicBlock *Succ = BB->getSingleSuccessor();
+            Succ && Succ->getSinglePredecessor() == BB)
+          MergeBlockIntoPredecessor(Succ);
   }
 }
 
@@ -805,7 +823,8 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
         auto *CB = dyn_cast<CallBase>(&Inst);
         Function *Z = CB ? CB->getCalledFunction() : nullptr;
         if (!Z || Z->isIntrinsic() || Z == SF.Fn ||
-            Z->getName() == cs::UnprovenFn || Z->getName() == cs::ProvenFn)
+            Z->getName() == cs::UnprovenFn || Z->getName() == cs::ProvenFn ||
+            Z->getName() == cs::NestedFn)
           continue;
         if (IsReplaceable(Z->getName())) {
           SF.Undecided |= HoldsPremise.count(Z->getName()) != 0;
@@ -874,8 +893,11 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     for (Function *F : SF.Callees)
       if (!isSideEffectFree(F, Memo))
         Conditional = true;
+    // A surviving failure is a premise for what follows -- but for a nested
+    // obligation's, on a side branch that never rejoins (DECISIONS.md E169).
     for (unsigned Id : SF.Obligations)
-      if (Surviving.count(Id))
+      if (Surviving.count(Id) &&
+          (Id >= Records.size() || Records[Id].Parent < 0))
         Conditional = true;
     // Rule 1 for what the shadow inlined: the proof is sound only if the real
     // code inlines the same replaceable functions.  That is made so (the
@@ -952,6 +974,8 @@ bool CodeGen::decideContractProofs(
     if (N->getNumOperands() > 8)
       if (const auto *Name = dyn_cast<MDString>(N->getOperand(8)))
         R.OverrideName = Name->getString().str();
+    if (N->getNumOperands() > 9)
+      R.Parent = static_cast<int>(toUnsigned(N, 9)) - 1;
     Records.push_back(R);
   }
 
@@ -980,6 +1004,31 @@ bool CodeGen::decideContractProofs(
     if (Results[Id] == Outcome::Pending || (Records[Id].Flags & cs::Unshadowed))
       Results[Id] = std::max(Results[Id], Outcome::Unproven);
 
+  // Each obligation's result with those nested in it (DECISIONS.md E169).
+  SmallVector<int, 16> Parent;
+  SmallVector<bool, 16> Prove;
+  SmallVector<ContractProofResult, 16> Raw;
+  SmallVector<bool, 16> HasNested(Records.size(), false);
+  for (unsigned Id = 0; Id != Records.size(); ++Id) {
+    const ObligationRecord &R = Records[Id];
+    Parent.push_back(R.Parent);
+    Prove.push_back(R.Flags & cs::Prove);
+    if (R.Parent >= 0 && static_cast<unsigned>(R.Parent) < Records.size())
+      HasNested[R.Parent] = true;
+    Outcome O = Results[Id];
+    Raw.push_back(
+        R.Decision == cs::TakenAlwaysFalse ? ContractProofResult::AlwaysFalse
+        : R.Decision == cs::TakenUnproven  ? ContractProofResult::Unproven
+        : R.Decision == cs::TakenSound     ? ContractProofResult::Sound
+        : O == Outcome::Sound              ? ContractProofResult::Sound
+        : O == Outcome::Conditional        ? ContractProofResult::Conditional
+        : O == Outcome::AlwaysFalse        ? ContractProofResult::AlwaysFalse
+                                           : ContractProofResult::Unproven);
+  }
+  SmallVector<ContractProofResult, 16> Effective;
+  SmallVector<SmallVector<unsigned, 2>, 16> Causes;
+  combineNestedContractResults(Parent, Prove, Raw, Effective, Causes);
+
   // The real module: no shadow, and each assumption kept or deleted.
   SmallPtrSet<GlobalValue *, 32> Refs;
   SmallPtrSet<const Constant *, 32> Seen;
@@ -997,7 +1046,8 @@ bool CodeGen::decideContractProofs(
       M,
       [&](unsigned Id) {
         return AllowAssumptions && Id < Results.size() &&
-               Results[Id] == Outcome::Sound;
+               Results[Id] == Outcome::Sound &&
+               Effective[Id] == ContractProofResult::Sound;
       },
       Refs,
       [&](Function &F, unsigned Id) {
@@ -1008,6 +1058,8 @@ bool CodeGen::decideContractProofs(
     Refs.insert(Proven);
   if (Function *Unproven = M.getFunction(cs::UnprovenFn))
     Refs.insert(Unproven);
+  if (Function *Nested = M.getFunction(cs::NestedFn))
+    Refs.insert(Nested);
   // The calls a sound proof relies on the real code inlining (rule 1): made
   // always_inline, and tagged so that the end of the pipeline can check that
   // they were (ContractAssumeCleanupPass).
@@ -1037,29 +1089,53 @@ bool CodeGen::decideContractProofs(
   eraseUnusedGlobals(M, Refs);
   M.eraseNamedMetadata(List);
 
-  // The diagnostics, in the order code generation met the evaluations.
+  // The diagnostics, in the order code generation met the evaluations.  A
+  // caller-side diagnostic is issued once, though a nested diagnose
+  // obligation and the one at the same call (in a check) both make it
+  // (DECISIONS.md E169 (9)).
+  using DiagKey = std::tuple<SourceLocation::UIntTy, SourceLocation::UIntTy,
+                             bool, bool, unsigned>;
+  auto KeyOf = [&](unsigned Id) {
+    const ObligationRecord &R = Records[Id];
+    return DiagKey{
+        R.Loc.getRawEncoding(), R.PredRange.getBegin().getRawEncoding(),
+        bool(R.Flags & cs::Prove),
+        Effective[Id] == ContractProofResult::AlwaysFalse, R.DiagContext};
+  };
+  std::set<DiagKey> Reported;
+  for (unsigned Id = 0; Id != Records.size(); ++Id)
+    if (Records[Id].Parent < 0 && (Records[Id].Flags & cs::CallerSide) &&
+        !isContractProofProven(Effective[Id]))
+      Reported.insert(KeyOf(Id));
+  auto Index = [](ContractProofResult R) {
+    return R == ContractProofResult::Sound         ? 0
+           : R == ContractProofResult::Conditional ? 1
+           : R == ContractProofResult::Unproven    ? 2
+                                                   : 3;
+  };
   for (unsigned Id = 0; Id != Records.size(); ++Id) {
     const ObligationRecord &R = Records[Id];
-    ContractProofResult Result;
-    if (R.Decision == cs::TakenAlwaysFalse) {
-      Result = ContractProofResult::AlwaysFalse;
-    } else if (R.Decision == cs::TakenUnproven) {
-      Result = ContractProofResult::Unproven;
-    } else {
-      Outcome O = Results[Id];
-      unsigned Index = O == Outcome::Sound         ? 0
-                       : O == Outcome::Conditional ? 1
-                       : O == Outcome::Unproven    ? 2
-                                                   : 3;
+    bool Nested = R.Parent >= 0;
+    if (R.Decision == cs::Deferred)
       Diags.Report(R.Loc, diag::remark_contract_proof)
-          << Index << Assumed[Id] << bool(R.Flags & cs::OverrideShadow);
-      if (O == Outcome::Sound || O == Outcome::Conditional)
-        continue;
-      Result = O == Outcome::AlwaysFalse ? ContractProofResult::AlwaysFalse
-                                         : ContractProofResult::Unproven;
+          << Index(Raw[Id]) << Assumed[Id] << bool(R.Flags & cs::OverrideShadow)
+          << Nested << bool(HasNested[Id]) << Index(Effective[Id]);
+    // A nested prove obligation counts only for those it is nested in.
+    if (isContractProofProven(Effective[Id]) ||
+        (Nested && (R.Flags & cs::Prove)))
+      continue;
+    if (Nested && !Reported.insert(KeyOf(Id)).second)
+      continue;
+    SmallVector<std::pair<SourceRange, bool>, 2> Notes;
+    for (unsigned C : Causes[Id]) {
+      std::pair<SourceRange, bool> Note{
+          Records[C].PredRange, Raw[C] == ContractProofResult::AlwaysFalse};
+      if (!llvm::is_contained(Notes, Note))
+        Notes.push_back(Note);
     }
     reportContractObligation(Diags, R.Flags, R.Loc, R.Range, R.PredRange,
-                             Result, Ctx, R.DiagContext, R.OverrideName);
+                             Effective[Id], Ctx, R.DiagContext, R.OverrideName,
+                             Notes);
   }
   return !WithRegions.empty() || !Forced.empty();
 }

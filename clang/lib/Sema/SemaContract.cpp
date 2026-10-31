@@ -17,6 +17,7 @@
 #include "clang/AST/ASTDiagnostic.h"
 #include "clang/AST/ASTLambda.h"
 #include "clang/AST/CharUnits.h"
+#include "clang/AST/ContractFold.h"
 #include "clang/AST/EvaluatedExprVisitor.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ExprConcepts.h"
@@ -4371,24 +4372,76 @@ ExprResult Sema::BuildContractControlObject(SourceLocation Loc, Expr *E) {
 // D4405: taking the address of a function whose preconditions must be proven
 //===----------------------------------------------------------------------===//
 
-/// D4405: what folding \p Pred, a precondition's predicate, with nothing
-/// known of the arguments gives -- the fold strategy's answer for a query
-/// with no call (CodeGen/ContractProveFold.cpp), and nothing when that
-/// strategy is off (-fno-contracts-prove-fold).
+/// D4405: what folding \p Pre, a precondition, with nothing known of the
+/// arguments gives -- the fold strategy's answer for a query with no call
+/// (CodeGen/ContractProveFold.cpp), and nothing when that strategy is off
+/// (-fno-contracts-prove-fold) -- together with the evaluations nested in it
+/// (notadragon_wg21 DECISIONS.md E169), decided by folding too: a nested
+/// prove one not proven makes it unproven and is appended to \p Causes (with
+/// whether it is always false), and a nested diagnose one not proven is
+/// diagnosed here, on its own, at its call.
 enum class AddressTakenProof { Proven, Unproven, AlwaysFalse };
-static AddressTakenProof proveForAddressTaken(Sema &S, const Expr *Pred) {
-  if (!S.getLangOpts().ContractsProveFold || Pred->isValueDependent())
+static AddressTakenProof proveForAddressTaken(
+    Sema &S, const ContractStmt &Pre,
+    SmallVectorImpl<std::pair<const ContractStmt *, bool>> &Causes) {
+  const Expr *Pred = Pre.getCond();
+  if (Pred->isValueDependent())
     return AddressTakenProof::Unproven;
-  bool Value;
-  Expr::EvalStatus Status;
-  if (!Pred->EvaluateAsBooleanConditionInCall(Value, Status, S.Context) ||
-      Status.HasUndefinedBehavior)
-    return AddressTakenProof::Unproven;
-  // As in the fold strategy: a predicate that may have side effects of its
-  // own is not proven by its value.
-  if (Status.HasSideEffects && Pred->HasSideEffects(S.Context))
-    return AddressTakenProof::Unproven;
-  return Value ? AddressTakenProof::Proven : AddressTakenProof::AlwaysFalse;
+  bool Fold = S.getLangOpts().ContractsProveFold;
+  ContractFoldFrame NoFrame;
+  ContractFoldResult R = Fold ? foldContractPredicate(S.Context, Pred, NoFrame)
+                              : ContractFoldResult::Unknown;
+  SmallVector<ContractNestedEvaluation, 4> Nested;
+  const ContractStmt *Chain[] = {&Pre};
+  decideNestedContractEvaluations(S.Context, Pred, &NoFrame, Fold, Nested,
+                                  /*Parent=*/-1, Chain);
+  // The nested prove evaluations not proven below the one at \p Index (-1:
+  // the precondition), each once.
+  auto CausesOf = [&](int Index) {
+    SmallVector<std::pair<const ContractStmt *, bool>, 2> C;
+    for (size_t I = 0; I != Nested.size(); ++I) {
+      const ContractNestedEvaluation &N = Nested[I];
+      bool Below = Index < 0;
+      for (int P = N.Parent; P >= 0 && !Below; P = Nested[P].Parent)
+        Below = P == Index;
+      std::pair<const ContractStmt *, bool> Cause{
+          N.Contract, N.Result == ContractFoldResult::False};
+      if (Below && N.Semantic == ContractEvaluationSemantic::Prove &&
+          N.Result != ContractFoldResult::True && !llvm::is_contained(C, Cause))
+        C.push_back(Cause);
+    }
+    return C;
+  };
+  auto Note = [&](ArrayRef<std::pair<const ContractStmt *, bool>> C) {
+    for (auto [P, AlwaysFalse] : C)
+      S.Diag(P->getCond()->getBeginLoc(), diag::note_contract_nested_unproven)
+          << AlwaysFalse << P->getCond()->getSourceRange();
+  };
+  for (size_t I = 0; I != Nested.size(); ++I) {
+    const ContractNestedEvaluation &N = Nested[I];
+    if (N.Semantic != ContractEvaluationSemantic::Diagnose)
+      continue;
+    auto NC = CausesOf(I);
+    if (N.Result == ContractFoldResult::True && NC.empty())
+      continue;
+    bool AlwaysFalse = N.Result == ContractFoldResult::False;
+    S.Diag(N.CallSite->getExprLoc(), AlwaysFalse
+                                         ? diag::warn_contract_always_false
+                                         : diag::warn_contract_unproven)
+        << N.CallSite->getSourceRange() << false << StringRef();
+    // The notes follow the diagnostic, so they are dropped with a silenced
+    // warning.
+    S.Diag(N.Contract->getCond()->getBeginLoc(),
+           diag::note_contract_unproven_predicate)
+        << N.Contract->getCond()->getSourceRange();
+    Note(NC);
+  }
+  Causes.append(CausesOf(-1));
+  if (R == ContractFoldResult::False)
+    return AddressTakenProof::AlwaysFalse;
+  if (R == ContractFoldResult::True && Causes.empty())
+    return AddressTakenProof::Proven;
+  return AddressTakenProof::Unproven;
 }
 
 /// D4405 ("Taking the Address of a Function"): \p FD's address is taken at
@@ -4400,11 +4453,13 @@ static AddressTakenProof proveForAddressTaken(Sema &S, const Expr *Pred) {
 /// whose labels allow no runtime semantic (always_prove, always_diagnose),
 /// so that its analysis evaluation is prove or diagnose in every
 /// translation unit and nothing checks it at run time.  Unless folding with
-/// nothing known of the arguments proves it, that is an error for prove and
+/// nothing known of the arguments proves it, together with the evaluations
+/// nested in it (proveForAddressTaken), that is an error for prove and
 /// a -Wcontract-unproven warning for diagnose, saying the precondition
 /// cannot be proven (or is always false) for a call through the address;
 /// the first unproven prove precondition is reported, else the first
-/// diagnose one, with a note at it.  Taking the address is not itself
+/// diagnose one, with a note at it and one at each nested prove precondition
+/// that made it unproven.  Taking the address is not itself
 /// ill-formed.  When only the configuration selects prove or diagnose,
 /// nothing is diagnosed: this translation unit's configuration does not
 /// determine what calls through the address are.
@@ -4429,6 +4484,7 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
       LO.ContractOpts.AllowAssume, LO.ContractsP4298, LO.ContractsP4405);
   const ContractStmt *Unproven = nullptr;
   bool UnprovenProve = false, UnprovenFalse = false;
+  SmallVector<std::pair<const ContractStmt *, bool>, 2> UnprovenCauses;
   for (const ContractStmt *CS : WithContracts->getContracts()->contracts()) {
     if (CS->getContractKind() != ContractKind::Pre || CS->isInvalid() ||
         CS->getCond()->isValueDependent())
@@ -4443,12 +4499,14 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
     bool IsProve = A == ContractEvaluationSemantic::Prove;
     if (Unproven && (UnprovenProve || !IsProve))
       continue;
-    AddressTakenProof P = proveForAddressTaken(S, CS->getCond());
+    SmallVector<std::pair<const ContractStmt *, bool>, 2> Causes;
+    AddressTakenProof P = proveForAddressTaken(S, *CS, Causes);
     if (P == AddressTakenProof::Proven)
       continue;
     Unproven = CS;
     UnprovenProve = IsProve;
     UnprovenFalse = P == AddressTakenProof::AlwaysFalse;
+    UnprovenCauses = std::move(Causes);
   }
   if (!Unproven)
     return;
@@ -4463,6 +4521,9 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
         << Temporary;
   S.Diag(Unproven->getKeywordLoc(), diag::note_contract_precondition_here)
       << Unproven->getCond()->getSourceRange();
+  for (auto [P, AlwaysFalse] : UnprovenCauses)
+    S.Diag(P->getCond()->getBeginLoc(), diag::note_contract_nested_unproven)
+        << AlwaysFalse << P->getCond()->getSourceRange();
 }
 
 /// \p Use, an expression taking the address of \p FD, each once.

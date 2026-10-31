@@ -224,6 +224,15 @@ has one; `[[clang::contract_message]]` is one, and is `2400-p3595`'s.
 - +/^  if \(CS->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^  if \(HasMessage\) \{$/
 
+## clang/lib/Sema/SemaContract.cpp#0.0
+
+The file's header and includes are the base facility's; the include of
+the AST's contract folding, which the address-of check uses, is
+`4930-p4405-analysis`'s.
+
+- +/^#include "clang\/AST\/ContractFold\.h"$/
+- +/^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/
+
 ## clang/lib/Sema/SemaContract.cpp#0.42
 
 `ActOnContractAssert` rejects a syntactic message together with

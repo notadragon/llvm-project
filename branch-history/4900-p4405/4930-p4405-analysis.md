@@ -197,6 +197,14 @@ its diagnostic, the implicit destructor calls' sites and hooks, the array
 new-expression's hook, the address-of rule and its diagnostics, and the
 tests.  The C tests ride with `5000-p4299`.
 
+Where a function's address is taken, its precondition is decided together
+with the evaluations nested in it (notadragon_wg21 DECISIONS.md E169), by
+folding with nothing known of the arguments (`4910-p4405-fold`'s
+`decideNestedContractEvaluations`): a nested `prove` one not proven makes
+it unproven, noted after "precondition here"; a nested `diagnose` one is
+warned on its own, at its call.  The nested-evaluation tests
+(`p4405-nested-*`) are here, all using the analysis semantic.
+
 ## Compile gap
 **Compile gap: an earlier commit calls into this one.**
 `4200-p3400-core`'s `applyLabelFacets` calls `labelAnalysisSemantic`,
@@ -227,7 +235,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_unproven\b/, /\bdef\s+warn_contract_address_unproven\b/, /\bdef\s+note_contract_static_destructor_address\b/
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
-- clang/lib/Sema/SemaContract.cpp : /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^enum class AddressTakenProof \{ Proven, Unproven, AlwaysFalse \};$/, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
+- clang/lib/Sema/SemaContract.cpp : /^#include "clang\/AST\/ContractFold\.h"$/, /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^enum class AddressTakenProof \{ Proven, Unproven, AlwaysFalse \};$/, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
@@ -240,6 +248,8 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/docs/UsersManual.md : #0, #0:0
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
+- clang/test/Contracts/p4405-nested-*.cpp : *
+- clang/test/Contracts/p4405-nested-*.json : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.json : *
 - clang/test/Contracts/p4405-constexpr-enforce.* : *

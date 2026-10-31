@@ -801,6 +801,16 @@ public:
       ArrayRef<const APValue *> ParamValues = {},
       const APValue *ThisValue = nullptr) const;
 
+  /// P4405: fold this expression to a constant-expression value as
+  /// EvaluateAsBooleanConditionInCall folds a condition, in the same frame
+  /// of a call to \p Callee (none if it is null); false if it does not fold.
+  /// The caller must check \p Result's side-effect and undefined-behavior
+  /// flags.
+  bool EvaluateAsRValueInCall(EvalResult &Result, const ASTContext &Ctx,
+                              const FunctionDecl *Callee = nullptr,
+                              ArrayRef<const APValue *> ParamValues = {},
+                              const APValue *ThisValue = nullptr) const;
+
   enum class ConstantExprKind {
     /// An integer constant expression (an array bound, enumerator, case value,
     /// bit-field width, or similar) or similar.

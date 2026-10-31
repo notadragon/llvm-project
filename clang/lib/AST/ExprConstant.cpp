@@ -24571,18 +24571,20 @@ bool Expr::isPotentialConstantExprUnevaluated(Expr *E,
 }
 
 // P4405 proving hook: the folding strategy (CodeGen/ContractProveFold.cpp).
-bool Expr::EvaluateAsBooleanConditionInCall(
-    bool &Result, EvalStatus &Status, const ASTContext &Ctx,
-    const FunctionDecl *Callee, ArrayRef<const APValue *> ParamValues,
-    const APValue *ThisValue) const {
-  assert(!isValueDependent() &&
+/// P4405: fold \p E as EvaluateAsBooleanConditionInCall describes, into
+/// \p Scratch; false if it does not fold.
+static bool evaluateInContractCall(const Expr *E, Expr::EvalResult &Scratch,
+                                   const ASTContext &Ctx,
+                                   const FunctionDecl *Callee,
+                                   ArrayRef<const APValue *> ParamValues,
+                                   const APValue *ThisValue) {
+  assert(!E->isValueDependent() &&
          "Expression evaluator can't be called on a dependent expression.");
-  EvalResult Scratch;
   bool Folded;
   if (!Callee || Ctx.getLangOpts().EnableNewConstInterp) {
     // No frame (or none the bytecode interpreter can be given): every
     // parameter is an unknown value, as outside any call.
-    Folded = EvaluateAsRValue(Scratch, Ctx, /*InConstantContext=*/false);
+    Folded = E->EvaluateAsRValue(Scratch, Ctx, /*InConstantContext=*/false);
   } else {
     EvalInfo Info(Ctx, /*SProxy=*/nullptr, Scratch,
                   EvaluationMode::IgnoreSideEffects);
@@ -24614,12 +24616,29 @@ bool Expr::EvaluateAsBooleanConditionInCall(
     // Not manifestly constant-evaluated, so a contract assertion met on the
     // way records no problem to report (EvaluateContract).
     FullExpressionRAII Scope(Info);
-    Folded =
-        ::EvaluateAsRValue(Info, this, Scratch.Val) && Scope.destroy();
+    Folded = ::EvaluateAsRValue(Info, E, Scratch.Val) && Scope.destroy();
   }
+  return Folded;
+}
+
+bool Expr::EvaluateAsBooleanConditionInCall(
+    bool &Result, EvalStatus &Status, const ASTContext &Ctx,
+    const FunctionDecl *Callee, ArrayRef<const APValue *> ParamValues,
+    const APValue *ThisValue) const {
+  EvalResult Scratch;
+  bool Folded = evaluateInContractCall(this, Scratch, Ctx, Callee, ParamValues,
+                                       ThisValue);
   Status.HasSideEffects = Scratch.HasSideEffects;
   Status.HasUndefinedBehavior = Scratch.HasUndefinedBehavior;
   return Folded && HandleConversionToBool(Scratch.Val, Result);
+}
+
+bool Expr::EvaluateAsRValueInCall(EvalResult &Result, const ASTContext &Ctx,
+                                  const FunctionDecl *Callee,
+                                  ArrayRef<const APValue *> ParamValues,
+                                  const APValue *ThisValue) const {
+  return evaluateInContractCall(this, Result, Ctx, Callee, ParamValues,
+                                ThisValue);
 }
 
 std::optional<uint64_t> Expr::tryEvaluateObjectSize(const ASTContext &Ctx,

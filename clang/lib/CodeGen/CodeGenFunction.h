@@ -536,6 +536,14 @@ public:
   void emitContractShadowPremise(unsigned Id, const ContractStmt &S,
                                  const Expr *CallSite,
                                  const FunctionDecl *Callee);
+  /// P4405 (DECISIONS.md E169): the call \p CallSite of \p FD is being
+  /// emitted in a predicate the proof shadow strategy emits.  In a proof
+  /// shadow, in an obligation's predicate, place the evaluations nested in it
+  /// at the call: the analysis evaluations of \p FD's preconditions.  Return
+  /// whether the call is in such a predicate, where nothing else is done at
+  /// it (in a real function's assumption, which never evaluates it, nothing
+  /// at all).
+  bool emitContractShadowNested(const FunctionDecl *FD, const Expr *CallSite);
   /// D4405 (ContractProveOverride.cpp): at the entry of a virtual function's
   /// definition, its override pairs' obligations at entry -- in an override
   /// shadow, with the pair's premises -- and the snapshots their B::f

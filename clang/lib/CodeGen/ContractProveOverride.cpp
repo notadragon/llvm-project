@@ -343,17 +343,15 @@ static bool placeOverrideObligation(const ContractProofQuery &Q, bool Defer) {
 /// would keep the back end from deciding them.  Dropped in a shadow: the
 /// real function has decided it.
 static bool takeOverrideDiagnostic(const ContractProofQuery &Q,
-                                   ContractProofResult R) {
+                                   ContractProofResult R,
+                                   ArrayRef<ContractNestedEvaluation> Nested) {
   if (!Q.CGF || !Q.CGF->getLangOpts().CPlusPlus ||
       !Q.CGF->getLangOpts().ContractsP3097 ||
       !canMakeContractShadows(Q.CGF->CGM))
     return false;
   if (Q.CGF->ContractShadow)
     return true;
-  addContractObligation(Q.CGF->CGM, Q,
-                        R == ContractProofResult::AlwaysFalse
-                            ? cs::TakenAlwaysFalse
-                            : cs::TakenUnproven);
+  addTakenContractObligation(Q.CGF->CGM, Q, R, Nested);
   return true;
 }
 
