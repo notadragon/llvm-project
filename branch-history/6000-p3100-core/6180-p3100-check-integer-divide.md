@@ -64,3 +64,5 @@ check the handler's own markers.
 - clang/test/Contracts/p3100-remainder-overflow-comment.json : *
 - clang/test/Contracts/p3100-div-by-zero-location.cpp : *
 - clang/test/Contracts/p3100-div-by-zero-location.json : *
+- clang/test/Contracts/contract-location-file-prefix-map.cpp : *
+- clang/test/Contracts/contract-location-macro-prefix-map.cpp : *
