@@ -63,3 +63,4 @@ CLANG-779 | clang-779/clang-779-constexpr-empty-copy-past-end.cpp | syntax | -st
 CLANG-803 | clang-803/clang-803-ubsan-null-downcast-ref-offset.cpp | run    | -std=c++17 -fsanitize=null
 CLANG-809 | clang-809/clang-809-ubsan-alignment-char-array.cpp | run    | -std=c++17 -fsanitize=alignment
 CLANG-812 | clang-812/clang-812-ubsan-null-dynamic-cast-reference.cpp | run    | -std=c++17 -fsanitize=null
+CLANG-881 | clang-881/clang-881-ubsan-prefix-map.cpp            | run    | -fsanitize=integer-divide-by-zero -ffile-prefix-map=/src=/mapped
