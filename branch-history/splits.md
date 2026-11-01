@@ -316,7 +316,7 @@ replaces, stay with the first piece.
 - +/^          \/\/ D4405: the analysis evaluations of the destructor named\.$/
 - +/^          CGF\.EmitVirtualDtorCallWithContracts\($/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.112
+## clang/lib/CodeGen/CGContracts.cpp#0.114
 
 `emitCheckForSemantic`, the per-semantic check body, is the base
 facility's.  The proof shadow's hook at the top, which emits an earlier
@@ -330,7 +330,7 @@ those apply to the analysis evaluation, placed on its own) is
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  const auto Style = \[&\]\(\) \{$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.94
+## clang/lib/CodeGen/CGContracts.cpp#0.96
 
 `EmitContractStmtAsFullStmt` is the base facility's; ahead of a
 postcondition's own analysis evaluation, the hook placing a virtual
@@ -347,7 +347,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.120
+## clang/lib/CodeGen/CGContracts.cpp#0.122
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an
@@ -438,6 +438,9 @@ that makes a virtual function's override pairs' obligations at entry is
 
 The analysis evaluation's section is `4930-p4405-analysis`'s; the
 `-fcontracts-prove-override` option at its end, written as a list so that
-no line of it starts an anchor piece of its own, is `4940-p4405-override`'s.
+no line of it starts an anchor piece of its own, is `4940-p4405-override`'s;
+the `-fcontract-analysis-skip-dead-calls` option after it is
+`4930-p4405-analysis`'s again.
 
 - +/^:::\{option\} -fcontracts-prove-override$/
+- +/^:::\{option\} -fcontract-analysis-skip-dead-calls$/

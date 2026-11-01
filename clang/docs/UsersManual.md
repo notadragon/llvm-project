@@ -4661,6 +4661,28 @@ like any other call.
   analysis evaluations.
 :::
 
+:::{option} -fcontract-analysis-skip-dead-calls
+
+Make no analysis evaluation at a call that is never evaluated, implied by
+`-fcontracts-p4405` (`-fno-contract-analysis-skip-dead-calls` analyzes
+those calls too).  Clang makes the analysis evaluations at calls as it
+generates code, so a call is skipped exactly when code generation leaves
+it out because it can never run: in an operand of `?:`, or the second
+operand of `&&` or `||`, that a condition folding to a constant never
+selects; in a substatement of `if`, or a case of `switch`, that such a
+condition never reaches; in a discarded statement; or in a statement no
+path reaches (after a `return`, without a label).  The dead arm of a
+conditional operator of class type is generated, so its calls are
+analyzed either way.  Under the `-fno-` form each call in such code is
+analyzed all the same, decided by folding (no proof shadow holds code that
+is not generated); a lambda's body there is a function never generated,
+and the discarded statement of a template is never instantiated, so their
+calls are not.  The calls in a contract predicate are unaffected: the
+analysis evaluations of the preconditions of the calls a predicate
+evaluates skip such operands whatever the option says.  Without
+`-fcontracts-p4405` the option has no effect.
+:::
+
 ### Controlling implementation limits
 
 :::{option} -fbracket-depth=N

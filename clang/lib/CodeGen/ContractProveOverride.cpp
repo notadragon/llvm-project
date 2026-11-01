@@ -55,6 +55,15 @@
 // are obligations at each return of D::f, proven in its proof shadow, read
 // as in an override shadow.
 //
+// An override pair's evaluations have nested evaluations too (DECISIONS.md
+// E169 (8), (16)): the analysis evaluations of the preconditions of the
+// calls in the pair's predicate, nested in the pair's obligation in its
+// override shadow (or, without one, in D::f's proof shadow, or decided at
+// once by folding) and named for the pair.  A nested prove one not proven
+// makes the pair's obligation unproven, noted after it; a nested diagnose
+// one is warned at its call in B::f's or D::f's predicate, "... for a call
+// through 'B::f'".
+//
 // Clang generates only the functions a translation unit emits, so an inline
 // overrider whose vtable is emitted elsewhere is never analyzed here
 // (DECISIONS.md E150); nor is an available_externally copy of one.

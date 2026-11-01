@@ -498,6 +498,24 @@ public:
   /// goes on, whether or not that partial-destruction cleanup is ever
   /// emitted.  Emits no code of its own.
   void DiagnosePartialAggregateDtorProvingContracts(QualType Ty, Address Addr);
+  /// P4405 (notadragon_wg21 DECISIONS.md E169 (9), (11)): the place of the
+  /// runtime check whose predicate is being emitted: the assertion checked,
+  /// in \p S, and the call it is checked at, in \p Site (null: in the
+  /// function's body, the only place so far).  The analysis evaluation of
+  /// the same assertion in the same place and this check report a
+  /// diagnostic they both make once.  False when no check's predicate is
+  /// being emitted, or the check has no such place (a P3097 wrapper's, or
+  /// one at a call that evaluates its callee's interface contracts).
+  bool getContractCheckPlace(const ContractStmt *&S, const Expr *&Site);
+  /// P4405 (DECISIONS.md E169 (13), (14), (18)): under
+  /// -fno-contract-analysis-skip-dead-calls, make the analysis evaluations
+  /// at the calls in \p S, code that code generation does not emit because
+  /// it is never evaluated (a dead arm of a constant condition, a
+  /// statement after a return), decided at once.  Emits no code.
+  void analyzeContractDeadCalls(const Stmt *S);
+  /// P4405: set while analyzeContractDeadCalls makes its evaluations, which
+  /// have no code to defer to a proof shadow.
+  bool InContractDeadCode = false;
 
   /// P4405: InsertHelper's hook, which tags \p I if it is emitted for the
   /// predicate of an obligation.

@@ -63,8 +63,10 @@
 // the result diagnosed (with a note for each nested prove obligation not
 // proven, which is not diagnosed on its own) and the one an assumption
 // needs.  A nested diagnose obligation is diagnosed on its own, once even
-// where the evaluation at the same call (in a check) gives the same
-// diagnostic.
+// where the evaluation at the same call in the check of the same assertion
+// in the same place gives the same diagnostic (E169 (9)), but once for each
+// outer evaluation (E169 (11)): code generation records the place, the
+// report-once group, with each obligation.
 //
 // The real module.  The shadows are deleted, each __clang_contract_proven
 // region is kept (a sound proof: the predicate's calls are marked as only
@@ -146,6 +148,8 @@ struct ObligationRecord {
   std::string OverrideName;
   /// DECISIONS.md E169: the obligation it is nested in, or -1.
   int Parent = -1;
+  /// DECISIONS.md E169 (9), (11): its report-once group (ContractObligation).
+  unsigned Group = 0;
 };
 
 /// What the back end concluded, in increasing order of severity: copies of
@@ -976,6 +980,8 @@ bool CodeGen::decideContractProofs(
         R.OverrideName = Name->getString().str();
     if (N->getNumOperands() > 9)
       R.Parent = static_cast<int>(toUnsigned(N, 9)) - 1;
+    if (N->getNumOperands() > 10)
+      R.Group = toUnsigned(N, 10);
     Records.push_back(R);
   }
 
@@ -1091,16 +1097,19 @@ bool CodeGen::decideContractProofs(
 
   // The diagnostics, in the order code generation met the evaluations.  A
   // caller-side diagnostic is issued once, though a nested diagnose
-  // obligation and the one at the same call (in a check) both make it
-  // (DECISIONS.md E169 (9)).
+  // obligation of an assertion's analysis evaluation and the one at the same
+  // call in its check both make it (DECISIONS.md E169 (9)) -- once for each
+  // place, the record's group (E169 (11)).
   using DiagKey = std::tuple<SourceLocation::UIntTy, SourceLocation::UIntTy,
-                             bool, bool, unsigned>;
+                             bool, bool, unsigned, unsigned>;
   auto KeyOf = [&](unsigned Id) {
     const ObligationRecord &R = Records[Id];
-    return DiagKey{
-        R.Loc.getRawEncoding(), R.PredRange.getBegin().getRawEncoding(),
-        bool(R.Flags & cs::Prove),
-        Effective[Id] == ContractProofResult::AlwaysFalse, R.DiagContext};
+    return DiagKey{R.Loc.getRawEncoding(),
+                   R.PredRange.getBegin().getRawEncoding(),
+                   bool(R.Flags & cs::Prove),
+                   Effective[Id] == ContractProofResult::AlwaysFalse,
+                   R.DiagContext,
+                   R.Group};
   };
   std::set<DiagKey> Reported;
   for (unsigned Id = 0; Id != Records.size(); ++Id)

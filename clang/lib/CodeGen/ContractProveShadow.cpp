@@ -62,7 +62,10 @@
 // "always false", an evaluation that cannot be deferred) is recorded too
 // instead of diagnosed, so that the back end diagnoses everything in the
 // order code generation met it.  An error that stops compilation before the
-// back end runs makes reportContractProofsNow diagnose them instead.
+// back end runs makes reportContractProofsNow diagnose them instead.  An
+// evaluation at a call in code that code generation does not emit
+// (-fno-contract-analysis-skip-dead-calls, CodeGenFunction::
+// analyzeContractDeadCalls) is never deferred: there is no code to defer.
 //
 // The evaluations nested in an obligation (DECISIONS.md E169) are placed in
 // its shadow as its predicate is emitted, at each call there
@@ -541,7 +544,8 @@ static void writeObligation(CodeGenModule &CGM, unsigned Id) {
       Field(O.Decision),
       Field(O.DiagContext),
       llvm::MDString::get(Ctx, O.Override ? O.Override->BaseName : ""),
-      Field(O.Parent + 1)};
+      Field(O.Parent + 1),
+      Field(O.Group)};
   llvm::MDNode *N = llvm::MDTuple::get(Ctx, Fields);
   llvm::NamedMDNode *List =
       CGM.getModule().getOrInsertNamedMetadata(cs::ObligationsMD);
@@ -573,6 +577,27 @@ unsigned CodeGen::addContractObligation(CodeGenModule &CGM,
   O.DiagContext = CGM.getContext().getContractDiagnosticContext(
       Q.CGF ? Q.CGF->CurCodeDecl : nullptr);
   O.Parent = Parent;
+  if (Parent >= 0) {
+    // DECISIONS.md E169: a nested evaluation is in the place, and for an
+    // override pair's (D4405), the pair, of the one it is nested in.
+    const ContractObligation &P = St.Obligations[Parent];
+    O.Group = P.Group;
+    if (P.Override) {
+      O.Override = P.Override;
+      O.Flags |= P.Flags & (cs::Override | cs::OverrideShadow);
+    }
+  } else {
+    // E169 (9), (11): an evaluation at a call made in a check is in the
+    // check's place; any other is in its own.
+    std::pair<const ContractStmt *, const Expr *> Place{&Q.Contract,
+                                                        Q.CallSite};
+    if (Q.CallSite && Q.CGF)
+      Q.CGF->getContractCheckPlace(Place.first, Place.second);
+    unsigned &G = St.GroupIds[Place];
+    if (!G)
+      G = St.GroupIds.size();
+    O.Group = G;
+  }
   St.Obligations.push_back(O);
   if (Parent < 0)
     St.ObligationIds.insert({{&Q.Contract, Q.CallSite}, Id});
@@ -672,12 +697,14 @@ static bool isShadowEnabled(const LangOptions &LangOpts) {
 /// diagnose).  Of an override pair's obligations (D4405), only those of
 /// D::f itself are this strategy's, without override shadows: a
 /// postcondition of B::f, proven in D::f's shadow with nothing given; D::f's
-/// preconditions must then fold (DECISIONS.md E157).
+/// preconditions must then fold (DECISIONS.md E157).  Never one at a call
+/// code generation does not emit (CodeGenFunction::analyzeContractDeadCalls),
+/// which has no code to defer to.
 static ContractProofResult proveByShadow(const ContractProofQuery &Q) {
   CodeGenFunction *CGF = Q.CGF;
-  if (!CGF || CGF->ContractShadow || !isContractShadowActive(CGF->CGM) ||
-      !CGF->isContractShadowable() || Q.Predicate->isValueDependent() ||
-      Q.Contract.hasCaptures())
+  if (!CGF || CGF->ContractShadow || CGF->InContractDeadCode ||
+      !isContractShadowActive(CGF->CGM) || !CGF->isContractShadowable() ||
+      Q.Predicate->isValueDependent() || Q.Contract.hasCaptures())
     return ContractProofResult::Unproven;
   if (Q.Override)
     return !Q.OverrideShadow &&
@@ -692,8 +719,9 @@ static ContractProofResult proveByShadow(const ContractProofQuery &Q) {
 
 static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
   CodeGenFunction *CGF = Q.CGF;
-  // An override shadow's obligation is the override strategy's.
-  if (!CGF || (Q.Override && Q.OverrideShadow))
+  // An override shadow's obligation is the override strategy's; code not
+  // emitted has nowhere to place one.
+  if (!CGF || CGF->InContractDeadCode || (Q.Override && Q.OverrideShadow))
     return false;
   CodeGenModule &CGM = CGF->CGM;
   ContractShadowModuleState &St = CGM.getContractShadowState();
@@ -1030,11 +1058,11 @@ void CodeGenFunction::emitContractShadowPredicate(
     EmitBlock(Region);
   }
 
-  // DECISIONS.md E169: in a proof shadow, the evaluations at the calls in
-  // the predicate are nested in this obligation (not for an override pair's,
-  // nor in an override shadow).
+  // DECISIONS.md E169: in a shadow, the evaluations at the calls in the
+  // predicate are nested in this obligation -- an override pair's too, in
+  // its override shadow or, without one, in D::f's proof shadow (E169 (8)).
   ContractShadowFunction *St = ContractShadow;
-  bool Nests = InShadow && !Override && !St->Override;
+  bool Nests = InShadow;
   std::optional<ContractFoldFrame> Frame;
   int SavedParent = Nests ? St->NestParent : -1;
   const ContractFoldFrame *SavedFrame = Nests ? St->NestFrame : nullptr;
@@ -1265,14 +1293,16 @@ void CodeGenModule::reportContractProofsNow() {
   SmallVector<SmallVector<unsigned, 2>, 16> Causes;
   combineNestedContractResults(Parent, Prove, Raw, Effective, Causes);
   // A nested diagnose evaluation's diagnostic is not issued again where the
-  // evaluation at the same call (in a check) issues it (DECISIONS.md E169
-  // (9)).
-  std::set<std::tuple<const ContractStmt *, const Expr *, bool>> Reported;
+  // evaluation at the same call in the check of the same place issues it
+  // (DECISIONS.md E169 (9), (11)).
+  std::set<std::tuple<const ContractStmt *, const Expr *, bool, unsigned>>
+      Reported;
   for (size_t Id = 0; Id != Obs.size(); ++Id)
     if (Obs[Id].Parent < 0 && Obs[Id].CallSite &&
         !isContractProofProven(Effective[Id]))
       Reported.insert({Obs[Id].Contract, Obs[Id].CallSite,
-                       Effective[Id] == ContractProofResult::AlwaysFalse});
+                       Effective[Id] == ContractProofResult::AlwaysFalse,
+                       Obs[Id].Group});
   for (size_t Id = 0; Id != Obs.size(); ++Id) {
     const ContractObligation &O = Obs[Id];
     // A nested prove evaluation is reported only through those it is nested
@@ -1283,7 +1313,8 @@ void CodeGenModule::reportContractProofsNow() {
     if (O.Parent >= 0 &&
         !Reported
              .insert({O.Contract, O.CallSite,
-                      Effective[Id] == ContractProofResult::AlwaysFalse})
+                      Effective[Id] == ContractProofResult::AlwaysFalse,
+                      O.Group})
              .second)
       continue;
     SourceLocation Loc;

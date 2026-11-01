@@ -27,10 +27,12 @@
 // warned once at its call, though the nested evaluation and the one at the
 // call in the check both make the warning (E169 (9), E120: local,
 // stateless suppression).  At -O2 the outer is proven, conditionally.
-// gnu_gcc reports it twice (owed there).
+// Several outer evaluations each warn (E169 (11),
+// p4405-nested-report-once.cpp).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-nested-checked.C and
-// p4405-nested-checked-O0.C (gnu_gcc, PC1-GCC); `report_once` is Clang's.
+// p4405-nested-checked-O0.C (gnu_gcc, PC1-GCC; `report_once` mirrored there
+// in PC4-GCC).
 
 int g1(int x) pre(x != 0);      // expected-note {{precondition of a call in the predicate cannot be proven}} \
                                 // expected-note {{the predicate of the contract assertion}}

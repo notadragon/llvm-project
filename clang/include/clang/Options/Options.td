@@ -1966,6 +1966,13 @@ defm contracts_prove_override : BoolFOption<"contracts-prove-override",
           "When optimizing, prove each virtual function's obligations for a call through each function it overrides in an optimized copy of it, never emitted, that takes that function's preconditions as given (implied by -fcontracts-p4405)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
+defm contract_analysis_skip_dead_calls :
+  BoolFOption<"contract-analysis-skip-dead-calls",
+  LangOpts<"ContractAnalysisSkipDeadCalls">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Make no analysis evaluation at a call that code generation does not emit because it is never evaluated, such as one in an arm of a constant condition never taken (implied by -fcontracts-p4405)">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
 defm contracts_prove_assume : BoolFOption<"contracts-prove-assume",
   LangOpts<"ContractsProveAssume">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],

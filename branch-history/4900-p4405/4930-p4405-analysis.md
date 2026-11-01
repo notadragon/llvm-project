@@ -197,6 +197,25 @@ its diagnostic, the implicit destructor calls' sites and hooks, the array
 new-expression's hook, the address-of rule and its diagnostics, and the
 tests.  The C tests ride with `5000-p4299`.
 
+A call code generation does not emit is never evaluated, so it needs no
+analysis evaluation (notadragon_wg21 DECISIONS.md E169 (13), (14), (18)):
+`-fcontract-analysis-skip-dead-calls`, implied by `-fcontracts-p4405`,
+keeps Clang's behaviour, which makes the analysis evaluations at calls as
+it emits them -- an operand of `?:`, `&&` or `||` behind a condition that
+folds, an `if` arm or `switch` case such a condition never reaches, a
+discarded statement, a statement after a return.  Under
+`-fno-contract-analysis-skip-dead-calls` each such call is analyzed all
+the same, decided at once: every place code generation leaves code out
+(where it marks it with `markStmtMaybeUsed`) calls
+`analyzeContractDeadCalls`, which walks it for the calls it evaluates
+(`forEachContractPredicateCall` with nothing folded) with
+`InContractDeadCode` set, so that no proof shadow defers them; not in a
+predicate being emitted, nor in a shadow, nor in C.  The option's
+`LangOptions.def` entry is `1000-p2900-base-basic`'s, its implication by
+`-fcontracts-p4405` and round trip `2400-p3595`'s, its forwarding
+`6900-cross-paper-options`'s, as for the proving-strategy flags.  Tests:
+`p4405-analysis-dead-call*.cpp`.
+
 Where a function's address is taken, its precondition is decided together
 with the evaluations nested in it (notadragon_wg21 DECISIONS.md E169), by
 folding with nothing known of the arguments (`4910-p4405-fold`'s
@@ -232,20 +251,23 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 `p4405-analysis-flag-invalid.cpp` cannot pass.
 
 ## Contents
-- clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/
+- clang/include/clang/Options/Options.td : /^def fcontract_analysis_semantic_EQ\b/, /^defm contract_analysis_skip_dead_calls :/
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_analysis_semantic_invalid\b/, /\bdef\s+err_contract_address_unproven\b/, /\bdef\s+warn_contract_address_unproven\b/, /\bdef\s+note_contract_static_destructor_address\b/
 - clang/include/clang/Sema/Sema.h : /^  \/\/\/ D4405 \(SemaContract\.cpp\): diagnose each function whose address the$/
 - clang/lib/Sema/SemaContract.cpp : /^#include "clang\/AST\/ContractFold\.h"$/, /^labelAnalysisSemantic\(Sema &S, Expr \*LabelExpr, QualType LabelTy,$/, @diagnoseContractAddressTaken, /^enum class AddressTakenProof \{ Proven, Unproven, AlwaysFalse \};$/, /^lambdaConversionCallOperator\(const CXXConversionDecl \*Conv\) \{$/, @CheckContractAddressTaken, @CheckContractStaticDestructor, @CheckContractStaticTemporary
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
-- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3
+- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3, @analyzeContractDeadCalls
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
-- clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/
-- clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/
+- clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/, /^ *analyzeContractDeadCalls\(.*\); \/\/ P4405$/
+- clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/, /^ *CGF\.analyzeContractDeadCalls\(Dead\); \/\/ P4405$/
+- clang/lib/CodeGen/CGExprScalar.cpp : /^ *CGF\.analyzeContractDeadCalls\(.*\); \/\/ P4405$/
+- clang/lib/CodeGen/CGStmt.cpp : /^ *analyzeContractDeadCalls\(.*\); \/\/ P4405$/
+- clang/lib/CodeGen/CodeGenFunction.cpp : /^ *analyzeContractDeadCalls\(Cond\); \/\/ P4405$/
 - clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/, /\bPartial(DtorAnalysis)?\b/
 - clang/lib/CodeGen/CGExprCXX.cpp : /^    DiagnoseCallerSideProvingContracts\(Ctor, CCE\); \/\/ P4405, as for a call$/, #22:1, /^  CGF\.noteContractDestroySite\(Ptr, DE\); \/\/ D4405$/
-- clang/docs/UsersManual.md : #0, #0:0
+- clang/docs/UsersManual.md : #0, #0:0, #0:2
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
 - clang/test/Contracts/p4405-nested-*.cpp : *

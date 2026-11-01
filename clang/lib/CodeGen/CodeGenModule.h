@@ -2331,10 +2331,14 @@ private:
   llvm::DenseSet<std::pair<const ContractStmt *, const Expr *>>
       DiagnosedUnprovenContracts;
   /// P4405: the caller-side diagnostics issued at once, as (contract, call,
-  /// always false), so that the same diagnostic is issued once though a
-  /// nested evaluation and the evaluation at the same call both make it
-  /// (notadragon_wg21 DECISIONS.md E169 (9)).
-  llvm::DenseSet<std::tuple<const ContractStmt *, const Expr *, unsigned>>
+  /// always false, group), so that the same diagnostic is issued once though
+  /// the analysis evaluation of an assertion (a nested evaluation) and its
+  /// check in the same place (the evaluation at the same call) both make it
+  /// (notadragon_wg21 DECISIONS.md E169 (9), (11)).  The group is that
+  /// place, (assertion, call; null in a function's body): the outermost
+  /// evaluation's own, or that of the check it is made in.
+  llvm::DenseSet<std::tuple<const ContractStmt *, const Expr *, unsigned,
+                            const ContractStmt *, const Expr *>>
       ReportedCallerSideContracts;
   /// D4405: getContractImplicitCallSite's expressions.
   llvm::DenseMap<const void *, const Expr *> ContractImplicitCallSites;

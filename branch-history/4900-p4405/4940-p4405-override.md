@@ -92,6 +92,17 @@ its own copy), `this` the `B` subobject and a covariant result converted to
 (`p4405-override-same-code.cpp` compares the IR and the object with every
 analysis evaluation `ignore`).
 
+An override pair's evaluations get nested evaluations as any other
+(notadragon_wg21 DECISIONS.md E169 (8), (16)): the analysis evaluations
+of the preconditions of the calls in the pair's predicate, nested in its
+obligation in its override shadow (where B::f's preconditions are given)
+or, without one, in D::f's proof shadow or decided at once by folding.  A
+nested `prove` one not proven makes the pair's obligation unproven, noted
+after it; a nested `diagnose` one is warned at its call in B::f's or
+D::f's predicate, "... for a call through 'B::f'", only where D::f is
+emitted (E150) -- `p4405-override-nested.cpp`, with `-Rcontract-proof`
+showing E169 (12) and (10) in an override shadow.
+
 ## Compile gap
 None.  The strategy uses `4900-p4405`'s proving interface (the override
 pair, and the query's override fields) and `4920-p4405-shadow`'s shadows,

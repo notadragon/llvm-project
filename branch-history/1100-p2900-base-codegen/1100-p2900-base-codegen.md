@@ -110,7 +110,7 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CGContracts.cpp : /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:2, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
 - clang/lib/CodeGen/CGDecl.cpp : #0, #1
 - clang/lib/CodeGen/CGException.cpp : #1
-- clang/lib/CodeGen/CGStmt.cpp : #0, #2, #4
+- clang/lib/CodeGen/CGStmt.cpp : #0, #3, #6
 - clang/lib/CodeGen/CMakeLists.txt : /^  CGContracts\.cpp$/
 - clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3, #4, #6, #8:1, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/
 - clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:4, #4, #7, #8

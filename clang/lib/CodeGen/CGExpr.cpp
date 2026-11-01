@@ -7193,6 +7193,7 @@ std::optional<LValue> HandleConditionalOperatorLValueSimpleCase(
                                                : CGF.UseSkipPath,
                                   E, /*UseBoth=*/true);
       CGF.markStmtMaybeUsed(Dead);
+      CGF.analyzeContractDeadCalls(Dead); // P4405
       // If a throw expression we emit it and return an undefined lvalue
       // because it can't be used.
       if (auto *ThrowExpr = dyn_cast<CXXThrowExpr>(Live->IgnoreParens())) {

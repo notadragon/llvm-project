@@ -53,7 +53,11 @@
 // make the path unreachable, and it is no premise for what follows.  One
 // folding decides is recorded with its result.  The back end combines each
 // obligation's result with those nested in it (combineNestedContractResults)
-// for the diagnostics and the assumptions.
+// for the diagnostics and the assumptions.  An override pair's obligation
+// has nested ones as well, named for the pair (E169 (8)).  Each obligation
+// records its report-once group, the place of the assertion whose analysis
+// evaluation or check it belongs to (E169 (9), (11)): a diagnostic the two
+// both make is issued once for that place.
 //
 // ContractProveShadow.cpp is the code generation side, ContractShadowDecide.cpp
 // the back end side; this header is what they, ContractProveOverride.cpp,
@@ -178,6 +182,12 @@ struct ContractObligation {
   const ContractOverridePair *Override = nullptr;
   /// DECISIONS.md E169: the obligation it is nested in, or -1.
   int Parent = -1;
+  /// DECISIONS.md E169 (9), (11): its report-once group, numbered from 1:
+  /// the place -- (assertion, call; null in a function's body) -- of the
+  /// outermost evaluation it is nested in, or of the check that evaluation
+  /// at a call is made in.  The analysis evaluation of an assertion and its
+  /// check in the same place report a diagnostic they both make once.
+  unsigned Group = 0;
 };
 
 /// The strategy's state for a module (CodeGenModule::getContractShadowState).
@@ -191,6 +201,9 @@ struct ContractShadowModuleState {
   llvm::DenseMap<std::tuple<const ContractStmt *, const Expr *, unsigned>,
                  unsigned>
       NestedIds;
+  /// DECISIONS.md E169 (9), (11): the report-once groups, by place.
+  llvm::DenseMap<std::pair<const ContractStmt *, const Expr *>, unsigned>
+      GroupIds;
   /// Functions whose shadow is still to be emitted, by mangled name, with
   /// the override pair whose override shadow it is (0 for its proof shadow).
   std::vector<std::tuple<GlobalDecl, std::string, unsigned>> Pending;

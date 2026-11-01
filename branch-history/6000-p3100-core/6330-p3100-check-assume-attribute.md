@@ -56,7 +56,7 @@ default is off.
 - clang/include/clang/Options/Options.td : /^defm contracts_allow_assume : /
 - clang/lib/AST/StmtCXX.cpp : @applyAssumeGate
 - clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr, @assumeHasOwnSideEffect
-- clang/lib/CodeGen/CGStmt.cpp : #3
+- clang/lib/CodeGen/CGStmt.cpp : #4
 - clang/lib/CodeGen/CodeGenFunction.cpp : #5
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:10, #1:0
 - clang/test/Contracts/Runnable/p3100-assume-allowed.cpp : *

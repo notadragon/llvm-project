@@ -210,6 +210,20 @@ CurrentContractInfo *CodeGenFunction::CurContract() {
                                    : nullptr;
 }
 
+bool CodeGenFunction::getContractCheckPlace(const ContractStmt *&S,
+                                            const Expr *&Site) {
+  // P4405 (notadragon_wg21 DECISIONS.md E169 (9), (11)): a check emitted in
+  // a function's body is in the place of the assertion's analysis evaluation
+  // there; one a P3097 wrapper or a call evaluating its callee's interface
+  // contracts emits is not (as gnu_gcc's wrapper's is not).
+  const CurrentContractInfo *Info = CurContract();
+  if (!Info || InContractInterfaceEvaluation)
+    return false;
+  S = Info->Contract;
+  Site = nullptr;
+  return true;
+}
+
 namespace {
 // Saves and restores the enclosing contract: a contract_assert in a statement
 // expression in another contract's predicate is emitted while the outer one
@@ -550,15 +564,15 @@ void CodeGenModule::diagnoseUnprovenContract(
       !DiagnosedUnprovenContracts.insert({&S, CallSite}).second)
     return;
   // DECISIONS.md E169: the analysis evaluations of the preconditions of the
-  // calls in the predicate, recursively (none for an override pair's).  The
-  // walk folds in the frame of this evaluation's call.
+  // calls in the predicate, recursively (an override pair's too, E169 (8),
+  // diagnosed naming the pair).  The walk folds in the frame of this
+  // evaluation's call (none for an override pair's).
   bool Fold = getLangOpts().ContractsProveFold;
   ContractFoldFrame Frame(getContext(), S.getCond(), CallSite, Callee,
                           /*Outer=*/nullptr);
   const ContractStmt *Chain[] = {&S};
-  Query.HasNested =
-      !Override && hasNestedContractEvaluations(getContext(), S.getCond(),
-                                                Fold ? &Frame : nullptr, Chain);
+  Query.HasNested = hasNestedContractEvaluations(
+      getContext(), S.getCond(), Fold ? &Frame : nullptr, Chain);
   ContractProofResult Proof = proveContract(Query, getLangOpts());
   if (isContractProofProven(Proof) && !Query.HasNested)
     return;
@@ -609,15 +623,24 @@ void CodeGenModule::diagnoseUnprovenContract(
   // In a template instantiation, the notes Sema would give the diagnostic.
   unsigned Context = getContext().getContractDiagnosticContext(
       CGF ? CGF->CurCodeDecl : nullptr);
+  // The place whose analysis evaluation and check report a diagnostic they
+  // both make once (DECISIONS.md E169 (9), (11)): that of the check this
+  // evaluation at a call is made in, or its own.
+  const ContractStmt *GroupS = &S;
+  const Expr *GroupSite = CallSite;
+  if (CallSite && CGF)
+    CGF->getContractCheckPlace(GroupS, GroupSite);
   auto Report = [&](const ContractStmt &C, ContractEvaluationSemantic CSem,
                     const Expr *Site, ContractProofResult R,
                     ArrayRef<std::pair<const ContractStmt *, bool>> Notes) {
     bool AlwaysFalse = R == ContractProofResult::AlwaysFalse;
     // A caller-side diagnostic is issued once, though a nested diagnose
-    // evaluation and the evaluation at the same call in a check both make it
-    // (DECISIONS.md E169 (9)).
+    // evaluation of an assertion's analysis evaluation and the evaluation at
+    // the same call in its check both make it (DECISIONS.md E169 (9)) --
+    // once for each place (E169 (11)).
     if (Site &&
-        !ReportedCallerSideContracts.insert({&C, Site, unsigned(AlwaysFalse)})
+        !ReportedCallerSideContracts
+             .insert({&C, Site, unsigned(AlwaysFalse), GroupS, GroupSite})
              .second)
       return;
     unsigned ID = CSem == ContractEvaluationSemantic::Prove
@@ -726,6 +749,44 @@ void CodeGenFunction::DiagnoseCallerSideProvingContracts(const FunctionDecl *FD,
           CS->getContractKind() == ContractKind::Pre ? FD : nullptr, this);
   }
   ContractCallObject = SavedObject;
+}
+
+void CodeGenFunction::analyzeContractDeadCalls(const Stmt *S) {
+  // P4405 (notadragon_wg21 DECISIONS.md E169 (13), (14), (18)): a call code
+  // generation does not emit is never evaluated, so it needs no analysis
+  // evaluation -- -fcontract-analysis-skip-dead-calls, implied by
+  // -fcontracts-p4405, keeps it that way.  Under the -fno- form each call in
+  // the code is analyzed all the same, decided at once.  Not in a predicate
+  // (the nested evaluations skip such operands whatever the option says),
+  // nor in a shadow (the real function has decided them), nor in C (whose
+  // preconditions are analyzed in the function's body).
+  const LangOptions &LO = getLangOpts();
+  if (!S || !LO.ContractsP4405 || !LO.CPlusPlus ||
+      LO.ContractAnalysisSkipDeadCalls || ContractShadow || CurContract() ||
+      !CurFn)
+    return;
+  bool SavedDead = InContractDeadCode;
+  InContractDeadCode = true;
+  // The calls an expression evaluates, as for a predicate with nothing
+  // folded: not in an unevaluated operand, a lambda's or block's body, or a
+  // statement expression.  A contract assertion's own evaluations are not
+  // made in code not emitted.
+  auto Walk = [&](auto &Self, const Stmt *T) -> void {
+    if (!T || isa<ContractStmt>(T))
+      return;
+    if (const auto *E = dyn_cast<Expr>(T)) {
+      forEachContractPredicateCall(
+          getContext(), E, /*Frame=*/nullptr,
+          [&](const Expr *Call, const FunctionDecl *Callee) {
+            DiagnoseCallerSideProvingContracts(Callee, Call);
+          });
+      return;
+    }
+    for (const Stmt *Child : T->children())
+      Self(Self, Child);
+  };
+  Walk(Walk, S);
+  InContractDeadCode = SavedDead;
 }
 
 const Expr *CodeGenModule::getContractImplicitCallSite(const void *Key,
