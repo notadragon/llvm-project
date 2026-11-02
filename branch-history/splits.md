@@ -169,9 +169,13 @@ check to the assume semantic.
 
 The C side of the predefined contracts macros: P3100's
 `__clang_contracts_allow_assume` for P4299 C contracts, then P4299's own
-`__clang_contracts_p4299`, which rides with the P4299 commit.
+`__clang_contracts_p4299`, which rides with the P4299 commit, then
+`__clang_contracts_violation_information_none`, defined in every language
+and `6995-contract-violation-information`'s.
 
 - +/^  \/\/ P4299's keywords need no header/
+- +/^  \/\/ -fcontract-violation-information=none: <cassert>'s contract path, the$/
+
 ## clang/lib/AST/ExprConstant.cpp#21
 
 `HandleFunctionCall`'s prologue runs the preconditions and then opens the
@@ -434,7 +438,7 @@ that makes a virtual function's override pairs' obligations at entry is
 
 - +/^  \/\/ Emit preconditions and postcondition capture initializations in$/
 
-## clang/docs/UsersManual.md#0.51
+## clang/docs/UsersManual.md#1.51
 
 The analysis evaluation's section is `4930-p4405-analysis`'s; the
 `-fcontracts-prove-override` option at its end, written as a list so that
@@ -444,3 +448,51 @@ the `-fcontract-analysis-skip-dead-calls` option after it is
 
 - +/^:::\{option\} -fcontracts-prove-override$/
 - +/^:::\{option\} -fcontract-analysis-skip-dead-calls$/
+
+## clang/lib/AST/ASTContext.cpp#1.3
+
+P3100's overload of `BuildViolationObject`, the one every violation object
+is built by, with `-fcontract-violation-information=none`'s replacement of
+the location, comment and message in its middle; that block is
+`6995-contract-violation-information`'s.  The cut pieces of this segment
+share their anchor with `#1.2`'s, so every owner claims its piece of either
+by a regex on its content.
+
+- +/^  \/\/ -fcontract-violation-information=none: the record carries an empty$/
+- +/^  QualType QT =$/
+
+## clang/lib/Driver/ToolChains/Clang.cpp#1
+
+The contracts block of `ConstructJob`, `6900-cross-paper-options`'s, then
+the forwarding of `-fcontract-violation-information=`, which applies in
+every language and is `6995-contract-violation-information`'s.
+
+- +/^  \/\/ -fcontract-violation-information= applies in every language and whatever$/
+
+## clang/lib/Headers/contracts.h#0.11
+
+The P3290 C API's declarations and convenience macros, `2200-libcontracts`'s,
+then their redefinition under `__clang_contracts_violation_information_none`,
+`6995-contract-violation-information`'s.
+
+- +/^\/\/ -fcontract-violation-information=none: an empty location and comment, as$/
+
+## libcxx/include/__cassert/assert_contract.h#0.2
+
+P3290's contract-checking `assert`, with its redefinition under
+`__clang_contracts_violation_information_none`
+(`6995-contract-violation-information`'s) before the closing `#endif`.
+
+- +/^\/\/ -fcontract-violation-information=none: an empty location and comment, as the$/
+- +/^#  endif \/\/ !NDEBUG && __STDC_WANT_ASSERT_USES_CONTRACTS__$/
+
+## libcxx/include/contracts#0.90
+
+P3400's `using contract_control namespace`, then the opening of P3290's
+library API with the default location of a manual violation, which the
+base facility's `handle_*_contract_violation` use, then its empty
+redefinition under `__clang_contracts_violation_information_none`,
+`6995-contract-violation-information`'s.
+
+- +/^\/\/ The default location of a P3290 manual contract violation\.$/
+- +/^#    ifdef __clang_contracts_violation_information_none$/

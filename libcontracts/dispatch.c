@@ -115,8 +115,17 @@ static void __contract_minimal_default(const __cxa_contract_data_block *chain) {
     line = loc->line;
   }
 
-  fprintf(stderr, "contract violation in function %s at %s:%u: %s\n", func,
-          file, line, comment);
+  /* A location part or comment the violation leaves empty is left out.  */
+  fputs("contract violation", stderr);
+  if (func[0] != '\0')
+    fprintf(stderr, " in function %s", func);
+  if (file[0] != '\0')
+    fprintf(stderr, " at %s:%u", file, line);
+  else if (line != 0)
+    fprintf(stderr, " at line %u", line);
+  if (comment && comment[0] != '\0')
+    fprintf(stderr, ": %s", comment);
+  fputc('\n', stderr);
 }
 
 /* --------------------------------------------------------------------- */

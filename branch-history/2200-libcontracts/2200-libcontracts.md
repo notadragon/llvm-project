@@ -69,7 +69,7 @@ later commit reopens it.
 - clang/lib/CodeGen/CodeGenModule.cpp : #5
 - clang/lib/Driver/ToolChains/Gnu.cpp : *
 - clang/lib/Headers/CMakeLists.txt : *
-- clang/lib/Headers/contracts.h : *
+- clang/lib/Headers/contracts.h : #0, #0:0
 - clang/lib/Headers/stdcontracts.h : *
 - libcontracts/CMakeLists.txt : *
 - libcontracts/accessors.c : *

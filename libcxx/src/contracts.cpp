@@ -30,7 +30,15 @@ void __default_violation_handler(const contract_violation& violation) {
   // report field on the violation chain), behavior is unchanged.
   if (const char* __r = violation.report(); __r && __r[0] != '\0')
     std::fprintf(stderr, "%s\n", __r);
-  std::fprintf(stderr, "%s:%u: ", violation.location().file_name(), static_cast<unsigned>(violation.location().line()));
+  // A location part or comment the violation leaves empty is left out
+  // (-fcontract-violation-information=none records neither): no ":0: " and no
+  // "()".
+  const char* file    = violation.location().file_name();
+  const unsigned line = static_cast<unsigned>(violation.location().line());
+  if (file && file[0] != '\0')
+    std::fprintf(stderr, "%s:%u: ", file, line);
+  else if (line != 0)
+    std::fprintf(stderr, "line %u: ", line);
   auto assert_str = [&]() -> std::pair<const char*, const char*> {
     switch (violation.kind()) {
     case assertion_kind::pre:
@@ -50,7 +58,15 @@ void __default_violation_handler(const contract_violation& violation) {
       return {"", ""};
     }
   }();
-  std::fprintf(stderr, "%s%s%s", assert_str.first, violation.comment(), assert_str.second);
+  const char* comment = violation.comment();
+  if (comment && comment[0] != '\0')
+    std::fprintf(stderr, "%s%s%s", assert_str.first, comment, assert_str.second);
+  else if (assert_str.first[0] != '\0')
+    // The kind without the empty parentheses: "pre failed".
+    std::fprintf(stderr, "%.*s", static_cast<int>(std::strlen(assert_str.first) - 1), assert_str.first);
+  else
+    // A manual violation with no comment: say what it is rather than nothing.
+    std::fputs("contract violation", stderr);
   switch (violation.detection_mode()) {
   case _DetectionMode::predicate_false:
     std::fputs(" failed", stderr);
@@ -63,7 +79,7 @@ void __default_violation_handler(const contract_violation& violation) {
     break;
   }
   const char* msg = violation.message();
-  if (msg && msg[0] != '\0' && std::strcmp(msg, violation.comment()) != 0) {
+  if (msg && msg[0] != '\0' && (!comment || std::strcmp(msg, comment) != 0)) {
     std::fprintf(stderr, ": %s", msg);
   }
   std::fputc('\n', stderr);
