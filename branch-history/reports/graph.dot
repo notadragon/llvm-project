@@ -78,6 +78,7 @@ digraph branch_history {
   "6900-cross-paper-options";
   "6970-refinable-body-tests";
   "6990-p3100-user-docs";
+  "6995-contract-violation-information";
   "9900-fork-metadata";
   "9999-unknown";
   "1180-p2900-base-tests" -> "1190-base-open-bug-watch";
@@ -161,4 +162,17 @@ digraph branch_history {
   "6060-p3100-msan-runtime" -> "6990-p3100-user-docs";
   "6110-p3100-check-null-and-alignment" -> "6990-p3100-user-docs";
   "6410-p3100-check-assign-overlap" -> "6990-p3100-user-docs";
+  "1000-p2900-base-basic" -> "6995-contract-violation-information";
+  "1020-p2900-base-ast" -> "6995-contract-violation-information";
+  "1160-p2900-base-libcxx" -> "6995-contract-violation-information";
+  "2200-libcontracts" -> "6995-contract-violation-information";
+  "2400-p3595" -> "6995-contract-violation-information";
+  "2900-umbrella-option" -> "6995-contract-violation-information";
+  "3300-p3290" -> "6995-contract-violation-information";
+  "3600-p3099" -> "6995-contract-violation-information";
+  "4200-p3400-core" -> "6995-contract-violation-information";
+  "4800-p4298" -> "6995-contract-violation-information";
+  "5000-p4299" -> "6995-contract-violation-information";
+  "6000-p3100-core" -> "6995-contract-violation-information";
+  "6900-cross-paper-options" -> "6995-contract-violation-information";
 }
