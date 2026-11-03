@@ -10,18 +10,15 @@
 // RUN: %clangxx -std=c++26 %libcxx_flags -fmodule-file=std=%t/std.pcm \
 // RUN:   -fmodule-file=std.compat=%t/std.compat.pcm -DCOMPAT -fsyntax-only %s
 // REQUIRES: contracts-libcxx, libcxx-std-module
-// XFAIL: *
 
-// OPEN BUG (CLANG-882 in this fork's bug-reports/).  Stock libc++ with
-// Clang 18 to trunk.
+// CLANG-882 (bug-reports/; fixed here, open upstream).
 //
 // D3400R6 [std.modules]: `std` exports the using-directives the importable
 // library headers provide, and `std.compat` the same.  <chrono> declares
 // `using namespace literals::chrono_literals;` in std::chrono, so after
-// `using namespace std::chrono;` the literal `1h` is found.  libc++'s
+// `using namespace std::chrono;` the literal `1h` is found.  Stock libc++'s
 // modules/std/chrono.inc does not export that directive, so both imports
-// fail with "no matching literal operator".  When the directive is exported,
-// this XFAIL becomes an XPASS, the signal to close the bug.
+// fail there with "no matching literal operator"; this branch exports it.
 
 #ifdef COMPAT
 import std.compat;

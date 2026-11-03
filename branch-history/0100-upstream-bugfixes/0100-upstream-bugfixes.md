@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Five upstream defects found while implementing contracts, none
+Six upstream defects found while implementing contracts, none
 contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
@@ -52,9 +52,19 @@ clang-tidy built with assertions rejects, so the generated std-module test
 (`module_std.gen.py`) aborted on its first partition.  The extra-header
 matcher is now registered only when the option is given.
 
+libc++'s `std` and `std.compat` modules did not export the using-directive
+`<chrono>` declares in `std::chrono` ([time.syn]: `using namespace
+literals::chrono_literals;`), so `import std; using namespace std::chrono;
+auto x = 1h;` did not compile where the `#include` form does.  `chrono.inc`
+re-exported the literal operators but not the directive; it now exports
+that too, and `std.compat` follows by re-exporting `std`.
+
 ## Compile gap
-None.  All five are self-contained fixes to existing upstream code, and none
-references anything this branch adds.
+None in the code.  All six are self-contained fixes to existing upstream
+code, and none references anything this branch adds.  The `std`-module
+test sits in `clang/test/Contracts/` and uses that directory's
+`%libcxx_flags` and `%libcxx_moduledir` substitutions, which a later commit
+adds.
 
 ## Contents
 - clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase, @isModification, @isValidIndeterminateAccess
@@ -64,6 +74,8 @@ references anything this branch adds.
 - clang/lib/Sema/SemaExceptionSpec.cpp : /InitListExpr/
 - clang/test/SemaCXX/noexcept-array-filler.cpp : *
 - libcxx/test/tools/clang_tidy_checks/header_exportable_declarations.cpp : *
+- libcxx/modules/std/chrono.inc : *
+- clang/test/Contracts/libcxx-std-module-chrono-literals.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *

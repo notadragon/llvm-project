@@ -1,6 +1,6 @@
 # CLANG-882: `import std;` does not bring `std::chrono`'s using-directive for `chrono_literals`
 
-**Status:** Open here; open upstream.
+**Status:** Fixed here (M2-Clang, 2026-11-03); open upstream.
 **Component:** libc++ (modules)
 **Upstream Link:** None found (searched 2026-11-03).  #72427 (closed) is a
 different `import std;` literals problem (`std::string_literals` not
@@ -60,22 +60,61 @@ A using-declaration list cannot carry a using-directive, and the test that
 checks `std` against the headers (`libcxx/test/libcxx/module_std.gen.py`)
 compares `using` lists of names, so it does not catch the omission.
 
-Adding `using namespace literals::chrono_literals;` inside the first
-`namespace chrono {` of `export namespace std` in `chrono.inc` makes both
-imports compile (measured with a patched copy of the installed sources; not
-applied).  This branch's `contracts.inc` already exports a directive this
-way (`export using contract_control namespace std::contracts::labels;`),
-and Clang carries it to importers.
+This branch fixes it by exporting the directive from `chrono.inc`:
 
-## Watch tests
+    export namespace std::chrono {
+      using namespace literals::chrono_literals;
+    } // namespace std::chrono
 
-`clang/test/Contracts/OpenBugs/libcxx-std-module-chrono-literals.cpp`,
-`XFAIL: *`, `REQUIRES: libcxx-std-module` (`std.cppm` in the build tree's
-`modules/c++/v1`, `%libcxx_moduledir`; `Contracts/lit.local.cfg`).
+This branch's `contracts.inc` already exported a directive the same way
+(`export using contract_control namespace std::contracts::labels;`), and
+Clang carries it to importers.  `std.compat` re-exports `std`, and with it
+the directive; no change to `std.compat` is needed.
+
+## Tests
+
+`clang/test/Contracts/libcxx-std-module-chrono-literals.cpp` (the
+`XFAIL: *` watch test until the fix), `REQUIRES: libcxx-std-module`
+(`std.cppm` in the build tree's `modules/c++/v1`, `%libcxx_moduledir`;
+`Contracts/lit.local.cfg`).  It builds `std.pcm` and `std.compat.pcm` and
+compiles the reproducer against each.
 
 `verify.sh` does not measure this case: it has no mode that builds a
-module first.  The watch test measures the branch; the stock measurement is
-the commands in the reproducer's header.
+module first.  The stock measurement is the commands in the reproducer's
+header.
+
+## Draft upstream report
+
+**Title:** [libc++][modules] `import std;` does not export
+`std::chrono`'s using-directive for `chrono_literals`
+
+**Body:**
+
+    import std;                  // or: import std.compat;
+    using namespace std::chrono;
+    auto x = 1h;
+
+fails with
+
+    error: no matching literal operator for call to 'operator""h' with
+    argument of type 'unsigned long long' or 'const char *', and no
+    matching literal operator template
+
+where `#include <chrono>` and `import <chrono>;` compile.  [time.syn]
+declares `namespace std::chrono { using namespace
+literals::chrono_literals; }` in `<chrono>`, and `std` exports the
+declarations in namespace `std` the importable headers provide
+([std.modules]); the using-directive is one of them.
+`libcxx/modules/std/chrono.inc` re-exports the literal operators but not
+the directive.  Exporting it fixes both modules:
+
+    export namespace std::chrono {
+      using namespace literals::chrono_literals;
+    } // namespace std::chrono
+
+Reproduced with Clang 18.1.0 through 22.1.6 and trunk.  If [std.modules]
+is read as not requiring using-directives to be exported, the omission is
+an LWG issue rather than a libc++ bug.
 
 ## Found by
 
