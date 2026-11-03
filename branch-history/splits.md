@@ -486,6 +486,13 @@ P3290's contract-checking `assert`, with its redefinition under
 - +/^\/\/ -fcontract-violation-information=none: an empty location and comment, as the$/
 - +/^#  endif \/\/ !NDEBUG && __STDC_WANT_ASSERT_USES_CONTRACTS__$/
 
+## libcxx/include/contracts#0.20
+
+The base facility's `invoke_default_contract_violation_handler`, then the
+opening of P3400's `-fcontracts-p3400` gate around the labels namespace.
+
+- +/^\/\/ The labels are P3400's library \(\[support\.contract\.labels\]\), declared only$/
+
 ## libcxx/include/contracts#0.90
 
 P3400's `using contract_control namespace`, then the opening of P3290's
