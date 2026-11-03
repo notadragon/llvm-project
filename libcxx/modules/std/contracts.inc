@@ -74,3 +74,11 @@ export namespace std::contracts::labels {
 // public declarations does not list it.
 export using contract_control namespace std::contracts::labels;
 #endif // __cpp_contracts_labels
+
+// P4451 without P3400: the terminating label alone, under the condition
+// <contracts> declares it.
+#if defined(__clang_contracts_p4451) && !defined(__cpp_contracts_labels)
+export namespace std::contracts::labels {
+  using std::contracts::labels::terminating;
+} // namespace std::contracts::labels
+#endif // __clang_contracts_p4451 && !__cpp_contracts_labels

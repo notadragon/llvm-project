@@ -772,6 +772,8 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
 
   if (LangOpts.Contracts && LangOpts.ContractsP3097)
     Builder.defineMacro("__cpp_contracts", "202610L");
+  else if (LangOpts.Contracts && LangOpts.ContractsP4451)
+    Builder.defineMacro("__cpp_contracts", "202610L");
   else if (LangOpts.Contracts)
     Builder.defineMacro("__cpp_contracts", "202502L");
   if (LangOpts.ContractsP3099)
@@ -784,6 +786,10 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__cpp_contracts_labels", "202610L");
   if (LangOpts.ContractsP4283)
     Builder.defineMacro("__cpp_contracts_requires", "202610L");
+  // P4451 raises __cpp_contracts, which the library cannot key on, so a
+  // vendor macro tells <contracts> to declare its terminating label.
+  if (LangOpts.Contracts && LangOpts.ContractsP4451)
+    Builder.defineMacro("__clang_contracts_p4451", "202610L");
   if (LangOpts.ContractsP3100)
     Builder.defineMacro("__clang_contracts_p3100", "202610L");
   if (LangOpts.ContractsP4298)

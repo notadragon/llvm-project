@@ -83,6 +83,12 @@ def add_version_header(tc):
 #                   is only used when a feature isn't fully implemented. Once
 #                   you've fully implemented the feature, you should remove
 #                   this field.
+# raised            An optional pair (guard, value): under the preprocessor
+#                   condition `guard`, the macro takes `value` instead of the
+#                   one in `values` -- an unadopted extension that raises it.
+#                   Requires `test_suite_guard`; `guard` serves both <version>
+#                   and the tests, so it may depend only on macros the
+#                   compiler defines.
 # ================  ============================================================
 feature_test_macros = [
     add_version_header(x)
@@ -627,6 +633,9 @@ feature_test_macros = [
             "headers": ["contracts"],
             "test_suite_guard": "defined(__cpp_contracts)",
             "libcxx_guard": "defined(__cpp_contracts)",
+            # P4451 (-fcontracts-p4451): the private date of an unadopted
+            # proposal, keyed on the compiler's vendor macro.
+            "raised": ("defined(__clang_contracts_p4451)", 202610),
         },
         {
             "name": "__cpp_lib_contracts_api",
@@ -2103,8 +2112,9 @@ assert feature_test_macros == sorted(feature_test_macros, key=lambda tc: tc["nam
 for tc in feature_test_macros:
     assert tc["headers"] == sorted(tc["headers"]), tc
     assert ("libcxx_guard" in tc) == ("test_suite_guard" in tc), tc
-    valid_keys = ["name", "values", "headers", "libcxx_guard", "test_suite_guard", "unimplemented"]
+    valid_keys = ["name", "values", "headers", "libcxx_guard", "test_suite_guard", "unimplemented", "raised"]
     assert all(key in valid_keys for key in tc.keys()), tc
+    assert "raised" not in tc or "test_suite_guard" in tc, tc
 
 # Map from each header to the Lit annotations that should be used for
 # tests that include that header.
@@ -2210,13 +2220,21 @@ def produce_macros_definition_for_std(std):
             inner_indent += 2
         if get_value_before(tc["values"], std) is not None:
             result += "#%sundef  %s\n" % ((" " * inner_indent), tc["name"])
-        line = "#%sdefine %s" % ((" " * inner_indent), tc["name"])
-        line += " " * (indent - len(line))
-        line += " %sL" % tc["values"][std]
-        if "unimplemented" in tc.keys():
-            line = "// " + line
-        result += line
-        result += "\n"
+        def define(value, inner_indent):
+            line = "#%sdefine %s" % ((" " * inner_indent), tc["name"])
+            line += " " * (indent - len(line))
+            line += " %sL" % value
+            if "unimplemented" in tc.keys():
+                line = "// " + line
+            return line + "\n"
+        if "raised" in tc.keys():
+            result += "#   if %s\n" % tc["raised"][0]
+            result += define(tc["raised"][1], inner_indent + 2)
+            result += "#   else\n"
+            result += define(tc["values"][std], inner_indent + 2)
+            result += "#   endif\n"
+        else:
+            result += define(tc["values"][std], inner_indent)
         if "test_suite_guard" in tc.keys():
             result += "# endif\n"
     return result.strip()
@@ -2358,6 +2376,24 @@ test_types = {
 #    endif
 #  endif
 """,
+    "test_suite_guard_raised": """
+#  if {test_suite_guard}
+#    ifndef {name}
+#      error "{name} should be defined in {std}"
+#    endif
+#    if {raised_guard}
+#      if {name} != {raised_value}
+#        error "{name} should have the value {raised_value} in {std} when the requirement '{raised_guard}' is met"
+#      endif
+#    elif {name} != {value}
+#      error "{name} should have the value {value} in {std}"
+#    endif
+#  else
+#    ifdef {name}
+#      error "{name} should not be defined when the requirement '{test_suite_guard}' is not met!"
+#    endif
+#  endif
+""",
     "unimplemented": """
 #  if !defined(_LIBCPP_VERSION)
 #    ifndef {name}
@@ -2396,6 +2432,15 @@ def generate_std_test(test_list, std):
         elif "unimplemented" in tc.keys():
             result += test_types["unimplemented"].format(
                 name=tc["name"], value=val, std=std
+            )
+        elif "raised" in tc.keys():
+            result += test_types["test_suite_guard_raised"].format(
+                name=tc["name"],
+                value=val,
+                std=std,
+                test_suite_guard=tc["test_suite_guard"],
+                raised_guard=tc["raised"][0],
+                raised_value="%sL" % tc["raised"][1],
             )
         elif "test_suite_guard" in tc.keys():
             result += test_types["test_suite_guard"].format(

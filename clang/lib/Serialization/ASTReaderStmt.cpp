@@ -4703,6 +4703,7 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       bool HasCaptures = ContractBits.getNextBit();
       bool HasRequiresClause = ContractBits.getNextBit();
       bool PredicateCanThrow = ContractBits.getNextBit();
+      bool IsTerminating = ContractBits.getNextBit();
 
       unsigned NumAttrs = Record[ASTStmtReader::NumStmtFields + 1];
 
@@ -4714,6 +4715,7 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       if (HasQuery)
         cast<ContractStmt>(S)->setHasQuery(true);
       cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      cast<ContractStmt>(S)->setTerminating(IsTerminating);
       break;
     }
 

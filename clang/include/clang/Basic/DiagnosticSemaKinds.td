@@ -13431,7 +13431,8 @@ def note_previous_contracts : Note<
   "|with different captures"
   "|with a non-equivalent requires clause"
   "|with a different diagnostic message"
-  "|with a different assertion-control label}0">;
+  "|with a different assertion-control label"
+  "|%select{without|with}3 an assertion-control-specifier}0">;
 
 def err_contract_postcondition_parameter_type_invalid : Error<
     "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;
@@ -13482,6 +13483,15 @@ def note_contract_invalid_label_facet : Note<"declared here">;
 def err_contract_facet_not_constant : Error<
   "%0 facet of assertion-control object %1 must be usable in a constant "
   "expression">, NoSFINAE;
+def err_contract_terminating_not_declared : Error<
+  "no declaration of 'std::contracts::labels::terminating' precedes this "
+  "assertion-control-specifier">;
+def note_contract_terminating_declared_by : Note<
+  "'std::contracts::labels::terminating' is declared by <contracts>">;
+def err_contract_terminating_lookup : Error<
+  "unqualified lookup of 'terminating' from this assertion-control-specifier "
+  "finds %select{a declaration other than|an ambiguous result instead of}0 "
+  "'std::contracts::labels::terminating'">;
 def err_contract_invalid_label : Error<
   "value of type %0 is not a valid assertion-control label; its type must be a "
   "class type with an 'assertion_control_object' member type">;

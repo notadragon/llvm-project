@@ -1645,9 +1645,11 @@ public:
                                  Expr *Cond, DeclStmt *ResultName,
                                  Expr *Message, Expr *Label, DeclStmt *Captures,
                                  ArrayRef<const Attr *> Attrs,
-                                 Expr *RequiresClause = nullptr) {
+                                 Expr *RequiresClause = nullptr,
+                                 bool IsTerminating = false) {
     return getSema().BuildContractStmt(K, KeywordLoc, Cond, ResultName, Message,
-                                       Label, Captures, Attrs, RequiresClause);
+                                       Label, Captures, Attrs, RequiresClause,
+                                       IsTerminating);
   }
 
   /// Build a new contract specifier sequence from its contracts.
@@ -9530,7 +9532,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
   StmtResult Result = getDerived().RebuildContractStmt(
       S->getContractKind(), S->getKeywordLoc(), Cond,
       cast_or_null<DeclStmt>(NewResultName.get()), Message, Label, Captures,
-      NewAttrs, RequiresClause);
+      NewAttrs, RequiresClause, S->isTerminating());
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Result.get()))
     CS->setRParenLoc(S->getRParenLoc());
   return Result;

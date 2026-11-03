@@ -3457,6 +3457,8 @@ void TextNodeDumper::VisitContractStmt(const ContractStmt *S) {
   OS << ' ' << S->getContractKindString();
   if (Context)
     OS << ' ' << contractSemanticName(S->getSemantic(*Context));
+  if (S->isTerminating())
+    OS << " terminating";
   if (S->isInvalid())
     OS << " invalid";
 }

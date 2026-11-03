@@ -7630,6 +7630,7 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   ToCS->setLocalHandlerFn(ToLocalHandlerFn);
   ToCS->setHasQuery(S->hasQuery());
   ToCS->setPredicateCanThrow(S->predicateCanThrow());
+  ToCS->setTerminating(S->isTerminating());
   ToCS->setQueryFn(ToQueryFn);
   if (S->isInvalid())
     ToCS->setInvalid();

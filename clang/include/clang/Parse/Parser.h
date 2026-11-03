@@ -9272,7 +9272,9 @@ private:
   /// The parts of a contract assertion that a contract_assert and a pre or
   /// post have in common, in the order they are written.
   bool ParseContractLabelAndRequiresClause(ExprResult &LabelExpr,
-                                           ExprResult &RequiresClauseExpr);
+                                           ExprResult &RequiresClauseExpr,
+                                           bool &IsTerminating);
+  bool isTerminatingSpecifier();
   bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
                               SourceLocation &ExprLoc);
   bool ParseContractResultName(
@@ -9283,7 +9285,7 @@ private:
       ContractScopeOffset ScopeOffset, BalancedDelimiterTracker &T,
       SourceLocation ExprLoc, ResultNameDecl *RND, ParsedAttributes &CXX11Attrs,
       ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
-      ExprResult RequiresClauseExpr, bool IsInvalid);
+      ExprResult RequiresClauseExpr, bool IsInvalid, bool IsTerminating);
 
   /// Parse a postcondition's capture list into \p Captures.  An ill-formed
   /// capture is diagnosed and skipped; false only when the list cannot be

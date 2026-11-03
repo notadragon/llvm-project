@@ -104,9 +104,10 @@ concept -- the reference is what fixes the order.
 
 ## clang/include/clang/Basic/DiagnosticParseKinds.td#0
 
-Four features' parse diagnostics in a row.  The first three are flag gates:
+Five features' parse diagnostics in a row.  The first three are flag gates:
 P3098's for postcondition captures, P4283's for requires clauses, and
-P3400's for assertion-control labels.  Each says the name of the very flag
+P3400's for assertion-control labels; then P4451's two for its
+assertion-control-specifier.  Each says the name of the very flag
 its own commit adds, so a gate landing before its feature would name a flag
 that does not exist yet.  The tail
 (`warn_contract_on_parameter_declarator`, `err_contract_on_non_function`,
@@ -115,6 +116,7 @@ contract in a place no feature makes legal.
 
 - +/^\/\/ P4283 requires clause diagnostics$/
 - +/^\/\/ P3400 assertion-control label diagnostics$/
+- +/^def err_contract_terminating_require_flag : Error<$/
 - +/^def warn_contract_on_parameter_declarator : Warning</
 
 ## clang/lib/Sema/TreeTransform.h#3
@@ -145,9 +147,10 @@ is that a per-paper feature-test macro rides with the commit implementing
 that paper, so this is cut once per macro.
 
 Piece 0 is not purely base: `__cpp_contracts` is defined by an if/else whose
-first arm raises the value to `202606L` when P3097 is on.  The two arms are
-one statement and cannot be divided, so the P3097 bump stays with the base
-facility, where it is inert until P3097 turns the LangOpt on.
+first arm raises the value to the private date when P3097 is on, and whose
+second does so when P4451 is.  The arms are one statement and cannot be
+divided, so the P3097 and P4451 bumps stay with the base facility, where
+they are inert until their LangOpts are turned on.
 
 The last piece is P3100's: `__clang_contracts_allow_assume` reflects
 `-fcontracts-allow-assume`, which exists only because P3100 can route a
@@ -158,6 +161,7 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP3290\)$/
 - +/^  if \(LangOpts\.ContractsP3400\)$/
 - +/^  if \(LangOpts\.ContractsP4283\)$/
+- +/^  \/\/ P4451 raises __cpp_contracts, which the library cannot key on, so a$/
 - +/^  if \(LangOpts\.ContractsP3100\)$/
 - +/^  if \(LangOpts\.ContractsP4298\)$/
 - +/^  if \(LangOpts\.ContractsP4301\)$/
@@ -246,7 +250,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^  if \(MessageExpr\) \{$/
 - +/^  StmtResult Res =$/
 
-## clang/lib/Sema/SemaContract.cpp#0.53
+## clang/lib/Sema/SemaContract.cpp#0.54
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is
@@ -493,7 +497,14 @@ opening of P3400's `-fcontracts-p3400` gate around the labels namespace.
 
 - +/^\/\/ The labels are P3400's library \(\[support\.contract\.labels\]\), declared only$/
 
-## libcxx/include/contracts#0.90
+## libcxx/include/contracts#0.88
+
+P3400's label combination `operator|` and the end of its labels gate,
+then the opening of P4451's gate around the terminating label alone.
+
+- +/^#  if defined\(__clang_contracts_p4451\) && !defined\(__cpp_contracts_labels\)$/
+
+## libcxx/include/contracts#0.92
 
 P3400's `using contract_control namespace`, then the opening of P3290's
 library API with the default location of a manual violation, which the

@@ -126,6 +126,7 @@ LANGOPT(ContractsP3097    , 1, 0, NotCompatible, "P3097 contract assertions on v
 LANGOPT(ContractsP3098    , 1, 0, NotCompatible, "P3098 postcondition captures on contract assertions")
 LANGOPT(ContractsP3400    , 1, 0, NotCompatible, "P3400 assertion-control labels on contract assertions")
 LANGOPT(ContractsP4283    , 1, 0, NotCompatible, "P4283 requires clauses on contract assertions")
+LANGOPT(ContractsP4451    , 1, 0, NotCompatible, "P4451 terminating contract assertions")
 LANGOPT(ContractsP3100    , 1, 0, NotCompatible, "P3100 implicit contract assertions and the assume evaluation semantic")
 LANGOPT(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C++29")
 LANGOPT(ContractsP4299    , 1, 0, NotCompatible, "P4299 contract assertions for C")

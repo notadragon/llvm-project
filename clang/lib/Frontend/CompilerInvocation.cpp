@@ -3927,6 +3927,11 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
       GenerateArg(Consumer, OPT_fno_contracts_p4405);
   }
 
+  // -fcontracts-p3400 (so also -fcontracts-p3850) enables P4451 unless
+  // explicitly disabled; record an explicit -fno- likewise.
+  if (Opts.ContractsP3400 && !Opts.ContractsP4451)
+    GenerateArg(Consumer, OPT_fno_contracts_p4451);
+
   // -fcontracts-p4405 enables each P4405 proving strategy not explicitly
   // disabled; record an explicit -fno- likewise.
   if (Opts.ContractsP4405) {
@@ -4978,6 +4983,13 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.ContractsP4405 =
         Args.hasFlag(OPT_fcontracts_p4405, OPT_fno_contracts_p4405, true);
   }
+  // P3400 subsumes P4451: -fcontracts-p3400 (so also -fcontracts-p3850)
+  // implies -fcontracts-p4451, except one explicitly disabled.  With P3400 on,
+  // `<terminating>` is an ordinary P3400 label; P4451 then decides only the
+  // feature-test macros and the library.
+  if (Opts.ContractsP3400)
+    Opts.ContractsP4451 =
+        Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
   // Any per-paper C++ contracts sub-flag implies the base -fcontracts feature.
   // The driver forwards -fcontracts alongside a sub-flag (tools::
   // wantsCxxContracts), but a direct -cc1 invocation may pass only a sub-flag;
@@ -4987,7 +4999,8 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   if (Opts.ContractsP3097 || Opts.ContractsP3098 || Opts.ContractsP3099 ||
       Opts.ContractsP3100 || Opts.ContractsP3290 || Opts.ContractsP3400 ||
       Opts.ContractsP3850 || Opts.ContractsP4283 || Opts.ContractsP4298 ||
-      Opts.ContractsP4301 || (Opts.ContractsP4405 && Opts.CPlusPlus))
+      Opts.ContractsP4301 || Opts.ContractsP4451 ||
+      (Opts.ContractsP4405 && Opts.CPlusPlus))
     Opts.Contracts = true;
 
   // -fcontracts-p4405 (so also -fcontracts-p3850) implies the P4405 proving

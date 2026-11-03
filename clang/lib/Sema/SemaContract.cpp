@@ -1828,10 +1828,22 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                    Expr *Cond, DeclStmt *RND, Expr *Message,
                                    Expr *Label, DeclStmt *Captures,
                                    ArrayRef<const Attr *> Attrs,
-                                   Expr *RequiresClause) {
+                                   Expr *RequiresClause, bool IsTerminating) {
   StmtResult Res =
       ContractStmt::Create(Context, CK, KeywordLoc, Cond, RND, Message, Label,
                            Captures, Attrs, RequiresClause);
+
+  // P4451: a terminating contract assertion may use exactly the semantics
+  // P3400's std::contracts::labels::terminating allows, so a configured,
+  // dynamically selected or constant-evaluation semantic outside them is
+  // adjusted as it is for that label; set before the resolution below reads
+  // the mask.  No label object is involved, so the violation is reported as
+  // an unlabelled assertion's.
+  if (IsTerminating)
+    if (auto *CS = Res.getAs<ContractStmt>()) {
+      CS->setTerminating();
+      CS->setAllowedMask(TerminatingContractSemanticsMask);
+    }
 
   // Populate the dynamic descriptor + label facets here, on the shared hook
   // that BOTH the primary parse (via ActOnContractAssert) and every template
@@ -1936,7 +1948,8 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
                                      Expr *Cond, ResultNameDecl *RND,
                                      ParsedAttributes &ContractAttrs,
                                      Expr *MessageExpr, Expr *LabelExpr,
-                                     DeclStmt *Captures, Expr *RequiresClause) {
+                                     DeclStmt *Captures, Expr *RequiresClause,
+                                     bool IsTerminating) {
 
   // A contract condition is a full-expression and, like any other, must not
   // contain an unexpanded parameter pack.  Diagnose this here on the primary
@@ -1975,7 +1988,7 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
 
   StmtResult Res =
       BuildContractStmt(CK, KeywordLoc, Cond, RNDStmt, MessageExpr, LabelExpr,
-                        Captures, BuiltAttrs, RequiresClause);
+                        Captures, BuiltAttrs, RequiresClause, IsTerminating);
 
   if (Res.isInvalid())
     return StmtError();
@@ -2023,6 +2036,59 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   CleanupVarDeclMarking();
   DiscardCleanupsInEvaluationContext();
   return Res;
+}
+
+bool Sema::CheckTerminatingSpecifier(SourceLocation Loc, Scope *S) {
+  // The entity is whatever qualified lookup finds -- under -fcontracts-p4451
+  // alone libc++ declares it in an inline namespace -- and lookup finds only
+  // what is visible: declared earlier, or exported from an imported unit.
+  auto LookupIn = [&](DeclContext *DC, StringRef Name,
+                      LookupNameKind Kind) -> NamedDecl * {
+    LookupResult R(*this, &Context.Idents.get(Name), Loc, Kind);
+    bool Found = LookupQualifiedName(R, DC);
+    R.suppressDiagnostics();
+    if (!Found || !R.isSingleResult())
+      return nullptr;
+    return R.getFoundDecl()->getUnderlyingDecl();
+  };
+  DeclContext *Std = getStdNamespace();
+  if (!Std)
+    Std = dyn_cast_if_present<NamespaceDecl>(LookupIn(
+        Context.getTranslationUnitDecl(), "std", LookupNamespaceName));
+  VarDecl *Entity = nullptr;
+  if (Std)
+    if (auto *Contracts = dyn_cast_if_present<NamespaceDecl>(
+            LookupIn(Std, "contracts", LookupNamespaceName)))
+      if (auto *Labels = dyn_cast_if_present<NamespaceDecl>(
+              LookupIn(Contracts, "labels", LookupNamespaceName)))
+        Entity = dyn_cast_if_present<VarDecl>(
+            LookupIn(Labels, "terminating", LookupOrdinaryName));
+  if (!Entity) {
+    Diag(Loc, diag::err_contract_terminating_not_declared);
+    Diag(Loc, diag::note_contract_terminating_declared_by);
+    return false;
+  }
+
+  // Unqualified lookup from the specifier: for a function's contract the
+  // function's parameters are in scope, and a member function's are parsed
+  // in complete-class context, so a member declared later is found.
+  LookupResult R(*this, &Context.Idents.get("terminating"), Loc,
+                 LookupOrdinaryName);
+  LookupName(R, S);
+  R.suppressDiagnostics();
+  if (R.empty())
+    return true;
+  bool Ambiguous = R.isAmbiguous();
+  if (!Ambiguous &&
+      llvm::all_of(R, [&](NamedDecl *D) {
+        return D->getUnderlyingDecl()->getCanonicalDecl() ==
+               Entity->getCanonicalDecl();
+      }))
+    return true;
+  Diag(Loc, diag::err_contract_terminating_lookup) << Ambiguous;
+  for (NamedDecl *D : R)
+    Diag(D->getLocation(), diag::note_entity_declared_at) << D;
+  return false;
 }
 
 /// Whether \p PVD is a parameter of the function whose contract is being
@@ -2445,7 +2511,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Captures,
     DK_RequiresClause,
     DK_Message,
-    DK_Label
+    DK_Label,
+    DK_Terminating
   };
   unsigned ContractIndex = 0;
 
@@ -2522,6 +2589,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
       if (OC->hasLabel() &&
           !Context.hasSameExpr(OC->getLabelExpr(), NC->getLabelExpr()))
         return DK_Label;
+      // P4451: both have an assertion-control-specifier or neither does.
+      if (OC->isTerminating() != NC->isTerminating())
+        return DK_Terminating;
     }
     return DK_None;
   }();
@@ -2581,6 +2651,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     case DK_Label:
       return CS->hasLabel() ? CS->getLabelExpr()->getSourceRange()
                             : CS->getCond()->getSourceRange();
+    case DK_Terminating:
+      return SourceRange(CS->getBeginLoc(), CS->getBeginLoc());
     case DK_OrigMissing:
     case DK_NumContracts:
     case DK_None:
@@ -2595,7 +2667,7 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   // above without one.
   Diag(OC->getBeginLoc(), diag::note_previous_contracts)
       << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
-      << GetRangeForNote(OC);
+      << OC->isTerminating() << GetRangeForNote(OC);
 
   return true;
 }

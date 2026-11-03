@@ -8140,6 +8140,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_p3400);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4283,
                     options::OPT_fno_contracts_p4283);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4451,
+                    options::OPT_fno_contracts_p4451);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3850,
                     options::OPT_fno_contracts_p3850);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3100,

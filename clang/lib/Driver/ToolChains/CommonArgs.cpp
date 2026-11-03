@@ -1066,6 +1066,7 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
       {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
       {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
       {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
+      {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
   };
   for (const auto &[Pos, Neg] : SubFlags)
     if (Args.hasFlag(Pos, Neg, false))

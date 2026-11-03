@@ -2570,6 +2570,7 @@ void StmtProfiler::VisitContractStmt(const ContractStmt *S) {
   ID.AddInteger(static_cast<unsigned>(S->getContractKind()));
   ID.AddBoolean(S->hasMessage());
   ID.AddBoolean(S->hasLabel());
+  ID.AddBoolean(S->isTerminating());
 }
 
 void StmtProfiler::VisitOpaqueValueExpr(const OpaqueValueExpr *E) {

@@ -944,7 +944,12 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned PredicateCanThrow : 1;
 
-    enum { NumContractStmtBits = 10 };
+    // P4451: whether the assertion has the assertion-control-specifier
+    // `< terminating >` without P3400 (with P3400 it is a label).
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned IsTerminating : 1;
+
+    enum { NumContractStmtBits = 11 };
 
     unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };

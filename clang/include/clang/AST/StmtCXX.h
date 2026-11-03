@@ -1340,6 +1340,7 @@ private:
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
     ContractStmtBits.PredicateCanThrow = true;
+    ContractStmtBits.IsTerminating = false;
     ContractStmtBits.NumAttrs = Attrs.size();
     assert(ContractStmtBits.NumAttrs == Attrs.size() &&
            "too many attributes for the NumAttrs bit-field");
@@ -1369,6 +1370,7 @@ private:
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
     ContractStmtBits.PredicateCanThrow = true;
+    ContractStmtBits.IsTerminating = false;
     ContractStmtBits.NumAttrs = NumAttrs;
     assert(ContractStmtBits.NumAttrs == NumAttrs &&
            "too many attributes for the NumAttrs bit-field");
@@ -1509,6 +1511,14 @@ public:
   /// Whether the label has the P3400 queryable_label facet.
   bool hasQuery() const { return ContractStmtBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
+
+  /// P4451: whether this is a terminating contract assertion marked by the
+  /// assertion-control-specifier `< terminating >` (without P3400, under
+  /// which the specifier is a label instead).  Its allowed semantics are
+  /// those of P3400's std::contracts::labels::terminating
+  /// (TerminatingContractSemanticsMask); there is no label object.
+  bool isTerminating() const { return ContractStmtBits.IsTerminating; }
+  void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 
   /// Whether evaluating the predicate can throw (Sema::canThrow, computed
   /// when the contract is built; conservatively true until then).

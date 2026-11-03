@@ -3409,7 +3409,15 @@ public:
                                  Expr *MessageExpr = nullptr,
                                  Expr *LabelExpr = nullptr,
                                  DeclStmt *Captures = nullptr,
-                                 Expr *RequiresClause = nullptr);
+                                 Expr *RequiresClause = nullptr,
+                                 bool IsTerminating = false);
+
+  /// P4451 [basic.contract.control]: check an assertion-control-specifier
+  /// `< terminating >` at \p Loc, parsed in scope \p S.  A declaration of
+  /// std::contracts::labels::terminating shall precede it (it is visible),
+  /// and unqualified lookup of `terminating` from it shall find nothing or
+  /// only that declaration.  False after a diagnostic.
+  bool CheckTerminatingSpecifier(SourceLocation Loc, Scope *S);
 
   Decl *ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
                                   IdentifierInfo *Id, Expr *Init,
@@ -3430,7 +3438,8 @@ public:
                                Expr *Cond, DeclStmt *ResultName, Expr *Message,
                                Expr *Label, DeclStmt *Captures,
                                ArrayRef<const Attr *> Attrs,
-                               Expr *RequiresClause = nullptr);
+                               Expr *RequiresClause = nullptr,
+                               bool IsTerminating = false);
 
   /// Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
   /// Shared by the primary-parse and template-instantiation paths (both via

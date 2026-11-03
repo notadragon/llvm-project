@@ -36,6 +36,9 @@
 #ifndef __clang_contracts_p3290                  // P3290
 #  error "-fcontracts-p3850 must imply -fcontracts-p3290"
 #endif
+#ifndef __clang_contracts_p4451                  // P4451 (through P3400)
+#  error "-fcontracts-p3850 must imply -fcontracts-p4451"
+#endif
 
 // P3097 (contracts on virtual functions) predefines no dedicated macro; verify
 // by compiling a contract on a virtual function, accepted only under P3097.

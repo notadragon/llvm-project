@@ -1925,6 +1925,12 @@ defm contracts_p3400 : BoolFOption<"contracts-p3400",
           "Enable P3400 assertion-control labels on contract assertions">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
+defm contracts_p4451 : BoolFOption<"contracts-p4451",
+  LangOpts<"ContractsP4451">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Enable P4451 terminating contract assertions, `pre <terminating>` (implied by -fcontracts-p3400)">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
 defm contracts_p4283 : BoolFOption<"contracts-p4283",
   LangOpts<"ContractsP4283">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
@@ -1934,7 +1940,7 @@ defm contracts_p4283 : BoolFOption<"contracts-p4283",
 defm contracts_p3850 : BoolFOption<"contracts-p3850",
   LangOpts<"ContractsP3850">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301, -fcontracts-p4405)">,
+          "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301, -fcontracts-p4405, -fcontracts-p4451)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3100 : BoolFOption<"contracts-p3100",

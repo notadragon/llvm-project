@@ -2946,11 +2946,13 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     Indent();
   OS << Node->getContractKindString();
 
-  // Then the label (if present)...
+  // Then the label (if present), or P4451's `<terminating>`...
   if (Node->hasLabel()) {
     OS << "<";
     PrintExpr(Node->getLabelExpr());
     OS << ">";
+  } else if (Node->isTerminating()) {
+    OS << "<terminating>";
   }
 
   // Then the P4283 requires-clause (if present)...
