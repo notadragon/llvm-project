@@ -92,6 +92,7 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/ubsan-null-dynamic-cast-reference.cpp : *
 - clang/test/Contracts/OpenBugs/sanitizer-prefix-map-asan.cpp : *
 - clang/test/Contracts/OpenBugs/sanitizer-prefix-map-ubsan.cpp : *
+- clang/test/Contracts/OpenBugs/libcxx-std-module-chrono-literals.cpp : *
 - clang/test/Contracts/constexpr-array-delete-via-base.cpp : *
 - clang/test/Contracts/constexpr-create-in-const-object.cpp : *
 - clang/test/Contracts/constexpr-delete-allocator-storage.cpp : *
