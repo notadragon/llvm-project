@@ -36,5 +36,5 @@ It comes after every check it lists.
 None: documentation only.
 
 ## Contents
-- clang/docs/UsersManual.md : #2
+- clang/docs/UsersManual.md : #3
 - clang/docs/UndefinedBehaviorSanitizer.md : *
