@@ -115,8 +115,8 @@
 #      error "__cpp_lib_contracts should be defined in c++20"
 #    endif
 #    if defined(__clang_contracts_p4451)
-#      if __cpp_lib_contracts != 202610L
-#        error "__cpp_lib_contracts should have the value 202610L in c++20 when the requirement 'defined(__clang_contracts_p4451)' is met"
+#      if __cpp_lib_contracts != 202611L
+#        error "__cpp_lib_contracts should have the value 202611L in c++20 when the requirement 'defined(__clang_contracts_p4451)' is met"
 #      endif
 #    elif __cpp_lib_contracts != 202502L
 #      error "__cpp_lib_contracts should have the value 202502L in c++20"
@@ -212,8 +212,8 @@
 #      error "__cpp_lib_contracts should be defined in c++23"
 #    endif
 #    if defined(__clang_contracts_p4451)
-#      if __cpp_lib_contracts != 202610L
-#        error "__cpp_lib_contracts should have the value 202610L in c++23 when the requirement 'defined(__clang_contracts_p4451)' is met"
+#      if __cpp_lib_contracts != 202611L
+#        error "__cpp_lib_contracts should have the value 202611L in c++23 when the requirement 'defined(__clang_contracts_p4451)' is met"
 #      endif
 #    elif __cpp_lib_contracts != 202502L
 #      error "__cpp_lib_contracts should have the value 202502L in c++23"
@@ -309,8 +309,8 @@
 #      error "__cpp_lib_contracts should be defined in c++26"
 #    endif
 #    if defined(__clang_contracts_p4451)
-#      if __cpp_lib_contracts != 202610L
-#        error "__cpp_lib_contracts should have the value 202610L in c++26 when the requirement 'defined(__clang_contracts_p4451)' is met"
+#      if __cpp_lib_contracts != 202611L
+#        error "__cpp_lib_contracts should have the value 202611L in c++26 when the requirement 'defined(__clang_contracts_p4451)' is met"
 #      endif
 #    elif __cpp_lib_contracts != 202502L
 #      error "__cpp_lib_contracts should have the value 202502L in c++26"
@@ -406,8 +406,8 @@
 #      error "__cpp_lib_contracts should be defined in c++29"
 #    endif
 #    if defined(__clang_contracts_p4451)
-#      if __cpp_lib_contracts != 202610L
-#        error "__cpp_lib_contracts should have the value 202610L in c++29 when the requirement 'defined(__clang_contracts_p4451)' is met"
+#      if __cpp_lib_contracts != 202611L
+#        error "__cpp_lib_contracts should have the value 202611L in c++29 when the requirement 'defined(__clang_contracts_p4451)' is met"
 #      endif
 #    elif __cpp_lib_contracts != 202502L
 #      error "__cpp_lib_contracts should have the value 202502L in c++29"

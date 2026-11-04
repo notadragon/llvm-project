@@ -146,11 +146,11 @@ Twelve feature-test macros in one hunk, one per paper.  Section 3.2's rule
 is that a per-paper feature-test macro rides with the commit implementing
 that paper, so this is cut once per macro.
 
-Piece 0 is not purely base: `__cpp_contracts` is defined by an if/else whose
-first arm raises the value to the private date when P3097 is on, and whose
-second does so when P4451 is.  The arms are one statement and cannot be
-divided, so the P3097 and P4451 bumps stay with the base facility, where
-they are inert until their LangOpts are turned on.
+Piece 0 is not purely base: `__cpp_contracts` is defined by one block that
+takes the greatest applicable value, raising it to the private date when
+P3097 is on and to D4451R0's 202611L when P4451 is.  The block is one
+statement and cannot be divided, so the P3097 and P4451 bumps stay with the
+base facility, where they are inert until their LangOpts are turned on.
 
 The last piece is P3100's: `__clang_contracts_allow_assume` reflects
 `-fcontracts-allow-assume`, which exists only because P3100 can route a
@@ -161,7 +161,7 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP3290\)$/
 - +/^  if \(LangOpts\.ContractsP3400\)$/
 - +/^  if \(LangOpts\.ContractsP4283\)$/
-- +/^  \/\/ P4451 raises __cpp_contracts, which the library cannot key on, so a$/
+- +/^  \/\/ P4451 raises __cpp_contracts, which the library cannot key on \(P3097$/
 - +/^  if \(LangOpts\.ContractsP3100\)$/
 - +/^  if \(LangOpts\.ContractsP4298\)$/
 - +/^  if \(LangOpts\.ContractsP4301\)$/

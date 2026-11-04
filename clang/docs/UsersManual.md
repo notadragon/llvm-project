@@ -4433,9 +4433,10 @@ P3400 assertion-control label and the program means the same.
 `-fno-contracts-p4451` with P3400 on is an error, so with
 `-fcontracts-p3850` it also needs `-fno-contracts-p3400`.
 
-Under `-fcontracts-p4451` Clang raises `__cpp_contracts` to the private
-date of an unadopted proposal and defines `__clang_contracts_p4451`, and
-libc++ raises `__cpp_lib_contracts` likewise.  Without `-fcontracts-p3400`
+Under `-fcontracts-p4451` Clang raises `__cpp_contracts` to D4451R0's
+`202611L` (or higher, when `-fcontracts-p3097` raises it further) and
+defines `__clang_contracts_p4451`, and libc++ raises `__cpp_lib_contracts`
+to `202611L`.  Without `-fcontracts-p3400`
 libc++'s `<contracts>` and `std` module declare
 `std::contracts::labels::terminating` alone, of an internal type in an
 inline namespace; the rest of the P3400 labels library is there only under

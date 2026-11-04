@@ -770,12 +770,18 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
   if (LangOpts.Reflection)
     Builder.defineMacro("__CLANG_CXX_REFLECTION__");
 
-  if (LangOpts.Contracts && LangOpts.ContractsP3097)
-    Builder.defineMacro("__cpp_contracts", "202610L");
-  else if (LangOpts.Contracts && LangOpts.ContractsP4451)
-    Builder.defineMacro("__cpp_contracts", "202610L");
-  else if (LangOpts.Contracts)
-    Builder.defineMacro("__cpp_contracts", "202502L");
+  if (LangOpts.Contracts) {
+    // The greatest value any enabled paper gives __cpp_contracts, P2900's
+    // 202502L when none raises it.  P3097's value is a private date, which
+    // tracks the month.
+    long CppContracts = 202502L;
+    if (LangOpts.ContractsP3097)
+      CppContracts = std::max(CppContracts, 202610L);
+    // D4451R0's wording gives P4451's value as 202611L, which is used as is.
+    if (LangOpts.ContractsP4451)
+      CppContracts = std::max(CppContracts, 202611L);
+    Builder.defineMacro("__cpp_contracts", Twine(CppContracts) + "L");
+  }
   if (LangOpts.ContractsP3099)
     Builder.defineMacro("__cpp_contracts_message", "202610L");
   if (LangOpts.ContractsP3098)
@@ -786,8 +792,9 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__cpp_contracts_labels", "202610L");
   if (LangOpts.ContractsP4283)
     Builder.defineMacro("__cpp_contracts_requires", "202610L");
-  // P4451 raises __cpp_contracts, which the library cannot key on, so a
-  // vendor macro tells <contracts> to declare its terminating label.
+  // P4451 raises __cpp_contracts, which the library cannot key on (P3097
+  // raises it too), so a vendor macro tells <contracts> to declare its
+  // terminating label and raise __cpp_lib_contracts.
   if (LangOpts.Contracts && LangOpts.ContractsP4451)
     Builder.defineMacro("__clang_contracts_p4451", "202610L");
   if (LangOpts.ContractsP3100)
