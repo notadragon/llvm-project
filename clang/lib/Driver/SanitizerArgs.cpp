@@ -1525,6 +1525,11 @@ SanitizerArgs::SanitizerArgs(const ToolChain &TC,
   if (DiagnoseErrors && !ContractsP3100 &&
       Args.hasArg(options::OPT_fsanitize_semantic_EQ))
     D.Diag(diag::warn_drv_sanitize_semantic_no_p3100);
+  // -fsanitize-noncontract-callbacks likewise opts out of a routing that is
+  // not there (notadragon_wg21 DECISIONS.md E178 (3)).
+  if (DiagnoseErrors && !ContractsP3100 && SanitizeNoncontractCallbacks)
+    D.Diag(diag::warn_drv_contracts_option_no_effect)
+        << "-fsanitize-noncontract-callbacks" << "-fcontracts-p3100";
 
   // P3100: the resolved contract-evaluation semantic selects which of the
   // sanitizer's OWN code paths a routed check is integrated along, by driving

@@ -11,4 +11,4 @@
 
 struct L { using assertion_control_object = L; };
 constexpr L lbl{};
-int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{assertion-control labels require '-fcontracts-p3400'}}
+int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{only '<terminating>' is allowed as an assertion-control-specifier without '-fcontracts-p3400'}}

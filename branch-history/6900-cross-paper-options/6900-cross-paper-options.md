@@ -34,6 +34,14 @@ reporting a predicate's exception as a violation -- a measuring switch, not
 a language feature -- so it is offered last rather than with the base
 facility, which reads only its `LangOpt`, on by default.
 
+The contracts option rule lives here too, for the same reason
+(`handleContractsOptionRule`, notadragon_wg21 DECISIONS.md E175-E178): it
+decides, from the final values of all the options together, whether a
+per-paper option given positively contradicts a final `-fno-contracts` (or,
+in C, `-fno-contracts-p4299`), whether `-fno-contracts-p4451` takes part of
+P3400 away, and which contracts options have no effect, and diagnoses each
+in the driver, the only place the options are still visible as given.
+
 This is the same shape as GCC's `6900`, arrived at for a different reason:
 GCC's residue survived because `.opt`'s format resisted cutting, Clang's
 because the logic is genuinely cross-cutting.
@@ -46,7 +54,86 @@ each stubbed in turn, which is why it is last.  Those eleven commits are
 its `depends`, matching what GCC's `6900` records.
 
 ## Contents
-- clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @ConstructJob:0
+- clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @handleContractsOptionRule, @ConstructJob:0
+- clang/include/clang/Basic/DiagnosticDriverKinds.td : #1:1
+- clang/test/Contracts/C/c-contract-options-no-effect-contracts-on.c : *
+- clang/test/Contracts/C/c-contract-options-no-effect-default-value.c : *
+- clang/test/Contracts/C/c-contract-options-no-effect-negative.c : *
+- clang/test/Contracts/C/c-contract-options-no-effect-p4299-off.c : *
+- clang/test/Contracts/C/c-contract-options-no-effect.c : *
+- clang/test/Contracts/C/c-contract-options-p3100-implies-p4299.c : *
+- clang/test/Contracts/C/c-contract-options-p4298-implies-p4299.c : *
+- clang/test/Contracts/C/c-contract-options-p4299-last.c : *
+- clang/test/Contracts/C/c-contract-options-p4299-off-after.c : *
+- clang/test/Contracts/C/c-contract-options-p4299-off-before.c : *
+- clang/test/Contracts/C/c-contract-options-p4299-off-negative.c : *
+- clang/test/Contracts/C/c-contract-options-p4299-off-paper-off.c : *
+- clang/test/Contracts/C/c-contract-options-p4405-implies-p4299.c : *
+- clang/test/Contracts/C/c-contract-options-p4405-sub.c : *
+- clang/test/Contracts/C/c-contract-options-violation-information.c : *
+- clang/test/Contracts/Runnable/contract-options-additive-link-p3098-no-p4405.cpp : *
+- clang/test/Contracts/Runnable/contract-options-additive-link-p3400-no-p3850.cpp : *
+- clang/test/Contracts/Runnable/contract-options-additive-link-p3850-no-p3400.cpp : *
+- clang/test/Contracts/Runnable/contract-options-additive-link-p4451-no-p3400.cpp : *
+- clang/test/Contracts/contract-options-additive-ftm-p3400-no-p3850.cpp : *
+- clang/test/Contracts/contract-options-additive-ftm-p3850-no-p3400.cpp : *
+- clang/test/Contracts/contract-options-additive-nnn.cpp : *
+- clang/test/Contracts/contract-options-additive-nnx.cpp : *
+- clang/test/Contracts/contract-options-additive-nny.cpp : *
+- clang/test/Contracts/contract-options-additive-no-contracts.cpp : *
+- clang/test/Contracts/contract-options-additive-nxn.cpp : *
+- clang/test/Contracts/contract-options-additive-nxx.cpp : *
+- clang/test/Contracts/contract-options-additive-nxy.cpp : *
+- clang/test/Contracts/contract-options-additive-nyn.cpp : *
+- clang/test/Contracts/contract-options-additive-nyx-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-nyx.cpp : *
+- clang/test/Contracts/contract-options-additive-nyy.cpp : *
+- clang/test/Contracts/contract-options-additive-xnn.cpp : *
+- clang/test/Contracts/contract-options-additive-xnx.cpp : *
+- clang/test/Contracts/contract-options-additive-xny-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-xny.cpp : *
+- clang/test/Contracts/contract-options-additive-xxn.cpp : *
+- clang/test/Contracts/contract-options-additive-xxx.cpp : *
+- clang/test/Contracts/contract-options-additive-xxy.cpp : *
+- clang/test/Contracts/contract-options-additive-xyn-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-xyn.cpp : *
+- clang/test/Contracts/contract-options-additive-xyx.cpp : *
+- clang/test/Contracts/contract-options-additive-xyy.cpp : *
+- clang/test/Contracts/contract-options-additive-ynn-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-ynn.cpp : *
+- clang/test/Contracts/contract-options-additive-ynx-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-ynx.cpp : *
+- clang/test/Contracts/contract-options-additive-yny.cpp : *
+- clang/test/Contracts/contract-options-additive-yxn-rev.cpp : *
+- clang/test/Contracts/contract-options-additive-yxn.cpp : *
+- clang/test/Contracts/contract-options-additive-yxx.cpp : *
+- clang/test/Contracts/contract-options-additive-yxy.cpp : *
+- clang/test/Contracts/contract-options-additive-yyn.cpp : *
+- clang/test/Contracts/contract-options-additive-yyx.cpp : *
+- clang/test/Contracts/contract-options-additive-yyy.cpp : *
+- clang/test/Contracts/contract-options-rule-contracts-last.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-after.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-before.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-cxx26.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-every-paper.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-negative.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-p4451.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-paper-off.cpp : *
+- clang/test/Contracts/contract-options-rule-no-contracts-umbrella.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-contracts-on.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-default-value.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-negative-last.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-negative-no-contracts.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-negative.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-no-contracts.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-positive-last.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect-violation-information.cpp : *
+- clang/test/Contracts/contract-options-rule-no-effect.cpp : *
+- clang/test/Contracts/contract-options-rule-p4405-sub-negative.cpp : *
+- clang/test/Contracts/contract-options-rule-p4405-sub-no-contracts.cpp : *
+- clang/test/Contracts/contract-options-rule-p4405-sub-quiet.cpp : *
+- clang/test/Contracts/contract-options-rule-p4405-sub-umbrella-off.cpp : *
+- clang/test/Contracts/contract-options-rule-p4405-sub.cpp : *
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/std-module-contracts-labels.cpp : *

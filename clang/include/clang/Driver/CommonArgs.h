@@ -190,6 +190,12 @@ bool linksCxxOrUnknownInput(const Action &A);
 /// decision (which cannot observe the cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
+/// Returns true if C contracts (-fcontracts-p4299) are effectively enabled:
+/// the last of -fcontracts-p4299 and -fno-contracts-p4299 decides; without
+/// either, -fcontracts-p3100, -fcontracts-p4298 or -fcontracts-p4405 left on
+/// turns them on, as a per-paper option turns -fcontracts on in C++.
+bool wantsCContracts(const llvm::opt::ArgList &Args);
+
 /// Whether the per-paper contracts flag \p Pos, whose negation is \p Neg, is
 /// in effect: given explicitly, or implied by -fcontracts-p3850 as
 /// CompilerInvocation::ParseLangArgs implies it for the LangOptions.

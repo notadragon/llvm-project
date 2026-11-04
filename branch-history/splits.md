@@ -465,6 +465,13 @@ by a regex on its content.
 - +/^  \/\/ -fcontract-violation-information=none: the record carries an empty$/
 - +/^  QualType QT =$/
 
+## clang/include/clang/Basic/DiagnosticDriverKinds.td#1
+
+P3595's contract-group diagnostics, `2400-p3595`'s, then the diagnostics of
+the contracts option rule, `6900-cross-paper-options`'s.
+
+- +/^\/\/ The contracts option rule \(notadragon_wg21 DECISIONS\.md E175-E178\)\.$/
+
 ## clang/lib/Driver/ToolChains/Clang.cpp#1
 
 The contracts block of `ConstructJob`, `6900-cross-paper-options`'s, then

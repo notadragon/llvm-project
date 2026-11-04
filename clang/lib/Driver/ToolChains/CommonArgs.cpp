@@ -1074,6 +1074,18 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
   return false;
 }
 
+bool tools::wantsCContracts(const ArgList &Args) {
+  if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p4299,
+                               options::OPT_fno_contracts_p4299))
+    return A->getOption().matches(options::OPT_fcontracts_p4299);
+  return Args.hasFlag(options::OPT_fcontracts_p3100,
+                      options::OPT_fno_contracts_p3100, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p4298,
+                      options::OPT_fno_contracts_p4298, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p4405,
+                      options::OPT_fno_contracts_p4405, false);
+}
+
 bool tools::hasContractsPaperFlag(const ArgList &Args, OptSpecifier Pos,
                                   OptSpecifier Neg) {
   return Args.hasFlag(Pos, Neg,
@@ -1088,8 +1100,7 @@ bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
   // unused" warning, as the compile step does.
   if (linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args))
     return true;
-  if (Args.hasFlag(options::OPT_fcontracts_p4299,
-                   options::OPT_fno_contracts_p4299, false))
+  if (wantsCContracts(Args))
     return true;
   // P3100 routes sanitizer reports to the contract-violation handler in C as
   // well, whenever a sanitizer is enabled.  -fcontracts-p3850 implies

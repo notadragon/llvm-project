@@ -3927,9 +3927,9 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
       GenerateArg(Consumer, OPT_fno_contracts_p4405);
   }
 
-  // -fcontracts-p3400 (so also -fcontracts-p3850) enables P4451 unless
-  // explicitly disabled; record an explicit -fno- likewise.
-  if (Opts.ContractsP3400 && !Opts.ContractsP4451)
+  // -fcontracts-p3400 and -fcontracts-p3850 enable P4451 unless explicitly
+  // disabled; record an explicit -fno- likewise.
+  if ((Opts.ContractsP3400 || Opts.ContractsP3850) && !Opts.ContractsP4451)
     GenerateArg(Consumer, OPT_fno_contracts_p4451);
 
   // -fcontracts-p4405 enables each P4405 proving strategy not explicitly
@@ -4983,13 +4983,19 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.ContractsP4405 =
         Args.hasFlag(OPT_fcontracts_p4405, OPT_fno_contracts_p4405, true);
   }
-  // P3400 subsumes P4451: -fcontracts-p3400 (so also -fcontracts-p3850)
-  // implies -fcontracts-p4451, except one explicitly disabled.  With P3400 on,
-  // `<terminating>` is an ordinary P3400 label; P4451 then decides only the
-  // feature-test macros and the library.
-  if (Opts.ContractsP3400)
+  // P3400 subsumes P4451: -fcontracts-p3400 and -fcontracts-p3850 each imply
+  // -fcontracts-p4451, whatever the order (notadragon_wg21 DECISIONS.md
+  // E175), so the umbrella implies it even with -fno-contracts-p3400.  An
+  // explicit -fno-contracts-p4451 turns off only what the umbrella adds: with
+  // P3400 on it is an error (diagnosed by the driver, which sees the options
+  // as given).  With P3400 on, `<terminating>` is an ordinary P3400 label;
+  // P4451 then decides only the feature-test macros and the library.
+  if (Opts.ContractsP3400 || Opts.ContractsP3850)
     Opts.ContractsP4451 =
         Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
+  if (Opts.ContractsP3400 && !Opts.ContractsP4451)
+    Diags.Report(diag::err_drv_contracts_no_p4451_with_p3400)
+        << (Args.hasArg(OPT_fcontracts_p3400) ? 0 : 1);
   // Any per-paper C++ contracts sub-flag implies the base -fcontracts feature.
   // The driver forwards -fcontracts alongside a sub-flag (tools::
   // wantsCxxContracts), but a direct -cc1 invocation may pass only a sub-flag;

@@ -6,8 +6,8 @@
 // P4405, notadragon_wg21 DECISIONS.md E169 (14):
 // -fcontract-analysis-skip-dead-calls without -fcontracts-p4405 is
 // accepted, as the other P4405 options are, and has no effect: there is no
-// analysis evaluation, so nothing is diagnosed and nothing warns about the
-// option.  The run-time checks are the same as without it: the calls that
+// analysis evaluation, so nothing is diagnosed, and the option warns that it
+// has no effect (E177, E178 (4), CLANG-885).  The run-time checks are the same as without it: the calls that
 // are evaluated are checked (observe), and those never evaluated are not.
 // -fcontracts-p4405: p4405-analysis-dead-call.cpp.
 //
@@ -55,6 +55,7 @@ int main() {
     __builtin_abort();
 }
 
-// The driver passes the option on under -fcontracts, without a warning.
+// The driver warns, and passes the option on under -fcontracts.
+// DRIVER: warning: '-fcontract-analysis-skip-dead-calls' has no effect without '-fcontracts-p4405'
 // DRIVER-NOT: warning
 // DRIVER: "-fcontract-analysis-skip-dead-calls"

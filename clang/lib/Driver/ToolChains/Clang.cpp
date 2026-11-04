@@ -5302,6 +5302,158 @@ static void RenderContractConfigurationArgs(const ArgList &Args,
   }
 }
 
+// The contracts option rule (notadragon_wg21 DECISIONS.md E175-E178),
+// decided from the final option values and diagnosed here, where the options
+// are still visible: the driver forwards only the resolved set to -cc1.
+//
+// In C++ every per-paper option turns -fcontracts on (tools::
+// wantsCxxContracts), and one left on is an error when contracts end up off,
+// which only an explicit, final -fno-contracts does; a negative per-paper
+// option is always allowed.  In C, -fcontracts-p3100, -fcontracts-p4298 and
+// -fcontracts-p4405 relate to -fcontracts-p4299 in the same way (tools::
+// wantsCContracts).  P4451 is on when it is given, or when P3400 or P3850 is
+// on; P3400 subsumes it, so an explicit -fno-contracts-p4451 may turn off only
+// what -fcontracts-p3850 adds, and with P3400 on it is an error.
+//
+// The contracts options that mean nothing when contracts end up off, and the
+// P4405 sub-options given positively when P4405 ends up off, have no effect;
+// say so, and claim them so that they are not also reported as unused.  A
+// negative form asks for nothing and is claimed silently; a joined option
+// warns for any value, its default included.  -fcontract-violation-information=
+// is not among them: the libraries' violation records follow it whatever the
+// contracts options.
+static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
+                                      bool IsCXX) {
+  struct PaperOption {
+    options::ID Pos, Neg;
+  };
+  static const PaperOption CxxPapers[] = {
+      {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
+      {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
+      {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
+      {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
+      {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
+      {options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400},
+      {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
+      {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
+      {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
+      {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
+      {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
+      {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
+  };
+  static const PaperOption CPapers[] = {
+      {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
+      {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
+      {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
+  };
+  // The last of the pair if it is the positive option, else null.
+  auto PositiveArg = [&](options::ID Pos, options::ID Neg) -> const Arg * {
+    const Arg *A = Args.getLastArg(Pos, Neg);
+    return A && A->getOption().matches(Pos) ? A : nullptr;
+  };
+
+  bool ContractsOn;
+  StringRef ContractsName;
+  if (IsCXX) {
+    ContractsOn = tools::wantsCxxContracts(Args);
+    ContractsName = "-fcontracts";
+    if (!ContractsOn) {
+      // Only an explicit, final -fno-contracts turns contracts off with a
+      // per-paper option on.  One left on only by -fcontracts-p3850 (or P4451
+      // by P3400) is diagnosed through the option that implied it.
+      for (const PaperOption &P : CxxPapers)
+        if (const Arg *A = PositiveArg(P.Pos, P.Neg))
+          D.Diag(diag::err_drv_contracts_paper_option_contracts_off)
+              << A->getSpelling() << "-fno-contracts";
+    } else {
+      const bool P3850 = Args.hasFlag(options::OPT_fcontracts_p3850,
+                                      options::OPT_fno_contracts_p3850, false);
+      const Arg *P3400Arg = Args.getLastArg(options::OPT_fcontracts_p3400,
+                                            options::OPT_fno_contracts_p3400);
+      const bool P3400 =
+          P3400Arg ? P3400Arg->getOption().matches(options::OPT_fcontracts_p3400)
+                   : P3850;
+      const Arg *P4451Arg = Args.getLastArg(options::OPT_fcontracts_p4451,
+                                            options::OPT_fno_contracts_p4451);
+      if (P3400 && P4451Arg &&
+          P4451Arg->getOption().matches(options::OPT_fno_contracts_p4451))
+        D.Diag(diag::err_drv_contracts_no_p4451_with_p3400)
+            << (P3400Arg ? 0 : 1);
+    }
+  } else {
+    ContractsOn = tools::wantsCContracts(Args);
+    ContractsName = "-fcontracts-p4299";
+    if (!ContractsOn)
+      for (const PaperOption &P : CPapers)
+        if (const Arg *A = PositiveArg(P.Pos, P.Neg))
+          D.Diag(diag::err_drv_contracts_paper_option_contracts_off)
+              << A->getSpelling() << "-fno-contracts-p4299";
+  }
+
+  struct DependentOption {
+    options::ID Pos, Neg; // Neg is OPT_INVALID for a joined option.
+    bool CxxOnly;
+  };
+  static const DependentOption Dependent[] = {
+      {options::OPT_fcontracts_allow_assume,
+       options::OPT_fno_contracts_allow_assume, false},
+      {options::OPT_fcontract_evaluation_semantic_EQ, options::OPT_INVALID,
+       false},
+      {options::OPT_fcontract_analysis_semantic_EQ, options::OPT_INVALID,
+       false},
+      {options::OPT_fcontract_bypass_rethrowing_local_handler,
+       options::OPT_fno_contract_bypass_rethrowing_local_handler, true},
+  };
+  static const DependentOption P4405Dependent[] = {
+      {options::OPT_fcontracts_prove_fold,
+       options::OPT_fno_contracts_prove_fold, false},
+      {options::OPT_fcontracts_prove_shadow,
+       options::OPT_fno_contracts_prove_shadow, false},
+      {options::OPT_fcontracts_prove_override,
+       options::OPT_fno_contracts_prove_override, false},
+      {options::OPT_fcontracts_prove_assume,
+       options::OPT_fno_contracts_prove_assume, false},
+      {options::OPT_fcontract_analysis_skip_dead_calls,
+       options::OPT_fno_contract_analysis_skip_dead_calls, true},
+  };
+  // Warn for the option if it ends up given positively (a joined option:
+  // given at all) and claim it either way.
+  auto WarnNoEffect = [&](const DependentOption &O, StringRef Without) {
+    if (O.CxxOnly && !IsCXX)
+      return;
+    const Arg *A = O.Neg == options::OPT_INVALID ? Args.getLastArg(O.Pos)
+                                                 : PositiveArg(O.Pos, O.Neg);
+    if (!A)
+      return;
+    // A joined option is named without its argument.
+    D.Diag(diag::warn_drv_contracts_option_no_effect)
+        << A->getOption().getPrefixedName() << Without;
+  };
+  if (!ContractsOn) {
+    for (const DependentOption &O : Dependent)
+      WarnNoEffect(O, ContractsName);
+    bool AnyConfiguration = false;
+    for (const Arg *A :
+         Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
+                       options::OPT_fcontract_configuration_EQ,
+                       options::OPT_fcontract_configuration_file_EQ)) {
+      A->claim();
+      AnyConfiguration = true;
+    }
+    if (AnyConfiguration)
+      D.Diag(diag::warn_drv_contract_configuration_no_effect) << ContractsName;
+  }
+  const bool P4405 =
+      ContractsOn &&
+      (IsCXX ? tools::hasContractsPaperFlag(Args, options::OPT_fcontracts_p4405,
+                                            options::OPT_fno_contracts_p4405)
+             : Args.hasFlag(options::OPT_fcontracts_p4405,
+                            options::OPT_fno_contracts_p4405, false));
+  if (!P4405)
+    for (const DependentOption &O : P4405Dependent)
+      WarnNoEffect(O, "-fcontracts-p4405");
+}
+
 void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                          const InputInfo &Output, const InputInfoList &Inputs,
                          const ArgList &Args, const char *LinkingOutput) const {
@@ -8114,6 +8266,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                                  options::OPT_fno_contracts);
         A && A->getOption().matches(options::OPT_fcontracts))
       D.Diag(diag::warn_drv_unused_argument) << A->getAsString(Args);
+  handleContractsOptionRule(D, Args, types::isCXX(InputType));
   const bool RenderCxxContracts = tools::wantsCxxContracts(Args);
   if (RenderCxxContracts) {
     CmdArgs.push_back("-fcontracts");
@@ -8172,16 +8325,27 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fno-contracts");
   }
 
-  // P4299: C contracts support.  The configuration options are rendered
-  // here only when the C++ contracts block above has not already done so.
-  if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p4299,
-                               options::OPT_fno_contracts_p4299);
-      A && A->getOption().matches(options::OPT_fcontracts_p4299)) {
+  // P4299: C contracts support.  In C, -fcontracts-p3100, -fcontracts-p4298
+  // and -fcontracts-p4405 turn it on (tools::wantsCContracts); in C++ only
+  // -fcontracts-p4299 itself does, a spelling modifier outside the option
+  // rule.  The configuration options are rendered here only when the C++
+  // contracts block above has not already done so.
+  const bool RenderCContracts =
+      types::isCXX(InputType)
+          ? Args.hasFlag(options::OPT_fcontracts_p4299,
+                         options::OPT_fno_contracts_p4299, false)
+          : tools::wantsCContracts(Args);
+  if (RenderCContracts) {
     CmdArgs.push_back("-fcontracts-p4299");
     if (!RenderCxxContracts) {
       RenderContractConfigurationArgs(Args, CmdArgs);
       Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                         options::OPT_fno_contracts_allow_assume);
+      // The C per-paper options, which the C++ block renders when it runs.
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3100,
+                      options::OPT_fno_contracts_p3100);
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4298,
+                      options::OPT_fno_contracts_p4298);
       // P4405's prove and diagnose are supported in C too.
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4405,
                       options::OPT_fno_contracts_p4405);
