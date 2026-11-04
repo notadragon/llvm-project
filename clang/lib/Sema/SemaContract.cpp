@@ -1925,9 +1925,9 @@ void Sema::populateContractSemanticState(ContractStmt *CS) {
     // codegen sees it -- mirroring how a labeled contract's dynamic state is
     // populated in applyLabelFacets.
     //
-    // An unlabeled contract has no allowed_semantics narrowing and no
-    // compute_semantic facet, so the transform table is pure clamp (identity
-    // over the full gated set).  precomputeDynamicTable is null-RD-safe and no-
+    // An unlabeled contract has no compute_semantic facet, so the transform
+    // table is pure clamp: identity over the gated set, narrowed only by a
+    // P4451 terminating mask.  precomputeDynamicTable is null-RD-safe and no-
     // ops when the contract does not resolve to a dynamic entry, so
     // non-dynamic contracts are left untouched (isDynamic() stays false).
     unsigned AllowedMask = CS->getAllowedMask() &
