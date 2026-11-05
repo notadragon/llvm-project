@@ -30,12 +30,15 @@ then forwards the resolved set to `-cc1`.  The papers are not separable
 there because reconciling them against each other IS what the block does.
 
 The contracts option rule lives here too, for the same reason
-(`handleContractsOptionRule`, notadragon_wg21 DECISIONS.md E175-E178): it
+(`handleContractsOptionRule`, notadragon_wg21 DECISIONS.md E175-E179): it
 decides, from the final values of all the options together, whether a
 per-paper option given positively contradicts a final `-fno-contracts` (or,
 in C, `-fno-contracts-p4299`), whether `-fno-contracts-p4451` takes part of
 P3400 away, and which contracts options have no effect, and diagnoses each
-in the driver, the only place the options are still visible as given.
+in the driver, the only place the options are still visible as given.  On
+a C input the umbrella turns C contracts on and implies the C per-paper
+options, which the driver hands `-cc1` resolved, and a C++-only per-paper
+option warns that it is valid for C++ but not for C, as GCC's does.
 
 This is the same shape as GCC's `6900`, arrived at for a different reason:
 GCC's residue survived because `.opt`'s format resisted cutting, Clang's
@@ -60,6 +63,10 @@ its `depends`, matching what GCC's `6900` records.
 - clang/test/Contracts/C/c-contract-options-p4298-implies-p4299.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-last.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-off-after.c : *
+- clang/test/Contracts/C/c-contract-options-cxx-only.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-driver.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-implies-p4299.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-p4299-off.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-off-before.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-off-negative.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-off-paper-off.c : *

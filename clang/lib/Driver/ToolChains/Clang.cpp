@@ -5309,9 +5309,12 @@ static void RenderContractConfigurationArgs(const ArgList &Args,
 // In C++ every per-paper option turns -fcontracts on (tools::
 // wantsCxxContracts), and one left on is an error when contracts end up off,
 // which only an explicit, final -fno-contracts does; a negative per-paper
-// option is always allowed.  In C, -fcontracts-p3100, -fcontracts-p4298 and
-// -fcontracts-p4405 relate to -fcontracts-p4299 in the same way (tools::
-// wantsCContracts).  P4451 is on when it is given, or when P3400 or P3850 is
+// option is always allowed.  In C, -fcontracts-p3100, -fcontracts-p4298,
+// -fcontracts-p4405 and the umbrella -fcontracts-p3850, which implies the
+// first three there, relate to -fcontracts-p4299 in the same way (tools::
+// wantsCContracts; notadragon_wg21 DECISIONS.md E179 (1)); the C++-only
+// per-paper options are not valid for C and say so, as GCC does (E179 (3)),
+// in either form.  P4451 is on when it is given, or when P3400 or P3850 is
 // on; P3400 subsumes it, so an explicit -fno-contracts-p4451 may turn off only
 // what -fcontracts-p3850 adds, and with P3400 on it is an error.
 //
@@ -5323,7 +5326,8 @@ static void RenderContractConfigurationArgs(const ArgList &Args,
 // is not among them: the libraries' violation records follow it whatever the
 // contracts options.
 static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
-                                      bool IsCXX) {
+                                      types::ID InputType) {
+  const bool IsCXX = types::isCXX(InputType);
   struct PaperOption {
     options::ID Pos, Neg;
   };
@@ -5343,8 +5347,21 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
   };
   static const PaperOption CPapers[] = {
       {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
+      {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
       {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
       {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
+  };
+  // The per-paper options with no C meaning: every one in CxxPapers but those
+  // in CPapers.
+  static const options::ID CxxOnlyPaperOptions[] = {
+      options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097,
+      options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098,
+      options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099,
+      options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290,
+      options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400,
+      options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283,
+      options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301,
+      options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451,
   };
   // The last of the pair if it is the positive option, else null.
   auto PositiveArg = [&](options::ID Pos, options::ID Neg) -> const Arg * {
@@ -5381,6 +5398,12 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
             << (P3400Arg ? 0 : 1);
     }
   } else {
+    for (const Arg *A : Args)
+      if (llvm::is_contained(CxxOnlyPaperOptions, A->getOption().getID())) {
+        A->claim();
+        D.Diag(diag::warn_drv_contracts_option_cxx_only)
+            << A->getSpelling() << (types::isObjC(InputType) ? 1 : 0);
+      }
     ContractsOn = tools::wantsCContracts(Args);
     ContractsName = "-fcontracts-p4299";
     if (!ContractsOn)
@@ -5445,10 +5468,8 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
   }
   const bool P4405 =
       ContractsOn &&
-      (IsCXX ? tools::hasContractsPaperFlag(Args, options::OPT_fcontracts_p4405,
-                                            options::OPT_fno_contracts_p4405)
-             : Args.hasFlag(options::OPT_fcontracts_p4405,
-                            options::OPT_fno_contracts_p4405, false));
+      tools::hasContractsPaperFlag(Args, options::OPT_fcontracts_p4405,
+                                   options::OPT_fno_contracts_p4405);
   if (!P4405)
     for (const DependentOption &O : P4405Dependent)
       WarnNoEffect(O, "-fcontracts-p4405");
@@ -8260,14 +8281,16 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   //
   // -fcontracts itself is the C++ option: on a C input say so, as for any
   // option that does nothing there (C contracts are -fcontracts-p4299).  The
-  // per-paper sub-flags are left alone, since several of them apply to C.
+  // per-paper sub-flags are handled by the option rule: the C ones turn C
+  // contracts on, and the C++-only ones are reported and dropped.
   if (!types::isCXX(InputType))
     if (Arg *A = Args.getLastArg(options::OPT_fcontracts,
                                  options::OPT_fno_contracts);
         A && A->getOption().matches(options::OPT_fcontracts))
       D.Diag(diag::warn_drv_unused_argument) << A->getAsString(Args);
-  handleContractsOptionRule(D, Args, types::isCXX(InputType));
-  const bool RenderCxxContracts = tools::wantsCxxContracts(Args);
+  handleContractsOptionRule(D, Args, InputType);
+  const bool RenderCxxContracts =
+      types::isCXX(InputType) && tools::wantsCxxContracts(Args);
   if (RenderCxxContracts) {
     CmdArgs.push_back("-fcontracts");
     RenderContractConfigurationArgs(Args, CmdArgs);
@@ -8316,11 +8339,11 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fno-contracts");
   }
 
-  // P4299: C contracts support.  In C, -fcontracts-p3100, -fcontracts-p4298
-  // and -fcontracts-p4405 turn it on (tools::wantsCContracts); in C++ only
-  // -fcontracts-p4299 itself does, a spelling modifier outside the option
-  // rule.  The configuration options are rendered here only when the C++
-  // contracts block above has not already done so.
+  // P4299: C contracts support.  In C, -fcontracts-p3100, -fcontracts-p4298,
+  // -fcontracts-p4405 and -fcontracts-p3850 turn it on (tools::
+  // wantsCContracts); in C++ only -fcontracts-p4299 itself does, a spelling
+  // modifier outside the option rule.  The configuration options are rendered
+  // here only when the C++ contracts block above has not already done so.
   const bool RenderCContracts =
       types::isCXX(InputType)
           ? Args.hasFlag(options::OPT_fcontracts_p4299,
@@ -8332,20 +8355,38 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
       RenderContractConfigurationArgs(Args, CmdArgs);
       Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                         options::OPT_fno_contracts_allow_assume);
-      // The C per-paper options, which the C++ block renders when it runs.
-      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3100,
-                      options::OPT_fno_contracts_p3100);
-      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4298,
-                      options::OPT_fno_contracts_p4298);
+      // The C per-paper options, which the C++ block renders when it runs,
+      // as resolved here: -fcontracts-p3850 implies them in C, unless one is
+      // explicitly disabled, and is not itself a C option of -cc1.
       // P4405's prove and diagnose are supported in C too.
-      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4405,
-                      options::OPT_fno_contracts_p4405);
+      struct CPaperOption {
+        options::ID Pos, Neg;
+        const char *Spelling;
+      };
+      static const CPaperOption CPapers[] = {
+          {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100,
+           "-fcontracts-p3100"},
+          {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298,
+           "-fcontracts-p4298"},
+          {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405,
+           "-fcontracts-p4405"},
+      };
+      for (const CPaperOption &P : CPapers) {
+        Args.ClaimAllArgs(P.Pos);
+        Args.ClaimAllArgs(P.Neg);
+        if (tools::hasContractsPaperFlag(Args, P.Pos, P.Neg))
+          CmdArgs.push_back(P.Spelling);
+      }
+      Args.ClaimAllArgs(options::OPT_fcontracts_p3850);
+      Args.ClaimAllArgs(options::OPT_fno_contracts_p3850);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_fold,
                       options::OPT_fno_contracts_prove_fold);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_shadow,
                       options::OPT_fno_contracts_prove_shadow);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_assume,
                       options::OPT_fno_contracts_prove_assume);
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_override,
+                      options::OPT_fno_contracts_prove_override);
     }
   }
 

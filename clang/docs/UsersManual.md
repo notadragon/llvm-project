@@ -4362,8 +4362,11 @@ their order.
 * In C, `-fcontracts-p3100`, `-fcontracts-p4298` and `-fcontracts-p4405`
   relate to `-fcontracts-p4299` as the per-paper options relate to
   `-fcontracts` in C++: each turns C contracts on, and is an error with a
-  final `-fno-contracts-p4299`.  `-fno-contracts` does not apply to C, and
-  in C++ `-fcontracts-p4299` is outside these rules.
+  final `-fno-contracts-p4299`.  So does `-fcontracts-p3850`, which in C
+  implies those three.  `-fno-contracts` does not apply to C, and in C++
+  `-fcontracts-p4299` is outside these rules.
+* The other per-paper options are C++ only: on a C input either form warns
+  that it is valid for C++ but not for C, and is ignored.
 * An option that means nothing with contracts off warns that it has no
   effect when contracts end up off: `-fcontracts-allow-assume`,
   `-fcontract-evaluation-semantic=`, `-fcontract-analysis-semantic=`,

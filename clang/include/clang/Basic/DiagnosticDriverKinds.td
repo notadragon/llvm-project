@@ -1059,6 +1059,10 @@ def warn_drv_contracts_option_no_effect : Warning<
 def warn_drv_contract_configuration_no_effect : Warning<
   "contract configuration options have no effect without '%0'">,
   InGroup<UnusedCommandLineArgument>;
+def warn_drv_contracts_option_cxx_only : Warning<
+  "command-line option '%0' is valid for C++ but not for "
+  "%select{C|Objective-C}1">,
+  InGroup<UnusedCommandLineArgument>;
 
 def err_drv_malformed_warning_suppression_mapping : Error<
   "failed to process suppression mapping file '%0': %1">;

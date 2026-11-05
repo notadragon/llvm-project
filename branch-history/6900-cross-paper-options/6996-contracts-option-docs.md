@@ -17,9 +17,10 @@ turns `-fcontracts` on and is an error with an explicit, final
 `-fno-contracts`; the options are additive, so `-fno-contracts-p3850`
 never turns off one given explicitly; P4451 is on when it, P3400 or the
 umbrella is on, and `-fno-contracts-p4451` with P3400 on is an error; in C
-`-fcontracts-p3100`, `-fcontracts-p4298` and `-fcontracts-p4405` relate to
-`-fcontracts-p4299` in the same way; and which options warn that they have
-no effect, the negative forms never.
+`-fcontracts-p3100`, `-fcontracts-p4298`, `-fcontracts-p4405` and the
+umbrella relate to `-fcontracts-p4299` in the same way, and the other
+per-paper options are C++ only; and which options warn that they have no
+effect, the negative forms never.
 
 "Terminating contract assertions" documents `-fcontracts-p4451`: the
 `< terminating >` specifier and where it is written, the semantics a

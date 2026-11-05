@@ -1080,6 +1080,8 @@ bool tools::wantsCContracts(const ArgList &Args) {
     return A->getOption().matches(options::OPT_fcontracts_p4299);
   return Args.hasFlag(options::OPT_fcontracts_p3100,
                       options::OPT_fno_contracts_p3100, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p3850,
+                      options::OPT_fno_contracts_p3850, false) ||
          Args.hasFlag(options::OPT_fcontracts_p4298,
                       options::OPT_fno_contracts_p4298, false) ||
          Args.hasFlag(options::OPT_fcontracts_p4405,
