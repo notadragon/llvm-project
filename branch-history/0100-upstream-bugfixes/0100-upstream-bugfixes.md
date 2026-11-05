@@ -68,7 +68,10 @@ identifier as the module name of every global and passed the same name to
 `__asan_before_dynamic_init`; `AddressSanitizerOptions` gains a
 `ModuleName`, which Clang sets to the remapped identifier, so both uses
 agree and a translation unit's own dynamic initialization is still not an
-initialization-order fiasco.  GCC had the same defect.
+initialization-order fiasco.  GCC had the same defect.  How the maps
+themselves apply to `__FILE__` is upstream's, and differs from GCC's (the
+first of an equal old prefix wins across the two options, no
+`-fcanon-prefix-map`); `prefix-map-precedence.c` pins it.
 
 ## Compile gap
 None in the code.  All seven are self-contained fixes to existing upstream
@@ -99,6 +102,7 @@ adds; so do the sanitizer prefix-map tests, the runnable ones with
 - clang/test/Contracts/sanitizer-prefix-map-asan-lto.cpp : *
 - clang/test/Contracts/Runnable/sanitizer-prefix-map-asan-init-order.cpp : *
 - clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp : *
+- clang/test/Preprocessor/prefix-map-precedence.c : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #0, #1, #2
 - clang/lib/AST/ByteCode/State.h : #0
