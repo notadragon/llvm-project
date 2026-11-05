@@ -96,6 +96,7 @@ adds; so do the sanitizer prefix-map tests, the runnable ones with
 - llvm/lib/Transforms/Instrumentation/AddressSanitizer.cpp : *
 - clang/test/Contracts/sanitizer-prefix-map-ir.cpp : *
 - clang/test/Contracts/Runnable/sanitizer-prefix-map-asan.cpp : *
+- clang/test/Contracts/sanitizer-prefix-map-asan-lto.cpp : *
 - clang/test/Contracts/Runnable/sanitizer-prefix-map-asan-init-order.cpp : *
 - clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *

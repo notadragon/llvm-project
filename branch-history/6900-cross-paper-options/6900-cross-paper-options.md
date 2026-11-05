@@ -65,6 +65,9 @@ its `depends`, matching what GCC's `6900` records.
 - clang/test/Contracts/C/c-contract-options-p4299-off-after.c : *
 - clang/test/Contracts/C/c-contract-options-cxx-only.c : *
 - clang/test/Contracts/C/c-contract-options-p3850-driver.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-implied-off.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-implied-p4298.c : *
+- clang/test/Contracts/C/c-contract-options-p3850-link.c : *
 - clang/test/Contracts/C/c-contract-options-p3850-implies-p4299.c : *
 - clang/test/Contracts/C/c-contract-options-p3850-p4299-off.c : *
 - clang/test/Contracts/C/c-contract-options-p4299-off-before.c : *
