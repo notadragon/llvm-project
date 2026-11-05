@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-892
+**Next ID:** CLANG-895
 
 ## Layout
 
@@ -167,3 +167,6 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
+| CLANG-892 | Mirror gnu_gcc's C umbrella tests `gcc.dg/contracts/c-contract-options-p3850-implied-p4298.c` (run: in C the umbrella implies P4298, the handler sees `noexcept_observe`), `c-contract-options-p3850-implied-off.c` (the no-effect warnings with the umbrella's paper options all disabled) and `c-contract-options-p3850-link.c` (run: `-fcontracts-p3850 -fno-contracts-p3100` links and runs) | task | `clang/test/Contracts/C/` |
+| CLANG-893 | Mirror gnu_gcc's `g++.dg/asan/open-bug-global-macro-prefix-map-lto.C` (GCC-973): the module name ASan records for a global honours `-fmacro-prefix-map` under `-flto` (expected to pass: Clang records it at compile time) | task | `clang/test/Contracts/Runnable/` |
+| CLANG-894 | Port gnu_gcc `bug-reports/verify.sh`'s `setup` rows (steps run before the measured row with the same id, in a fresh scratch copy per compiler, under `setarch -R`) so the two copies stay alike; add cases for any Clang bug-report rows with two-step or multi-TU reproducers | task | `bug-reports/verify.sh`, `bug-reports/verify-cases.txt` |
