@@ -36,6 +36,17 @@ when `<string_view>` is not declared, so a span, an `initializer_list` or a
 user-defined range is read in full.  Every fact (the count, a name's length,
 its characters) is read by constant-evaluating an expression built for it.
 
+A `group_names` that is not such a range gives the label no groups, as an
+absent one does.  One that is, but whose reading is not a constant
+expression -- undefined behaviour in its `begin`, a name that is not a
+constant, the constexpr step limit -- is an error, "group_names facet of
+assertion-control object T must be usable in a constant expression",
+followed by the evaluator's notes, and so is a range longer than the 4096
+names the reader reads (notadragon_wg21 DECISIONS.md E189 (a), E187 (a)):
+otherwise the label would silently be in no group, and its assertions
+configured as unlabelled.  The diagnostics are issued after the reading's
+SFINAE trap.
+
 ## Compile gap
 Needs `4200-p3400-core` for the facet engine, and `2400-p3595` for the
 group matching that consumes the names; both precede it.
@@ -49,6 +60,10 @@ configured as if unlabelled and nothing says so.
 ## Contents
 
 - clang/lib/Sema/SemaContract.cpp : @extractGroupNames, @GroupNamesReader, /^  static constexpr uint64_t MaxNames = 4096;$/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_group_names_too_many\b/
+- clang/test/Contracts/p3400-group-names-not-constant.cpp : *
+- clang/test/Contracts/p3400-group-names-steps-limit.cpp : *
+- clang/test/Contracts/p3400-group-names-too-many.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-combined.cpp : *

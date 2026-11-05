@@ -1223,6 +1223,14 @@ namespace {
 /// it, each expression built on the previous one, so reading element K is
 /// one evaluation of K increments and the AST built for N names is linear in
 /// N.  An expression is shared only between evaluations, never within one.
+///
+/// A read that does not form -- group_names is not a range whose elements
+/// convert to the name type -- gives the label no groups, as an absent
+/// group_names does.  One that forms but is not a constant expression, and
+/// a range that has not ended after MaxNames names, are recorded for the
+/// caller to diagnose (notadragon_wg21 DECISIONS.md E189 (a), E187 (a)):
+/// a label silently in no group would configure its assertions as
+/// unlabelled.
 class GroupNamesReader {
   Sema &S;
   Expr *Range;
@@ -1287,29 +1295,50 @@ class GroupNamesReader {
     return Call.isInvalid() ? nullptr : Call.get();
   }
 
+  /// Record that a read is not a constant expression, with the evaluator's
+  /// notes.
+  void notConstant(SmallVectorImpl<PartialDiagnosticAt> &EvalNotes) {
+    NotConstant = true;
+    Notes.assign(EvalNotes.begin(), EvalNotes.end());
+  }
+
   std::optional<uint64_t> evaluateInt(Expr *E) {
     Expr::EvalResult Eval;
-    SmallVector<PartialDiagnosticAt, 4> Notes;
-    Eval.Diag = &Notes;
-    if (!E->EvaluateAsConstantExpr(Eval, S.Context) || !Eval.Val.isInt())
+    SmallVector<PartialDiagnosticAt, 4> EvalNotes;
+    Eval.Diag = &EvalNotes;
+    if (!E->EvaluateAsConstantExpr(Eval, S.Context) || !Eval.Val.isInt()) {
+      notConstant(EvalNotes);
       return std::nullopt;
+    }
     return Eval.Val.getInt().getZExtValue();
   }
 
 public:
   /// No label has this many group names; a range that has not ended by then
-  /// is not read.
+  /// is not read, and is diagnosed.
   static constexpr uint64_t MaxNames = 4096;
+
+  /// A read formed but was not a constant expression; Notes say why.
+  bool NotConstant = false;
+  /// The range had not ended after MaxNames names.
+  bool TooMany = false;
+  SmallVector<PartialDiagnosticAt, 4> Notes;
 
   GroupNamesReader(Sema &S, Expr *Range, SourceLocation Loc)
       : S(S), Range(Range), Loc(Loc), NameTy(getGroupNameType(S, Loc)) {}
 
-  /// The number of elements, or std::nullopt if the walk does not form or
-  /// is not a constant expression.
+  /// The number of elements, or std::nullopt if the walk does not form, is
+  /// not a constant expression (NotConstant) or does not end within
+  /// MaxNames names (TooMany).
   std::optional<uint64_t> count() {
     if (const ConstantArrayType *AT =
-            S.Context.getAsConstantArrayType(Range->getType()))
+            S.Context.getAsConstantArrayType(Range->getType())) {
+      if (AT->getZExtSize() > MaxNames) {
+        TooMany = true;
+        return std::nullopt;
+      }
       return AT->getZExtSize();
+    }
     ExprResult Begin, End;
     if (!buildRangeBeginEnd(S, Range, Loc, &Begin, &End))
       return std::nullopt;
@@ -1328,12 +1357,13 @@ public:
       if (!*More)
         return K;
     }
+    TooMany = true;
     return std::nullopt;
   }
 
   /// Element I converted to the name type, read up to its first NUL (the
   /// configuration matches names as C strings); std::nullopt if it does not
-  /// convert or is not a constant.
+  /// convert or is not a constant (NotConstant).
   std::optional<std::string> name(uint64_t I) {
     Expr *It = iter(I);
     if (!It)
@@ -1350,8 +1380,15 @@ public:
     if (!NameTy->isRecordType()) {
       std::optional<std::string> Ptr =
           Name.get()->tryEvaluateString(S.Context);
-      if (!Ptr)
+      if (!Ptr) {
+        // The evaluator's account of the pointer, where it has one.
+        Expr::EvalResult Eval;
+        SmallVector<PartialDiagnosticAt, 4> EvalNotes;
+        Eval.Diag = &EvalNotes;
+        Name.get()->EvaluateAsConstantExpr(Eval, S.Context);
+        notConstant(EvalNotes);
         return std::nullopt;
+      }
       Str = std::move(*Ptr);
     } else {
       // string_view: its size(), then size() characters from its data(),
@@ -1368,12 +1405,14 @@ public:
           S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), *Len), SizeTy,
           Loc);
       Expr::EvalResult Status;
-      SmallVector<PartialDiagnosticAt, 4> Notes;
-      Status.Diag = &Notes;
+      SmallVector<PartialDiagnosticAt, 4> EvalNotes;
+      Status.Diag = &EvalNotes;
       sema::EvalProxy SProxy(S);
       if (!Data->EvaluateCharRangeAsString(Str, LenLit, Data, S.Context, SProxy,
-                                           Status))
+                                           Status)) {
+        notConstant(EvalNotes);
         return std::nullopt;
+      }
     }
     Str.resize(std::min(Str.size(), Str.find('\0')));
     return Str;
@@ -1408,23 +1447,44 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 
   // Read the names as the concept has them ([support.contract.control.ident]):
   // each element of the range group_names converted to string_view -- a static
-  // or a non-static member, or one inherited from a combined label's base.  An
-  // element that does not convert, or whose value is not a constant, is
-  // skipped, as is an empty name.
-  Sema::SFINAETrap Trap(S);
-  ExprResult GN = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
-  if (GN.isInvalid() || GN.get()->getType()->isDependentType())
+  // or a non-static member, or one inherited from a combined label's base.  If
+  // group_names is not such a range the label has no groups.  If it is but a
+  // read is not a constant expression, or the range does not end within
+  // GroupNamesReader::MaxNames names, the label is diagnosed, once (the
+  // reading stops), and has no groups (notadragon_wg21 DECISIONS.md E189 (a),
+  // E187 (a)).  An element that does not convert is skipped, as is an empty
+  // name.  A label that is still dependent is not read.
+  if (LabelExpr->isInstantiationDependent())
     return {};
-  GroupNamesReader Reader(S, GN.get(), Loc);
-  std::optional<uint64_t> N = Reader.count();
-  if (!N)
-    return {};
-
   SmallVector<std::string> Groups;
-  for (uint64_t I = 0; I != *N; ++I) {
-    std::optional<std::string> Str = Reader.name(I);
-    if (Str && !Str->empty())
-      Groups.push_back(std::move(*Str));
+  std::optional<GroupNamesReader> Reader;
+  {
+    Sema::SFINAETrap Trap(S);
+    ExprResult GN = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
+    if (GN.isInvalid() || GN.get()->getType()->isDependentType())
+      return {};
+    Reader.emplace(S, GN.get(), Loc);
+    std::optional<uint64_t> N = Reader->count();
+    for (uint64_t I = 0; N && I != *N && !Reader->NotConstant; ++I) {
+      std::optional<std::string> Str = Reader->name(I);
+      if (Str && !Str->empty())
+        Groups.push_back(std::move(*Str));
+    }
+  }
+  // Diagnosed outside the SFINAE trap, which would swallow the notes.
+  if (Reader->TooMany) {
+    S.Diag(Loc, diag::err_contract_group_names_too_many)
+        << getLabelFacetName(LabelFacet::GroupNames)
+        << LabelTy.getUnqualifiedType() << unsigned(GroupNamesReader::MaxNames);
+    return {};
+  }
+  if (Reader->NotConstant) {
+    S.Diag(Loc, diag::err_contract_facet_not_constant)
+        << getLabelFacetName(LabelFacet::GroupNames)
+        << LabelTy.getUnqualifiedType();
+    for (const PartialDiagnosticAt &Note : Reader->Notes)
+      S.Diag(Note.first, Note.second);
+    return {};
   }
   return Groups;
 }
