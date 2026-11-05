@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-895
+**Next ID:** CLANG-896
 
 ## Layout
 
@@ -170,3 +170,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | CLANG-892 | Mirror gnu_gcc's C umbrella tests `gcc.dg/contracts/c-contract-options-p3850-implied-p4298.c` (run: in C the umbrella implies P4298, the handler sees `noexcept_observe`), `c-contract-options-p3850-implied-off.c` (the no-effect warnings with the umbrella's paper options all disabled) and `c-contract-options-p3850-link.c` (run: `-fcontracts-p3850 -fno-contracts-p3100` links and runs) | task | `clang/test/Contracts/C/` |
 | CLANG-893 | Mirror gnu_gcc's `g++.dg/asan/open-bug-global-macro-prefix-map-lto.C` (GCC-973): the module name ASan records for a global honours `-fmacro-prefix-map` under `-flto` (expected to pass: Clang records it at compile time) | task | `clang/test/Contracts/Runnable/` |
 | CLANG-894 | Port gnu_gcc `bug-reports/verify.sh`'s `setup` rows (steps run before the measured row with the same id, in a fresh scratch copy per compiler, under `setarch -R`) so the two copies stay alike; add cases for any Clang bug-report rows with two-step or multi-TU reproducers | task | `bug-reports/verify.sh`, `bug-reports/verify-cases.txt` |
+| CLANG-895 | Mirror gnu_gcc's GCC-899 tests with the CLANG-826 fix: `g++.dg/contracts/cpp26/p3400-identification-label-range.C` (every range form, long and short pointer names, combined labels incl. nested/one-sided, sorted unique order), `-range-run.C` + `.json` (run-time group selection for every form), `-range-no-header.C` (member and ADL `begin`/`end`, the `const char*` fallback without `<string_view>`), libstdc++ `18_support/contracts/labels_identification_range.cc` as a libc++ test, and `p3400-facet-group-const.C`'s iteration of combined names.  Note: a combined label must copy its constituents' names (a `"x"group` keeps its characters in a temporary); `<contracts>` including `<string_view>` may move the count in `contract-check-unlikely-codegen.cpp` (gnu_gcc now counts only violation-arm predictions) | task | `clang/test/Contracts/`, `libcxx/test/` |
