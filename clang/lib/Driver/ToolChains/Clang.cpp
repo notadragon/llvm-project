@@ -5313,7 +5313,8 @@ static void RenderContractConfigurationArgs(const ArgList &Args,
 // -fcontracts-p4405 and the umbrella -fcontracts-p3850, which implies the
 // first three there, relate to -fcontracts-p4299 in the same way (tools::
 // wantsCContracts; notadragon_wg21 DECISIONS.md E179 (1)); the C++-only
-// per-paper options are not valid for C and say so, as GCC does (E179 (3)),
+// options -- the per-paper ones (E179 (3)), -fcontracts itself and the
+// non-paper ones (E183 (1)) -- are not valid for C and say so, as GCC does,
 // in either form.  P4451 is on when it is given, or when P3400 or P3850 is
 // on; P3400 subsumes it, so an explicit -fno-contracts-p4451 may turn off only
 // what -fcontracts-p3850 adds, and with P3400 on it is an error.
@@ -5351,9 +5352,11 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
       {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
       {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
   };
-  // The per-paper options with no C meaning: every one in CxxPapers but those
-  // in CPapers.
-  static const options::ID CxxOnlyPaperOptions[] = {
+  // The contracts options with no C meaning: -fcontracts itself, every
+  // per-paper option in CxxPapers but those in CPapers, and the C++-only
+  // non-paper options (notadragon_wg21 DECISIONS.md E183 (1)).
+  static const options::ID CxxOnlyOptions[] = {
+      options::OPT_fcontracts, options::OPT_fno_contracts,
       options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097,
       options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098,
       options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099,
@@ -5362,6 +5365,10 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
       options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283,
       options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301,
       options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451,
+      options::OPT_fcontract_bypass_rethrowing_local_handler,
+      options::OPT_fno_contract_bypass_rethrowing_local_handler,
+      options::OPT_fcontract_analysis_skip_dead_calls,
+      options::OPT_fno_contract_analysis_skip_dead_calls,
   };
   // The last of the pair if it is the positive option, else null.
   auto PositiveArg = [&](options::ID Pos, options::ID Neg) -> const Arg * {
@@ -5399,7 +5406,7 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
     }
   } else {
     for (const Arg *A : Args)
-      if (llvm::is_contained(CxxOnlyPaperOptions, A->getOption().getID())) {
+      if (llvm::is_contained(CxxOnlyOptions, A->getOption().getID())) {
         A->claim();
         D.Diag(diag::warn_drv_contracts_option_cxx_only)
             << A->getSpelling() << (types::isObjC(InputType) ? 1 : 0);
@@ -5415,7 +5422,7 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
 
   struct DependentOption {
     options::ID Pos, Neg; // Neg is OPT_INVALID for a joined option.
-    bool CxxOnly;
+    bool CxxOnly;         // Reported as C++-only above on a C input.
   };
   static const DependentOption Dependent[] = {
       {options::OPT_fcontracts_allow_assume,
@@ -8279,15 +8286,9 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   // suppresses it.  tools::wantsCxxContracts is the single predicate shared
   // with the link decision in Gnu.cpp so the two never disagree.
   //
-  // -fcontracts itself is the C++ option: on a C input say so, as for any
-  // option that does nothing there (C contracts are -fcontracts-p4299).  The
-  // per-paper sub-flags are handled by the option rule: the C ones turn C
-  // contracts on, and the C++-only ones are reported and dropped.
-  if (!types::isCXX(InputType))
-    if (Arg *A = Args.getLastArg(options::OPT_fcontracts,
-                                 options::OPT_fno_contracts);
-        A && A->getOption().matches(options::OPT_fcontracts))
-      D.Diag(diag::warn_drv_unused_argument) << A->getAsString(Args);
+  // On a C input the option rule reports and drops the C++-only options,
+  // -fcontracts itself among them (C contracts are -fcontracts-p4299), and
+  // the C per-paper options turn C contracts on.
   handleContractsOptionRule(D, Args, InputType);
   const bool RenderCxxContracts =
       types::isCXX(InputType) && tools::wantsCxxContracts(Args);
@@ -8334,7 +8335,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     Args.addOptOutFlag(
         CmdArgs, options::OPT_fcontract_bypass_rethrowing_local_handler,
         options::OPT_fno_contract_bypass_rethrowing_local_handler);
-  } else if (Args.hasArg(options::OPT_fno_contracts)) {
+  } else if (types::isCXX(InputType) &&
+             Args.hasArg(options::OPT_fno_contracts)) {
     // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
     CmdArgs.push_back("-fno-contracts");
   }

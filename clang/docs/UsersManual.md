@@ -4365,7 +4365,9 @@ their order.
   final `-fno-contracts-p4299`.  So does `-fcontracts-p3850`, which in C
   implies those three.  `-fno-contracts` does not apply to C, and in C++
   `-fcontracts-p4299` is outside these rules.
-* The other per-paper options are C++ only: on a C input either form warns
+* The other per-paper options are C++ only, as are `-fcontracts` itself,
+  `-fcontract-bypass-rethrowing-local-handler` and
+  `-fcontract-analysis-skip-dead-calls`: on a C input either form warns
   that it is valid for C++ but not for C, and is ignored.
 * An option that means nothing with contracts off warns that it has no
   effect when contracts end up off: `-fcontracts-allow-assume`,

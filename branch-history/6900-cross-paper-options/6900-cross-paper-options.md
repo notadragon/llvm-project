@@ -37,8 +37,9 @@ in C, `-fno-contracts-p4299`), whether `-fno-contracts-p4451` takes part of
 P3400 away, and which contracts options have no effect, and diagnoses each
 in the driver, the only place the options are still visible as given.  On
 a C input the umbrella turns C contracts on and implies the C per-paper
-options, which the driver hands `-cc1` resolved, and a C++-only per-paper
-option warns that it is valid for C++ but not for C, as GCC's does.
+options, which the driver hands `-cc1` resolved, and a C++-only option
+(`-fcontracts`, the C++-only per-paper and non-paper options) warns that
+it is valid for C++ but not for C, as GCC's does.
 
 This is the same shape as GCC's `6900`, arrived at for a different reason:
 GCC's residue survived because `.opt`'s format resisted cutting, Clang's
