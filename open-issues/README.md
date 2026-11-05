@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-902
+**Next ID:** CLANG-903
 
 ## Layout
 
@@ -166,3 +166,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-902 | Sema's `group_names` reader re-walks a class-type iterator from `begin` for every name, so the cost is quadratic (a 4097-name class range ran over 2 minutes); walk the range once (notadragon_wg21 DECISIONS.md E190, 2026-11-05).  The 4096 cap stays, for arrays too | task | `clang/lib/Sema/SemaContract.cpp` |
