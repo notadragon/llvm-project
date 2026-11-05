@@ -1,6 +1,6 @@
 # CLANG-881: `-ffile-prefix-map` does not remap the filenames UBSan and ASan embed
 
-**Status:** Open here; open upstream.
+**Status:** Fixed here (C1-Clang, 2026-11-05); open upstream.
 **Component:** clang:codegen, compiler-rt:asan
 **Upstream Link:** None found as an issue (searched 2026-11-01); three open
 pull requests address it, none ours:
@@ -54,10 +54,23 @@ takes the presumed filename and applies only
 module's source filename for a global's descriptor.  Neither consults the
 prefix maps that `__FILE__` (`Preprocessor::processPathForFileMacro`) does.
 
-## Watch tests
+## Fix here
 
-`clang/test/Contracts/OpenBugs/sanitizer-prefix-map-ubsan.cpp` and
-`sanitizer-prefix-map-asan.cpp`, `XFAIL: *`.
+`EmitCheckSourceLocation` remaps the presumed filename through the macro
+prefix map (`LangOptions::remapPathPrefix`, as `__FILE__` is) before
+stripping path components.  `AddressSanitizerOptions` gains a `ModuleName`,
+which the ASan module pass records for globals and passes to
+`__asan_before_dynamic_init` in place of the module identifier;
+`BackendUtil.cpp` sets it to the remapped identifier, so the two stay equal
+and initialization-order checking still recognises the module's own
+initializers.  This matches the gnu_gcc fork's fix (GCC-958), which passes
+the same names through `remap_macro_filename`.
+
+## Tests
+
+`clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp`,
+`sanitizer-prefix-map-asan.cpp` and `sanitizer-prefix-map-asan-init-order.cpp`,
+and `clang/test/Contracts/sanitizer-prefix-map-ir.cpp` (the IR).
 
 ## Found by
 

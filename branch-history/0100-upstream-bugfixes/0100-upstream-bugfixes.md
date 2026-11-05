@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Six upstream defects found while implementing contracts, none
+Seven upstream defects found while implementing contracts, none
 contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
@@ -59,12 +59,24 @@ auto x = 1h;` did not compile where the `#include` form does.  `chrono.inc`
 re-exported the literal operators but not the directive; it now exports
 that too, and `std.compat` follows by re-exporting `std`.
 
+`-ffile-prefix-map` and `-fmacro-prefix-map` remapped `__FILE__` but not
+the filenames the sanitizers embed, so the build path stayed in the object
+and in the reports.  A UBSan source location took the presumed filename and
+applied only `-fsanitize-undefined-strip-path-components=`; it is now
+remapped first, as `__FILE__` is.  The ASan pass recorded the module
+identifier as the module name of every global and passed the same name to
+`__asan_before_dynamic_init`; `AddressSanitizerOptions` gains a
+`ModuleName`, which Clang sets to the remapped identifier, so both uses
+agree and a translation unit's own dynamic initialization is still not an
+initialization-order fiasco.  GCC had the same defect.
+
 ## Compile gap
-None in the code.  All six are self-contained fixes to existing upstream
+None in the code.  All seven are self-contained fixes to existing upstream
 code, and none references anything this branch adds.  The `std`-module
 test sits in `clang/test/Contracts/` and uses that directory's
 `%libcxx_flags` and `%libcxx_moduledir` substitutions, which a later commit
-adds.
+adds; so do the sanitizer prefix-map tests, the runnable ones with
+`%libcxx_flags`.
 
 ## Contents
 - clang/lib/AST/ExprConstant.cpp : @HandleLValueDirectVirtualBase, @HandleLValueBase, @isModification, @isValidIndeterminateAccess
@@ -78,6 +90,14 @@ adds.
 - clang/test/Contracts/libcxx-std-module-chrono-literals.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/p4-20.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator.cpp : *
+- clang/lib/CodeGen/CGExpr.cpp : /\bFilename(String|Buf)\b|// The filename is remapped as __FILE__|// -ffile-prefix-map implies\), then stripped/
+- clang/lib/CodeGen/BackendUtil.cpp : #1, #2, #3, #5
+- llvm/include/llvm/Transforms/Instrumentation/AddressSanitizer.h : *
+- llvm/lib/Transforms/Instrumentation/AddressSanitizer.cpp : *
+- clang/test/Contracts/sanitizer-prefix-map-ir.cpp : *
+- clang/test/Contracts/Runnable/sanitizer-prefix-map-asan.cpp : *
+- clang/test/Contracts/Runnable/sanitizer-prefix-map-asan-init-order.cpp : *
+- clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #0, #1, #2
 - clang/lib/AST/ByteCode/State.h : #0
