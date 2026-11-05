@@ -22,6 +22,7 @@
 #include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/SourceManager.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/DataLayout.h"
@@ -649,6 +650,15 @@ void CodeGenModule::diagnoseUnprovenContract(
                       : (AlwaysFalse ? diag::warn_contract_always_false
                                      : diag::warn_contract_unproven);
     SourceRange PredRange = C.getCond()->getSourceRange();
+    // A diagnose warning located in a system header -- the analysis
+    // evaluation at a library template's call of a closure -- is shown when
+    // the assertion is not in one, whose program asked for it and can act
+    // on it (notadragon_wg21 DECISIONS.md E186 (a)).  An assertion in a
+    // system header stays under the system-header rule.
+    SourceManager &SM = getContext().getSourceManager();
+    ForceSystemWarningsRAII ShowForUserAssertion(
+        getDiags(),
+        !SM.isInSystemHeader(SM.getExpansionLoc(PredRange.getBegin())));
     // D4405: an override pair's is at D::f's definition (its Site), naming
     // B::f.
     bool IsOverride = Override != nullptr;

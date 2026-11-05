@@ -96,6 +96,7 @@
 #include "clang/Basic/CodeGenOptions.h"
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/DiagnosticIDs.h"
+#include "clang/Basic/SourceManager.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/Constants.h"
@@ -1356,6 +1357,13 @@ void CodeGen::reportContractObligation(
                                    : diag::err_contract_unproven)
                     : (AlwaysFalse ? diag::warn_contract_always_false
                                    : diag::warn_contract_unproven);
+  // Shown in a system header when the assertion is not in one
+  // (notadragon_wg21 DECISIONS.md E186 (a); see CGContracts.cpp).
+  bool UserAssertion =
+      Diags.hasSourceManager() && PredRange.getBegin().isValid() &&
+      !Diags.getSourceManager().isInSystemHeader(
+          Diags.getSourceManager().getExpansionLoc(PredRange.getBegin()));
+  ForceSystemWarningsRAII ShowForUserAssertion(Diags, UserAssertion);
   // D4405: an override pair's is at D::f's definition, naming B::f.
   bool Override = Flags & cs::Override;
   if (!(Flags & cs::CallerSide)) {

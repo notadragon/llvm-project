@@ -442,7 +442,7 @@ that makes a virtual function's override pairs' obligations at entry is
 
 - +/^  \/\/ Emit preconditions and postcondition capture initializations in$/
 
-## clang/docs/UsersManual.md#2.51
+## clang/docs/UsersManual.md#2.52
 
 The analysis evaluation's section is `4930-p4405-analysis`'s; the
 `-fcontracts-prove-override` option at its end, written as a list so that

@@ -4737,6 +4737,12 @@ static AddressTakenProof proveForAddressTaken(
     if (N.Result == ContractFoldResult::True && NC.empty())
       continue;
     bool AlwaysFalse = N.Result == ContractFoldResult::False;
+    // Shown at a call in a system header when the assertion is not in one
+    // (notadragon_wg21 DECISIONS.md E186 (a)).
+    SourceManager &SM = S.getSourceManager();
+    ForceSystemWarningsRAII ShowForUserAssertion(
+        S.getDiagnostics(), !SM.isInSystemHeader(SM.getExpansionLoc(
+                                N.Contract->getCond()->getBeginLoc())));
     S.Diag(N.CallSite->getExprLoc(), AlwaysFalse
                                          ? diag::warn_contract_always_false
                                          : diag::warn_contract_unproven)

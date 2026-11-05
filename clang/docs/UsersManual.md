@@ -4677,7 +4677,9 @@ Select the semantic of the analysis evaluation of every contract assertion:
 analysis evaluation is an evaluation of its own, the only one `prove` and
 `diagnose` apply to, made at compile time: under `prove` an assertion whose
 predicate cannot be proven is an error, under `diagnose` a warning
-(`-Wcontract-unproven`).  The semantics of the assertion's other, runtime,
+(`-Wcontract-unproven`; one located in a system header, as at a library
+template's call of a closure, is shown when the assertion itself is not in
+one).  The semantics of the assertion's other, runtime,
 evaluations are selected as before (`-fcontract-evaluation-semantic=` and
 the configuration), and never are `prove` or `diagnose`: one configured
 with either moves it to the analysis evaluation, which takes the stronger

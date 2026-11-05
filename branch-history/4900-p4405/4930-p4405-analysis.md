@@ -270,6 +270,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/docs/UsersManual.md : #2, #2:0, #2:2
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
+- clang/test/Contracts/p4405-analysis-system-header.h : *
 - clang/test/Contracts/p4405-nested-*.cpp : *
 - clang/test/Contracts/p4405-nested-*.json : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *
