@@ -64,6 +64,7 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/p3400-group-names-not-constant.cpp : *
 - clang/test/Contracts/p3400-group-names-steps-limit.cpp : *
 - clang/test/Contracts/p3400-group-names-too-many.cpp : *
+- clang/test/Contracts/p3400-group-names-read-in-full.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-combined.cpp : *

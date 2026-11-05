@@ -166,4 +166,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-901 | Mirror edgcpp_compiler `tests/tests/contracts/p3400groups/read_errors` (EDG-174's edge cases): a group name longer than 256 characters and one holding the bytes 0xFE/0xFF (`"safety\xfe"`) are read in full and select their groups; a 255-name range is read in full (under the 4096 cap); a name after a 0xFF name in the same range is still read; a 258-character name selects its own configured group (gnu_gcc `p3400-group-names-read-in-full.C` has all of these) | task | `clang/test/Contracts/` |
