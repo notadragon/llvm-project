@@ -63,6 +63,7 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/p3400-identification-label-string-view-range.cpp : *
 - clang/test/Contracts/Runnable/p3400-identification-label-range-run.cpp : *
 - clang/test/Contracts/Runnable/p3400-identification-label-range-run.json : *
+- clang/test/Contracts/Runnable/p3400-identification-label-range-no-header-run.cpp : *
 - clang/test/Contracts/Runnable/p3400-identification-label-string-view-groups.cpp : *
 - clang/test/Contracts/Runnable/p3400-identification-label-pointer-array-combine.cpp : *
 - libcxx/test/std/contracts/labels_identification_range.compile.pass.cpp : *
