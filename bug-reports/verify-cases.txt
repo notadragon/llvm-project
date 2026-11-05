@@ -5,8 +5,19 @@
 #         link     -o a.out
 #         run      -o a.out, then execute; the runtime output is part of the
 #                  measurement, because these bugs compile clean and misbehave
+#         setup    not a measurement: a step the next measured row with the
+#                  same id runs first, as "<compiler> <flags> <file>" in a
+#                  scratch copy of the file's directory (every file of the
+#                  case lives in one directory, except a libc++ module
+#                  source).  For a module CMI or another translation unit's
+#                  object; the flags say what it makes (-c, -o,
+#                  --precompile), and the measured row names its outputs by
+#                  their bare names
 #
-# A mode may carry an "@c" suffix, meaning drive `clang` rather than `clang++`.
+# "@LIBCXX_MODULES@" in a file or flags is the measuring compiler's own
+# directory of libc++ module sources (std.cppm, std.compat.cppm).
+#
+# Any mode but setup may carry "@c", meaning drive `clang` rather than `clang++`.
 # CLANG-2 is plain C and clang++ rejects -std=c17 outright.
 #
 # Flags are the ones the reproducer's own header comment records, and must
@@ -64,3 +75,12 @@ CLANG-803 | clang-803/clang-803-ubsan-null-downcast-ref-offset.cpp | run    | -s
 CLANG-809 | clang-809/clang-809-ubsan-alignment-char-array.cpp | run    | -std=c++17 -fsanitize=alignment
 CLANG-812 | clang-812/clang-812-ubsan-null-dynamic-cast-reference.cpp | run    | -std=c++17 -fsanitize=null
 CLANG-881 | clang-881/clang-881-ubsan-prefix-map.cpp            | run    | -fsanitize=integer-divide-by-zero -ffile-prefix-map=/src=/mapped
+
+# Two-step reproducers, with setup rows.  CLANG-882 builds each compiler's own
+# std (and std.compat) module from its libc++ module sources and compiles the
+# reproducer against it, one row per import form in its writeup.
+CLANG-882a | @LIBCXX_MODULES@/std.cppm                         | setup  | -std=c++26 -stdlib=libc++ -Wno-reserved-module-identifier --precompile -o std.pcm
+CLANG-882a | clang-882/clang-882-import-std-chrono-literals.cpp | syntax | -std=c++26 -stdlib=libc++ -fmodule-file=std=std.pcm
+CLANG-882b | @LIBCXX_MODULES@/std.cppm                         | setup  | -std=c++26 -stdlib=libc++ -Wno-reserved-module-identifier --precompile -o std.pcm
+CLANG-882b | @LIBCXX_MODULES@/std.compat.cppm                  | setup  | -std=c++26 -stdlib=libc++ -Wno-reserved-module-identifier -fmodule-file=std=std.pcm --precompile -o std.compat.pcm
+CLANG-882b | clang-882/clang-882-import-std-chrono-literals.cpp | syntax | -std=c++26 -stdlib=libc++ -fmodule-file=std=std.pcm -fmodule-file=std.compat=std.compat.pcm -DCOMPAT

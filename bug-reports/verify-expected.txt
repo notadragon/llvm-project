@@ -6,9 +6,9 @@
 # moved in the BRANCH column with stock unchanged is a regression
 # here, or a fix here, and the README Status column should follow.
 #
-# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git 33891afe2ebb48678b15ec9ce2223e3010a6c776)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 1bec9777321af903e1ac0d04757aba9990bbdf4a)
-# dated:  2026-10-17
+# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git f2823c28d85685020f4ffe33c4c0b0dee44691a5)
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 80f2357058d10b83179bb8a35e9ca72ca5cf6221)
+# dated:  2026-11-05
 #
 # id | stock | branch
 CLANG-1|clean|error[11:5d107cd5]
@@ -54,3 +54,5 @@ CLANG-803|clean exit:0 out:[bind done addr done call done]|clean exit:0 out:[bin
 CLANG-809|clean exit:0 out:[load=0 store=0 load_elem=0 pnew=0 pnew_elem=0 load_ptr=1 pnew_ptr=1]|clean exit:0 out:[load=0 store=0 load_elem=0 pnew=0 pnew_elem=0 load_ptr=1 pnew_ptr=1]
 CLANG-812|clean exit:0 out:[star=0 cstar=0 sub=0 member=1]|clean exit:0 out:[star=0 cstar=0 sub=0 member=1]
 CLANG-881|clean exit:0 out:[__FILE__ is /mapped/repro.cpp /src/repro.cpp:4:12: runtime error: division by zero SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/repro.cpp:4:12]|clean exit:0 out:[__FILE__ is /mapped/repro.cpp /mapped/repro.cpp:4:12: runtime error: division by zero SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /mapped/repro.cpp:]
+CLANG-882a|error[1:579abe1a]|clean
+CLANG-882b|error[1:579abe1a]|clean

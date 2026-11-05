@@ -25,6 +25,11 @@
 #   ./verify.sh --stock-only    skip the branch compiler (e.g. before a build)
 #   ./verify.sh -v CLANG-9      print the diagnostics behind a moved digest
 #
+# A case that needs more than one invocation -- a module CMI built before the
+# TU, or objects compiled with different flags and linked -- lists those steps
+# as `setup` rows before its measured row (verify-cases.txt says how); the
+# steps run in a scratch copy of the case's directory.
+#
 # Compilers come from the environment, so an older release can be substituted
 # to bisect when upstream fixed something:
 #   STOCK_CXX=~/repos/compilers/bin/clang++-21.1.0 ./verify.sh --stock-only
@@ -56,7 +61,7 @@ for arg in "$@"; do
         --record)     record=1 ;;
         --stock-only) stock_only=1 ;;
         -v|--verbose) verbose=1 ;;
-        -h|--help)    sed -n '2,37p' "$0"; exit 0 ;;
+        -h|--help)    sed -n '2,41p' "$0"; exit 0 ;;
         -*)           echo "verify.sh: unknown option $arg" >&2; exit 2 ;;
         *)            want+=("$arg") ;;
     esac
@@ -81,7 +86,7 @@ _DIAG_RE=':[0-9]+:[0-9]+: (error|warning|note|fatal error):'
 # the digest below would differ between two clones of this repo and the
 # checked-in baseline would be worthless.
 _diag_lines() {
-    grep -E "$_DIAG_RE" "$1" | sed -E "s!$here/!!g; s!$tmp/!!g"
+    grep -E "$_DIAG_RE" "$1" | sed -E "s!$here/!!g; s!$tmp/w/!!g; s!$tmp/!!g"
 }
 
 # A short fingerprint of the diagnostics: "<count>:<hash>".
@@ -139,12 +144,14 @@ _classify() {
 # while the values these tests care about (1, 7) are small.  Kept identical to
 # the GCC fork's copy.
 _normalise_output() {
-    sed -E 's/0x[0-9a-fA-F]+/0xADDR/g; s![^ ]*/bug-reports/!!g; s/-?[0-9]{5,}/NNNN/g' \
+    sed -E "s!$tmp/w/!!g" \
+        | sed -E 's/0x[0-9a-fA-F]+/0xADDR/g; s![^ ]*/bug-reports/!!g; s/-?[0-9]{5,}/NNNN/g' \
         | tr '\n' ' ' | tr -s ' ' | cut -c1-160 | sed -E 's/ +$//'
 }
 
 # Measure case $3 (file $4, mode $5, flags $6) with compiler kind $1
-# ("stock" or "branch") using toolchain root $2.
+# ("stock" or "branch"); $2 is the directory $4 is relative to, this one when
+# empty, and the scratch copy for a case with setup steps (_measure_steps).
 #
 # The kind decides whether LD_LIBRARY_PATH is set, and that is not cosmetic.
 # The stock wrappers in ../compilers/bin already bake their own rpath;
@@ -154,29 +161,48 @@ _normalise_output() {
 #
 # A mode may carry an "@c" suffix, meaning drive the C compiler rather than
 # the C++ one: CLANG-2 is plain C and clang++ rejects -std=c17 outright.
-_measure() {
-    local kind=$1 mode=$5 flags=$6 file=$4
-    local base=${mode%@c} cxx
-    if [ "$base" != "$mode" ]; then
-        [ "$kind" = stock ] && cxx=$STOCK_CC || cxx=$BRANCH_CC
+_compiler() {
+    if [ "${2%@c}" != "$2" ]; then
+        [ "$1" = stock ] && echo "$STOCK_CC" || echo "$BRANCH_CC"
     else
-        [ "$kind" = stock ] && cxx=$STOCK_CXX || cxx=$BRANCH_CXX
+        [ "$1" = stock ] && echo "$STOCK_CXX" || echo "$BRANCH_CXX"
     fi
+}
+
+# "@LIBCXX_MODULES@" in a row's file or flags stands for the directory that
+# holds the libc++ module sources (std.cppm) of compiler kind $1, so that
+# one row can build each compiler's own std module: <prefix>/share/libc++/v1,
+# with the prefix found from the compiler's resource directory.
+_expand() {
+    local dir
+    case $2 in
+        *@LIBCXX_MODULES@*)
+            dir=$("$(_compiler "$1" '')" -print-resource-dir)/../../../share/libc++/v1
+            echo "${2//@LIBCXX_MODULES@/$dir}" ;;
+        *) echo "$2" ;;
+    esac
+}
+
+_measure() {
+    local kind=$1 root=${2:-$here} file=$4 mode=$5 flags
+    local base=${mode%@c} cxx
+    cxx=$(_compiler "$kind" "$mode")
+    flags=$(_expand "$kind" "$6")
 
     local log=$tmp/log out=$tmp/a.out rc
     : > "$log"
     case $base in
         syntax)
-            $cxx $flags -fsyntax-only "$here/$file" > "$log" 2>&1; rc=$?
+            $cxx $flags -fsyntax-only "$root/$file" > "$log" 2>&1; rc=$?
             ;;
         compile)
-            $cxx $flags -c "$here/$file" -o "$tmp/o.o" > "$log" 2>&1; rc=$?
+            $cxx $flags -c "$root/$file" -o "$tmp/o.o" > "$log" 2>&1; rc=$?
             ;;
         link)
-            $cxx $flags "$here/$file" -o "$out" > "$log" 2>&1; rc=$?
+            $cxx $flags "$root/$file" -o "$out" > "$log" 2>&1; rc=$?
             ;;
         run)
-            $cxx $flags "$here/$file" -o "$out" > "$log" 2>&1; rc=$?
+            $cxx $flags "$root/$file" -o "$out" > "$log" 2>&1; rc=$?
             if [ $rc -eq 0 ]; then
                 local runout runrc
                 if [ "$kind" = branch ]; then
@@ -193,6 +219,47 @@ _measure() {
     _classify "$rc" "$log"
 }
 
+# Measure a case that has setup steps ($setups, one "file|mode|flags" each):
+# arguments as for _measure, less $2.  The steps and the measurement run in
+# a scratch copy of the case's directory, made afresh for each compiler, as
+# the working directory, so a step's outputs (a module's .pcm, objects) are
+# where the next step and the measured row look for them and the two
+# compilers never share one.  Each step runs as "<compiler> <flags> <file>";
+# its flags say what it makes (-c, -o, --precompile).  A step's file is in
+# the case's directory, or under @LIBCXX_MODULES@.  A step that fails is the
+# case's result, as "setup:<classification>".
+#
+# The steps run with address-space randomization off where setarch can do
+# it, as in the GCC fork's copy, where a stock precompiled header's contents
+# depended on where the compiler's trees happened to be allocated.
+_norand=()
+setarch -R true 2>/dev/null && _norand=(setarch -R)
+
+_measure_steps() {
+    local kind=$1 file=$3 mode=$4 flags=$5
+    local dir step sfile smode sflags rc
+    dir=$(dirname "$file")
+    rm -rf "$tmp/w" && mkdir -p "$tmp/w/$dir" \
+        && cp -R "$here/$dir/." "$tmp/w/$dir/" || { echo "setup:copy-failed"; return; }
+    cd "$tmp/w/$dir" || { echo "setup:copy-failed"; return; }
+    for step in "${setups[@]}"; do
+        IFS='|' read -r sfile smode sflags <<< "$step"
+        case $sfile in
+            @LIBCXX_MODULES@/*) sfile=$(_expand "$kind" "$sfile") ;;
+            *)
+                if [ "$(dirname "$sfile")" != "$dir" ]; then
+                    echo "bad-setup($sfile: not in $dir)"; return
+                fi
+                sfile=$(basename "$sfile") ;;
+        esac
+        "${_norand[@]}" "$(_compiler "$kind" "$smode")" $(_expand "$kind" "$sflags") \
+            "$sfile" > "$tmp/log" 2>&1
+        rc=$?
+        if [ $rc -ne 0 ]; then echo "setup:$(_classify $rc "$tmp/log")"; return; fi
+    done
+    _measure "$kind" "$tmp/w" '' "$file" "$mode" "$flags"
+}
+
 _wanted() {
     [ ${#want[@]} -eq 0 ] && return 0
     local w
@@ -206,10 +273,21 @@ results=$tmp/results
 printf '%-10s %-46s %s\n' ID FILE 'STOCK -> BRANCH'
 printf '%-10s %-46s %s\n' -- ---- ---------------
 
+# The setup steps read so far, and the id they belong to.
+setups=()
+setup_id=
+
 while IFS='|' read -r id file mode flags; do
     case $id in ''|\#*) continue ;; esac
     id=$(echo "$id" | xargs); file=$(echo "$file" | xargs)
     mode=$(echo "$mode" | xargs); flags=$(echo "$flags" | xargs)
+    case $mode in
+        setup|setup@c)
+            if [ "$id" != "$setup_id" ]; then setups=(); setup_id=$id; fi
+            setups+=("$file|$mode|$flags")
+            continue ;;
+    esac
+    if [ "$id" != "$setup_id" ]; then setups=(); setup_id=; fi
     _wanted "$id" || continue
 
     if [ ! -r "$here/$file" ]; then
@@ -218,9 +296,15 @@ while IFS='|' read -r id file mode flags; do
         continue
     fi
 
-    s=$(_measure stock '' "$id" "$file" "$mode" "$flags")
-    if [ $stock_only -eq 1 ]; then b='(skipped)'
-    else b=$(_measure branch '' "$id" "$file" "$mode" "$flags"); fi
+    if [ ${#setups[@]} -gt 0 ]; then
+        s=$(_measure_steps stock "$id" "$file" "$mode" "$flags")
+        if [ $stock_only -eq 1 ]; then b='(skipped)'
+        else b=$(_measure_steps branch "$id" "$file" "$mode" "$flags"); fi
+    else
+        s=$(_measure stock '' "$id" "$file" "$mode" "$flags")
+        if [ $stock_only -eq 1 ]; then b='(skipped)'
+        else b=$(_measure branch '' "$id" "$file" "$mode" "$flags"); fi
+    fi
 
     echo "$id|$s|$b" >> "$results"
     printf '%-10s %-46s %s -> %s\n' "$id" "$file" "$s" "$b"

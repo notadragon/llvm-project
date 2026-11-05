@@ -79,6 +79,11 @@ the directive; no change to `std.compat` is needed.
 `Contracts/lit.local.cfg`).  It builds `std.pcm` and `std.compat.pcm` and
 compiles the reproducer against each.
 
+`verify-cases.txt` rows `CLANG-882a` (`import std;`) and `CLANG-882b`
+(`import std.compat;`): setup rows build each compiler's own `std.pcm`
+(and `std.compat.pcm`) from its libc++ module sources, then the reproducer
+is compiled against them.
+
 `verify.sh` does not measure this case: it has no mode that builds a
 module first.  The stock measurement is the commands in the reproducer's
 header.
