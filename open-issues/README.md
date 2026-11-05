@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-901
+**Next ID:** CLANG-902
 
 ## Layout
 
@@ -166,3 +166,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-901 | Mirror edgcpp_compiler `tests/tests/contracts/p3400groups/read_errors` (EDG-174's edge cases): a group name longer than 256 characters and one holding the bytes 0xFE/0xFF (`"safety\xfe"`) are read in full and select their groups; a 255-name range is read in full (under the 4096 cap) | task | `clang/test/Contracts/` |
