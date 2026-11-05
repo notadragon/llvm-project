@@ -29,14 +29,6 @@ the obvious improvement and is deliberately not attempted here.
 `-fcontracts-p4299` is excluded from the implying set on purpose: it is the
 C front end's flag, and implying the C++ feature from it would be wrong.
 
-The other option is a behaviour switch for the base facility rather than
-a feature -- `-fcontract-constification`, defaulting on.  It exists to turn
-off a rule while measuring its cost, and its `-fno-` spelling reaches
-`-cc1`.  (`-fcontract-lambda-capture-restrictions` is
-`1170-p2900-base-lambdas`'s, and `-fcontract-exceptions` comes last, in
-`6900-cross-paper-options`; until then the base facility reports a
-predicate's exception as a violation, as the language requires.)
-
 `Driver/ToolChains/Clang.cpp` is untouched by this commit.  The gate lives
 in `CommonArgs.cpp`, which does its own standard matching, so nothing in
 `ConstructJob` has to change to get `-fcontracts` forwarded; the one block
@@ -68,7 +60,7 @@ without contracts rather than failing.
 
 ## Contents
 - clang/include/clang/Driver/CommonArgs.h : *
-- clang/include/clang/Options/Options.td : @contracts, @constification
+- clang/include/clang/Options/Options.td : @contracts
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : *
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *

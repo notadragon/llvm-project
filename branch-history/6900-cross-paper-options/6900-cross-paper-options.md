@@ -29,11 +29,6 @@ whether contracts are enabled at all -- from the language standard, from
 then forwards the resolved set to `-cc1`.  The papers are not separable
 there because reconciling them against each other IS what the block does.
 
-`-fcontract-exceptions` is defined here as well as forwarded.  It turns off
-reporting a predicate's exception as a violation -- a measuring switch, not
-a language feature -- so it is offered last rather than with the base
-facility, which reads only its `LangOpt`, on by default.
-
 The contracts option rule lives here too, for the same reason
 (`handleContractsOptionRule`, notadragon_wg21 DECISIONS.md E175-E178): it
 decides, from the final values of all the options together, whether a
@@ -137,4 +132,3 @@ its `depends`, matching what GCC's `6900` records.
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/std-module-contracts-labels.cpp : *
-- clang/include/clang/Options/Options.td : @exceptions

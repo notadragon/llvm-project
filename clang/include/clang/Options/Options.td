@@ -1874,27 +1874,6 @@ def fcontract_configuration_file_EQ : Joined<["-"], "fcontract-configuration-fil
   Visibility<[ClangOption, CC1Option]>,
   HelpText<"Load contract configuration from a JSON file">;
 
-defm contract_exceptions : BoolFOption<"contract-exceptions",
-  LangOpts<"ContractExceptions">, DefaultTrue,
-  PosFlag<SetTrue, [], [ClangOption],
-          "Enable contract violation on exception">,
-  NegFlag<SetFalse, [], [ClangOption, CC1Option],
-    "Disable contract violations on exception">>;
-
-defm contract_constification : BoolFOption<"contract-constification",
-  LangOpts<"ContractConstification">, DefaultTrue,
-  PosFlag<SetTrue, [], [ClangOption],
-          "Enable contract constification">,
-  NegFlag<SetFalse, [], [ClangOption, CC1Option],
-    "Disable contract constification">>;
-
-defm contract_lambda_capture_restrictions : BoolFOption<"contract-lambda-capture-restrictions",
-  LangOpts<"ContractLambdaCaptureRestrictions">, DefaultTrue,
-  PosFlag<SetTrue, [], [ClangOption],
-          "Enable restrictions on lambda captures caused exclusively by contracts">,
-  NegFlag<SetFalse, [], [ClangOption, CC1Option],
-    "Disable restrictions on lambda captures caused exclusively by contracts">>;
-
 defm contracts_p3099 : BoolFOption<"contracts-p3099",
   LangOpts<"ContractsP3099">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],

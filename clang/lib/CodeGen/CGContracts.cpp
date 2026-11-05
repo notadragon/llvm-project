@@ -2370,8 +2370,7 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
     const ContractStmt *CS, ContractEvaluationSemantic Sem,
     llvm::Value *DynSel) {
   const DeclStmt *CapturesStmt = CS->getCapturesDeclStmt();
-  const bool GuardThrows =
-      getLangOpts().Exceptions && getLangOpts().ContractExceptions;
+  const bool GuardThrows = getLangOpts().Exceptions;
 
   // Unlike the predicate-throw path (emitCheckForSemantic), which skips the
   // try/catch when Sema found the predicate cannot throw
@@ -3676,8 +3675,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   // If the label's local violation handler answers an evaluation_exception by
   // rethrowing, catching the predicate's exception only to hand it to that
   // handler is pure overhead -- let it propagate instead.
-  if (getLangOpts().Exceptions && getLangOpts().ContractExceptions &&
-      S.predicateCanThrow() &&
+  if (getLangOpts().Exceptions && S.predicateCanThrow() &&
       !contractLocalHandlerAlwaysRethrows(*this, S, Semantic, IsPostCapture)) {
     // Base P2900 evaluation_exception: a predicate that itself throws is a
     // violation with detection_mode ExceptionRaised.  Evaluate the predicate

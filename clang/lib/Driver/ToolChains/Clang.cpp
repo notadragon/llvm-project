@@ -8272,15 +8272,6 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fcontracts");
     RenderContractConfigurationArgs(Args, CmdArgs);
 
-    Args.addOptOutFlag(CmdArgs, options::OPT_fcontract_exceptions,
-                       options::OPT_fno_contract_exceptions);
-
-    Args.addOptOutFlag(CmdArgs, options::OPT_fcontract_constification,
-                       options::OPT_fno_contract_constification);
-    Args.addOptOutFlag(CmdArgs,
-                       options::OPT_fcontract_lambda_capture_restrictions,
-                       options::OPT_fno_contract_lambda_capture_restrictions);
-
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
                     options::OPT_fno_contracts_p3097);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3098,

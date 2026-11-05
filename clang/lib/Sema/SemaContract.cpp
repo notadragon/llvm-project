@@ -3638,8 +3638,7 @@ Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
   std::optional<Sema::CXXThisScopeRAII> ThisScope;
   if (auto *CXXMethod = dyn_cast<CXXMethodDecl>(Def)) {
     Qualifiers MethodQuals = CXXMethod->getMethodQualifiers();
-    if (LangOpts.ContractConstification)
-      MethodQuals.addConst();
+    MethodQuals.addConst();
     ThisScope.emplace(*this, CXXMethod->getParent(), MethodQuals,
                       /*IsLambda*/ false);
   }
@@ -3868,9 +3867,6 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
 /// paragraph's own example opens with a namespace-scope `int n` and
 /// `pre(++n) // error: attempting to modify const lvalue`.
 ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
-  if (!LangOpts.ContractConstification)
-    return CC_None;
-
   assert(VD && "only a declaration is asked about");
   const ContractScopeRecord *CSR = getCurrentContractEntry();
 
@@ -4013,7 +4009,7 @@ walkUpDeclContextToFunction(const DeclContext *DC, bool AllowLambda = false) {
 }
 
 QualType Sema::adjustCXXThisTypeForContracts(QualType QT) {
-  if (!getCurrentContractEntry() || !LangOpts.ContractConstification)
+  if (!getCurrentContractEntry())
     return QT;
 
   // 'this' is constified any time the `this` object that is captured by a
@@ -4206,8 +4202,6 @@ public:
 
 public:
   static void Check(Sema &Actions, LambdaExpr *LE) {
-    if (!Actions.LangOpts.ContractLambdaCaptureRestrictions)
-      return;
     LambdaCaptureChecker Checker(Actions, LE);
     Checker.Run();
   }
@@ -4296,7 +4290,7 @@ void Sema::PushContractScope(ContractKind Kind, ContractScopeOffset ScopeOffset,
   if (!CXXThisTypeOverride.isNull()) {
     assert(CXXThisTypeOverride->isPointerType() && "'this' has pointer type");
     QualType ClassType = CXXThisTypeOverride->getPointeeType();
-    if (!ClassType.isConstQualified() && LangOpts.ContractConstification) {
+    if (!ClassType.isConstQualified()) {
       // In the predicate `*this` is const: add the qualifier (popping the
       // scope restores PreviousCXXThisType), and record that the contract
       // added it, for the diagnostic when that const rejects a member call.

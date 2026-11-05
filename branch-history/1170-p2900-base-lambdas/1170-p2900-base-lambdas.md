@@ -33,11 +33,10 @@ lambda in a postcondition captures it like a variable, and a capture-default
 is allowed where the lambda's innermost enclosing scope is a contract
 assertion.  An implicit capture odr-used only in contract assertions is
 ill-formed, which `LambdaCaptureChecker` diagnoses once the lambda is
-complete (`-fno-contract-lambda-capture-restrictions` turns it off).
+complete.
 
-The `LANGOPT` for that flag is in `1000-p2900-base-basic`'s block of
-contract language options, and the capture import in `ASTImporter.cpp` is
-in `1020-p2900-base-ast` with the rest of that file.
+The capture import in `ASTImporter.cpp` is in `1020-p2900-base-ast` with
+the rest of that file.
 
 ## Compile gap
 Needs the contract scope and constification of `1070-p2900-base-sema-predicate-scope`
@@ -52,7 +51,6 @@ None outward.
 ## Contents
 - clang/include/clang/AST/Decl.h : #16, #17, #18
 - clang/include/clang/AST/LambdaCapture.h : *
-- clang/include/clang/Options/Options.td : @restrictions
 - clang/include/clang/Sema/ScopeInfo.h : #2, #3, #4, #5, #6, #7, #8, #9
 - clang/include/clang/Sema/Sema.h : #5, #6, #7
 - clang/lib/Parse/ParseExprCXX.cpp : *
