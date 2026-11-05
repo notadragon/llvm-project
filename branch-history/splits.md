@@ -241,7 +241,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^#include "clang\/AST\/ContractFold\.h"$/
 - +/^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/
 
-## clang/lib/Sema/SemaContract.cpp#0.42
+## clang/lib/Sema/SemaContract.cpp#0.47
 
 `ActOnContractAssert` rejects a syntactic message together with
 `[[clang::contract_message]]`, a check that belongs with the attribute in
@@ -250,7 +250,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^  if \(MessageExpr\) \{$/
 - +/^  StmtResult Res =$/
 
-## clang/lib/Sema/SemaContract.cpp#0.54
+## clang/lib/Sema/SemaContract.cpp#0.59
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is

@@ -1,7 +1,7 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=enforce -fcontract-group-evaluation-semantic=safety:observe %libcxx_flags -o %t && %t
 
-// P3400: group_names is read as the concept reads it -- group_names[i]
-// converted to const char* -- so an array of pointers to strings, or a
+// P3400: group_names is read as the concept reads it -- a range whose
+// elements convert to string_view -- so an array of pointers to strings, or a
 // std::array, supplies the label's groups like an array of strings does.
 //
 // GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3400-group-names-pointer-array.C

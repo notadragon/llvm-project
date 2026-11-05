@@ -27,6 +27,15 @@ all: `-fcontract-group-evaluation-semantic=safety:observe` leaves a
 Same two lookup rules as the other facets -- `const`-qualified, and an
 inaccessible member is not a facet rather than an error.
 
+`group_names` is read as P3400 [support.contract.control.ident] has it: a
+range whose elements convert to `string_view`.  `extractGroupNames` walks it
+as a range-based for would -- `begin`/`end` as members or by
+argument-dependent lookup, the iterator incremented until it equals the
+end -- converting each element to `std::string_view`, or to `const char*`
+when `<string_view>` is not declared, so a span, an `initializer_list` or a
+user-defined range is read in full.  Every fact (the count, a name's length,
+its characters) is read by constant-evaluating an expression built for it.
+
 ## Compile gap
 Needs `4200-p3400-core` for the facet engine, and `2400-p3595` for the
 group matching that consumes the names; both precede it.
@@ -39,7 +48,7 @@ configured as if unlabelled and nothing says so.
 
 ## Contents
 
-- clang/lib/Sema/SemaContract.cpp : @extractGroupNames
+- clang/lib/Sema/SemaContract.cpp : @extractGroupNames, @GroupNamesReader, /^  static constexpr uint64_t MaxNames = 4096;$/
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-combined.cpp : *
@@ -49,3 +58,11 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/Runnable/p3400-group-with-facets.cpp : *
 - clang/test/Contracts/p3400-facet-group.cpp : *
 - clang/test/Contracts/p3400-group-config.cpp : *
+- clang/test/Contracts/p3400-identification-label-range.cpp : *
+- clang/test/Contracts/p3400-identification-label-range-no-header.cpp : *
+- clang/test/Contracts/p3400-identification-label-string-view-range.cpp : *
+- clang/test/Contracts/Runnable/p3400-identification-label-range-run.cpp : *
+- clang/test/Contracts/Runnable/p3400-identification-label-range-run.json : *
+- clang/test/Contracts/Runnable/p3400-identification-label-string-view-groups.cpp : *
+- clang/test/Contracts/Runnable/p3400-identification-label-pointer-array-combine.cpp : *
+- libcxx/test/std/contracts/labels_identification_range.compile.pass.cpp : *

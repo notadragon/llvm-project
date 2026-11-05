@@ -3,21 +3,16 @@
 // RUN:   -fcontract-group-evaluation-semantic=safetycritical:observe \
 // RUN:   %libcxx_flags -o %t && %t
 // REQUIRES: contracts-libcxx, native
-// XFAIL: *
 
-// OPEN BUG (CLANG-826 in this fork's open-issues/): libc++ accepts a label
-// whose group_names is an array of pointers to strings as an
-// identification label (p3400-group-names-pointer-array.cpp), but the
-// group-name merge of a combined label (__group_max_len, __gn_append) is
-// sizeof-based and treats each element as a character array of
-// sizeof(group_names[0]) characters -- here sizeof(const char *).  Combining
-// two such labels reads past the end of a shorter name ("a"), so the
-// combination is not a constant expression.  A longer name ("safetycritical")
-// is cut to its first sizeof(const char *) characters with no terminator, and
-// the combined label is in no group at all -- configuring "safetycr" does not
-// match it either -- so the contract is enforced.
 // P3400 [support.contract.control.combine] makes a combined label's
-// group_names the sorted, unique union of its constituents' names.
+// group_names the sorted, unique union of its constituents' names, whatever
+// their shape.  Combining labels whose group_names is an array of pointers to
+// strings keeps every name whole: a name shorter than a pointer ("a") and a
+// longer one ("safetycritical"), so both combined labels are in the
+// safetycritical group and observed.  The merge used to copy
+// sizeof(group_names[0]) characters of each name (CLANG-826): the short name
+// made the combination non-constant, and the long one was cut to
+// "safetycr" with no terminator and matched no group.
 
 #include <contracts>
 

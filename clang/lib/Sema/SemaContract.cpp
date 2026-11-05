@@ -32,10 +32,12 @@
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
 #include "clang/Sema/Initialization.h"
 #include "clang/Sema/Lookup.h"
+#include "clang/Sema/Overload.h"
 #include "clang/Sema/Ownership.h"
 #include "clang/Sema/Scope.h"
 #include "clang/Sema/ScopeInfo.h"
 #include "clang/Sema/SemaInternal.h"
+#include "clang/Sema/SemaProxy.h"
 #include "clang/Sema/Template.h"
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseMap.h"
@@ -786,10 +788,103 @@ static void warnNearMissFacet(Sema &S, Expr *LabelExpr, QualType LabelTy,
   }
 }
 
+/// The type a group name is read as: std::string_view, as
+/// [support.contract.control.ident] has it, when it is declared and complete;
+/// otherwise const char*, which is what an element that converts to
+/// string_view without <string_view> in scope converts to.
+static QualType getGroupNameType(Sema &S, SourceLocation Loc) {
+  QualType ConstCharPtrTy =
+      S.Context.getPointerType(S.Context.CharTy.withConst());
+  NamespaceDecl *Std = S.getStdNamespace();
+  if (!Std)
+    return ConstCharPtrTy;
+  LookupResult R(S, &S.Context.Idents.get("string_view"), Loc,
+                 Sema::LookupOrdinaryName);
+  bool Found = S.LookupQualifiedName(R, Std) && !R.isAmbiguous();
+  auto *TD = Found ? R.getAsSingle<TypeDecl>() : nullptr;
+  R.suppressDiagnostics();
+  if (!TD)
+    return ConstCharPtrTy;
+  QualType T = S.Context.getCanonicalTypeDeclType(TD);
+  if (!T->isRecordType() || !S.isCompleteType(Loc, T))
+    return ConstCharPtrTy;
+  return T;
+}
+
+/// Build the begin-expr, and with \p End the end-expr, a range-based for
+/// would use for the lvalue \p Range ([stmt.ranged]): for an array, the
+/// decayed array and the array plus its bound; for a class with members both
+/// named begin and end, Range.begin() and Range.end(); otherwise begin(Range)
+/// and end(Range) found by argument-dependent lookup.  False, diagnosing
+/// nothing, when either does not form.  A member begin or end that is not
+/// accessible from outside the class is not used: it would be diagnosed later,
+/// past any SFINAE trap, because access checks are delayed across a declarator
+/// (dropInaccessibleFacetCandidates).
+static bool buildRangeBeginEnd(Sema &S, Expr *Range, SourceLocation Loc,
+                               ExprResult *Begin, ExprResult *End) {
+  QualType T = Range->getType();
+  if (const ConstantArrayType *AT = S.Context.getAsConstantArrayType(T)) {
+    *Begin = S.DefaultFunctionArrayConversion(Range, /*Diagnose=*/false);
+    if (Begin->isInvalid())
+      return false;
+    if (!End)
+      return true;
+    ExprResult B = S.DefaultFunctionArrayConversion(Range, /*Diagnose=*/false);
+    if (B.isInvalid())
+      return false;
+    QualType SizeTy = S.Context.getSizeType();
+    Expr *N = IntegerLiteral::Create(
+        S.Context,
+        llvm::APInt(S.Context.getTypeSize(SizeTy), AT->getZExtSize()), SizeTy,
+        Loc);
+    *End = S.BuildBinOp(/*S=*/nullptr, Loc, BO_Add, B.get(), N);
+    return !End->isInvalid();
+  }
+  const auto *RD = T->getAsCXXRecordDecl();
+  if (!RD || !S.isCompleteType(Loc, T))
+    return false;
+
+  DeclarationNameInfo BeginName(&S.Context.Idents.get("begin"), Loc);
+  DeclarationNameInfo EndName(&S.Context.Idents.get("end"), Loc);
+  LookupResult BeginL(S, BeginName, Sema::LookupMemberName);
+  LookupResult EndL(S, EndName, Sema::LookupMemberName);
+  auto Done = [&](bool Result) {
+    BeginL.suppressDiagnostics();
+    EndL.suppressDiagnostics();
+    return Result;
+  };
+  S.LookupQualifiedName(BeginL, const_cast<CXXRecordDecl *>(RD));
+  S.LookupQualifiedName(EndL, const_cast<CXXRecordDecl *>(RD));
+  if (BeginL.isAmbiguous() || EndL.isAmbiguous())
+    return Done(false);
+  if (!BeginL.empty() && !EndL.empty()) {
+    dropInaccessibleFacetCandidates(S, RD, T, BeginL);
+    dropInaccessibleFacetCandidates(S, RD, T, EndL);
+    if (BeginL.empty() || EndL.empty())
+      return Done(false);
+  } else {
+    BeginL.clear();
+    EndL.clear();
+  }
+
+  OverloadCandidateSet Candidates(Loc, OverloadCandidateSet::CSK_Normal);
+  if (S.BuildForRangeBeginEndCall(Loc, Loc, BeginName, BeginL, &Candidates,
+                                  Range, Begin) != Sema::FRS_Success ||
+      Begin->isInvalid())
+    return Done(false);
+  if (End &&
+      (S.BuildForRangeBeginEndCall(Loc, Loc, EndName, EndL, &Candidates, Range,
+                                   End) != Sema::FRS_Success ||
+       End->isInvalid()))
+    return Done(false);
+  return Done(true);
+}
+
 /// Whether an lvalue of type T has the shape of the data-member facet F, its
 /// access and constness aside: for allowed_semantics,
-/// `evaluation_semantic_set({m})' is valid; for group_names, `m[0]' is and
-/// converts to `const char*' ([support.contract.control.allowed],
+/// `evaluation_semantic_set({m})' is valid; for group_names, `m' is a range
+/// whose elements convert to string_view, read as extractGroupNames reads
+/// them ([support.contract.control.allowed],
 /// [support.contract.control.ident]).
 static bool dataFacetShapeFits(Sema &S, QualType T, LabelFacet F,
                                SourceLocation Loc) {
@@ -811,16 +906,15 @@ static bool dataFacetShapeFits(Sema &S, QualType T, LabelFacet F,
     // does not offer publicly, say -- leaves a valid-looking expression.
     return !Set.isInvalid() && !Trap.hasErrorOccurred();
   }
-  QualType SizeTy = S.Context.getSizeType();
-  Expr *Zero = IntegerLiteral::Create(
-      S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), 0), SizeTy, Loc);
-  ExprResult Elt =
-      S.ActOnArraySubscriptExpr(/*S=*/nullptr, &Obj, Loc, Zero, Loc);
+  ExprResult Begin, End;
+  if (!buildRangeBeginEnd(S, &Obj, Loc, &Begin, &End))
+    return false;
+  ExprResult Elt = S.BuildUnaryOp(/*S=*/nullptr, Loc, UO_Deref, Begin.get());
   if (Elt.isInvalid())
     return false;
-  ExprResult Conv = S.PerformImplicitConversion(
-      Elt.get(), S.Context.getPointerType(S.Context.CharTy.withConst()),
-      AssignmentAction::Converting);
+  ExprResult Conv = S.PerformCopyInitialization(
+      InitializedEntity::InitializeTemporary(getGroupNameType(S, Loc)), Loc,
+      Elt.get());
   return !Conv.isInvalid() && !Trap.hasErrorOccurred();
 }
 
@@ -1115,6 +1209,178 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Mask;
 }
 
+namespace {
+/// A label's group_names, read as a range-based for walks it
+/// ([support.contract.control.ident], [stmt.ranged]): the iterator from
+/// begin-expr incremented until it compares equal to end-expr, each element
+/// converted to std::string_view (or to const char* without <string_view>).
+/// So any range is read in full, whether or not its type says how many names
+/// it holds.
+///
+/// Every fact is read by constant-evaluating an expression built for it.  The
+/// iterator is a temporary materialized from begin-expr, as __begin is a
+/// variable in a range-based for; the K-th iterator is K pre-increments of
+/// it, each expression built on the previous one, so reading element K is
+/// one evaluation of K increments and the AST built for N names is linear in
+/// N.  An expression is shared only between evaluations, never within one.
+class GroupNamesReader {
+  Sema &S;
+  Expr *Range;
+  SourceLocation Loc;
+  QualType NameTy;
+  SmallVector<Expr *, 8> Iters;
+  bool Failed = false;
+
+  /// The K-th iterator: begin-expr incremented K times; null if it does not
+  /// form.
+  Expr *iter(uint64_t K) {
+    if (Failed)
+      return nullptr;
+    if (Iters.empty()) {
+      ExprResult B;
+      if (!buildRangeBeginEnd(S, Range, Loc, &B, /*End=*/nullptr)) {
+        Failed = true;
+        return nullptr;
+      }
+      QualType IterTy =
+          B.get()->getType().getNonReferenceType().getUnqualifiedType();
+      ExprResult Init = S.PerformCopyInitialization(
+          InitializedEntity::InitializeTemporary(IterTy), Loc, B.get());
+      if (!Init.isInvalid())
+        Init = S.MaybeBindToTemporary(Init.get());
+      if (Init.isInvalid()) {
+        Failed = true;
+        return nullptr;
+      }
+      Iters.push_back(S.CreateMaterializeTemporaryExpr(
+          IterTy, Init.get(), /*BoundToLvalueReference=*/true));
+    }
+    while (Iters.size() <= K) {
+      ExprResult Next =
+          S.BuildUnaryOp(/*S=*/nullptr, Loc, UO_PreInc, Iters.back());
+      if (Next.isInvalid()) {
+        Failed = true;
+        return nullptr;
+      }
+      Iters.push_back(Next.get());
+    }
+    return Iters[K];
+  }
+
+  /// `E.Member()' for a member of the name type.
+  Expr *callNameMember(Expr *E, StringRef Member) {
+    const auto *RD = NameTy->getAsCXXRecordDecl();
+    LookupResult R(S, &S.Context.Idents.get(Member), Loc,
+                   Sema::LookupMemberName);
+    if (!S.LookupQualifiedName(R, const_cast<CXXRecordDecl *>(RD))) {
+      R.suppressDiagnostics();
+      return nullptr;
+    }
+    ExprResult Obj = S.TemporaryMaterializationConversion(E);
+    if (Obj.isInvalid())
+      return nullptr;
+    ExprResult Ref = buildFacetMemberRef(S, Obj.get(), NameTy, R, Loc);
+    if (Ref.isInvalid())
+      return nullptr;
+    ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, Ref.get(), Loc, {},
+                                      Loc, /*ExecConfig=*/nullptr);
+    return Call.isInvalid() ? nullptr : Call.get();
+  }
+
+  std::optional<uint64_t> evaluateInt(Expr *E) {
+    Expr::EvalResult Eval;
+    SmallVector<PartialDiagnosticAt, 4> Notes;
+    Eval.Diag = &Notes;
+    if (!E->EvaluateAsConstantExpr(Eval, S.Context) || !Eval.Val.isInt())
+      return std::nullopt;
+    return Eval.Val.getInt().getZExtValue();
+  }
+
+public:
+  /// No label has this many group names; a range that has not ended by then
+  /// is not read.
+  static constexpr uint64_t MaxNames = 4096;
+
+  GroupNamesReader(Sema &S, Expr *Range, SourceLocation Loc)
+      : S(S), Range(Range), Loc(Loc), NameTy(getGroupNameType(S, Loc)) {}
+
+  /// The number of elements, or std::nullopt if the walk does not form or
+  /// is not a constant expression.
+  std::optional<uint64_t> count() {
+    if (const ConstantArrayType *AT =
+            S.Context.getAsConstantArrayType(Range->getType()))
+      return AT->getZExtSize();
+    ExprResult Begin, End;
+    if (!buildRangeBeginEnd(S, Range, Loc, &Begin, &End))
+      return std::nullopt;
+    for (uint64_t K = 0; K <= MaxNames; ++K) {
+      Expr *It = iter(K);
+      if (!It)
+        return std::nullopt;
+      ExprResult Ne = S.BuildBinOp(/*S=*/nullptr, Loc, BO_NE, It, End.get());
+      if (!Ne.isInvalid())
+        Ne = S.PerformContextuallyConvertToBool(Ne.get());
+      if (Ne.isInvalid())
+        return std::nullopt;
+      std::optional<uint64_t> More = evaluateInt(Ne.get());
+      if (!More)
+        return std::nullopt;
+      if (!*More)
+        return K;
+    }
+    return std::nullopt;
+  }
+
+  /// Element I converted to the name type, read up to its first NUL (the
+  /// configuration matches names as C strings); std::nullopt if it does not
+  /// convert or is not a constant.
+  std::optional<std::string> name(uint64_t I) {
+    Expr *It = iter(I);
+    if (!It)
+      return std::nullopt;
+    ExprResult Elt = S.BuildUnaryOp(/*S=*/nullptr, Loc, UO_Deref, It);
+    if (Elt.isInvalid())
+      return std::nullopt;
+    ExprResult Name = S.PerformCopyInitialization(
+        InitializedEntity::InitializeTemporary(NameTy), Loc, Elt.get());
+    if (Name.isInvalid())
+      return std::nullopt;
+
+    std::string Str;
+    if (!NameTy->isRecordType()) {
+      std::optional<std::string> Ptr =
+          Name.get()->tryEvaluateString(S.Context);
+      if (!Ptr)
+        return std::nullopt;
+      Str = std::move(*Ptr);
+    } else {
+      // string_view: its size(), then size() characters from its data(),
+      // each read in an evaluation of its own.
+      Expr *Size = callNameMember(Name.get(), "size");
+      Expr *Data = callNameMember(Name.get(), "data");
+      if (!Size || !Data || !Data->getType()->isPointerType())
+        return std::nullopt;
+      std::optional<uint64_t> Len = evaluateInt(Size);
+      if (!Len)
+        return std::nullopt;
+      QualType SizeTy = S.Context.getSizeType();
+      Expr *LenLit = IntegerLiteral::Create(
+          S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), *Len), SizeTy,
+          Loc);
+      Expr::EvalResult Status;
+      SmallVector<PartialDiagnosticAt, 4> Notes;
+      Status.Diag = &Notes;
+      sema::EvalProxy SProxy(S);
+      if (!Data->EvaluateCharRangeAsString(Str, LenLit, Data, S.Context, SProxy,
+                                           Status))
+        return std::nullopt;
+    }
+    Str.resize(std::min(Str.size(), Str.find('\0')));
+    return Str;
+  }
+};
+} // namespace
+
 /// Extract group names from label's group_names member (identification_label).
 /// Returns a vector of group name strings; empty if no group_names member.
 static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
@@ -1140,43 +1406,23 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
   if (!AnyConst)
     return {};
 
-  // Read the names as the concept does ([support.contract.control.ident]):
-  // group_names[i] converted to const char*, for each of the
-  // sizeof(group_names) / sizeof(group_names[0]) elements -- an array of
-  // strings, of pointers to strings, or a std::array of either; a static or a
-  // non-static member, or one inherited from a combined label's base.
+  // Read the names as the concept has them ([support.contract.control.ident]):
+  // each element of the range group_names converted to string_view -- a static
+  // or a non-static member, or one inherited from a combined label's base.  An
+  // element that does not convert, or whose value is not a constant, is
+  // skipped, as is an empty name.
   Sema::SFINAETrap Trap(S);
   ExprResult GN = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
-  if (GN.isInvalid())
+  if (GN.isInvalid() || GN.get()->getType()->isDependentType())
     return {};
-  auto Index = [&](uint64_t I) -> Expr * {
-    QualType SizeTy = S.Context.getSizeType();
-    Expr *Idx = IntegerLiteral::Create(
-        S.Context, llvm::APInt(S.Context.getTypeSize(SizeTy), I), SizeTy, Loc);
-    ExprResult E =
-        S.ActOnArraySubscriptExpr(/*S=*/nullptr, GN.get(), Loc, Idx, Loc);
-    return E.isInvalid() ? nullptr : E.get();
-  };
-  Expr *Elt0 = Index(0);
-  if (!Elt0 || GN.get()->getType()->isDependentType())
+  GroupNamesReader Reader(S, GN.get(), Loc);
+  std::optional<uint64_t> N = Reader.count();
+  if (!N)
     return {};
-  CharUnits Total = S.Context.getTypeSizeInChars(GN.get()->getType());
-  CharUnits Each = S.Context.getTypeSizeInChars(Elt0->getType());
-  if (Each.isZero())
-    return {};
-  QualType ConstCharPtrTy =
-      S.Context.getPointerType(S.Context.CharTy.withConst());
 
   SmallVector<std::string> Groups;
-  for (uint64_t I = 0, N = Total / Each; I != N; ++I) {
-    Expr *Elt = Index(I);
-    if (!Elt)
-      continue;
-    ExprResult Conv = S.PerformImplicitConversion(Elt, ConstCharPtrTy,
-                                                  AssignmentAction::Converting);
-    if (Conv.isInvalid())
-      continue;
-    std::optional<std::string> Str = Conv.get()->tryEvaluateString(S.Context);
+  for (uint64_t I = 0; I != *N; ++I) {
+    std::optional<std::string> Str = Reader.name(I);
     if (Str && !Str->empty())
       Groups.push_back(std::move(*Str));
   }

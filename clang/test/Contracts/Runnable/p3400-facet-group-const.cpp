@@ -20,10 +20,7 @@
 // concept rather than reading the member anyway.
 //
 // A combined label's group_names is the sorted, unique union of its
-// constituents'.  The extent is a type-level upper bound -- the number of
-// *distinct* names depends on values the constructor cannot see at class
-// scope -- so de-duplication leaves empty rows at the end, which the front end
-// skips.  That is why "safety | safety" must behave exactly like "safety".
+// constituents', so "safety | safety" must behave exactly like "safety".
 
 #include <contracts>
 
@@ -86,16 +83,25 @@ void f_sp(int x) pre<safety_perf>(x > 0) {}
 void f_ps(int x) pre<perf_safety>(x > 0) {}
 void f_twice(int x) pre<safety_twice>(x > 0) {}
 
+// The names of a combined label, joined with commas.
+template <typename L> constexpr bool names_are(const L &l, const char *want) {
+  for (auto &&n : l.group_names) {
+    for (char c : n)
+      if (*want++ != c)
+        return false;
+    if (*want == ',')
+      ++want;
+  }
+  return *want == '\0';
+}
+
 // The union is sorted, so "perf" precedes "safety" regardless of the order the
 // operands were written in.
-static_assert(safety_perf.group_names[0][0] == 'p');
-static_assert(safety_perf.group_names[1][0] == 's');
-static_assert(perf_safety.group_names[0][0] == 'p');
-static_assert(perf_safety.group_names[1][0] == 's');
+static_assert(names_are(safety_perf, "perf,safety"));
+static_assert(names_are(perf_safety, "perf,safety"));
 
-// Duplicates collapse: one name, and the spare row is empty.
-static_assert(safety_twice.group_names[0][0] == 's');
-static_assert(safety_twice.group_names[1][0] == '\0');
+// Duplicates collapse to one name.
+static_assert(names_are(safety_twice, "safety"));
 
 int main() {
   // Only the "safety" group is enabled, so these fire.
@@ -131,8 +137,7 @@ int main() {
   if (reported != 1)
     __builtin_abort();
 
-  // De-duplication does not lose the group, and the empty spare row must not
-  // register as a group of its own.
+  // De-duplication does not lose the group.
   reported = 0;
   f_twice(-1);
   if (reported != 1)
