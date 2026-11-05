@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-896
+**Next ID:** CLANG-897
 
 ## Layout
 
@@ -166,3 +166,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
 | CLANG-804 | compiler-rt's `UBSan-Standalone{,-lld}-x86_64 :: TestCases/Misc/Posix/hsa-missing.cpp` (upstream's, #226551) fails to link in the rhel8 Space: it calls `dlsym` without `-ldl`, and glibc 2.28 keeps `dlsym` in `libdl` (`undefined reference to symbol 'dlsym@@GLIBC_2.2.5'`).  A test-environment failure, not a compiler one (no contracts or P3100 option; the link fails before anything runs); `--compiler-rt ubsan` on `contracts-p3850-working` at M89-Clang: 990 discovered, 884 pass, 4 XFAIL, 100 unsupported, 2 fail (these two).  Decide how the baseline carries it (an `-ldl` in the Space's ubsan lit config, a local XFAIL, or a recorded known failure) and record the ubsan baseline.  Found 2026-10-17 (M89-Clang) | task | `compiler-rt/test/ubsan/TestCases/Misc/Posix/hsa-missing.cpp`; `bin/clang/test.sh` |
+| CLANG-896 | Mirror edgcpp_compiler's prefix-map and group-range tests: `__FILE__` under `-fcanon-prefix-map` (a `#line "././x"` name with map `./=/m`) and a `-ffile-prefix-map=` winning over a `-fmacro-prefix-map=` whatever their order (`tests/tests/contracts/macro_prefix_map/gxx_options.sft.cpp`); and, where not already covered, `tests/tests/contracts/p3400groups/ranges.sft.cpp`: `group_names` read without `<contracts>` for run-time selection, member and ADL ranges, a non-const member `group_names` ignored, an `int` array ignored | task | `clang/test/Preprocessor/`, `clang/test/Contracts/` |
