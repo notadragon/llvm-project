@@ -21,13 +21,6 @@
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics{evaluation_semantic::prove};
-};
-constexpr always_prove_t always_prove{};
-
 extern int g;
 // A call (operator new, another element's constructor) may change g, so
 // the calls that follow one in a new-expression, an array initialization

@@ -67,6 +67,17 @@ export namespace std::contracts::labels {
   using std::contracts::labels::review;
   using std::contracts::labels::fixed_message_label_t;
   using std::contracts::labels::operator|;
+#  if defined(__cpp_contracts_prove)
+  // D4405's standard labels.
+  using std::contracts::labels::prove_t;
+  using std::contracts::labels::prove;
+  using std::contracts::labels::diagnose_t;
+  using std::contracts::labels::diagnose;
+  using std::contracts::labels::always_prove_t;
+  using std::contracts::labels::always_prove;
+  using std::contracts::labels::always_diagnose_t;
+  using std::contracts::labels::always_diagnose;
+#  endif // __cpp_contracts_prove
 } // namespace std::contracts::labels
 
 // The short-name lookup <contracts> installs for the #include path.  It is a

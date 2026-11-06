@@ -442,7 +442,7 @@ that makes a virtual function's override pairs' obligations at entry is
 
 - +/^  \/\/ Emit preconditions and postcondition capture initializations in$/
 
-## clang/docs/UsersManual.md#2.52
+## clang/docs/UsersManual.md#2.54
 
 The analysis evaluation's section is `4930-p4405-analysis`'s; the
 `-fcontracts-prove-override` option at its end, written as a list so that
@@ -504,14 +504,22 @@ opening of P3400's `-fcontracts-p3400` gate around the labels namespace.
 
 - +/^\/\/ The labels are P3400's library \(\[support\.contract\.labels\]\), declared only$/
 
-## libcxx/include/contracts#0.88
+## libcxx/include/contracts#0.51
+
+P3400's `never_X` labels, then the opening of D4405's
+`-fcontracts-p4405` gate around its standard labels (`prove_t` to
+`always_diagnose`, `4930-p4405-analysis`'s).
+
+- +/^#    ifdef __cpp_contracts_prove$/
+
+## libcxx/include/contracts#0.96
 
 P3400's label combination `operator|` and the end of its labels gate,
 then the opening of P4451's gate around the terminating label alone.
 
 - +/^#  if defined\(__clang_contracts_p4451\) && !defined\(__cpp_contracts_labels\)$/
 
-## libcxx/include/contracts#0.92
+## libcxx/include/contracts#0.100
 
 P3400's `using contract_control namespace`, then the opening of P3290's
 library API with the default location of a manual violation, which the

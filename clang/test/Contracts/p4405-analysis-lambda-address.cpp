@@ -22,20 +22,6 @@
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics{evaluation_semantic::prove};
-};
-constexpr always_prove_t always_prove{};
-
-struct always_diagnose_t {
-  using assertion_control_object = always_diagnose_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics{evaluation_semantic::diagnose};
-};
-constexpr always_diagnose_t always_diagnose{};
-
 auto unused = [](int x) pre<always_prove>(x > 0) { return x; };
 auto unused_static = [](int x) static pre<always_prove>(x > 0) { return x; };
 

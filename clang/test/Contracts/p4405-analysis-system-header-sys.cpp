@@ -13,13 +13,6 @@
 
 #include "p4405-analysis-system-header.h"
 
-struct always_diagnose_t {
-  using assertion_control_object = always_diagnose_t;
-  static constexpr std::contracts::evaluation_semantic_set
-    allowed_semantics{std::contracts::evaluation_semantic::diagnose};
-};
-constexpr always_diagnose_t always_diagnose{};
-
 void
 use(int n)
 {

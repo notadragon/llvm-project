@@ -3,7 +3,7 @@
 
 // D4405R0, "Virtual Functions": an overridden function's postcondition is
 // analyzed in an override shadow with its own analysis semantic: here the
-// build's is ignore, so one labeled always_prove must be proven in every
+// build's is ignore, so one labeled prove_computed must be proven in every
 // override, and the others are not analyzed (no override shadow for E).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-base-post-labels.C
@@ -21,10 +21,10 @@ struct always {
   constexpr evaluation_semantic compute_semantic(evaluation_semantic) const
   { return S; }
 };
-constexpr always<prove> always_prove{};
+constexpr always<prove> prove_computed{};
 
 struct B {
-  virtual int f(int x) post<always_prove>(r: r > 0);  // expected-note {{the predicate of the contract assertion}}
+  virtual int f(int x) post<prove_computed>(r: r > 0);  // expected-note {{the predicate of the contract assertion}}
   virtual int g(int x) post(r: r > 0);
 };
 

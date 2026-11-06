@@ -4731,7 +4731,12 @@ function be skipped; a caller-side one may always be `ignore`.  A label's
 `analysis_semantic()` facet strengthens the analysis evaluation, and a
 `compute_semantic()` result of `prove` or `diagnose` moves to it.  The
 library's `terminating` label also allows `prove`, and `symbolic` also
-`diagnose` and `prove`.
+`diagnose` and `prove`.  With `-fcontracts-p3400`, `<contracts>` declares
+four such labels in `std::contracts::labels`: `prove` and `diagnose`, whose
+`analysis_semantic()` returns that semantic and which leave the other
+evaluations to the configuration, and `always_prove` and `always_diagnose`,
+which allow only `prove` (or `diagnose`), so their assertions are always
+analyzed with it and never checked at run time.
 
 Constant evaluation is never analyzed: a configuration entry for it alone
 (`"constexpr": true`) whose semantic is `prove` or `diagnose` is an error,

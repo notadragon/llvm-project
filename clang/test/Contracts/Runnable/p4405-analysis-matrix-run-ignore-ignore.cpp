@@ -31,12 +31,6 @@ using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 using enum evaluation_semantic;
 
-struct always_diagnose_t {
-  using assertion_control_object = always_diagnose_t;
-  static constexpr evaluation_semantic_set allowed_semantics{diagnose};
-};
-constexpr always_diagnose_t always_diagnose{};
-
 template <evaluation_semantic S>
 struct analyzed {
   using assertion_control_object = analyzed;

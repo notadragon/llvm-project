@@ -154,6 +154,21 @@ label models it when either side does and returns the stronger of the two.
 libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
 `prove`; `all()` and the `never_` labels already hold every enumerator.
 
+The standard labels (D4405R0, "Local Proofs" and "Controlling the Analysis
+Semantic with Labels"): with `-fcontracts-p4405`, libc++'s `<contracts>`
+declares `prove` and `diagnose` in `std::contracts::labels`, of types
+`prove_t` and `diagnose_t`, whose only facet is an `analysis_semantic`
+returning that semantic, so the runtime evaluations keep the configured
+semantic; and `always_prove` and `always_diagnose`, whose allowed set is
+`{prove}` (or `{diagnose}`), so the analysis evaluation is always that and
+the runtime evaluations `ignore`.  Combined with `|`, the facet is the
+stronger one and the allowed sets intersect: `diagnose | always_enforce`
+and `diagnose | terminating` fall back to an `ignore` analysis evaluation,
+while `diagnose` with a label whose `compute_semantic` returns `enforce`
+warns and then enforces.  The std module exports them.  Tests:
+`p4405-std-labels*.cpp`, `Runnable/p4405-std-labels-*-run.cpp` and
+`std-module-contracts-p4405-labels.cpp`.
+
 Tests: `p4405-analysis-*.cpp` (configuration errors, the flag, the opt-in
 lookups, labels, the facet, `compute_semantic`, placement, order, drops,
 the address-of rule and lambda conversions, default arguments, static
@@ -182,7 +197,8 @@ enumerators; the `ContractStmt` fields and their serialization are
 evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
 steps, the libc++ concept, the combined label's member and the
 `terminating` and `symbolic` sets `4200-p3400-core`'s; the `std` module
-export `1160-p2900-base-libcxx`'s; the driver's forwarding
+export, of the concept and of the standard labels,
+`1160-p2900-base-libcxx`'s; the driver's forwarding
 `6900-cross-paper-options`'s.  Likewise for the placement: the body's
 analysis evaluation sits in `EmitContractStmtAsFullStmt`
 (`1100-p2900-base-codegen`), the
@@ -194,8 +210,8 @@ the shadow's substitution and the members and declarations beside its own
 (`1020-p2900-base-ast`).  This commit holds what is the analysis
 evaluation's alone: the flag, its documentation, the facet's detection and
 its diagnostic, the implicit destructor calls' sites and hooks, the array
-new-expression's hook, the address-of rule and its diagnostics, and the
-tests.  The C tests ride with `5000-p4299`.
+new-expression's hook, the address-of rule and its diagnostics, the
+standard labels, and the tests.  The C tests ride with `5000-p4299`.
 
 A call code generation does not emit is never evaluated, so it needs no
 analysis evaluation (notadragon_wg21 DECISIONS.md E169 (13), (14), (18)):
@@ -285,3 +301,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p3400-label-nondependent-template.cpp : *
 - clang/test/Contracts/Runnable/p3400-label-lambda-specifier.cpp : *
 - libcxx/test/std/contracts/p4405_analysis_semantic_label.compile.pass.cpp : *
+- libcxx/include/contracts : @never_enforce:1, @prove_t, @prove, @diagnose_t, @diagnose, @always_prove_t, @always_prove, @always_diagnose_t, @always_diagnose
+- clang/test/Contracts/p4405-std-labels*.cpp : *
+- clang/test/Contracts/Runnable/p4405-std-labels-*.cpp : *
+- clang/test/Contracts/std-module-contracts-p4405-labels.cpp : *

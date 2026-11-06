@@ -26,7 +26,7 @@
 //   ignore_or_prove   ignore    ignore         prove     ignore
 //   qe_or_prove       quick     quick          prove+    quick
 //   ignore_or_diag    ignore    ignore         diagnose  diagnose
-//   always_prove      prove     prove          prove     prove
+//   prove_computed    prove     prove          prove     prove
 //
 // (prove+: the analysis evaluation is prove, and the runtime evaluation
 // quick_enforce; the analysis evaluation, made on its own at each call, is
@@ -46,8 +46,8 @@ struct allow {
   using assertion_control_object = allow;
   static constexpr evaluation_semantic_set allowed_semantics{S...};
 };
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
+struct prove_computed_t {
+  using assertion_control_object = prove_computed_t;
   static constexpr evaluation_semantic_set allowed_semantics{prove};
   constexpr evaluation_semantic compute_semantic(evaluation_semantic) const {
     return prove;
@@ -59,7 +59,7 @@ constexpr allow<diagnose> diagnose_only{};
 constexpr allow<ignore, prove> ignore_or_prove{};
 constexpr allow<quick_enforce, prove> qe_or_prove{};
 constexpr allow<ignore, diagnose> ignore_or_diag{};
-constexpr always_prove_t always_prove{};
+constexpr prove_computed_t prove_computed{};
 
 namespace c_ignore {
 int a(int x) pre<proving_only>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
@@ -68,7 +68,7 @@ int c(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the pr
 int d(int x) pre<ignore_or_prove>(x > 0) { return x; }
 int e(int x) pre<qe_or_prove>(x > 0) { return x; }
 int f(int x) pre<ignore_or_diag>(x > 0) { return x; }
-int g(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int g(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 
 void ae2_calls(int y) {
   a(y); // expected-warning {{contract assertion cannot be proven}}
@@ -85,7 +85,7 @@ int c(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the pr
 int d(int x) pre<ignore_or_prove>(x > 0) { return x; }
 int e(int x) pre<qe_or_prove>(x > 0) { return x; }
 int f(int x) pre<ignore_or_diag>(x > 0) { return x; }
-int g(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int g(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 
 void ae2_calls(int y) {
   a(y); // expected-warning {{contract assertion cannot be proven}}
@@ -102,7 +102,7 @@ int c(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the pr
 int d(int x) pre<ignore_or_prove>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int e(int x) pre<qe_or_prove>(x > 0) { return x; }     // expected-note {{the predicate of the contract assertion}}
 int f(int x) pre<ignore_or_diag>(x > 0) { return x; }  // expected-note {{the predicate of the contract assertion}}
-int g(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int g(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 
 void ae2_calls(int y) {
   a(y); // expected-error {{contract assertion cannot be proven}}
@@ -122,7 +122,7 @@ int c(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the pr
 int d(int x) pre<ignore_or_prove>(x > 0) { return x; }
 int e(int x) pre<qe_or_prove>(x > 0) { return x; }
 int f(int x) pre<ignore_or_diag>(x > 0) { return x; }  // expected-note {{the predicate of the contract assertion}}
-int g(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int g(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
 
 void ae2_calls(int y) {
   a(y); // expected-warning {{contract assertion cannot be proven}}

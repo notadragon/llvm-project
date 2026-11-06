@@ -8,7 +8,7 @@
 // However it is reached: from an entry without the "constexpr" key (here
 // every evaluation is otherwise ignore, so nothing is analyzed), or from a
 // label's allowed set (prove_only, diagnose_only, under ignore) or its
-// compute_semantic (always_prove, under ignore).  Both constant evaluators.
+// compute_semantic (prove_computed_t, under ignore).  Both constant evaluators.
 //
 // Only the constant evaluations are checked here (-fsyntax-only): the
 // preconditions' analysis evaluations would be at the calls, and every
@@ -29,8 +29,8 @@ struct only {
   using assertion_control_object = only;
   static constexpr evaluation_semantic_set allowed_semantics{S};
 };
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
+struct prove_computed_t {
+  using assertion_control_object = prove_computed_t;
   static constexpr evaluation_semantic_set allowed_semantics{prove};
   constexpr evaluation_semantic compute_semantic(evaluation_semantic) const {
     return prove;
@@ -48,12 +48,12 @@ static_assert(fb == -1);
 } // namespace d
 
 namespace lab {
-constexpr int g(int x) pre<only<prove>{}>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int g(int x) pre<only<evaluation_semantic::prove>{}>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int gb = g(-1); // expected-error {{constexpr variable 'gb' must be initialized by a constant expression}}
-constexpr int h(int x) pre<only<diagnose>{}>(x > 0) { return x; } // expected-warning {{contract failed during execution of constexpr function}}
+constexpr int h(int x) pre<only<evaluation_semantic::diagnose>{}>(x > 0) { return x; } // expected-warning {{contract failed during execution of constexpr function}}
 constexpr int hb = h(-1);
 static_assert(hb == -1);
-constexpr int k(int x) pre<always_prove_t{}>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int k(int x) pre<prove_computed_t{}>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int kb = k(-1); // expected-error {{constexpr variable 'kb' must be initialized by a constant expression}}
 } // namespace lab
 

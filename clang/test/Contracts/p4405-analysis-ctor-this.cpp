@@ -16,13 +16,6 @@
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics{evaluation_semantic::prove};
-};
-constexpr always_prove_t always_prove{};
-
 struct T {
   T(int y) pre<always_prove>(this != nullptr && y > 0); // expected-note {{the predicate of the contract assertion}}
   int v = 0;

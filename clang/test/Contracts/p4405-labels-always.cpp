@@ -4,10 +4,10 @@
 // RUN:   -fcontract-configuration-file=%S/p4405-labels-always.json \
 // RUN:   %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
 
-// P4405 with P3400 labels: an always_prove label (allowed_semantics {prove},
-// compute_semantic returning prove) and an always_diagnose label ({diagnose},
-// computing diagnose), as D4405R0 defines them, work whatever semantic the
-// build configures, and so does a label that only restricts the allowed set
+// P4405 with P3400 labels: a label allowing only prove (prove_computed) or
+// only diagnose (diagnose_computed), whose compute_semantic also returns
+// that semantic, works whatever semantic the build configures, and so does
+// a label that only restricts the allowed set, as the standard labels do,
 // to {prove} or {diagnose}: adjusting any semantic to such a set reaches
 // ignore's level, where diagnose and then prove are tried when ignore is not
 // allowed (D3595R1, "Adjusting a Semantic to the Allowed Set").  Each
@@ -30,8 +30,8 @@ struct always {
     return S;
   }
 };
-constexpr always<prove> always_prove{};
-constexpr always<diagnose> always_diagnose{};
+constexpr always<prove> prove_computed{};
+constexpr always<diagnose> diagnose_computed{};
 
 template <evaluation_semantic S>
 struct only {
@@ -42,9 +42,9 @@ constexpr only<prove> prove_only{};
 constexpr only<diagnose> diagnose_only{};
 
 // The default, enforce.
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -57,9 +57,9 @@ void ae2_calls(int y) {
 }
 
 namespace c_ignore {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -73,9 +73,9 @@ void ae2_calls(int y) {
 } // namespace c_ignore
 
 namespace c_observe {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -89,9 +89,9 @@ void ae2_calls(int y) {
 } // namespace c_observe
 
 namespace c_enforce {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -105,9 +105,9 @@ void ae2_calls(int y) {
 } // namespace c_enforce
 
 namespace c_quick_enforce {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -121,9 +121,9 @@ void ae2_calls(int y) {
 } // namespace c_quick_enforce
 
 namespace c_noexcept_observe {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -137,9 +137,9 @@ void ae2_calls(int y) {
 } // namespace c_noexcept_observe
 
 namespace c_noexcept_enforce {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -153,9 +153,9 @@ void ae2_calls(int y) {
 } // namespace c_noexcept_enforce
 
 namespace c_assume {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -169,9 +169,9 @@ void ae2_calls(int y) {
 } // namespace c_assume
 
 namespace c_prove {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 
@@ -185,9 +185,9 @@ void ae2_calls(int y) {
 } // namespace c_prove
 
 namespace c_diagnose {
-int ap(int x) pre<always_prove>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
-int at() pre<always_prove>(true) { return 0; }
-int ad(int x) pre<always_diagnose>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
+int ap(int x) pre<prove_computed>(x > 0) { return x; }    // expected-note {{the predicate of the contract assertion}}
+int at() pre<prove_computed>(true) { return 0; }
+int ad(int x) pre<diagnose_computed>(x > 0) { return x; } // expected-note {{the predicate of the contract assertion}}
 int op(int x) pre<prove_only>(x > 0) { return x; }      // expected-note {{the predicate of the contract assertion}}
 int od(int x) pre<diagnose_only>(x > 0) { return x; }   // expected-note {{the predicate of the contract assertion}}
 

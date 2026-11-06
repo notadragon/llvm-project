@@ -21,21 +21,6 @@
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 
-// The paper's always_prove label, and always_diagnose, "defined the same
-// way".
-struct always_prove_t {
-  using assertion_control_object = always_prove_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics = {evaluation_semantic::prove};
-};
-constexpr always_prove_t always_prove{};
-struct always_diagnose_t {
-  using assertion_control_object = always_diagnose_t;
-  static constexpr evaluation_semantic_set
-    allowed_semantics = {evaluation_semantic::diagnose};
-};
-constexpr always_diagnose_t always_diagnose{};
-
 void f1(int x) pre<always_prove>(sizeof(x) == sizeof(int));
 void f2(int x) pre<always_prove>(x > 0);  // expected-note {{precondition here}}
 void f3(int x) pre<always_diagnose>(x > 0);  // expected-note {{precondition here}}

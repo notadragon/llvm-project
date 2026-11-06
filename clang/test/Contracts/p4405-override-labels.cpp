@@ -4,7 +4,7 @@
 // D4405R0, "Virtual Functions": each override obligation is an analysis
 // evaluation of the overrider's precondition, with that precondition's
 // own analysis semantic: here the build's is ignore, so only a
-// precondition labeled always_prove is analyzed in the override shadow.
+// precondition labeled prove_computed is analyzed in the override shadow.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-labels.C
 
@@ -22,7 +22,7 @@ struct always {
     return S;
   }
 };
-constexpr always<prove> always_prove{};
+constexpr always<prove> prove_computed{};
 
 struct B {
   virtual int f(int x) pre(x > 0);
@@ -31,11 +31,11 @@ struct B {
 
 struct D : B {
   int f(int x) override         // expected-error {{cannot be proven for a call through 'B::f'}} expected-remark {{override shadow: not proven}}
-    pre<always_prove>(x > 1)    // expected-note {{the predicate of the contract assertion}}
+    pre<prove_computed>(x > 1)    // expected-note {{the predicate of the contract assertion}}
     pre(x > 2)                  // not analyzed: ignore
   { return x; }
   int g(int x) override         // expected-remark {{override shadow: proven, conditional}}
-    pre<always_prove>(x >= 1)
+    pre<prove_computed>(x >= 1)
   { return x; }
 };
 
