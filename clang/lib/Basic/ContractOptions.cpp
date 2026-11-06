@@ -333,12 +333,30 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           << static_cast<unsigned>(Ty);
     };
 
+    // No configuration string is cut at, or kept whole with, a NUL: one
+    // holding a NUL is an error, whichever field it is (notadragon_wg21
+    // DECISIONS.md E192 (1)(a), E193 (1)).  llvm::json decodes "\u0000" into
+    // the string, so the check sees it.  Within, if not empty, names the
+    // object Key belongs to.  Return true, after diagnosing it, if Str holds
+    // a NUL.
+    auto reportNul = [&](llvm::StringRef Str, llvm::StringRef Key,
+                         llvm::StringRef Within = {}) {
+      if (!Str.contains('\0'))
+        return false;
+      Diags.Report(diag::err_contract_config_string_nul)
+          << Key << static_cast<unsigned>(!Within.empty()) << Within
+          << static_cast<unsigned>(I) << SourceDesc;
+      return true;
+    };
+
     if (const auto *SemVal = OutputObj->get("semantic")) {
       auto SemStr = SemVal->getAsString();
       if (!SemStr) {
         reportWrongType("semantic", EJT_String);
         continue;
       }
+      if (reportNul(*SemStr, "semantic"))
+        continue;
       auto Sem = semanticFromString(*SemStr);
       if (!Sem) {
         Diags.Report(diag::err_contract_config_invalid_semantic)
@@ -371,6 +389,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("name", EJT_String);
           continue;
         }
+        if (reportNul(*NameStr, "name", "dynamic"))
+          continue;
         E.DynName = NameStr->str();
       } else {
         Diags.Report(diag::err_contract_config_dynamic_missing_name)
@@ -384,6 +404,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("linkage", EJT_String);
           continue;
         }
+        if (reportNul(*LinkageStr, "linkage"))
+          continue;
         if (*LinkageStr == "C++") {
           E.DynLinkage = ContractDynamicLinkage::CXX;
         } else if (*LinkageStr == "C") {
@@ -466,6 +488,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("kind", EJT_String);
           continue;
         }
+        if (reportNul(*KindStr, "kind"))
+          continue;
         auto K = kindFromString(*KindStr);
         if (!K) {
           Diags.Report(diag::err_contract_config_invalid_kind)
@@ -481,13 +505,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("group", EJT_String);
           continue;
         }
-        // A configured group name holding a NUL byte is an error, not kept
-        // or cut at the NUL (notadragon_wg21 DECISIONS.md E192 (1)(a)).
-        if (GroupStr->contains('\0')) {
-          Diags.Report(diag::err_contract_config_group_nul)
-              << static_cast<unsigned>(I) << SourceDesc;
+        if (reportNul(*GroupStr, "group"))
           continue;
-        }
         E.Group = GroupStr->str();
       }
 
@@ -502,6 +521,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
               reportWrongType("location", EJT_String);
               continue;
             }
+            if (reportNul(*LocStr, "location", "caller"))
+              continue;
             if (!parseLocationString(*LocStr, E.CallerLocationFile,
                                      E.CallerLocationLines,
                                      E.CallerLocationColumn)) {
@@ -516,6 +537,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
               reportWrongType("namespace", EJT_String);
               continue;
             }
+            if (reportNul(*NsStr, "namespace", "caller"))
+              continue;
             if (NsStr->empty()) {
               Diags.Report(diag::err_contract_config_empty_namespace)
                   << 1 << static_cast<unsigned>(I) << SourceDesc;
@@ -548,6 +571,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("namespace", EJT_String);
           continue;
         }
+        if (reportNul(*NsStr, "namespace"))
+          continue;
         if (NsStr->empty()) {
           Diags.Report(diag::err_contract_config_empty_namespace)
               << 0 << static_cast<unsigned>(I) << SourceDesc;
@@ -562,6 +587,8 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("location", EJT_String);
           continue;
         }
+        if (reportNul(*LocStr, "location"))
+          continue;
         if (!parseLocationString(*LocStr, E.LocationFile, E.LocationLines,
                                  E.LocationColumn)) {
           Diags.Report(diag::err_contract_config_malformed_location)
