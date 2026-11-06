@@ -166,4 +166,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-904 | Run-time mirror of edgcpp_compiler `p3400groups/run_string_view`: with quick_enforce and `safety:ignore`, string_view names `"safety\0x"`, `"safety\0"`, `"safety\0.x"` are checked at run time; `"safety.x\0y"`, a name after a NUL-holding one, and a `const char*` `"safety\0x"` are ignored | task | `clang/test/Contracts/Runnable/` |
