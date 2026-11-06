@@ -31,6 +31,13 @@ the two lookup requirements, redeclaration matching, the diagnostics
 without P3400 or without the option, P3400's subsumption, and the
 feature-test macros and libc++ declarations.
 
+"Running a program that uses contracts" documents the run-time
+requirement of `libcontracts.so.1`: a program linked with contracts on
+(and, through libc++'s linker script, every `-stdlib=libc++` program)
+needs it, and when Clang is installed outside the system's library path
+`-frtlib-add-rpath`, `-Wl,-rpath` or `LD_LIBRARY_PATH` supplies its
+directory, as for the installation's `libc++.so.1`.
+
 It comes after the options it documents and the sections it refers to.
 
 ## Compile gap

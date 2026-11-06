@@ -4385,6 +4385,30 @@ their order.
   options and never warns.  The warnings are in
   `-Wunused-command-line-argument`.
 
+(contracts-runtime-library)=
+
+#### Running a program that uses contracts
+
+A C++ program that Clang links with contracts enabled (by `-std=c++26` or
+a later standard, `-fcontracts`, or a per-paper option) depends on
+`libcontracts.so.1`, the shared contracts runtime this branch installs
+beside libc++, in `<prefix>/lib/x86_64-unknown-linux-gnu` on x86-64 Linux.
+With `-stdlib=libc++` every C++ program depends on it, whatever the
+options, since libc++'s `libc++.so` names it.  When Clang is installed
+outside the system's library path the dynamic loader does not find it,
+and the program fails to start ("libcontracts.so.1: cannot open shared
+object file"), just as one linked against the installation's
+`libc++.so.1` does.  Any of these makes the directory known:
+
+* `-frtlib-add-rpath` when linking, which adds the installation's runtime
+  directories to the program's `RUNPATH`;
+* `-Wl,-rpath,<prefix>/lib/x86_64-unknown-linux-gnu` when linking;
+* `LD_LIBRARY_PATH=<prefix>/lib/x86_64-unknown-linux-gnu` when running.
+
+With libstdc++ these cover `libcontracts.so.1` only: a libstdc++ from a
+GCC installation outside the system's library path needs that
+installation's library directory as well.
+
 (p4451-terminating)=
 
 #### Terminating contract assertions
