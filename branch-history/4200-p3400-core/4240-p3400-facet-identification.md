@@ -40,7 +40,12 @@ the range once: one counts the names, stopping one past the cap, one returns
 their lengths and one all their characters, so the reading costs time
 linear in the size of the names (notadragon_wg21 DECISIONS.md E190).  A
 name is read within the full-expression that dereferences the iterator, so
-an iterator may return its names by value.
+an iterator may return its names by value.  Each name is read whole: a
+`string_view` name is its `size()` bytes, NUL bytes included
+(notadragon_wg21 DECISIONS.md E191 (a)), a `const char*` name the bytes
+before its NUL; the configuration matches it hierarchically on all of its
+bytes, so `"safety\0x"sv` is not the `safety` group and `"safety.x\0y"sv` is
+within it.
 
 A `group_names` that is not such a range gives the label no groups, as an
 absent one does.  One that is, but whose reading is not a constant
@@ -73,6 +78,8 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/p3400-group-names-too-many.cpp : *
 - clang/test/Contracts/p3400-group-names-too-many-string-view.cpp : *
 - clang/test/Contracts/p3400-group-names-read-in-full.cpp : *
+- clang/test/Contracts/p3400-group-names-string-view-nul.cpp : *
+- clang/test/Contracts/p3400-group-names-reported-once.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-combined.cpp : *

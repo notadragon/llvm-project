@@ -1657,11 +1657,14 @@ public:
       : S(S), C(S.Context), Range(Range), Loc(Loc),
         NameTy(getGroupNameType(S, Loc)) {}
 
-  /// The names, each read up to its first NUL (the configuration matches
-  /// names as C strings); std::nullopt if a reader does not form, is not a
-  /// constant expression (NotConstant), or the range does not end within
-  /// MaxNames names (TooMany).  The count is read, and checked against the
-  /// cap, before any name is.
+  /// The names, each read whole: a string_view name is its size() bytes,
+  /// NUL bytes included (notadragon_wg21 DECISIONS.md E191 (a)), a const
+  /// char* name the bytes before its NUL.  The configuration matches a name
+  /// hierarchically on all of its bytes, so "safety\0x" is not the safety
+  /// group, while "safety.x\0y" is within it.  std::nullopt if a reader
+  /// does not form, is not a constant expression (NotConstant), or the range
+  /// does not end within MaxNames names (TooMany).  The count is read, and
+  /// checked against the cap, before any name is.
   std::optional<SmallVector<std::string>> read() {
     uint64_t Count;
     if (const ConstantArrayType *AT = C.getAsConstantArrayType(Range->getType()))
@@ -1703,7 +1706,6 @@ public:
       for (uint64_t I = 0; I != L; ++I)
         Str.push_back(static_cast<char>(Chars[Pos + I]));
       Pos += L;
-      Str.resize(std::min(Str.size(), Str.find('\0')));
       Names.push_back(std::move(Str));
     }
     return Names;

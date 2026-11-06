@@ -10,7 +10,8 @@
 // to Clang's cap of 4096 names, p3400-group-names-too-many.cpp).  A name
 // longer than 256 characters selects its own group and not the group of its
 // first 256 characters; a name holding the bytes 0xFE or 0xFF is not the
-// name without them, and a later name in the same range is still read; and
+// name without them, and a later name in the same range is still read; a
+// newline does not split a name, so "x\nsafety" is not "safety"; and
 // a range of 254, 255, 256 or 300 names is read to its last name.  Each
 // configured group maps to ignore and everything else is enforced, so an
 // assertion that selects the wrong group fails during constant evaluation.
@@ -91,6 +92,19 @@ constexpr int f_ff_safety(int x) {
   return 1;
 }
 static_assert(f_ff_safety(-1));
+
+// A newline inside a name does not split it: "x\nsafety" is not "safety",
+// so enforced.
+struct newline_t {
+  using assertion_control_object = newline_t;
+  static constexpr const char *group_names[1] = {"x\nsafety"};
+};
+constexpr newline_t l_newline{};
+constexpr int f_newline(int x) {
+  contract_assert<l_newline>(x > 0); // expected-error {{contract failed during execution of constexpr function}}
+  return 1;
+}
+static_assert(f_newline(-1)); // expected-error {{static assertion expression is not an integral constant expression}} expected-note 0+ {{}}
 
 // N names, only the last "safety": read in full, so ignored.
 struct name_iterator {
