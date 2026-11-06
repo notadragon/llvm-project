@@ -481,6 +481,13 @@ void ContractOptions::parseConfigJSON(DiagnosticsEngine &Diags,
           reportWrongType("group", EJT_String);
           continue;
         }
+        // A configured group name holding a NUL byte is an error, not kept
+        // or cut at the NUL (notadragon_wg21 DECISIONS.md E192 (1)(a)).
+        if (GroupStr->contains('\0')) {
+          Diags.Report(diag::err_contract_config_group_nul)
+              << static_cast<unsigned>(I) << SourceDesc;
+          continue;
+        }
         E.Group = GroupStr->str();
       }
 

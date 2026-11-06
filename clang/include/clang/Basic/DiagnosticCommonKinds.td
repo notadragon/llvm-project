@@ -539,6 +539,9 @@ def err_contract_config_malformed_location : Error<
 def err_contract_config_empty_namespace : Error<
   "'namespace'%select{| in 'caller'}0 in entry %1 of contract configuration "
   "from %2 must not be empty">;
+def err_contract_config_group_nul : Error<
+  "'group' in entry %0 of contract configuration from %1 must not contain a "
+  "null character">;
 def err_contract_config_analysis : Error<
   "%select{'analysis' and 'caller' cannot both appear in 'match'|"
   "an entry matching 'analysis' cannot have a 'dynamic' output|"
