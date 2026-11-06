@@ -8,9 +8,9 @@
 // the constexpr step limit is an error, with the evaluator's note of the
 // limit, rather than a label silently in no group.  No header: the names
 // are read as const char*, and nothing else here comes near the lowered
-// limit.  Each name is read in an evaluation of its own, so the limit
-// bounds one read, not the whole range; Clang's cap on the number of names
-// is p3400-group-names-too-many.cpp.
+// limit.  The range is walked once per reading (the count, the lengths,
+// the characters), so the limit bounds one such walk; the cap on the
+// number of names is p3400-group-names-too-many.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3400-group-names-ops-limit.C
 

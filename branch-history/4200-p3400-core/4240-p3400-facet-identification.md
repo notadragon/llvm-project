@@ -33,16 +33,23 @@ as a range-based for would -- `begin`/`end` as members or by
 argument-dependent lookup, the iterator incremented until it equals the
 end -- converting each element to `std::string_view`, or to `const char*`
 when `<string_view>` is not declared, so a span, an `initializer_list` or a
-user-defined range is read in full.  Every fact (the count, a name's length,
-its characters) is read by constant-evaluating an expression built for it.
+user-defined range is read in full.  It is read by constant-evaluating
+calls to three reader functions built for it -- a constexpr function taking
+`group_names` by reference, with the iterator in a local -- each walking
+the range once: one counts the names, stopping one past the cap, one returns
+their lengths and one all their characters, so the reading costs time
+linear in the size of the names (notadragon_wg21 DECISIONS.md E190).  A
+name is read within the full-expression that dereferences the iterator, so
+an iterator may return its names by value.
 
 A `group_names` that is not such a range gives the label no groups, as an
 absent one does.  One that is, but whose reading is not a constant
 expression -- undefined behaviour in its `begin`, a name that is not a
 constant, the constexpr step limit -- is an error, "group_names facet of
 assertion-control object T must be usable in a constant expression",
-followed by the evaluator's notes, and so is a range longer than the 4096
-names the reader reads (notadragon_wg21 DECISIONS.md E189 (a), E187 (a)):
+followed by the evaluator's notes; and a `group_names` of more than 4096
+names, range or array, is an error, counted before any name is read
+(notadragon_wg21 DECISIONS.md E189 (a), E187 (a), E190):
 otherwise the label would silently be in no group, and its assertions
 configured as unlabelled.  The diagnostics are issued after the reading's
 SFINAE trap.
@@ -64,6 +71,7 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/p3400-group-names-not-constant.cpp : *
 - clang/test/Contracts/p3400-group-names-steps-limit.cpp : *
 - clang/test/Contracts/p3400-group-names-too-many.cpp : *
+- clang/test/Contracts/p3400-group-names-too-many-string-view.cpp : *
 - clang/test/Contracts/p3400-group-names-read-in-full.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *
