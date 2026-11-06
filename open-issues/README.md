@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-907
+**Next ID:** CLANG-908
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
 | CLANG-906 | Mirror edgcpp_compiler `p3400groups/name_bytes` (EDG-182): a label group name `"a\nb"` matches a JSON group `"a\nb"` and not `"a\u0001b"`; a label `"z\0"` does not match `"z0"` | task | `clang/test/Contracts/` |
+| CLANG-907 | A NUL in any JSON contract configuration string field other than `group` (`kind`, `semantic`, `location`, `namespace`, the `caller` namespace/location, the `dynamic` name, and any other string) is kept whole and accepted; make it an error worded like CLANG-905's, file and inline forms (notadragon_wg21 DECISIONS.md E193 (1), 2026-11-06).  No character-set rule for JSON group names (E193 (2)) | task | `clang/lib/Basic/ContractOptions.cpp` |
