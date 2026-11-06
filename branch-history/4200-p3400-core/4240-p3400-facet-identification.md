@@ -80,6 +80,8 @@ configured as if unlabelled and nothing says so.
 - clang/test/Contracts/p3400-group-names-read-in-full.cpp : *
 - clang/test/Contracts/p3400-group-names-string-view-nul.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-names-string-view-nul-run.cpp : *
+- clang/test/Contracts/p3400-group-names-bytes.cpp : *
+- clang/test/Contracts/p3400-group-names-bytes.json : *
 - clang/test/Contracts/p3400-group-names-reported-once.cpp : *
 - clang/test/Contracts/Runnable/p3400-facet-group-const.cpp : *
 - clang/test/Contracts/Runnable/p3400-group-basic.cpp : *

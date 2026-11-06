@@ -166,4 +166,3 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-906 | Mirror edgcpp_compiler `p3400groups/name_bytes` (EDG-182): a label group name `"a\nb"` matches a JSON group `"a\nb"` and not `"a\u0001b"`; a label `"z\0"` does not match `"z0"` | task | `clang/test/Contracts/` |
