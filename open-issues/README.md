@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-903
+**Next ID:** CLANG-904
 
 ## Layout
 
@@ -166,3 +166,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-903 | Mirror edgcpp_compiler `p3400groups/read_errors` (EDG-177) and `p3400groups/read_string_view`: a group name holding a newline (`"x\nsafety"`) is not in the `safety` group; a `std::string_view` name holding a NUL (`"safety\0x"sv`) currently selects `safety` (pin today's behaviour; see notadragon_wg21 DECISIONS.md E191) | task | `clang/test/Contracts/` |
