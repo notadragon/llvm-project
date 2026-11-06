@@ -166,4 +166,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
-| CLANG-903 | Mirror edgcpp_compiler `p3400groups/read_errors` (EDG-177) and `p3400groups/read_string_view`: a group name holding a newline (`"x\nsafety"`) is not in the `safety` group; a `std::string_view` name holding a NUL (`"safety\0x"sv`) currently selects `safety` (pin today's behaviour; see notadragon_wg21 DECISIONS.md E191) | task | `clang/test/Contracts/` |
+| CLANG-903 | Mirror edgcpp_compiler `p3400groups/read_errors` (EDG-177) and `p3400groups/read_string_view`: a group name holding a newline (`"x\nsafety"`) is not in the `safety` group; a `std::string_view` name holding a NUL (`"safety\0x"sv`) is read whole (length from the view) and so does not select `safety` -- today Sema stops at the NUL; fix (notadragon_wg21 DECISIONS.md E191 (a), 2026-11-05) | task | `clang/test/Contracts/` |
