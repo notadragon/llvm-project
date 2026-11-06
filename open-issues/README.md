@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-905
+**Next ID:** CLANG-906
 
 ## Layout
 
@@ -167,3 +167,4 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
 | CLANG-904 | Run-time mirror of edgcpp_compiler `p3400groups/run_string_view`: with quick_enforce and `safety:ignore`, string_view names `"safety\0x"`, `"safety\0"`, `"safety\0.x"` are checked at run time; `"safety.x\0y"`, a name after a NUL-holding one, and a `const char*` `"safety\0x"` are ignored | task | `clang/test/Contracts/Runnable/` |
+| CLANG-905 | A JSON contract configuration group name holding a NUL (`"group": "safety\u0000x"`) is kept whole (llvm::json decodes `\u0000`); reject it with an error, as gnu_gcc will (notadragon_wg21 DECISIONS.md E192 (1)(a), 2026-11-05).  Check every place a configured group name is read from JSON | task | `clang/lib/Basic/ContractOptions.cpp` |
