@@ -26,7 +26,7 @@
 // (implied by -fcontracts-p4405), where sound proofs (s, whose own assertion
 // is terminating by the configuration) are assumed in both,
 // while h1, h3 and h4 are proven (conditionally) only with the option.
-// (Clang's own test: gnu_gcc's shadows share the real call graph.)
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises-same-code.C
 
 int idx(int x) post(r : r == 0) { return x; }
 int h1(int x) {

@@ -19,8 +19,8 @@
 // assumed).  Clang's shadows live in a proof module of their own, so the
 // real code never sees them as callers.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-real-inlining.C
-// (GCC-907, which GCC's shadow does change).
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-same-code-called-once.C
+// (GCC-907); see also p4405-shadow-same-code-*.cpp.
 
 extern int sink(int);
 

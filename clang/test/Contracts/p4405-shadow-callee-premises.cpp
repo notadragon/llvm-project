@@ -20,7 +20,7 @@
 // shadow assumes with or without the option.  With
 // -fno-contracts-prove-callee-premises, h1, h3, h4 and h5 are errors, as
 // before the option (CLANG-911).
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-inlined-premise.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises.C
 
 #include <contracts>
 using namespace std::contracts::labels;

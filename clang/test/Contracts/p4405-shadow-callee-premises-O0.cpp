@@ -7,7 +7,7 @@
 // D4405 (-fcontracts-prove-callee-premises): at -O0 there is no proof
 // shadow, so no premise copy, and the option changes nothing: the same
 // diagnostics (folding alone proves neither) and the same code.
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-inlined-premise.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises-O0.C
 
 #include <contracts>
 using namespace std::contracts::labels;

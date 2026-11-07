@@ -8,7 +8,7 @@
 // -fcontracts-prove-assume (implied by -fcontracts-p4405) it never becomes
 // an assumption.  h's proof relies on idx's postcondition: the real code
 // keeps comparing i with 0.  s's proof needs no premise: sound, and assumed.
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-inlined-premise.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises-not-assumed.C
 
 #include <contracts>
 using namespace std::contracts::labels;

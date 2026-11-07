@@ -23,7 +23,7 @@
 // every assertion analyzed (-fcontract-analysis-semantic=diagnose), where an
 // ignored postcondition after its own analysis evaluation is assumed in the
 // copy, though a shadow leaves it to that evaluation's obligation.
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-inlined-premise.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises-bindels.C
 
 #include <contracts>
 using namespace std::contracts::labels;
