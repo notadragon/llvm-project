@@ -27,8 +27,12 @@ static const ContractProofStrategy *const ContractProofStrategies[] = {
 };
 
 ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
-                                           const LangOptions &LangOpts) {
+                                           const LangOptions &LangOpts,
+                                           bool *AlwaysFalse) {
   bool AnySound = false, AnyConditional = false, AnyDeferred = false;
+  // DECISIONS.md E195: a strategy found the predicate false wherever it is
+  // evaluated; one that defers may still find the evaluation never reached.
+  bool FoldedFalse = false;
   for (const ContractProofStrategy *const *I = ContractProofStrategies; *I;
        ++I) {
     const ContractProofStrategy *S = *I;
@@ -40,9 +44,19 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
            "a conditional proof from a strategy that relies on nothing");
     assert((R != ContractProofResult::Deferred || S->PlaceDeferred) &&
            "a deferral from a strategy that cannot place it");
+    if (FoldedFalse) {
+      if (R == ContractProofResult::Deferred) {
+        *AlwaysFalse = true;
+        return R;
+      }
+      continue;
+    }
     switch (R) {
     case ContractProofResult::AlwaysFalse:
-      return R;
+      if (!AlwaysFalse)
+        return R;
+      FoldedFalse = true;
+      break;
     case ContractProofResult::Sound:
       // DECISIONS.md E169: nested evaluations are decided only where a
       // deferring strategy places them, so such a strategy is still asked.
@@ -60,6 +74,8 @@ ContractProofResult CodeGen::proveContract(const ContractProofQuery &Q,
       break;
     }
   }
+  if (FoldedFalse)
+    return ContractProofResult::AlwaysFalse;
   if (AnyDeferred && Q.HasNested)
     return ContractProofResult::Deferred;
   if (AnySound)

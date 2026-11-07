@@ -9,6 +9,11 @@
 // gave each parameter the argument before its own, so s(1, -1) was proven
 // with b == 1.  Also a static lambda, whose predicate names no capture, and
 // a lambda: their preconditions are proven at a call from the arguments.
+// The always-false calls are in functions of their own: at -O2 an
+// evaluation found always false where the proof shadow reaches it is a
+// premise for the rest of its path (notadragon_wg21 DECISIONS.md E195,
+// E196 item 1), so a later always-false call there would be proven
+// conditionally.
 //
 // Mirror: none (Clang's own argument mapping).
 
@@ -19,6 +24,11 @@ struct S {
 int use(S s) {
   int r = s(1, -1); // expected-error {{contract predicate is always false}}
   r += s(-1, 1);
+  return r;
+}
+
+int use2() {
+  int r = 0;
   auto l = [](int a, int b) static pre(b > 0) { return a + b; }; // expected-note {{the predicate of the contract assertion}}
   r += l(-1, 1);
   r += l(1, -1); // expected-error {{contract predicate is always false}}

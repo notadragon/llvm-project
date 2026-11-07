@@ -1028,8 +1028,11 @@ bool CodeGen::decideContractProofs(
         : R.Decision == cs::TakenSound     ? ContractProofResult::Sound
         : O == Outcome::Sound              ? ContractProofResult::Sound
         : O == Outcome::Conditional        ? ContractProofResult::Conditional
-        : O == Outcome::AlwaysFalse        ? ContractProofResult::AlwaysFalse
-                                           : ContractProofResult::Unproven);
+        // DECISIONS.md E195: a predicate folding found false is always false
+        // wherever its marker survives, and when nothing decided it.
+        : O == Outcome::AlwaysFalse || (R.Flags & cs::FoldedFalse)
+            ? ContractProofResult::AlwaysFalse
+            : ContractProofResult::Unproven);
   }
   SmallVector<ContractProofResult, 16> Effective;
   SmallVector<SmallVector<unsigned, 2>, 16> Causes;

@@ -153,6 +153,12 @@ struct ContractProofQuery {
   /// For a nested evaluation, the frame its call's arguments are folded in
   /// (that of the predicate holding the call); null otherwise.
   const ContractFoldFrame *OuterFrame = nullptr;
+  /// notadragon_wg21 DECISIONS.md E195: deferred though a strategy answering
+  /// at once found the predicate false wherever it is evaluated
+  /// (proveContract's \p AlwaysFalse): the deferring strategy then decides
+  /// only whether the evaluation is reached -- proven if it never is, "always
+  /// false" otherwise.
+  bool FoldedFalse = false;
 };
 
 /// A proving strategy.  A plain aggregate, so that the registry is
@@ -185,8 +191,15 @@ struct ContractProofStrategy {
 /// Unproven.  For an evaluation with nested ones (\p Q.HasNested), only
 /// AlwaysFalse wins at once, and Deferred is preferred to Sound and
 /// Conditional.
+///
+/// notadragon_wg21 DECISIONS.md E195: an evaluation that is never reached is
+/// proven -- reaching no point is a proof.  So with \p AlwaysFalse non-null,
+/// an AlwaysFalse answer is deferred too if a later strategy defers \p Q,
+/// and *\p AlwaysFalse is then set: that strategy decides whether the
+/// evaluation is reached (ContractProofQuery::FoldedFalse).
 ContractProofResult proveContract(const ContractProofQuery &Q,
-                                  const LangOptions &LangOpts);
+                                  const LangOptions &LangOpts,
+                                  bool *AlwaysFalse = nullptr);
 
 /// Have the enabled deferring strategy that holds \p Q's evaluation -- or,
 /// with \p Defer, the first that accepts it -- place its marker; return

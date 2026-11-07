@@ -59,6 +59,17 @@
 // evaluation or check it belongs to (E169 (9), (11)): a diagnostic the two
 // both make is issued once for that place.
 //
+// An evaluation that folding finds always false is deferred to the shadow
+// all the same (notadragon_wg21 DECISIONS.md E195): reaching no point is a
+// proof.  Its obligation (flag FoldedFalse) is proven when its marker is
+// removed as unreachable -- soundly unless the shadow is conditional -- and
+// "always false" wherever the marker survives, or when nothing decides it,
+// whatever else the shadow relies on.  Under -fcontracts-prove-assume a sound
+// proof of it assumes `false' where the evaluation is, which says no more
+// than the proof did: the point is never reached in a program without
+// undefined behavior.  A nested evaluation keeps folding's answer: it is
+// decided with the one it is nested in.
+//
 // ContractProveShadow.cpp is the code generation side, ContractShadowDecide.cpp
 // the back end side; this header is what they, ContractProveOverride.cpp,
 // CodeGenModule, CodeGenFunction and BackendUtil share.
@@ -155,6 +166,8 @@ enum : unsigned {
   Unshadowed = 8,      // emitted somewhere no shadow covers: unproven
   Override = 16,       // an override pair's: "... for a call through 'B::f'"
   OverrideShadow = 32, // decided in its pair's override shadow
+  FoldedFalse = 64,    // its predicate is false wherever it is evaluated
+                       // (DECISIONS.md E195): proven only if never reached
 };
 
 /// The decision recorded for an obligation by code generation.

@@ -41,7 +41,7 @@ int g2(int x) pre(x != 0);      // o0-note {{precondition of a call in the predi
                                 // o0-note {{the predicate of the contract assertion}}
 int g2(int) { return 1; }
 int g3(int x) pre(x != 0);      // expected-note {{precondition of a call in the predicate is always false}} \
-                                // expected-note {{the predicate of the contract assertion}}
+                                // o0-note {{the predicate of the contract assertion}}
 int g3(int x) { return 10 / x; }
 int g4(int x) pre(x != 0);      // o0-note {{precondition of a call in the predicate cannot be proven}} \
                                 // o0-note {{the predicate of the contract assertion}}
@@ -66,9 +66,14 @@ int guarded(int y) {
   return y;
 }
 
+// At -O2 the evaluation at the call in the check is not diagnosed: folding
+// finds it always false, but the proof shadow decides whether it is reached
+// (DECISIONS.md E195), and the analysis evaluation's copy of g3(0), earlier
+// in the shadow, divides by zero, so it is not (E169 (7): a conditional
+// proof).  At -O0 both are diagnosed.
 int always_false(int y) {
   contract_assert(              // expected-error {{contract assertion cannot be proven}}
-    g3(0) != 7);                // expected-error {{contract predicate is always false}}
+    g3(0) != 7);                // o0-error {{contract predicate is always false}}
   return y;
 }
 

@@ -568,6 +568,8 @@ unsigned CodeGen::addContractObligation(CodeGenModule &CGM,
     O.Flags |= cs::CallerSide;
   if (Q.CGF && Q.CGF->isInContractShadowLoop())
     O.Flags |= cs::InLoop;
+  if (Q.FoldedFalse)
+    O.Flags |= cs::FoldedFalse;
   if (Q.Override) {
     O.Flags |= cs::Override;
     if (Q.OverrideShadow)

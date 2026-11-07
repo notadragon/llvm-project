@@ -574,14 +574,19 @@ void CodeGenModule::diagnoseUnprovenContract(
   const ContractStmt *Chain[] = {&S};
   Query.HasNested = hasNestedContractEvaluations(
       getContext(), S.getCond(), Fold ? &Frame : nullptr, Chain);
-  ContractProofResult Proof = proveContract(Query, getLangOpts());
+  // DECISIONS.md E195: one folding finds always false is deferred all the
+  // same if a strategy can tell whether it is reached.
+  bool FoldedFalse = false;
+  ContractProofResult Proof = proveContract(Query, getLangOpts(), &FoldedFalse);
   if (isContractProofProven(Proof) && !Query.HasNested)
     return;
-  if (Proof == ContractProofResult::Deferred &&
-      placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/true))
-    return;
-  if (Proof == ContractProofResult::Deferred)
-    Proof = ContractProofResult::Unproven;
+  if (Proof == ContractProofResult::Deferred) {
+    Query.FoldedFalse = FoldedFalse;
+    if (placeDeferredContractProof(Query, getLangOpts(), /*Defer=*/true))
+      return;
+    Proof = FoldedFalse ? ContractProofResult::AlwaysFalse
+                        : ContractProofResult::Unproven;
+  }
   // Decided at once: so are the nested evaluations, by folding.
   SmallVector<ContractNestedEvaluation, 4> Nested;
   if (Query.HasNested)

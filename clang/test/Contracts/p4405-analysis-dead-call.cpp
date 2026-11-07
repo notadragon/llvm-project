@@ -35,12 +35,14 @@
 //   lambda's body as a function of its own.
 // - `agg': the dead arm of a `?:' of class type is emitted all the same
 //   (CGExprAgg does not fold), so g3's precondition there is always false
-//   at every -O level.
+//   at -O0; from -O1 the proof shadow finds it never reached, as it does
+//   `h4' and `th4' (notadragon_wg21 DECISIONS.md E195: an evaluation never
+//   reached is proven).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-dead-call.C
 // (gnu_gcc, PC4b-GCC); `a1', `s1', `lam', `agg' are Clang's.
 
-int g3(int x) pre(x != 0);      // expected-note 12 {{the predicate of the contract assertion}}
+int g3(int x) pre(x != 0);      // expected-note 9 {{the predicate of the contract assertion}} o0-note 3 {{the predicate of the contract assertion}}
 int g3(int x) { return 10 / x; }
 int g4(int x) pre(x != 0);
 int g4(int x) { return 10 / x; }
@@ -75,11 +77,11 @@ int live4(int y) { if (0) return y; else return g3(0); }  // expected-error {{co
 int live5(int y) { if (1) return g3(0); return y; }  // expected-error {{contract predicate is always false}}
 int live6(int y) { if (0) return y; return g3(0); }  // expected-error {{contract predicate is always false}}
 bool live7() { return 0 && g3(0) || g3(0); }  // expected-error {{contract predicate is always false}}
-int h4(int y) { return y > 0 && y < 0 ? g3(0) : y; }  // expected-error {{contract predicate is always false}}
+int h4(int y) { return y > 0 && y < 0 ? g3(0) : y; }  // o0-error {{contract predicate is always false}}
 
 struct S { int v; S(int v) : v(v) {} };
 S mk(int);
-S agg() { return 1 ? S(1) : mk(g3(0)); }  // expected-error {{contract predicate is always false}}
+S agg() { return 1 ? S(1) : mk(g3(0)); }  // o0-error {{contract predicate is always false}}
 
 // Predicates: the nested walk, unchanged.
 int h7(int y) { contract_assert((1 ? g4(1) : g3(0)) == 10); return y; }  // o0-error {{contract assertion cannot be proven}}
@@ -102,7 +104,7 @@ template <int N> int tn3(int y) { if (N) return g3(0); return y; }
 template <int N> int tn6() { if constexpr (N) return g3(0); return 1; }
 template <typename T> int tlive1() { return 0 ? 2 : g3(0); }  // expected-error {{contract predicate is always false}}
 template <int N> bool tlive2() { return N && g3(0); }  // expected-error {{contract predicate is always false}}
-template <typename T> int th4(int y) { return y > 0 && y < 0 ? g3(0) : y; }  // expected-error {{contract predicate is always false}}
+template <typename T> int th4(int y) { return y > 0 && y < 0 ? g3(0) : y; }  // o0-error {{contract predicate is always false}}
 
 template int t1<int>();
 template int t1b<int>();
@@ -119,7 +121,7 @@ template int tn3<0>(int);
 template int tn6<0>();
 template int tlive1<int>();  // expected-note {{in instantiation of function template specialization 'tlive1<int>' requested here}}
 template bool tlive2<1>();   // expected-note {{in instantiation of function template specialization 'tlive2<1>' requested here}}
-template int th4<int>(int);  // expected-note {{in instantiation of function template specialization 'th4<int>' requested here}}
+template int th4<int>(int);  // o0-note {{in instantiation of function template specialization 'th4<int>' requested here}}
 
 // The driver passes the flag on, the last one winning.
 // DRIVER: "-fno-contract-analysis-skip-dead-calls"
