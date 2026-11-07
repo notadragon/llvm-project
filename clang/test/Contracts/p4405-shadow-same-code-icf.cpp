@@ -16,9 +16,8 @@
 // P4405: identical-function merging merges nothing with code only a proof
 // shadow needs.  check, which only f's assertion calls (so only f's shadow),
 // has the body of r; r is emitted as itself and check not at all, as without
-// the shadow.  (Clang merges identical functions only under -fmerge-functions,
-// which crashes with proof shadows: CLANG-912, watch test
-// OpenBugs/p4405-shadow-merge-functions.cpp.)
+// the shadow.  (Clang merges identical functions only under -fmerge-functions:
+// p4405-shadow-merge-functions.cpp.)
 // The real module, its IR and its object code, are exactly what they are
 // without the shadows (-fno-contracts-prove-shadow) and with every evaluation
 // ignore; -fno-contracts-prove-assume, so that nothing proven is assumed.

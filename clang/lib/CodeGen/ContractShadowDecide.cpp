@@ -537,12 +537,18 @@ static bool isReachedUnconditionally(const CallBase &C) {
   return false;
 }
 
-/// Optimize the proof module \p P with the default pipeline for \p Level.
+/// Optimize the proof module \p P with the default pipeline for \p Level --
+/// without identical-function merging (-fmerge-functions).  It runs after
+/// every simplification, so it proves nothing, but it would replace a
+/// function the decision holds (a predicate's callee, kept alive by
+/// llvm.compiler.used, becomes a new thunk) and retarget a shadow's calls,
+/// changing what the decision reads from what it is without the option.
 static void optimizeProofModule(llvm::Module &P, TargetMachine *TM,
-                                const PipelineTuningOptions &PTO,
+                                PipelineTuningOptions PTO,
                                 const TargetLibraryInfoImpl &TLII,
                                 OptimizationLevel Level,
                                 IntrusiveRefCntPtr<vfs::FileSystem> FS) {
+  PTO.MergeFunctions = false;
   LoopAnalysisManager LAM;
   FunctionAnalysisManager FAM;
   CGSCCAnalysisManager CGAM;
