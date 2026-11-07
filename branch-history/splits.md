@@ -368,11 +368,12 @@ evaluation a P3400 label settles is `4230-p3400-facet-allowed-semantics`'s.
 
 The P4405 proving interface's source (`4900-p4405`), the folding
 strategy's (`4910-p4405-fold`), the override shadows'
-(`4940-p4405-override`) and the proof shadow's (`4920-p4405-shadow`), in
-the list's alphabetical order.
+(`4940-p4405-override`), the callee premise copies' and the proof shadow's
+(both `4920-p4405-shadow`), in the list's alphabetical order.
 
 - +/^  ContractProveFold\.cpp$/
 - +/^  ContractProveOverride\.cpp$/
+- +/^  ContractProvePremises\.cpp$/
 - +/^  ContractProveShadow\.cpp$/
 
 ## clang/lib/CodeGen/ContractProve.h#0.15
@@ -447,10 +448,12 @@ that makes a virtual function's override pairs' obligations at entry is
 The analysis evaluation's section is `4930-p4405-analysis`'s; the
 `-fcontracts-prove-override` option at its end, written as a list so that
 no line of it starts an anchor piece of its own, is `4940-p4405-override`'s;
-the `-fcontract-analysis-skip-dead-calls` option after it is
-`4930-p4405-analysis`'s again.
+the `-fcontracts-prove-callee-premises` option after it, also a list, is
+`4920-p4405-shadow`'s; the `-fcontract-analysis-skip-dead-calls` option after
+it is `4930-p4405-analysis`'s again.
 
 - +/^:::\{option\} -fcontracts-prove-override$/
+- +/^:::\{option\} -fcontracts-prove-callee-premises$/
 - +/^:::\{option\} -fcontract-analysis-skip-dead-calls$/
 
 ## clang/lib/AST/ASTContext.cpp#1.3

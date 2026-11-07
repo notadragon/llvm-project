@@ -525,13 +525,23 @@ public:
   bool isContractShadowable() const;
   /// P4405: whether code is being emitted inside a loop or switch.
   bool isInContractShadowLoop() const { return !BreakContinueStack.empty(); }
-  /// P4405: in a proof shadow, emit the assumption an evaluation of \p S with
-  /// \p Sem makes there, if any, instead of its check; return whether it did.
-  /// \p Dynamic: one arm of a dynamic selection (never an assumption).  In a
-  /// real function, note the premise a terminating check makes; never emit.
+  /// P4405: in a proof shadow (or a premise copy, D4405), emit the
+  /// assumption an evaluation of \p S with \p Sem makes there, if any,
+  /// instead of its check; return whether it did.  \p Dynamic: one arm of a
+  /// dynamic selection (never an assumption).  In a real function, note the
+  /// premise a terminating check makes, and the premise copy an observe,
+  /// noexcept_observe or ignore evaluation asks for; never emit.
   bool emitContractShadowAssumption(const ContractStmt &S,
                                     ContractEvaluationSemantic Sem,
                                     bool Dynamic);
+  /// D4405 (-fcontracts-prove-callee-premises, ContractProvePremises.cpp): in
+  /// a real function, note that an evaluation of \p S with \p Sem (\p
+  /// Dynamic: one arm of a dynamic selection) is a premise a shadow would
+  /// assume, so that the function gets a premise copy.
+  void noteContractPremiseCopy(const ContractStmt &S,
+                               ContractEvaluationSemantic Sem, bool Dynamic);
+  /// D4405: whether this is a premise copy being emitted.
+  bool isContractPremiseCopy() const;
   /// P4405: emit the predicate of obligation \p Id, the evaluation of \p S
   /// (at the call \p CallSite of \p Callee for a caller-side one, with its
   /// arguments for the parameters): in a proof shadow as the obligation, in a

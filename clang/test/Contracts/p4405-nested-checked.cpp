@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify=expected,o2 %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o2 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169 (5): when a predicate is also
@@ -29,6 +29,10 @@
 // stateless suppression).  At -O2 the outer is proven, conditionally.
 // Several outer evaluations each warn (E169 (11),
 // p4405-nested-report-once.cpp).
+// -fno-contracts-prove-callee-premises: with the callee premise copies
+// (D4405, DECISIONS.md E199 (b)) g1's ignored precondition, inlined there,
+// would be a premise too, and prove the evaluation at the call in the check
+// conditionally.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-nested-checked.C and
 // p4405-nested-checked-O0.C (gnu_gcc, PC1-GCC; `report_once` mirrored there

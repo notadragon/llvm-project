@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=observe -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -Rcontract-proof -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=observe -triple x86_64-unknown-linux-gnu -O2 -mconstructor-aliases -emit-llvm-only -Rcontract-proof -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=observe -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -fcontract-evaluation-semantic=observe -triple x86_64-unknown-linux-gnu -O2 -mconstructor-aliases -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify %s
 // REQUIRES: x86-registered-target
 
 // D4405R0, "Virtual Functions", DECISIONS.md E152: a virtual destructor
@@ -17,6 +17,11 @@
 // -mconstructor-aliases, a base-object destructor that only calls its base's
 // is not made an alias of it when it overrides a destructor with contract
 // assertions, so that it is analyzed all the same.
+//
+// -fno-contracts-prove-callee-premises: with the callee premise copies
+// (D4405, DECISIONS.md E199 (b)) the base destructor's own observed
+// postcondition, which the override shadow runs before the pair's obligation
+// of it, would be a premise for that obligation, proving it conditionally.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-dtor.C
 // (gnu_gcc counts its override shadows and their variants in its dumps;

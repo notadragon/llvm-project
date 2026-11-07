@@ -68,11 +68,22 @@
 // outer evaluation (E169 (11)): code generation records the place, the
 // report-once group, with each obligation.
 //
-// The real module.  The shadows are deleted, each __clang_contract_proven
-// region is kept (a sound proof: the predicate's calls are marked as only
-// reading memory, so that nothing of it is left once the assumption is
-// used) or deleted, and every global only they used is removed, so the
-// output is what it would be without shadows.  Then every recorded
+// The premise round (D4405, -fcontracts-prove-callee-premises;
+// ContractProvePremises.cpp).  If code generation made premise copies, the
+// shadows holding an obligation the first round left unproven or always
+// false are decided once more, in a second proof module in which every use
+// of a function that has a copy is a use of the copy (so an inlined callee's
+// observe and ignore evaluations are premises too); one proven there is
+// proven conditionally.  The first round is made as without copies, so the
+// real module's assumptions and inlinings are the same with the option on or
+// off.  Only the shadows that use a function with a copy, directly or
+// through what they use, are decided again; with none, nothing is.
+//
+// The real module.  The shadows (and the premise copies) are deleted, each
+// __clang_contract_proven region is kept (a sound proof: the predicate's
+// calls are marked as only reading memory, so that nothing of it is left
+// once the assumption is used) or deleted, and every global only they used
+// is removed, so the output is what it would be without shadows.  Then every recorded
 // evaluation not proven is diagnosed, in the order code generation met
 // them, with a -Rcontract-proof remark for each the shadows decided.
 //
@@ -614,7 +625,11 @@ static bool canForceInline(Function &Caller, Function &Callee,
 /// unsettled evaluation.  \p Regions: the obligations whose
 /// assumption the real code may keep (\p AllowAssumptions).  \p Forced
 /// receives the calls (caller, callee) the real code must inline because a
-/// sound proof relies on the shadow's inlining of them.
+/// sound proof relies on the shadow's inlining of them.  \p Copies (D4405,
+/// -fcontracts-prove-callee-premises): if not null, the premise copies of the
+/// real functions, which then stand for them everywhere in the proof module
+/// (the second round, decidePremiseRound); nothing is decided if the proof
+/// module would hold none of them.
 static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           ArrayRef<ObligationRecord> Records,
                           MutableArrayRef<Outcome> Results, TargetMachine *TM,
@@ -627,11 +642,15 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           const DenseSet<unsigned> &Regions,
                           bool AllowAssumptions,
                           SmallVectorImpl<std::pair<Function *, Function *>>
-                              &Forced) {
+                              &Forced,
+                          const DenseMap<const Function *, Function *> *Copies =
+                              nullptr) {
   // What the proof module holds: the shadows and, transitively, the
-  // functions they use, and the constant variables any of them reads.
+  // functions they use, and the constant variables any of them reads.  In
+  // the premise round, a function's copy instead of the function.
   SmallPtrSet<const GlobalValue *, 32> Keep;
   SmallVector<const GlobalValue *, 64> Work;
+  bool AnyCopy = false;
   auto Consider = [&](const GlobalValue *G, bool FromCode) {
     const GlobalObject *Base = nullptr;
     if (const auto *A = dyn_cast<GlobalAlias>(G)) {
@@ -643,6 +662,11 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     if (const auto *F = dyn_cast<Function>(Obj)) {
       if (!FromCode || F->isDeclaration())
         return;
+      if (Copies)
+        if (auto It = Copies->find(F); It != Copies->end()) {
+          Obj = It->second;
+          AnyCopy = true;
+        }
     } else if (const auto *V = dyn_cast<GlobalVariable>(Obj)) {
       if (!V->isConstant() || !V->hasInitializer())
         return;
@@ -666,10 +690,25 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     for (GlobalValue *R : Refs)
       Consider(R, isa<Function>(G));
   }
+  if (Copies && !AnyCopy)
+    return;
 
   ValueToValueMapTy VMap;
   std::unique_ptr<llvm::Module> P = CloneModule(
       M, VMap, [&](const GlobalValue *G) { return Keep.count(G) != 0; });
+  // The premise round: every use of a function that has a copy -- in a
+  // shadow, a copy, or any function either uses, and in the constants they
+  // read -- is a use of its copy.
+  if (Copies)
+    for (auto &[F, C] : *Copies) {
+      Value *MF = VMap.lookup(F), *MC = VMap.lookup(C);
+      auto *PF = dyn_cast_or_null<Function>(MF);
+      auto *PC = dyn_cast_or_null<Function>(MC);
+      if (!PF || !PC || PC->isDeclaration() || !PF->isDeclaration())
+        continue;
+      PF->replaceAllUsesWith(PC);
+      PF->eraseFromParent();
+    }
   for (StringRef Name : {"llvm.used", "llvm.compiler.used", "llvm.global_ctors",
                          "llvm.global_dtors"})
     if (GlobalVariable *GV = P->getGlobalVariable(Name, /*AllowInternal=*/true))
@@ -943,6 +982,79 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
       Results[Id] = std::max(Results[Id], O);
 }
 
+/// D4405 (-fcontracts-prove-callee-premises): the premise round.  The
+/// obligations the shadows \p Shadows left unproven or always false, in
+/// \p Results, are decided once more, by the shadows holding them, with
+/// every function that has a premise copy (\p Copies) replaced by its copy;
+/// one proven there is proven conditionally.  Only a shadow that uses such a
+/// function, directly or through what it uses, is decided again.  Nothing
+/// else changes: the first round's sound proofs, assumptions and inlinings
+/// are its own.
+static void decidePremiseRound(
+    llvm::Module &M, ArrayRef<Function *> Shadows,
+    ArrayRef<ObligationRecord> Records, MutableArrayRef<Outcome> Results,
+    TargetMachine *TM, const PipelineTuningOptions &PTO,
+    const TargetLibraryInfoImpl &TLII, OptimizationLevel Level, bool Verify,
+    IntrusiveRefCntPtr<vfs::FileSystem> FS,
+    const SmallPtrSetImpl<Function *> &Premises,
+    const SmallPtrSetImpl<Function *> &Refinable,
+    const DenseSet<unsigned> &Regions,
+    const DenseMap<const Function *, Function *> &Copies) {
+  auto IsOpen = [&](unsigned Id) {
+    return Id < Results.size() && Id < Records.size() &&
+           Records[Id].Decision == cs::Deferred &&
+           !(Records[Id].Flags & cs::Unshadowed) &&
+           (Results[Id] == Outcome::Unproven ||
+            Results[Id] == Outcome::AlwaysFalse);
+  };
+  // The functions (and constants) that use a function with a copy, directly
+  // or through what they use: only a shadow among them can gain anything.
+  SmallPtrSet<const Value *, 32> Reaches;
+  SmallVector<const Value *, 32> Work;
+  for (auto &Entry : Copies)
+    Work.push_back(Entry.first);
+  while (!Work.empty()) {
+    const Value *V = Work.pop_back_val();
+    for (const User *U : V->users()) {
+      const Value *By = U;
+      if (const auto *I = dyn_cast<Instruction>(U))
+        By = I->getFunction();
+      else if (!isa<Constant>(U))
+        continue;
+      if (Reaches.insert(By).second)
+        Work.push_back(By);
+    }
+  }
+  SmallVector<Function *, 8> Again;
+  for (Function *S : Shadows) {
+    if (!Reaches.count(S))
+      continue;
+    bool Open = false;
+    for (Instruction &I : instructions(*S))
+      if (auto *CB = dyn_cast<CallBase>(&I))
+        if (Function *Callee = CB->getCalledFunction();
+            Callee && Callee->getName() == cs::UnprovenFn)
+          if (auto *Id = dyn_cast<ConstantInt>(CB->getArgOperand(0));
+              Id && IsOpen(Id->getZExtValue())) {
+            Open = true;
+            break;
+          }
+    if (Open)
+      Again.push_back(S);
+  }
+  if (Again.empty())
+    return;
+  SmallVector<Outcome, 16> Second(Results.size(), Outcome::Pending);
+  SmallVector<std::pair<Function *, Function *>, 2> Unused;
+  decideShadows(M, Again, Records, Second, TM, PTO, TLII, Level, Verify,
+                std::move(FS), Premises, Refinable, Regions,
+                /*AllowAssumptions=*/false, Unused, &Copies);
+  for (unsigned Id = 0; Id != Results.size(); ++Id)
+    if (IsOpen(Id) &&
+        (Second[Id] == Outcome::Sound || Second[Id] == Outcome::Conditional))
+      Results[Id] = Outcome::Conditional;
+}
+
 bool CodeGen::decideContractProofs(
     llvm::Module &M, TargetMachine *TM, const PipelineTuningOptions &PTO,
     const TargetLibraryInfoImpl &TLII, OptimizationLevel Level, bool Verify,
@@ -986,9 +1098,21 @@ bool CodeGen::decideContractProofs(
   }
 
   SmallVector<Function *, 16> Shadows;
-  for (Function &F : M)
+  // D4405: the premise copies, "<name>.contract.premise", by real function.
+  SmallVector<Function *, 16> CopyFns;
+  DenseMap<const Function *, Function *> Copies;
+  for (Function &F : M) {
     if (F.hasFnAttribute(cs::ShadowAttr))
       Shadows.push_back(&F);
+    if (F.hasFnAttribute(cs::PremiseCopyAttr)) {
+      CopyFns.push_back(&F);
+      StringRef Name = F.getName();
+      if (Name.consume_back(".contract.premise"))
+        if (Function *Real = M.getFunction(Name);
+            Real && !Real->isDeclaration())
+          Copies[Real] = &F;
+    }
+  }
 
   // The obligations whose assumption the real code may keep.
   DenseSet<unsigned> Regions;
@@ -1000,10 +1124,14 @@ bool CodeGen::decideContractProofs(
 
   SmallVector<Outcome, 16> Results(Records.size(), Outcome::Pending);
   SmallVector<std::pair<Function *, Function *>, 4> Forced;
-  if (!Shadows.empty() && Level != OptimizationLevel::O0)
+  if (!Shadows.empty() && Level != OptimizationLevel::O0) {
     decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
-                  std::move(FS), Premises, Refinable, Regions,
-                  AllowAssumptions, Forced);
+                  FS, Premises, Refinable, Regions, AllowAssumptions, Forced);
+    if (!Copies.empty())
+      decidePremiseRound(M, Shadows, Records, Results, TM, PTO, TLII, Level,
+                         Verify, std::move(FS), Premises, Refinable, Regions,
+                         Copies);
+  }
   // An obligation no shadow decided, or one also emitted where no shadow
   // covers it, is unproven.
   for (unsigned Id = 0; Id != Records.size(); ++Id)
@@ -1038,9 +1166,11 @@ bool CodeGen::decideContractProofs(
   SmallVector<SmallVector<unsigned, 2>, 16> Causes;
   combineNestedContractResults(Parent, Prove, Raw, Effective, Causes);
 
-  // The real module: no shadow, and each assumption kept or deleted.
+  // The real module: no shadow, no premise copy, and each assumption kept or
+  // deleted.
   SmallPtrSet<GlobalValue *, 32> Refs;
   SmallPtrSet<const Constant *, 32> Seen;
+  llvm::append_range(Shadows, CopyFns);
   for (Function *S : Shadows) {
     collectReferences(*S, Refs, Seen);
     S->dropAllReferences();

@@ -1,4 +1,5 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/c-p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -verify %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/c-p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify=expected,nocopy %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/c-p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -verify=expected,copy %s
 // REQUIRES: x86-registered-target
 //
 // P4405 premises decided by this TU (T2-Clang) in C: the semantic of a C99
@@ -9,6 +10,11 @@
 // (CLANG-111), and observe and ignore leave none.  Clang emits no copy of a
 // noinline C99 inline definition, so a noinline callee leaves nothing whatever
 // its semantic (gnu_gcc: conditional for the three that leave a premise).
+// Those are the premises a callee's own code leaves (NOCOPY,
+// -fno-contracts-prove-callee-premises); with the callee premise copies
+// (COPY, the default under -fcontracts-p4405, D4405, DECISIONS.md E199 (b))
+// an always_inline callee's observe or ignore precondition is a premise too,
+// which makes the consumer proven conditionally.
 //
 // Mirror: gcc/testsuite/gcc.dg/contracts/c-p4405-premise-semantic.c (gnu_gcc,
 // whose -fdump-tree-contract_shadow shows each result; here the
@@ -136,7 +142,7 @@ int
 d_observe_always (int x)
 {
   h_observe_always (x);
-  _ContractAssert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  _ContractAssert (x > 0);  // nocopy-remark {{proof shadow: not proven}} nocopy-warning {{contract assertion cannot be proven}} copy-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
@@ -212,7 +218,7 @@ int
 d_ignore_always (int x)
 {
   h_ignore_always (x);
-  _ContractAssert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  _ContractAssert (x > 0);  // nocopy-remark {{proof shadow: not proven}} nocopy-warning {{contract assertion cannot be proven}} copy-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 

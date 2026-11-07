@@ -2351,6 +2351,9 @@ private:
   /// (D4405).
   void emitContractProofShadow(GlobalDecl GD, llvm::StringRef Name,
                                unsigned Pair = 0);
+  /// D4405 (-fcontracts-prove-callee-premises): emit the premise copy of
+  /// \p GD, whose definition is \p Name (ContractProvePremises.cpp).
+  void emitContractPremiseCopy(GlobalDecl GD, llvm::StringRef Name);
 };
 
 }  // end namespace CodeGen

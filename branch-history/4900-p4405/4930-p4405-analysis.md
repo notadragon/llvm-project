@@ -287,7 +287,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/CodeGen/CodeGenFunction.cpp : /^ *analyzeContractDeadCalls\(Cond\); \/\/ P4405$/
 - clang/lib/CodeGen/CGExprAgg.cpp : /^  CGF\.noteContractDestroySite\(Dest\.getAddress\(\), E\); \/\/ D4405$/, /\bPartial(DtorAnalysis)?\b/
 - clang/lib/CodeGen/CGExprCXX.cpp : /^    DiagnoseCallerSideProvingContracts\(Ctor, CCE\); \/\/ P4405, as for a call$/, #22:1, /^  CGF\.noteContractDestroySite\(Ptr, DE\); \/\/ D4405$/
-- clang/docs/UsersManual.md : #2, #2:0, #2:2
+- clang/docs/UsersManual.md : #2, #2:0, #2:3
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
 - clang/test/Contracts/p4405-analysis-system-header.h : *

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-prove.json -emit-llvm-only -Rcontract-proof -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-prove.json -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify %s
 // REQUIRES: x86-registered-target
 //
 // P4405 premises decided by this TU (T2-Clang): a prove or diagnose evaluation
@@ -10,7 +10,10 @@
 // keeps no assumption in a real function -- so after hp2 (assume, then prove)
 // the caller's evaluation is unproven.  After hp (quick_enforce, then prove) it
 // is proven all the same, by hp's own quick_enforce trap, which the optimizers
-// see (gnu_gcc likewise since M5-GCC).
+// see (gnu_gcc likewise since M5-GCC).  -fno-contracts-prove-callee-premises:
+// with hp2's premise copy (D4405, DECISIONS.md E199 (b)) its ignored runtime
+// evaluation after the proven one would be a premise, proving g_callee2's
+// conditionally.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-prove.C (gnu_gcc,
 // whose -fdump-tree-contract_shadow shows each result; here the

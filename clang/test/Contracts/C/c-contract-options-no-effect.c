@@ -1,4 +1,4 @@
-// RUN: %clang -std=c23 -fcontracts-allow-assume -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=ignore -fcontracts-prove-fold -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-assume -fsyntax-only -Xclang -verify %s 2>&1 \
+// RUN: %clang -std=c23 -fcontracts-allow-assume -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=ignore -fcontracts-prove-fold -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-callee-premises -fcontracts-prove-assume -fsyntax-only -Xclang -verify %s 2>&1 \
 // RUN:   | FileCheck %s
 
 // DECISIONS.md E175-E177: the contracts option rule in C, where the
@@ -16,6 +16,7 @@
 // CHECK-NEXT: warning: '-fcontracts-prove-fold' has no effect without '-fcontracts-p4405'
 // CHECK-NEXT: warning: '-fcontracts-prove-shadow' has no effect without '-fcontracts-p4405'
 // CHECK-NEXT: warning: '-fcontracts-prove-override' has no effect without '-fcontracts-p4405'
+// CHECK-NEXT: warning: '-fcontracts-prove-callee-premises' has no effect without '-fcontracts-p4405'
 // CHECK-NEXT: warning: '-fcontracts-prove-assume' has no effect without '-fcontracts-p4405'
 // CHECK-NOT: {{warning|error}}:
 

@@ -1,6 +1,6 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -verify=force %s | FileCheck --check-prefix=FORCE %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -mllvm -contract-proof-force-inline=false -verify=noforce %s | FileCheck --check-prefix=NOFORCE %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -fno-contracts-prove-assume -verify=noassume %s | FileCheck --check-prefix=NOFORCE %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -fno-contracts-prove-callee-premises -verify=force %s | FileCheck --check-prefix=FORCE %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -mllvm -contract-proof-force-inline=false -fno-contracts-prove-callee-premises -verify=noforce %s | FileCheck --check-prefix=NOFORCE %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-shadow-only.json -emit-llvm -o - -Rcontract-proof -fno-contracts-prove-assume -fno-contracts-prove-callee-premises -verify=noassume %s | FileCheck --check-prefix=NOFORCE %s
 // REQUIRES: x86-registered-target
 //
 // P4405 premises decided by this TU (T2-Clang): a callee inlined into the
@@ -22,6 +22,11 @@
 // An inline callee's assume precondition leaves nothing in Clang's real code,
 // and observe leaves no premise.  p4405-premise-allowed.cpp has the label that
 // settles the inline case.
+// -fno-contracts-prove-callee-premises: this test is about the premises a
+// callee's own code leaves; with the callee premise copies (D4405,
+// DECISIONS.md E199 (b), p4405-shadow-callee-premises*.cpp) a callee's
+// observe or ignore evaluation would be a premise too, making the proofs
+// that rest on it conditional.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-shadow-only.C
 // (gnu_gcc, whose -fdump-tree-contract_shadow shows each result; here the

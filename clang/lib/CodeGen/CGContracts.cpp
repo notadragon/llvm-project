@@ -2827,9 +2827,14 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
 
   // An ignore runtime evaluation after an analysis one places no assumption
   // in a proof shadow: it would only make the shadow conditional, and the
-  // analysis evaluation's obligation gives the predicate already.
-  if (Analyzed && Semantic == ContractEvaluationSemantic::Ignore)
+  // analysis evaluation's obligation gives the predicate already.  A premise
+  // copy (D4405), which holds no obligation, assumes it all the same, and
+  // the real function asks for one.
+  if (Analyzed && Semantic == ContractEvaluationSemantic::Ignore &&
+      !isContractPremiseCopy()) {
+    noteContractPremiseCopy(S, Semantic, /*Dynamic=*/false);
     return;
+  }
   emitCheckForSemantic(S, Semantic, /*ContinueBlock=*/nullptr);
 }
 

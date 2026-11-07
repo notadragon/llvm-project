@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontract-configuration-file=%S/p4405-premise-position.json -Wno-contract-configuration -emit-llvm-only -Rcontract-proof -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontract-configuration-file=%S/p4405-premise-position.json -Wno-contract-configuration -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify %s
 // REQUIRES: x86-registered-target
 //
 // P4405 premises decided by this TU (T2-Clang): where the assertion is.  An
@@ -13,6 +13,11 @@
 // evaluation: d_* can be proven only from the callee's assertion, i_* from a
 // dominating test, so only what makes the whole shadow conditional matters
 // there.
+// -fno-contracts-prove-callee-premises: this test is about the premises a
+// callee's own code leaves; with the callee premise copies (D4405,
+// DECISIONS.md E199 (b), p4405-shadow-callee-premises*.cpp) a callee's
+// observe or ignore evaluation would be a premise too, making the proofs
+// that rest on it conditional.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-position.C
 // (gnu_gcc, whose -fdump-tree-contract_shadow shows each result; here the

@@ -1,4 +1,4 @@
-// RUN: %clang -std=c23 -fcontracts-p4405 -fcontracts-allow-assume -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=ignore -fcontracts-prove-fold -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-assume -fsyntax-only -Xclang -verify %s 2>&1 \
+// RUN: %clang -std=c23 -fcontracts-p4405 -fcontracts-allow-assume -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=ignore -fcontracts-prove-fold -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-callee-premises -fcontracts-prove-assume -fsyntax-only -Xclang -verify %s 2>&1 \
 // RUN:   | FileCheck --allow-empty %s
 
 // DECISIONS.md E175-E177: the contracts option rule in C, where with C

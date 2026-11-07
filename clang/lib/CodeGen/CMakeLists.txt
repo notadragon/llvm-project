@@ -119,6 +119,7 @@ add_clang_library(clangCodeGen
   ContractProve.cpp
   ContractProveFold.cpp
   ContractProveOverride.cpp
+  ContractProvePremises.cpp
   ContractProveShadow.cpp
   ContractShadowDecide.cpp
   CoverageMappingGen.cpp

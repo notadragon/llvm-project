@@ -133,6 +133,7 @@ LANGOPT(ContractsProveFold, 1, 0, NotCompatible, "P4405 proving strategy: foldin
 LANGOPT(ContractsProveShadow, 1, 0, NotCompatible, "P4405 proving strategy: proof shadows")
 LANGOPT(ContractsProveAssume, 1, 0, NotCompatible, "P4405: soundly proven evaluations lowered as assume")
 LANGOPT(ContractsProveOverride, 1, 0, NotCompatible, "D4405 proving strategy: override shadows")
+LANGOPT(ContractsProveCalleePremises, 1, 0, NotCompatible, "D4405 proving strategy: callee premise copies")
 LANGOPT(ContractAnalysisSkipDeadCalls, 1, 0, NotCompatible, "P4405: no analysis evaluation at a call never evaluated")
 LANGOPT(ContractsP4301    , 1, 0, NotCompatible, "P4301 contract_violation::report() ASan/UBSan diagnostic accessor")
 LANGOPT(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing")

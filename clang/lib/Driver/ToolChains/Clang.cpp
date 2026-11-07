@@ -5441,6 +5441,8 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
        options::OPT_fno_contracts_prove_shadow, false},
       {options::OPT_fcontracts_prove_override,
        options::OPT_fno_contracts_prove_override, false},
+      {options::OPT_fcontracts_prove_callee_premises,
+       options::OPT_fno_contracts_prove_callee_premises, false},
       {options::OPT_fcontracts_prove_assume,
        options::OPT_fno_contracts_prove_assume, false},
       {options::OPT_fcontract_analysis_skip_dead_calls,
@@ -8328,6 +8330,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_prove_assume);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_override,
                     options::OPT_fno_contracts_prove_override);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_callee_premises,
+                    options::OPT_fno_contracts_prove_callee_premises);
     Args.AddLastArg(CmdArgs, options::OPT_fcontract_analysis_skip_dead_calls,
                     options::OPT_fno_contract_analysis_skip_dead_calls);
     Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
@@ -8389,6 +8393,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                       options::OPT_fno_contracts_prove_assume);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_override,
                       options::OPT_fno_contracts_prove_override);
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_callee_premises,
+                      options::OPT_fno_contracts_prove_callee_premises);
     }
   }
 

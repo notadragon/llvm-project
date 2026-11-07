@@ -42,6 +42,14 @@
 // proofs are only conditional unless every such premise is proven soundly;
 // no override proof is ever an assumption in the real code.
 //
+// A shadow takes an observe, noexcept_observe or ignore evaluation it emits
+// as a premise, which makes its proofs conditional; the functions it calls
+// are the real ones, which hold no such premise.  D4405's premise copies
+// (-fcontracts-prove-callee-premises, ContractProvePremises.cpp) are one more
+// copy of each function holding such an evaluation, with it assumed and no
+// obligation: an obligation the shadows leave unproven is decided once more
+// with the copies standing for the real functions, conditionally.
+//
 // An obligation's evaluations nested in it (notadragon_wg21 DECISIONS.md
 // E169: the analysis evaluations of the preconditions of the calls in its
 // predicate, recursively) are obligations too, registered with it as their
@@ -145,6 +153,10 @@ inline constexpr llvm::StringLiteral PremisesMD = "clang.contract.premises";
 /// noteContractEvaluation): another TU's copy may differ from this one in
 /// what it does as well as in what it relies on.  A superset of PremisesMD.
 inline constexpr llvm::StringLiteral RefinableMD = "clang.contract.refinable";
+/// D4405 (-fcontracts-prove-callee-premises, ContractProvePremises.cpp):
+/// function attribute marking a premise copy, "<name>.contract.premise", of
+/// the real function <name>.
+inline constexpr llvm::StringLiteral PremiseCopyAttr = "clang.contract.premise";
 /// Instruction metadata on a call the back end made always_inline in the real
 /// module because a sound proof relied on the shadow's inlining of it.
 inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
@@ -238,6 +250,11 @@ struct ContractShadowModuleState {
   llvm::StringSet<> PremiseNames;
   /// The functions already listed in the refinable list (RefinableMD).
   llvm::StringSet<> RefinableNames;
+  /// D4405 (-fcontracts-prove-callee-premises): the functions whose premise
+  /// copy is still to be emitted, by mangled name, and the next one.
+  std::vector<std::pair<GlobalDecl, std::string>> PremiseCopies;
+  llvm::StringSet<> PremiseCopyNames;
+  size_t NextPremiseCopy = 0;
 };
 
 /// D4405: what an override pair's B::f assertions see in a shadow of D::f:
@@ -254,6 +271,10 @@ struct ContractOverrideSnapshot {
 struct ContractShadowFunction {
   /// Emitting a proof shadow (otherwise a real function).
   bool InShadow = false;
+  /// D4405: emitting a premise copy (ContractProvePremises.cpp): the real
+  /// function's code, but an observe, noexcept_observe or ignore evaluation
+  /// assumed as in a shadow, and no obligation.  InShadow is false.
+  bool PremiseCopy = false;
   /// The obligation whose predicate is being emitted, or -1.
   int PredicateTag = -1;
   /// The shadow holds an assumption that is not guaranteed.
@@ -280,6 +301,10 @@ struct ContractShadowFunction {
 /// optimized and nothing rules them out (isContractShadowActive, without the
 /// flag).
 bool canMakeContractShadows(CodeGenModule &CGM);
+
+/// Whether proof shadows are made in \p CGM's module: -fcontracts-prove-shadow
+/// and canMakeContractShadows.
+bool isContractShadowActive(CodeGenModule &CGM);
 
 /// Record a new obligation for \p Q's evaluation, decided \p Decision
 /// (contract_shadow::Deferred, TakenUnproven, TakenAlwaysFalse or

@@ -142,7 +142,7 @@ bool CodeGen::canMakeContractShadows(CodeGenModule &CGM) {
 
 /// Whether proof shadows are made in this module at all: the flag, and
 /// canMakeContractShadows.
-static bool isContractShadowActive(CodeGenModule &CGM) {
+bool CodeGen::isContractShadowActive(CodeGenModule &CGM) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
   if (St.Active >= 0)
     return St.Active;
@@ -722,6 +722,10 @@ static ContractProofResult proveByShadow(const ContractProofQuery &Q) {
 
 static bool placeShadowObligation(const ContractProofQuery &Q, bool Defer) {
   CodeGenFunction *CGF = Q.CGF;
+  // D4405: a premise copy holds no obligation (and diagnoses nothing): the
+  // real function has placed or decided each.
+  if (CGF && CGF->ContractShadow && CGF->ContractShadow->PremiseCopy)
+    return true;
   // An override shadow's obligation is the override strategy's; code not
   // emitted has nowhere to place one.
   if (!CGF || CGF->InContractDeadCode || (Q.Override && Q.OverrideShadow))
@@ -1151,7 +1155,9 @@ static void noteContractPremise(CodeGenFunction &CGF, const ContractStmt &S,
 }
 
 void CodeGenFunction::noteContractRefinableBody() {
-  if ((ContractShadow && ContractShadow->InShadow) || !CurFn ||
+  if ((ContractShadow &&
+       (ContractShadow->InShadow || ContractShadow->PremiseCopy)) ||
+      !CurFn ||
       !isContractShadowActive(CGM))
     return;
   listContractFunction(*this, cs::RefinableMD,
@@ -1160,8 +1166,10 @@ void CodeGenFunction::noteContractRefinableBody() {
 
 bool CodeGenFunction::emitContractShadowAssumption(
     const ContractStmt &S, ContractEvaluationSemantic Sem, bool Dynamic) {
-  if (!ContractShadow || !ContractShadow->InShadow) {
+  if (!ContractShadow ||
+      (!ContractShadow->InShadow && !ContractShadow->PremiseCopy)) {
     noteContractPremise(*this, S, Sem);
+    noteContractPremiseCopy(S, Sem, Dynamic);
     return false;
   }
   if (Dynamic || S.isInvalid())
@@ -1264,12 +1272,22 @@ void CodeGenModule::emitContractProofShadows() {
   if (!ContractShadowData)
     return;
   ContractShadowModuleState &St = *ContractShadowData;
-  // A shadow can make code generation emit more functions (those only a
-  // predicate uses), which may defer evaluations of their own.
-  while (St.NextPending < St.Pending.size()) {
+  // A shadow (or a premise copy) can make code generation emit more
+  // functions (those only a predicate uses), which may defer evaluations of
+  // their own.  The premise copies (D4405, ContractProvePremises.cpp) are
+  // made only if a shadow is.
+  auto CopiesLeft = [&] {
+    return !St.Pending.empty() &&
+           St.NextPremiseCopy < St.PremiseCopies.size();
+  };
+  while (St.NextPending < St.Pending.size() || CopiesLeft()) {
     while (St.NextPending < St.Pending.size()) {
       auto [GD, Name, Pair] = St.Pending[St.NextPending++];
       emitContractProofShadow(GD, Name, Pair);
+    }
+    while (CopiesLeft()) {
+      auto [GD, Name] = St.PremiseCopies[St.NextPremiseCopy++];
+      emitContractPremiseCopy(GD, Name);
     }
     EmitDeferred();
   }

@@ -3943,6 +3943,8 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
       GenerateArg(Consumer, OPT_fno_contracts_prove_assume);
     if (!Opts.ContractsProveOverride)
       GenerateArg(Consumer, OPT_fno_contracts_prove_override);
+    if (!Opts.ContractsProveCalleePremises)
+      GenerateArg(Consumer, OPT_fno_contracts_prove_callee_premises);
     if (!Opts.ContractAnalysisSkipDeadCalls)
       GenerateArg(Consumer, OPT_fno_contract_analysis_skip_dead_calls);
   }
@@ -5020,6 +5022,9 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
         OPT_fcontracts_prove_assume, OPT_fno_contracts_prove_assume, true);
     Opts.ContractsProveOverride = Args.hasFlag(
         OPT_fcontracts_prove_override, OPT_fno_contracts_prove_override, true);
+    Opts.ContractsProveCalleePremises =
+        Args.hasFlag(OPT_fcontracts_prove_callee_premises,
+                     OPT_fno_contracts_prove_callee_premises, true);
     Opts.ContractAnalysisSkipDeadCalls =
         Args.hasFlag(OPT_fcontract_analysis_skip_dead_calls,
                      OPT_fno_contract_analysis_skip_dead_calls, true);

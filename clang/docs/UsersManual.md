@@ -4376,7 +4376,8 @@ their order.
   `-fcontract-group-evaluation-semantic=`, `-fcontract-configuration=` and
   `-fcontract-configuration-file=`.  So do the P4405 proving strategies
   (`-fcontracts-prove-fold`, `-fcontracts-prove-shadow`,
-  `-fcontracts-prove-override`, `-fcontracts-prove-assume`) and
+  `-fcontracts-prove-override`, `-fcontracts-prove-callee-premises`,
+  `-fcontracts-prove-assume`) and
   `-fcontract-analysis-skip-dead-calls` (C++) without `-fcontracts-p4405`,
   and `-fsanitize-noncontract-callbacks` without `-fcontracts-p3100`.  A
   negative form asks for nothing and never warns; an option with a value
@@ -4837,6 +4838,30 @@ like any other call.
   each return, proven in its proof shadow with nothing given, read as in
   an override shadow; `D::f`'s postconditions need nothing beyond their own
   analysis evaluations.
+:::
+
+:::{option} -fcontracts-prove-callee-premises
+
+* D4405's callee premise copies, a proving strategy implied by
+  `-fcontracts-p4405` (`-fno-contracts-prove-callee-premises` turns it off).
+  A proof shadow takes an `observe`, `noexcept_observe` or `ignore`
+  evaluation it holds as a premise -- a proof relying on it is conditional,
+  so not diagnosed, and never an assumption -- but the functions the shadow
+  calls, and inlines, are the real ones, which hold no such premise: after
+  `int i = idx(x);`, a postcondition `r == 0` of `idx` that is only observed
+  or ignored says nothing about `i`, nor does a `contract_assert` in an
+  inline callee.  With this option, each function whose code holds such an
+  evaluation also gets a *premise copy*, optimized but never emitted, in
+  which the evaluation is assumed and no analysis evaluation is made, and an
+  evaluation the proof shadows leave unproven (or always false) is decided
+  once more with every function that has a copy replaced by it, in the
+  shadow and in everything it uses; one proven so is proven conditionally
+  (`-Rcontract-proof`: "proven, conditional").  The shadows are decided first
+  as without the option, so the output, and every proof that becomes an
+  assumption under `-fcontracts-prove-assume`, is the same with the option
+  on or off; the cost is the copies and, only when an evaluation is left
+  unproven, a second optimization of the shadows holding one.  Copies are
+  made only when proof shadows are (the module is optimized).
 :::
 
 :::{option} -fcontract-analysis-skip-dead-calls

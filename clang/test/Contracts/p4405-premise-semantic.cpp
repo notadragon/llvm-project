@@ -1,4 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -fno-contracts-prove-callee-premises -verify=expected,nocopy %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -triple x86_64-unknown-linux-gnu -O2 -fcontracts-p4298 -fcontracts-allow-assume -fcontract-configuration-file=%S/p4405-premise-semantic.json -emit-llvm-only -Rcontract-proof -verify=expected,copy %s
 // REQUIRES: x86-registered-target
 //
 // P4405 premises decided by this TU (T2-Clang): the semantic of the callee's
@@ -15,6 +16,12 @@
 // evaluation: d_* can be proven only from the callee's assertion, i_* from a
 // dominating test, so only what makes the whole shadow conditional matters
 // there.
+// Those are the premises a callee's own code leaves (NOCOPY,
+// -fno-contracts-prove-callee-premises); with the callee premise copies
+// (COPY, the default under -fcontracts-p4405, D4405, DECISIONS.md E199 (b))
+// an always_inline callee's ignore, observe or noexcept_observe precondition
+// is a premise too, which makes the consumer proven conditionally (the
+// noinline callees' calls stay out of line).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-semantic.C
 // (gnu_gcc, whose -fdump-tree-contract_shadow shows each result; here the
@@ -29,7 +36,7 @@ namespace sem_ignore_always {
 int d_ignore_always (int x)
 {
   sem_ignore_always::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // nocopy-remark {{proof shadow: not proven}} nocopy-warning {{contract assertion cannot be proven}} copy-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
@@ -67,7 +74,7 @@ namespace sem_observe_always {
 int d_observe_always (int x)
 {
   sem_observe_always::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // nocopy-remark {{proof shadow: not proven}} nocopy-warning {{contract assertion cannot be proven}} copy-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
@@ -257,7 +264,7 @@ namespace sem_noexcept_observe_always {
 int d_noexcept_observe_always (int x)
 {
   sem_noexcept_observe_always::h (x);
-  contract_assert (x > 0);  // expected-remark {{proof shadow: not proven}} expected-warning {{contract assertion cannot be proven}}
+  contract_assert (x > 0);  // nocopy-remark {{proof shadow: not proven}} nocopy-warning {{contract assertion cannot be proven}} copy-remark {{proof shadow: proven, conditional}}
   return 0;
 }
 
