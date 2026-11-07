@@ -229,8 +229,12 @@ the same, decided at once: every place code generation leaves code out
 predicate being emitted, nor in a shadow, nor in C.  The option's
 `LangOptions.def` entry is `1000-p2900-base-basic`'s, its implication by
 `-fcontracts-p4405` and round trip `2400-p3595`'s, its forwarding
-`6900-cross-paper-options`'s, as for the proving-strategy flags.  Tests:
-`p4405-analysis-dead-call*.cpp`.
+`6900-cross-paper-options`'s, as for the proving-strategy flags.  Code
+generation emits a substatement it would fold away when it holds a label
+(`ContainsLabel`), so a call reached through a label, or after an `if`
+whose unselected branch is entered at one, is always analyzed.  Tests:
+`p4405-analysis-dead-call*.cpp` (the label shapes in
+`p4405-analysis-dead-call-labels*.cpp`).
 
 Where a function's address is taken, its precondition is decided together
 with the evaluations nested in it (notadragon_wg21 DECISIONS.md E169), by
