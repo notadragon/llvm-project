@@ -120,7 +120,7 @@ namespace cs = contract_shadow;
 /// Whether proof shadows, of any kind, can be made in this module: the
 /// module is optimized (-O1 and up; with the LLVM passes disabled too, as
 /// -save-temps does for the step that writes the bitcode, the proof module
-/// being optimized at the -O level all the same), and nothing would
+/// being optimized at the proof level all the same), and nothing would
 /// duplicate state a second emission
 /// of a function cannot share (front-end profile instrumentation or use,
 /// coverage mapping), stream the shadows' optimization remarks to a file, or
@@ -1290,6 +1290,32 @@ void CodeGenModule::emitContractProofShadows() {
       emitContractPremiseCopy(GD, Name);
     }
     EmitDeferred();
+  }
+  // D4405: the optsize and minsize the -O level implies are not the proof
+  // level's; list the functions whose own attribute asks for one
+  // (SetLLVMFunctionAttributesForDefinition: cold, minsize).
+  if (St.Pending.empty() || !getCodeGenOpts().OptimizeSize)
+    return;
+  llvm::NamedMDNode *List = getModule().getOrInsertNamedMetadata(cs::SizeMD);
+  llvm::LLVMContext &Ctx = getLLVMContext();
+  for (llvm::Function &F : getModule()) {
+    GlobalDecl GD;
+    if (F.isDeclaration() || F.hasFnAttribute(cs::ShadowAttr) ||
+        F.hasFnAttribute(cs::PremiseCopyAttr) ||
+        !lookupRepresentativeDecl(F.getName(), GD))
+      continue;
+    const Decl *D = GD.getDecl();
+    if (!D || D->hasAttr<OptimizeNoneAttr>())
+      continue;
+    bool OptSize = D->hasAttr<ColdAttr>(), MinSize = D->hasAttr<MinSizeAttr>();
+    if (!OptSize && !MinSize)
+      continue;
+    llvm::Metadata *Ops[] = {
+        llvm::ValueAsMetadata::get(&F),
+        llvm::ConstantAsMetadata::get(llvm::ConstantInt::getBool(Ctx, OptSize)),
+        llvm::ConstantAsMetadata::get(
+            llvm::ConstantInt::getBool(Ctx, MinSize))};
+    List->addOperand(llvm::MDNode::get(Ctx, Ops));
   }
 }
 

@@ -1022,8 +1022,37 @@ void EmitAssemblyHelper::RunOptimizationPipeline(
             SanitizerKind::Memory | SanitizerKind::KernelMemory |
             SanitizerKind::Thread | SanitizerKind::Type |
             SanitizerKind::DataFlow | SanitizerKind::NumericalStability);
+    // D4405: the proofs are optimized at the proof optimization level
+    // (-fcontracts-prove-optimize=, LangOpts.ContractsProveOptimize; at
+    // least 1, where a strategy given explicitly at level 0 makes a shadow),
+    // with the tuning options that level implies unless given: loop
+    // unrolling and interleaving (-f[no-]unroll-loops) and the vectorizers
+    // (the driver resolves -f[no-]vectorize and -f[no-]slp-vectorize
+    // against the -O level, so a setting other than the -O level's default
+    // counts as given).  The settings the -O level implies in the module are
+    // replaced in the proof module (ContractShadowDecide.cpp).
+    unsigned ProofLevel =
+        std::max(1u, unsigned(LangOpts.ContractsProveOptimize));
+    OptimizationLevel ProofOptLevel = ProofLevel == 1   ? OptimizationLevel::O1
+                                      : ProofLevel == 2 ? OptimizationLevel::O2
+                                                        : OptimizationLevel::O3;
+    PipelineTuningOptions ProofPTO = PTO;
+    ProofPTO.LoopUnrolling = ProofPTO.LoopInterleaving =
+        CodeGenOpts.UnrollLoopsGiven ? CodeGenOpts.UnrollLoops
+                                     : ProofLevel >= 2;
+    auto LevelVectorizes = [&](bool SLP) {
+      if (CodeGenOpts.OptimizationLevel == 0)
+        return false;
+      if (CodeGenOpts.OptimizeSize)
+        return CodeGenOpts.OptimizeSize == 1 || SLP;
+      return CodeGenOpts.OptimizationLevel > 1;
+    };
+    if (CodeGenOpts.VectorizeLoop == LevelVectorizes(false))
+      ProofPTO.LoopVectorization = ProofLevel >= 2;
+    if (CodeGenOpts.VectorizeSLP == LevelVectorizes(true))
+      ProofPTO.SLPVectorization = ProofLevel >= 2;
     if (CodeGen::decideContractProofs(
-            *TheModule, TM.get(), PTO, *TLII, mapToLevel(CodeGenOpts),
+            *TheModule, TM.get(), ProofPTO, *TLII, ProofOptLevel,
             CodeGenOpts.VerifyModule, AllowAssumptions,
             CI.getVirtualFileSystemPtr(), Diags,
             CI.hasASTContext() ? &CI.getASTContext() : nullptr))

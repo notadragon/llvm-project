@@ -4377,7 +4377,7 @@ their order.
   `-fcontract-configuration-file=`.  So do the P4405 proving strategies
   (`-fcontracts-prove-fold`, `-fcontracts-prove-shadow`,
   `-fcontracts-prove-override`, `-fcontracts-prove-callee-premises`,
-  `-fcontracts-prove-assume`) and
+  `-fcontracts-prove-assume`), `-fcontracts-prove-optimize=` and
   `-fcontract-analysis-skip-dead-calls` (C++) without `-fcontracts-p4405`,
   and `-fsanitize-noncontract-callbacks` without `-fcontracts-p3100`.  A
   negative form asks for nothing and never warns; an option with a value
@@ -4862,6 +4862,51 @@ like any other call.
   on or off; the cost is the copies and, only when an evaluation is left
   unproven, a second optimization of the shadows holding one.  Copies are
   made only when proof shadows are (the module is optimized).
+:::
+
+:::{option} -fcontracts-prove-optimize=<level>
+
+* D4405's *proof optimization level*, `0`, `1`, `2`, `3` or `follow`: how
+  hard Clang tries to prove the `prove` and `diagnose` evaluations,
+  independently of the optimization level the code is generated at.  There
+  is no `-fno-` form; the last one given wins, and a value other than these
+  is an error.  Each proving strategy `-fcontracts-p4405` implies is enabled
+  from a proof level up, and one given explicitly, in either form, is
+  enabled or disabled whatever the level:
+
+  | Strategy | Enabled at proof level |
+  |---|---|
+  | `-fcontracts-prove-fold` | 0 and up |
+  | `-fcontracts-prove-shadow` | 1 and up |
+  | `-fcontracts-prove-assume` | 1 and up |
+  | `-fcontracts-prove-override` | 2 and up |
+  | `-fcontracts-prove-callee-premises` | 2 and up |
+
+  So at level 0 only folding runs, below level 2 a virtual function's
+  contract assertions are proven as with `-fno-contracts-prove-override`,
+  and the premise copies, which work through the proof shadows, never run
+  without them.  By default the proof level is the optimization level, but
+  at least 2: `-O3`, `-O4` and `-Ofast` give 3, and `-O0`, `-O1`, `-O2`,
+  `-Os`, `-Oz` and `-Og` give 2.  `follow` selects the optimization level
+  itself, where `-Os`, `-Oz` and `-Og` count as 2.  The option is accepted
+  for C too.
+* The proof shadows, override shadows and premise copies are optimized at
+  the proof level (at level 1 where a strategy given explicitly at level 0
+  makes them), with the tuning options it implies, unless given: loop
+  unrolling and interleaving from level 2 (`-f[no-]unroll-loops`) and the
+  vectorizers from level 2 (`-f[no-]vectorize`, `-f[no-]slp-vectorize`; one
+  that only restates the optimization level's default cannot be told from
+  it, and counts as not given).  What the optimization level alone puts in
+  the code -- the `llvm.loop.unroll.disable` of every loop at `-O1`, and the
+  `optsize` and `minsize` attributes of `-Os` and `-Oz` -- is replaced in
+  the proof module by what the proof level implies, on every function there
+  and its calls, while what the program asks for itself is kept: a loop
+  pragma, a function's own `cold` or `minsize` attribute,
+  `-fno-inline-functions`, `-fno-strict-aliasing` and every other flag
+  given.  Identical-function merging (`-fmerge-functions`) is never applied
+  to proofs.  The code generated is the same whatever the proof level.  At
+  `-O0` no proof shadow is made yet, whatever the level, so the level only
+  selects the strategies there.
 :::
 
 :::{option} -fcontract-analysis-skip-dead-calls

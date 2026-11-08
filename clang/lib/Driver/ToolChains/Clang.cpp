@@ -5445,6 +5445,7 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
        options::OPT_fno_contracts_prove_callee_premises, false},
       {options::OPT_fcontracts_prove_assume,
        options::OPT_fno_contracts_prove_assume, false},
+      {options::OPT_fcontracts_prove_optimize_EQ, options::OPT_INVALID, false},
       {options::OPT_fcontract_analysis_skip_dead_calls,
        options::OPT_fno_contract_analysis_skip_dead_calls, true},
   };
@@ -5482,6 +5483,13 @@ static void handleContractsOptionRule(const Driver &D, const ArgList &Args,
   if (!P4405)
     for (const DependentOption &O : P4405Dependent)
       WarnNoEffect(O, "-fcontracts-p4405");
+  // D4405: the proof optimization level is 0, 1, 2, 3 or follow, whether or
+  // not it has an effect.
+  for (const Arg *A : Args.filtered(options::OPT_fcontracts_prove_optimize_EQ))
+    if (!llvm::is_contained({"0", "1", "2", "3", "follow"},
+                            StringRef(A->getValue())))
+      D.Diag(diag::err_drv_invalid_value_with_suggestion)
+          << A->getSpelling() << A->getValue() << "0 1 2 3 follow";
 }
 
 void Clang::ConstructJob(Compilation &C, const JobAction &JA,
@@ -8332,6 +8340,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_prove_override);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_callee_premises,
                     options::OPT_fno_contracts_prove_callee_premises);
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_optimize_EQ);
     Args.AddLastArg(CmdArgs, options::OPT_fcontract_analysis_skip_dead_calls,
                     options::OPT_fno_contract_analysis_skip_dead_calls);
     Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
@@ -8395,6 +8404,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                       options::OPT_fno_contracts_prove_override);
       Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_callee_premises,
                       options::OPT_fno_contracts_prove_callee_premises);
+      Args.AddLastArg(CmdArgs, options::OPT_fcontracts_prove_optimize_EQ);
     }
   }
 

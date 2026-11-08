@@ -23,6 +23,16 @@
 // its diagnostics and remarks silenced.  The real module is untouched by
 // this, so its optimization is the same as without shadows.
 //
+// The proof optimization level (D4405, -fcontracts-prove-optimize=,
+// DECISIONS.md E162-E168).  The -O level BackendUtil passes is the proof
+// level's, with tuning options for it, and what the code-generation -O level
+// alone implies in the module is replaced in the proof module: the
+// llvm.loop.unroll.disable of -O1 (ImpliedUnrollMD) and the optsize and
+// minsize of -Os and -Oz (SizeMD), on every function there, the shadows and
+// premise copies included (they copy their real functions' attributes), and
+// on its calls.  What the user asked for -- -f[no-]unroll-loops, a loop
+// pragma, a function's own cold or minsize -- is kept.
+//
 // The decision.  An obligation is unproven if a call to
 // __clang_contract_unproven for it survives anywhere in the proof module
 // (ids merged by the optimizers through a phi or select are followed), and
@@ -246,7 +256,9 @@ struct InlineRecorder : DiagnosticHandler {
 bool CodeGen::moduleHasContractProofs(const llvm::Module &M) {
   return M.getNamedMetadata(cs::ObligationsMD) != nullptr ||
          M.getNamedMetadata(cs::PremisesMD) != nullptr ||
-         M.getNamedMetadata(cs::RefinableMD) != nullptr;
+         M.getNamedMetadata(cs::RefinableMD) != nullptr ||
+         M.getNamedMetadata(cs::ImpliedUnrollMD) != nullptr ||
+         M.getNamedMetadata(cs::SizeMD) != nullptr;
 }
 
 //===----------------------------------------------------------------------===//
@@ -537,6 +549,100 @@ static bool isReachedUnconditionally(const CallBase &C) {
   return false;
 }
 
+/// D4405: what the proof module replaces of the -O level's settings
+/// (decideContractProofs takes it from the module's lists).
+struct ProofNormalization {
+  /// The loop ids whose llvm.loop.unroll.disable the -O level alone implies.
+  SmallPtrSet<const MDNode *, 16> ImpliedUnroll;
+  /// The -O level implies optsize (and minsize at -Oz).
+  bool Size = false;
+  /// The functions whose own attribute asks for optsize (first) or minsize
+  /// (second), by name.
+  StringMap<std::pair<bool, bool>> UserSize;
+};
+
+/// The name of the real function \p Name stands for in the proof module: a
+/// shadow's "<name>.contract.proof" or "<name>.contract.override.<pair>", a
+/// premise copy's "<name>.contract.premise", or \p Name itself.
+static StringRef getRealName(StringRef Name) {
+  if (Name.consume_back(".contract.proof") ||
+      Name.consume_back(".contract.premise"))
+    return Name;
+  size_t Pos = Name.rfind(".contract.override.");
+  return Pos == StringRef::npos ? Name : Name.take_front(Pos);
+}
+
+/// The loop id \p Loop without llvm.loop.unroll.disable, in it and in the
+/// follow-up loop ids it names (which repeat its properties).
+static MDNode *dropUnrollDisable(MDNode *Loop) {
+  LLVMContext &Ctx = Loop->getContext();
+  SmallVector<Metadata *, 8> Ops{nullptr};
+  bool Changed = false;
+  for (unsigned I = 1, E = Loop->getNumOperands(); I != E; ++I) {
+    Metadata *Op = Loop->getOperand(I);
+    if (auto *N = dyn_cast_or_null<MDNode>(Op); N && N->getNumOperands())
+      if (auto *S = dyn_cast<MDString>(N->getOperand(0))) {
+        if (S->getString() == "llvm.loop.unroll.disable") {
+          Changed = true;
+          continue;
+        }
+        if (S->getString().contains(".followup") && N->getNumOperands() == 2)
+          if (auto *F = dyn_cast_or_null<MDNode>(N->getOperand(1));
+              F && F->isDistinct() && F->getNumOperands() &&
+              F->getOperand(0) == F)
+            if (MDNode *NF = dropUnrollDisable(F); NF != F) {
+              Metadata *Followup[] = {S, NF};
+              Op = MDNode::get(Ctx, Followup);
+              Changed = true;
+            }
+      }
+    Ops.push_back(Op);
+  }
+  if (!Changed)
+    return Loop;
+  MDNode *New = MDNode::getDistinct(Ctx, Ops);
+  New->replaceOperandWith(0, New);
+  return New;
+}
+
+/// Replace in the proof module \p P, cloned with \p VMap, what the -O level
+/// alone implies (\p Norm) by what the proof level does: no
+/// llvm.loop.unroll.disable the proof level would not add (it unrolls if the
+/// list is made), and no optsize or minsize but a function's own.
+static void normalizeProofModule(llvm::Module &P, ValueToValueMapTy &VMap,
+                                 const ProofNormalization &Norm) {
+  SmallPtrSet<const MDNode *, 16> Implied;
+  for (const MDNode *L : Norm.ImpliedUnroll)
+    if (std::optional<Metadata *> PL = VMap.getMappedMD(L))
+      if (auto *N = dyn_cast_or_null<MDNode>(*PL))
+        Implied.insert(N);
+  DenseMap<MDNode *, MDNode *> Dropped;
+  for (Function &F : P) {
+    if (Norm.Size) {
+      std::pair<bool, bool> Own = Norm.UserSize.lookup(getRealName(F.getName()));
+      if (!Own.first)
+        F.removeFnAttr(Attribute::OptimizeForSize);
+      if (!Own.second)
+        F.removeFnAttr(Attribute::MinSize);
+    }
+    for (Instruction &I : instructions(F)) {
+      if (auto *CB = dyn_cast<CallBase>(&I); CB && Norm.Size) {
+        CB->removeFnAttr(Attribute::OptimizeForSize);
+        CB->removeFnAttr(Attribute::MinSize);
+      }
+      if (Implied.empty())
+        continue;
+      if (MDNode *L = I.getMetadata(LLVMContext::MD_loop);
+          L && Implied.count(L)) {
+        MDNode *&New = Dropped[L];
+        if (!New)
+          New = dropUnrollDisable(L);
+        I.setMetadata(LLVMContext::MD_loop, New);
+      }
+    }
+  }
+}
+
 /// Optimize the proof module \p P with the default pipeline for \p Level --
 /// without identical-function merging (-fmerge-functions).  It runs after
 /// every simplification, so it proves nothing, but it would replace a
@@ -643,6 +749,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           const TargetLibraryInfoImpl &TLII,
                           OptimizationLevel Level, bool Verify,
                           IntrusiveRefCntPtr<vfs::FileSystem> FS,
+                          const ProofNormalization &Norm,
                           const SmallPtrSetImpl<Function *> &Premises,
                           const SmallPtrSetImpl<Function *> &Refinable,
                           const DenseSet<unsigned> &Regions,
@@ -719,6 +826,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                          "llvm.global_dtors"})
     if (GlobalVariable *GV = P->getGlobalVariable(Name, /*AllowInternal=*/true))
       GV->eraseFromParent();
+  normalizeProofModule(*P, VMap, Norm);
   // The real functions used keep no assumption.
   SmallPtrSet<GlobalValue *, 8> Unused;
   foldPlaceholders(*P, [](unsigned) { return false; }, Unused);
@@ -1001,7 +1109,7 @@ static void decidePremiseRound(
     ArrayRef<ObligationRecord> Records, MutableArrayRef<Outcome> Results,
     TargetMachine *TM, const PipelineTuningOptions &PTO,
     const TargetLibraryInfoImpl &TLII, OptimizationLevel Level, bool Verify,
-    IntrusiveRefCntPtr<vfs::FileSystem> FS,
+    IntrusiveRefCntPtr<vfs::FileSystem> FS, const ProofNormalization &Norm,
     const SmallPtrSetImpl<Function *> &Premises,
     const SmallPtrSetImpl<Function *> &Refinable,
     const DenseSet<unsigned> &Regions,
@@ -1053,7 +1161,7 @@ static void decidePremiseRound(
   SmallVector<Outcome, 16> Second(Results.size(), Outcome::Pending);
   SmallVector<std::pair<Function *, Function *>, 2> Unused;
   decideShadows(M, Again, Records, Second, TM, PTO, TLII, Level, Verify,
-                std::move(FS), Premises, Refinable, Regions,
+                std::move(FS), Norm, Premises, Refinable, Regions,
                 /*AllowAssumptions=*/false, Unused, &Copies);
   for (unsigned Id = 0; Id != Results.size(); ++Id)
     if (IsOpen(Id) &&
@@ -1081,6 +1189,23 @@ bool CodeGen::decideContractProofs(
   SmallPtrSet<Function *, 16> Premises, Refinable;
   TakeList(cs::PremisesMD, Premises);
   TakeList(cs::RefinableMD, Refinable);
+  // D4405: what the proof level replaces of the -O level's settings.
+  ProofNormalization Norm;
+  if (NamedMDNode *L = M.getNamedMetadata(cs::ImpliedUnrollMD)) {
+    for (const MDNode *N : L->operands())
+      Norm.ImpliedUnroll.insert(N);
+    M.eraseNamedMetadata(L);
+  }
+  if (NamedMDNode *L = M.getNamedMetadata(cs::SizeMD)) {
+    Norm.Size = true;
+    for (const MDNode *N : L->operands())
+      if (N->getNumOperands() == 3)
+        if (auto *F = mdconst::dyn_extract_or_null<Function>(N->getOperand(0)))
+          Norm.UserSize[F->getName()] = {
+              mdconst::extract<ConstantInt>(N->getOperand(1))->isOne(),
+              mdconst::extract<ConstantInt>(N->getOperand(2))->isOne()};
+    M.eraseNamedMetadata(L);
+  }
   NamedMDNode *List = M.getNamedMetadata(cs::ObligationsMD);
   if (!List)
     return false;
@@ -1132,11 +1257,12 @@ bool CodeGen::decideContractProofs(
   SmallVector<std::pair<Function *, Function *>, 4> Forced;
   if (!Shadows.empty() && Level != OptimizationLevel::O0) {
     decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
-                  FS, Premises, Refinable, Regions, AllowAssumptions, Forced);
+                  FS, Norm, Premises, Refinable, Regions, AllowAssumptions,
+                  Forced);
     if (!Copies.empty())
       decidePremiseRound(M, Shadows, Records, Results, TM, PTO, TLII, Level,
-                         Verify, std::move(FS), Premises, Refinable, Regions,
-                         Copies);
+                         Verify, std::move(FS), Norm, Premises, Refinable,
+                         Regions, Copies);
   }
   // An obligation no shadow decided, or one also emitted where no shadow
   // covers it, is unproven.

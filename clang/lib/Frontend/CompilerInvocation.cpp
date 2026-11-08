@@ -1674,6 +1674,9 @@ void CompilerInvocationBase::GenerateCodeGenArgs(const CodeGenOptions &Opts,
     GenerateArg(Consumer, OPT_funroll_loops);
   else if (!Opts.UnrollLoops && Opts.OptimizationLevel > 1)
     GenerateArg(Consumer, OPT_fno_unroll_loops);
+  else if (Opts.UnrollLoopsGiven)
+    GenerateArg(Consumer, Opts.UnrollLoops ? OPT_funroll_loops
+                                           : OPT_fno_unroll_loops);
 
   if (Opts.InterchangeLoops)
     GenerateArg(Consumer, OPT_floop_interchange);
@@ -2001,6 +2004,9 @@ bool CompilerInvocation::ParseCodeGenArgs(CodeGenOptions &Opts, ArgList &Args,
   Opts.UnrollLoops =
       Args.hasFlag(OPT_funroll_loops, OPT_fno_unroll_loops,
                    (Opts.OptimizationLevel > 1));
+  // D4405: the proof optimization level follows -f[no-]unroll-loops only if
+  // given (ContractShadowDecide.cpp).
+  Opts.UnrollLoopsGiven = Args.hasArg(OPT_funroll_loops, OPT_fno_unroll_loops);
   // Match the LLVM pipeline default (PipelineTuningOptions::LoopInterchange),
   // which enables the pass whenever the optimization pipeline runs.
   Opts.InterchangeLoops =
@@ -3932,19 +3938,28 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
   if ((Opts.ContractsP3400 || Opts.ContractsP3850) && !Opts.ContractsP4451)
     GenerateArg(Consumer, OPT_fno_contracts_p4451);
 
-  // -fcontracts-p4405 enables each P4405 proving strategy not explicitly
-  // disabled; record an explicit -fno- likewise.
+  // -fcontracts-p4405 enables each P4405 proving strategy from its proof
+  // optimization level up, unless given explicitly; record the resolved
+  // level, and each strategy whose state is not the level's.
   if (Opts.ContractsP4405) {
-    if (!Opts.ContractsProveFold)
-      GenerateArg(Consumer, OPT_fno_contracts_prove_fold);
-    if (!Opts.ContractsProveShadow)
-      GenerateArg(Consumer, OPT_fno_contracts_prove_shadow);
-    if (!Opts.ContractsProveAssume)
-      GenerateArg(Consumer, OPT_fno_contracts_prove_assume);
-    if (!Opts.ContractsProveOverride)
-      GenerateArg(Consumer, OPT_fno_contracts_prove_override);
-    if (!Opts.ContractsProveCalleePremises)
-      GenerateArg(Consumer, OPT_fno_contracts_prove_callee_premises);
+    unsigned Level = Opts.ContractsProveOptimize;
+    GenerateArg(Consumer, OPT_fcontracts_prove_optimize_EQ, Twine(Level));
+    auto Strategy = [&](bool On, unsigned From, OptSpecifier Pos,
+                        OptSpecifier Neg) {
+      if (On != (Level >= From))
+        GenerateArg(Consumer, On ? Pos : Neg);
+    };
+    Strategy(Opts.ContractsProveFold, 0, OPT_fcontracts_prove_fold,
+             OPT_fno_contracts_prove_fold);
+    Strategy(Opts.ContractsProveShadow, 1, OPT_fcontracts_prove_shadow,
+             OPT_fno_contracts_prove_shadow);
+    Strategy(Opts.ContractsProveAssume, 1, OPT_fcontracts_prove_assume,
+             OPT_fno_contracts_prove_assume);
+    Strategy(Opts.ContractsProveOverride, 2, OPT_fcontracts_prove_override,
+             OPT_fno_contracts_prove_override);
+    Strategy(Opts.ContractsProveCalleePremises, 2,
+             OPT_fcontracts_prove_callee_premises,
+             OPT_fno_contracts_prove_callee_premises);
     if (!Opts.ContractAnalysisSkipDeadCalls)
       GenerateArg(Consumer, OPT_fno_contract_analysis_skip_dead_calls);
   }
@@ -5012,19 +5027,54 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.Contracts = true;
 
   // -fcontracts-p4405 (so also -fcontracts-p3850) implies the P4405 proving
-  // strategy flags, except one explicitly disabled, on either side of it.
+  // strategy flags from their proof optimization level up (DECISIONS.md
+  // E162-E168, E205): folding from 0, the proof shadow and assume from 1,
+  // the override shadows and the callee premise copies, which need the
+  // proof shadow, from 2.  One given explicitly, in either form and on either
+  // side of it, wins.  -fcontracts-prove-optimize= gives the level; by
+  // default it is the code-generation level, but at least 2, and with follow
+  // the code-generation level, where -Os, -Oz and -Og count as 2.
   if (Opts.ContractsP4405) {
+    unsigned CodeLevel = 0;
+    if (const Arg *A = Args.getLastArg(OPT_O_Group)) {
+      if (A->getOption().matches(OPT_Ofast) || A->getOption().matches(OPT_O4))
+        CodeLevel = 3;
+      else if (A->getOption().matches(OPT_O)) {
+        StringRef V = A->getValue();
+        if (V == "s" || V == "z" || V == "g")
+          CodeLevel = 2;
+        else if (!V.getAsInteger(10, CodeLevel))
+          CodeLevel = std::min(CodeLevel, 3u);
+        else
+          CodeLevel = 0;
+      }
+    }
+    unsigned Level = std::max(CodeLevel, 2u);
+    if (const Arg *A = Args.getLastArg(OPT_fcontracts_prove_optimize_EQ)) {
+      StringRef V = A->getValue();
+      if (V == "follow")
+        Level = CodeLevel;
+      else if (V.size() == 1 && V[0] >= '0' && V[0] <= '3')
+        Level = V[0] - '0';
+      else
+        Diags.Report(diag::err_drv_invalid_value_with_suggestion)
+            << A->getSpelling() << V << "0 1 2 3 follow";
+    }
+    Opts.ContractsProveOptimize = Level;
     Opts.ContractsProveFold = Args.hasFlag(OPT_fcontracts_prove_fold,
                                            OPT_fno_contracts_prove_fold, true);
-    Opts.ContractsProveShadow = Args.hasFlag(
-        OPT_fcontracts_prove_shadow, OPT_fno_contracts_prove_shadow, true);
-    Opts.ContractsProveAssume = Args.hasFlag(
-        OPT_fcontracts_prove_assume, OPT_fno_contracts_prove_assume, true);
-    Opts.ContractsProveOverride = Args.hasFlag(
-        OPT_fcontracts_prove_override, OPT_fno_contracts_prove_override, true);
+    Opts.ContractsProveShadow =
+        Args.hasFlag(OPT_fcontracts_prove_shadow,
+                     OPT_fno_contracts_prove_shadow, Level >= 1);
+    Opts.ContractsProveAssume =
+        Args.hasFlag(OPT_fcontracts_prove_assume,
+                     OPT_fno_contracts_prove_assume, Level >= 1);
+    Opts.ContractsProveOverride =
+        Args.hasFlag(OPT_fcontracts_prove_override,
+                     OPT_fno_contracts_prove_override, Level >= 2);
     Opts.ContractsProveCalleePremises =
         Args.hasFlag(OPT_fcontracts_prove_callee_premises,
-                     OPT_fno_contracts_prove_callee_premises, true);
+                     OPT_fno_contracts_prove_callee_premises, Level >= 2);
     Opts.ContractAnalysisSkipDeadCalls =
         Args.hasFlag(OPT_fcontract_analysis_skip_dead_calls,
                      OPT_fno_contract_analysis_skip_dead_calls, true);

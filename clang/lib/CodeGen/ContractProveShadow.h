@@ -157,6 +157,20 @@ inline constexpr llvm::StringLiteral RefinableMD = "clang.contract.refinable";
 /// function attribute marking a premise copy, "<name>.contract.premise", of
 /// the real function <name>.
 inline constexpr llvm::StringLiteral PremiseCopyAttr = "clang.contract.premise";
+/// D4405 (the proof optimization level, -fcontracts-prove-optimize=): named
+/// metadata listing the loop ids whose llvm.loop.unroll.disable only the -O
+/// level implies (-O1 without -f[no-]unroll-loops), made when the proof level
+/// unrolls (CodeGenUtils::LoopAttributes::UnrollDisableImplied, CGLoopInfo);
+/// the proof module drops it.  It may be made where no shadow is: the back
+/// end erases it in any case.
+inline constexpr llvm::StringLiteral ImpliedUnrollMD =
+    "clang.contract.unroll.implied";
+/// D4405: named metadata made when the -O level implies optsize (-Os, -Oz)
+/// and minsize (-Oz) and a shadow is made.  No proof level implies them, so
+/// the proof module drops them, but on the functions listed, {ptr F, i1
+/// optsize, i1 minsize}, which ask for one by an attribute of their own
+/// (cold, minsize).
+inline constexpr llvm::StringLiteral SizeMD = "clang.contract.size";
 /// Instruction metadata on a call the back end made always_inline in the real
 /// module because a sound proof relied on the shadow's inlining of it.
 inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
