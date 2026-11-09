@@ -186,7 +186,9 @@ analyzed also when nothing after it can throw, with the code unchanged),
 and `p4405-constexpr-matrix-*.cpp` (constant evaluation's `enforce` and
 `observe` under each label and configuration, in both constant
 evaluators), `p4405-pch-label-analysis.cpp`, and libc++'s
-`p4405_analysis_semantic_label.compile.pass.cpp`.
+`p4405_analysis_semantic_label.compile.pass.cpp` and
+`structural_labels.compile.pass.cpp` (D3400R6: every standard label, and
+every combination, is a structural type and so an `is_C` argument).
 
 Most of the change teaches existing machinery, and those lines sit in the
 commits that wrote it: the configuration's parsing, matching and
@@ -307,6 +309,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p3400-label-nondependent-template.cpp : *
 - clang/test/Contracts/Runnable/p3400-label-lambda-specifier.cpp : *
 - libcxx/test/std/contracts/p4405_analysis_semantic_label.compile.pass.cpp : *
+- libcxx/test/std/contracts/structural_labels.compile.pass.cpp : *
 - libcxx/include/contracts : @never_enforce:1, @prove_t, @prove, @diagnose_t, @diagnose, @always_prove_t, @always_prove, @always_diagnose_t, @always_diagnose
 - clang/test/Contracts/p4405-std-labels*.cpp : *
 - clang/test/Contracts/Runnable/p4405-std-labels-*.cpp : *

@@ -84,12 +84,14 @@ static_assert(L::analysis_semantic_label<decltype(a_diagnose | L::terminating)>)
 static_assert(L::analysis_semantic_label<decltype(L::terminating | a_diagnose)>);
 static_assert(!L::analysis_semantic_label<decltype(L::terminating | L::symbolic)>);
 
-// The variable template for the concept, applied to a control object.
-// (A combined label with an allowed_semantics constituent is not of a
-// structural type, so only combinations without one appear here.)
+// The variable template for the concept, applied to a control object,
+// including combinations with an allowed_semantics constituent.
 static_assert(L::is_analysis_semantic_label<a_prove>);
 static_assert(L::is_analysis_semantic_label<a_diagnose | L::empty_label>);
 static_assert(L::is_analysis_semantic_label<a_ignore | a_prove>);
+static_assert(L::is_analysis_semantic_label<a_diagnose | L::terminating>);
+static_assert(L::is_analysis_semantic_label<L::always_enforce | a_prove>);
+static_assert(!L::is_analysis_semantic_label<L::terminating | L::symbolic>);
 static_assert(!L::is_analysis_semantic_label<L::empty_label>);
 static_assert(!L::is_analysis_semantic_label<L::terminating>);
 

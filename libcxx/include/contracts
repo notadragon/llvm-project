@@ -97,7 +97,13 @@ enum class detection_mode : unsigned char {
 using _DetectionMode = detection_mode;
 
 class evaluation_semantic_set {
+public:
+  // Public, so that evaluation_semantic_set -- and so a label holding one,
+  // or combining labels that do -- is a structural type usable as a
+  // template argument (P3400 [support.contract.control.semset.general]).
   unsigned __bits_ = 0;
+
+private:
   _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set(unsigned __b) : __bits_(__b) {}
 
   // Every semantic this implementation provides: the P3400 standard four and

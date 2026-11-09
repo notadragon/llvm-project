@@ -500,14 +500,30 @@ P3290's contract-checking `assert`, with its redefinition under
 - +/^\/\/ -fcontract-violation-information=none: an empty location and comment, as the$/
 - +/^#  endif \/\/ !NDEBUG && __STDC_WANT_ASSERT_USES_CONTRACTS__$/
 
-## libcxx/include/contracts#0.20
+## libcxx/include/contracts#0.8
+
+The base facility's `evaluation_semantic_set` opening and its bits, with
+P3400's `public:` access (D3400R6 makes the set a structural type) between
+them.
+
+- +/^public:$/
+- +/^  unsigned __bits_ = 0;$/
+
+## libcxx/include/contracts#0.9
+
+P3400's `private:` closing the public bits, then the base facility's
+private constructor and `__all_`.
+
+- +/^  _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set\(unsigned __b\)/
+
+## libcxx/include/contracts#0.21
 
 The base facility's `invoke_default_contract_violation_handler`, then the
 opening of P3400's `-fcontracts-p3400` gate around the labels namespace.
 
 - +/^\/\/ The labels are P3400's library \(\[support\.contract\.labels\]\), declared only$/
 
-## libcxx/include/contracts#0.52
+## libcxx/include/contracts#0.53
 
 P3400's `never_X` labels, then the opening of D4405's
 `-fcontracts-p4405` gate around its standard labels (`prove_t` to
@@ -515,14 +531,14 @@ P3400's `never_X` labels, then the opening of D4405's
 
 - +/^#    ifdef __cpp_contracts_prove$/
 
-## libcxx/include/contracts#0.97
+## libcxx/include/contracts#0.98
 
 P3400's label combination `operator|` and the end of its labels gate,
 then the opening of P4451's gate around the terminating label alone.
 
 - +/^#  if defined\(__clang_contracts_p4451\) && !defined\(__cpp_contracts_labels\)$/
 
-## libcxx/include/contracts#0.101
+## libcxx/include/contracts#0.102
 
 P3400's `using contract_control namespace`, then the opening of P3290's
 library API with the default location of a manual violation, which the
