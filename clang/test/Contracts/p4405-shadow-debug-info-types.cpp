@@ -13,23 +13,23 @@
 // REDEFINE: %{O} = -O3
 // RUN: %{check}
 // REQUIRES: x86-registered-target
-// XFAIL: *
 
-// OPEN BUG (CLANG-915 in this fork's open-issues/).
-//
-// D4405 proof shadows and -g: what a predicate names is described in the
-// real module's debug information when the shadows are emitted from an
-// optimized module.  A shadow's own code has no debug information, but the
-// module's is still used while the shadows are emitted: an explicit
-// conversion's type is retained (f15's U, f16's W<int>), a constructor a
-// predicate alone calls is emitted with its debug information and so
-// completes its class's (f10's T), a lambda's call operator likewise
-// describes its closure type in f11's scope, and the vtable a shadow loads
-// gets its __clang_vtable variable (V, whose key function is elsewhere).
-// At -O0 nothing differs (everything emitted for the proofs is emitted
-// without debug information there).  Once fixed, the object code, the
+// D4405 proof shadows and -g: what a predicate names is not described in
+// the real module's debug information.  The shadow phase -- the shadows,
+// and the functions only they call -- is emitted without the module's
+// debug information (CLANG-915), so neither an explicit conversion's type
+// (f15's U, f16's W<int>), nor a constructor a predicate alone calls,
+// which would complete its class's description (f10's T), nor a lambda's
+// call operator, which would describe its closure type in f11's scope, nor
+// the __clang_vtable variable of an external vtable a shadow loads (V,
+// whose key function is elsewhere) is described.  The object code, the
 // debug sections included, is the same with the shadows, without them and
-// at proof level 0 at every level.
+// at proof level 0, at -O0, -Og, -O1 (proofs at level 2), -O2 and -O3.
+// Under -fcontracts-prove-assume the assumption regions still leave these
+// descriptions: OpenBugs/p4405-shadow-debug-info-assume.cpp (CLANG-916).
+//
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-p4405-shadow-debug-info-residue.C
+// (f10, f11)
 
 struct T { int n; T(int n) : n(n) {} ~T(); bool ok() const { return n > 0; } };
 struct U { int n; U(int n); bool ok() const { return n > 0; } };

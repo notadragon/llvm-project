@@ -14,20 +14,17 @@
 // REDEFINE: %{O} = -O0
 // RUN: %{check}
 // REQUIRES: x86-registered-target
-// XFAIL: *
 
-// OPEN BUG (CLANG-914 in this fork's open-issues/).
-//
-// D4405 proof shadows change the real code of an optimized module through
-// a vtable.  V's key function is defined elsewhere, so its vtable is
-// emitted here only speculatively (available_externally), and only if
-// every inline virtual function of V has been emitted.  Nothing in the
-// real code emits V::ok, but the predicate's qualified call does, in use's
-// proof shadow, and the vtables were emitted after the shadows: V's vtable
-// was emitted, and use's real `v->ok(n)' devirtualized through it and
-// inlined.  Once fixed, the IR and the object code are the same with the
-// shadows as with every evaluation ignore, at -O1, -O2, -O3 (and -O0,
-// which emits no speculative vtable).
+// D4405 proof shadows change nothing in the real code, through a vtable
+// either (CLANG-914).  V's key function is defined elsewhere, so its
+// vtable is emitted here only speculatively (available_externally), and
+// only if every inline virtual function of V has been emitted.  Nothing in
+// the real code emits V::ok; the predicate's qualified call does, in use's
+// proof shadow.  The speculative vtables are emitted before the shadows,
+// so V's is not, and use's real `v->ok(n)' stays a virtual call: the IR and
+// the object code are the same with the shadows as with every evaluation
+// ignore, at -O1, -O2, -O3 (and -O0, which emits no speculative vtable).
+// (Clang's own test.)
 
 struct V { virtual int f(int); virtual bool ok(int n) const { return n > 0; } };
 

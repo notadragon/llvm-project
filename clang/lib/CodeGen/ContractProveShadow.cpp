@@ -1462,16 +1462,30 @@ void CodeGenModule::emitContractProofShadows() {
   if (!ContractShadowData)
     return;
   ContractShadowModuleState &St = *ContractShadowData;
-  // D4405: there, once a shadow is made, the available_externally bodies the
-  // real code did not emit are emitted for the proofs, without debug
-  // information (as everything emitted for the proofs only), each function's
-  // attributes as a declaration kept.
-  bool AtO0 = ContractProofsAtO0 && !St.Pending.empty();
+  bool Shadows = !St.Pending.empty();
+  // What is emitted for the proofs only leaves the real code and its debug
+  // information as they are without the shadows.  The external vtables the
+  // real code asks for are emitted speculatively (as available_externally)
+  // before the shadows, while the inline virtual functions emitted are the
+  // real code's: one a predicate alone calls would otherwise let a vtable
+  // be emitted, and the real code be devirtualized through it (CLANG-914).
+  // Those the shadows alone ask for are not emitted (cleared below).  And
+  // everything the shadow phase emits is emitted without the module's debug
+  // information: the types a predicate names (an explicit conversion's, a
+  // constructor's class, a lambda's closure) and the vtables it loads would
+  // be described in the real module (CLANG-915).
   std::unique_ptr<CGDebugInfo> SavedDebugInfo;
+  if (Shadows) {
+    EmitVTablesOpportunistically();
+    SavedDebugInfo = std::move(DebugInfo);
+  }
+  // D4405: at -O0, once a shadow is made, the available_externally bodies the
+  // real code did not emit are emitted for the proofs, each function's
+  // attributes as a declaration kept.
+  bool AtO0 = ContractProofsAtO0 && Shadows;
   llvm::StringMap<llvm::Function *> SavedDecls;
   if (AtO0) {
     ContractProofEmission = true;
-    SavedDebugInfo = std::move(DebugInfo);
     for (GlobalDecl GD : St.ExternalBodies) {
       StringRef Name = getMangledName(GD);
       llvm::Function *F = getModule().getFunction(Name);
@@ -1509,7 +1523,10 @@ void CodeGenModule::emitContractProofShadows() {
     listContractO0Attributes(*this, O0List);
     moveContractExternalBodies(*this, St.ExternalNames, SavedDecls);
     ContractProofEmission = false;
+  }
+  if (Shadows) {
     DebugInfo = std::move(SavedDebugInfo);
+    OpportunisticVTables.clear();
   }
   // D4405: the optsize and minsize the -O level implies are not the proof
   // level's; list the functions whose own attribute asks for one
