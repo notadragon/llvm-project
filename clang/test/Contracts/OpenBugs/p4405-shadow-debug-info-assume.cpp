@@ -8,7 +8,8 @@
 // REQUIRES: x86-registered-target
 // XFAIL: *
 
-// OPEN BUG (CLANG-916 in this fork's open-issues/).
+// OPEN BUG (CLANG-916 in this fork's open-issues/; deferred, DECISIONS.md
+// E211 (c): a documented limitation).
 //
 // D4405 under -fcontracts-prove-assume (on by default): the debug
 // information describes what only an unproven obligation's predicate

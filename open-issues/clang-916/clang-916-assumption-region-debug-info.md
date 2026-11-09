@@ -1,7 +1,9 @@
 # CLANG-916: an unproven obligation's region leaves types in -g output under -fcontracts-prove-assume
 
-**Status:** open
-**Kind:** defect
+**Status:** open; documented in `clang/docs/UsersManual.md` (the analysis
+evaluation's description of `-fcontracts-prove-assume`)
+**Kind:** deferred (a documented limitation) -- deferred by the user
+2026-11-09 (DECISIONS.md E211 (c))
 **Upstream:** `--` (assumption regions are ours)
 **Measured:** 2026-11-09, this branch at `8e21e613c652` (the install,
 release build with assertions)
@@ -59,3 +61,15 @@ moderate.
 names the type and the optimizer then deletes it.
 
 (c) Document it as a limitation, as gnu_gcc's GCC-998 (E209 (c)).
+
+## Decision
+
+(c), DECISIONS.md E211, 2026-11-09: documented and left, for parity with
+gnu_gcc's GCC-998, its GCC counterpart (deferred there by E209 (c)).
+`UsersManual.md` says, where the analysis evaluation describes
+`-fcontracts-prove-assume`, that with `-g` the debug information can
+describe the types a predicate names even when its assumption is removed,
+while the code and the line table are unchanged.  The watch test stays,
+xfailed, as the record of the current behaviour (it XPASSes if the regions
+stop leaving traces).  Revisit with (a) if identical debug information
+turns out to matter.

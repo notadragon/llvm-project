@@ -4762,9 +4762,14 @@ postcondition's and a `contract_assert`'s are made in the function body,
 ahead of the check.  Under `-fcontracts-prove-assume` a soundly proven
 analysis evaluation becomes an assumption at that point, which may remove
 the checks after it in the same code, but never a check in a function the
-proof's caller calls (unless the optimizers inline it).  In C, which knows a
-function's preconditions only where it is defined, a precondition's
-analysis evaluation is made in the function's body, ahead of its check.
+proof's caller calls (unless the optimizers inline it).  With `-g`, the
+debug information under `-fcontracts-prove-assume` can describe the types a
+predicate names -- an explicit conversion's type, the class of a
+constructor or the closure type of a lambda only the predicate calls --
+even when its assumption is removed; the code and the line table are
+unchanged.  In C, which knows a function's preconditions only where it is
+defined, a precondition's analysis evaluation is made in the function's
+body, ahead of its check.
 
 A call through a pointer or a reference to a function cannot identify the
 function, so it has no analysis evaluation, and a precondition can be
