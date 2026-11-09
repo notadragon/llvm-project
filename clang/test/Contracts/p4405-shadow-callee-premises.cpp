@@ -4,6 +4,13 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontracts-prove-callee-premises %libcxx_flags -O1 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fno-contracts-prove-callee-premises %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,off %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fno-contracts-prove-callee-premises %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,off %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe %libcxx_flags -O1 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe %libcxx_flags -Og -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe %libcxx_flags -Os -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=2 %libcxx_flags -Os -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,off %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 %libcxx_flags -O1 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,off %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -fcontracts-prove-callee-premises %libcxx_flags -O1 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify=expected,on %s
 // REQUIRES: contracts-libcxx
 
 // D4405R0 Section 4.5, notadragon_wg21 DECISIONS.md E196 item 2, E199 (b):
@@ -19,8 +26,13 @@
 // stands for idx in k too).  h2's premise is in its own body, which the
 // shadow assumes with or without the option.  With
 // -fno-contracts-prove-callee-premises, h1, h3, h4 and h5 are errors, as
-// before the option (CLANG-911).
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises.C
+// before the option (CLANG-911).  At the proof optimization level
+// (DECISIONS.md E162-E168, E205): the copies are made from level 2, the
+// default at every -O level, so at -O1, -Og and -Os too the callees'
+// premises reach the shadows; at level 1 they are not made (h1, h3, h4 and
+// h5 are errors) unless -fcontracts-prove-callee-premises asks for them.
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises.C,
+// p4405-prove-optimize-premises-O1.C, -premises-Og.C, -premises-Os.C
 
 #include <contracts>
 using namespace std::contracts::labels;
