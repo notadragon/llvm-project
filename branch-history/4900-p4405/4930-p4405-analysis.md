@@ -151,6 +151,8 @@ converts to `evaluation_semantic`; its value must be a constant `ignore`,
 `diagnose` or `prove`, or the program is ill-formed
 (`labelAnalysisSemantic`, `p4405-analysis-facet-invalid.cpp`).  A combined
 label models it when either side does and returns the stronger of the two.
+`is_analysis_semantic_label<c>`, like P3400's other `is_C` variable
+templates, is the concept applied to `decltype(c)`.
 libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
 `prove`; `all()` and the `never_` labels already hold every enumerator.
 
@@ -195,9 +197,9 @@ helpers in `ContractOptions.h` are `1000-p2900-base-basic`'s, with the
 enumerators; the `ContractStmt` fields and their serialization are
 `1020-p2900-base-ast`'s and `1120-p2900-base-serialization`'s; the constant
 evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
-steps, the libc++ concept, the combined label's member and the
-`terminating` and `symbolic` sets `4200-p3400-core`'s; the `std` module
-export, of the concept and of the standard labels,
+steps, the libc++ concept and its variable template, the combined label's
+member and the `terminating` and `symbolic` sets `4200-p3400-core`'s; the `std` module
+export, of the concept, its variable template and the standard labels,
 `1160-p2900-base-libcxx`'s; the driver's forwarding
 `6900-cross-paper-options`'s.  Likewise for the placement: the body's
 analysis evaluation sits in `EmitContractStmtAsFullStmt`

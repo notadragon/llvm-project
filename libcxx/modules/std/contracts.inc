@@ -50,6 +50,7 @@ export namespace std::contracts::labels {
   using std::contracts::labels::is_identification_label;
   using std::contracts::labels::is_compute_comment_label;
   using std::contracts::labels::is_compute_message_label;
+  using std::contracts::labels::is_analysis_semantic_label;
   using std::contracts::labels::allowed_semantics_t;
   using std::contracts::labels::terminating;
   using std::contracts::labels::symbolic;

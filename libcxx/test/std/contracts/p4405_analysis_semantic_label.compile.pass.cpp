@@ -18,8 +18,10 @@
 // analysis_semantic(), callable on a const object with no argument, is
 // convertible to evaluation_semantic -- and a combined label, which models
 // it when either constituent does and returns the stronger of their
-// analysis semantics (ignore, then diagnose, then prove).  all() and the
-// never_X labels hold every enumerator but unspecified.
+// analysis semantics (ignore, then diagnose, then prove); and
+// is_analysis_semantic_label, the concept applied to a control object's
+// type.  all() and the never_X labels hold every enumerator but
+// unspecified.
 //
 // Mirror: libstdc++-v3/testsuite/18_support/contracts/p4405_analysis_semantic_label.cc
 // in the gnu_gcc fork.
@@ -81,6 +83,15 @@ static_assert(!L::analysis_semantic_label<decltype(L::terminating)>);
 static_assert(L::analysis_semantic_label<decltype(a_diagnose | L::terminating)>);
 static_assert(L::analysis_semantic_label<decltype(L::terminating | a_diagnose)>);
 static_assert(!L::analysis_semantic_label<decltype(L::terminating | L::symbolic)>);
+
+// The variable template for the concept, applied to a control object.
+// (A combined label with an allowed_semantics constituent is not of a
+// structural type, so only combinations without one appear here.)
+static_assert(L::is_analysis_semantic_label<a_prove>);
+static_assert(L::is_analysis_semantic_label<a_diagnose | L::empty_label>);
+static_assert(L::is_analysis_semantic_label<a_ignore | a_prove>);
+static_assert(!L::is_analysis_semantic_label<L::empty_label>);
+static_assert(!L::is_analysis_semantic_label<L::terminating>);
 
 // One constituent's value, and the stronger of two.
 static_assert((a_diagnose | L::empty_label).analysis_semantic() == diagnose);

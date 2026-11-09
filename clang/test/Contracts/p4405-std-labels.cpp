@@ -71,6 +71,19 @@ static_assert((L::always_prove | L::always_diagnose).allowed_semantics.empty());
 static_assert(!L::analysis_semantic_label<
               decltype(L::always_prove | L::always_diagnose)>);
 
+// The variable template for the concept, applied to the labels themselves.
+// (A combined label with an allowed_semantics constituent, such as
+// diagnose | always_enforce, is not of a structural type, so it cannot be
+// the template argument.)
+static_assert(L::is_analysis_semantic_label<L::prove>);
+static_assert(L::is_analysis_semantic_label<L::diagnose>);
+static_assert(L::is_analysis_semantic_label<L::prove | L::diagnose>);
+static_assert(L::is_analysis_semantic_label<L::diagnose | L::review>);
+static_assert(!L::is_analysis_semantic_label<L::always_prove>);
+static_assert(!L::is_analysis_semantic_label<L::always_diagnose>);
+static_assert(!L::is_analysis_semantic_label<L::empty_label>);
+static_assert(!L::is_analysis_semantic_label<L::terminating>);
+
 // The labels on contract assertions, named unqualified (the
 // contract_control lookup <contracts> installs) and qualified.
 void pp(int x) pre<prove>(x > 0);            // expected-note {{the predicate of the contract assertion}}

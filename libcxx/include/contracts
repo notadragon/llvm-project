@@ -386,6 +386,10 @@ concept analysis_semantic_label = assertion_control_object<_Tp> && requires(cons
   requires __is_convertible(decltype(__t.analysis_semantic()), contracts::evaluation_semantic);
 };
 
+// D4405: its variable template, as for P3400's facet concepts below.
+template <auto __control_object>
+inline constexpr bool is_analysis_semantic_label = analysis_semantic_label<decltype(__control_object)>;
+
 // P3400 [support.contract.control.general]: a variable template for each
 // concept, applied to the type of a control object.
 template <auto __control_object>
