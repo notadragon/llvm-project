@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-fold-caller-side.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-fold-caller-side.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify %s
 
 // P4405 stage 2: a caller-side evaluation of a precondition is folded with
 // the call's arguments substituted for the parameters, when the argument

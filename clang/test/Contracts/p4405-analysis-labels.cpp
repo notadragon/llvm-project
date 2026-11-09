@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=ignore %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
 
 // D4405 ("P3400R5 Analysis Evaluation Configuration", "Adjusting to the
 // Allowed Semantics"): resolving the analysis evaluation under labels, with

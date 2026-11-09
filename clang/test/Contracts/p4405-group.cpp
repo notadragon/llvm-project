@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-group-evaluation-semantic=g:prove,h:diagnose -fcontract-evaluation-semantic=ignore -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-group-evaluation-semantic=g:prove,h:diagnose -fcontract-evaluation-semantic=ignore -emit-llvm-only -verify %s
 
 // P4405: prove and diagnose selected by -fcontract-group-evaluation-semantic=
 // for the groups of a contract assertion; a contract in neither group keeps

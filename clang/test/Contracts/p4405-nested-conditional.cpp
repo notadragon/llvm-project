@@ -1,4 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-assume -fcontract-evaluation-semantic=observe -fcontract-configuration-file=%S/p4405-nested-conditional.json -triple x86_64-unknown-linux-gnu -O2 -Rcontract-proof -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-assume -fcontract-evaluation-semantic=observe -fcontract-configuration-file=%S/p4405-nested-conditional.json -triple x86_64-unknown-linux-gnu -O0 -Rcontract-proof -emit-llvm-only -verify %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169: a nested precondition proven
@@ -11,7 +12,7 @@
 // which the observed assertion proves conditionally too.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-nested-conditional.C
-// (gnu_gcc, PC1-GCC).  Line-sensitive: the JSON file names line 30.
+// (gnu_gcc, PC1-GCC).  Line-sensitive: the JSON file names line 31.
 
 namespace pp {
 int g(int x) pre(x != 0);

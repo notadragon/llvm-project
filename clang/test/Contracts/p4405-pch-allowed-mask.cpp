@@ -1,14 +1,14 @@
 // RUN: rm -rf %t
 // RUN: mkdir -p %t
 // RUN: split-file %s %t
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 \
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 \
 // RUN:   -fcontract-evaluation-semantic=prove -stdlib=libc++ \
 // RUN:   -x c++-header %t/h.h -o %t/h.pch
-// RUN: not %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 \
+// RUN: not %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 \
 // RUN:   -fcontract-evaluation-semantic=prove -stdlib=libc++ \
 // RUN:   -include-pch %t/h.pch -S -emit-llvm -o /dev/null %t/use.cpp 2>&1 \
 // RUN:   | FileCheck %s
-// RUN: not %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 \
+// RUN: not %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 \
 // RUN:   -fcontract-evaluation-semantic=prove -stdlib=libc++ \
 // RUN:   -include %t/h.h -S -emit-llvm -o /dev/null %t/use.cpp 2>&1 \
 // RUN:   | FileCheck %s

@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -ferror-limit=0 -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,o0 %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 %libcxx_flags -ferror-limit=0 -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,o0 %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -ferror-limit=0 -O2 -S -emit-llvm -o %t.ll -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
@@ -18,13 +18,13 @@
 // label (ContainsLabel; the case labels of a nested switch do not count),
 // and the code after an `if' that falls through, so every `l*' and `b*'
 // call is analyzed, the code before the label in `l6' and `l8' included:
-// "always false" at -O0, proven never reached by the proof shadow at -O2.
+// "always false" at proof level 0, proven never reached by the proof shadow at -O2.
 // The `s*' calls are never emitted, so never analyzed, at either level.
 // -fno-contract-analysis-skip-dead-calls:
 // p4405-analysis-dead-call-labels-no-skip.cpp.
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-analysis-dead-call-labels-O0.C
 // (and -O2.C), where the front end skips the code before the label in
-// `l6' and `l8', and at -O0 analyzes `s1' and `s4'.
+// `l6' and `l8', and at proof level 0 analyzes `s1' and `s4'.
 
 #include <contracts>
 using namespace std::contracts::labels;

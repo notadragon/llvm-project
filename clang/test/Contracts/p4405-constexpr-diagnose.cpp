@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -fexperimental-new-constant-interpreter -verify=expected,bc %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -fexperimental-new-constant-interpreter -verify=expected,bc %s
 
 // P4405: with -fcontract-evaluation-semantic=diagnose, the run-time
 // evaluations' diagnose goes to the analysis evaluations, which warn

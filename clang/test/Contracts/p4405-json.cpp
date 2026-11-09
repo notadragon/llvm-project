@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-json.json -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-json.json -emit-llvm-only -verify %s
 
 // P4405: prove and diagnose selected by a contract configuration, per kind.
 //

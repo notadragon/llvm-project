@@ -1,8 +1,8 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify %s
 // REQUIRES: x86-registered-target
 
 // D4405R0, "Virtual Functions", the paper's example of overriding the
-// functions of two bases, at -O0: no override shadow and no proof shadow,
+// functions of two bases, at proof level 0: no override shadow and no proof shadow,
 // so folding is the only strategy and the override obligations are those
 // of -fno-contracts-prove-override (DECISIONS.md E157), each decided at
 // once.  None of D::f's preconditions and postconditions is a tautology,

@@ -1,9 +1,9 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // P4405, notadragon_wg21 DECISIONS.md E195 (CLANG-909): an analysis
 // evaluation that is never reached is proven, not "always false" or
-// unproven -- reaching no point is a proof.  At -O0 there is no proof
+// unproven -- reaching no point is a proof.  At proof level 0 there is no proof
 // shadow, so only code generation decides: it never emits code a constant
 // condition folds away or that follows a statement that never completes
 // without a label in between (ConstantFoldsToSimpleInteger,

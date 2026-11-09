@@ -33,6 +33,16 @@
 // on its calls.  What the user asked for -- -f[no-]unroll-loops, a loop
 // pragma, a function's own cold or minsize -- is kept.
 //
+// An -O0 module proving at a proof level above 0 (O0MD): the proof module
+// drops -O0's optnone and noinline but what the proof level gives (a
+// function's own; -fno-inline...), adds inlinehint and optsize as the proof
+// level would, and uses each available_externally function's body
+// ("<name>.contract.external", ExternalAttr), as at -O1.  The real module
+// loses those bodies with the shadows, its TBAA and !range/!noundef (made
+// for the proofs only), and the allocas only a deleted assumption region
+// used (RegionTempMD).  The proof module of a proof level of 0 is optimized
+// as at -O0.
+//
 // The decision.  An obligation is unproven if a call to
 // __clang_contract_unproven for it survives anywhere in the proof module
 // (ids merged by the optimizers through a phi or select are followed), and
@@ -255,6 +265,7 @@ struct InlineRecorder : DiagnosticHandler {
 
 bool CodeGen::moduleHasContractProofs(const llvm::Module &M) {
   return M.getNamedMetadata(cs::ObligationsMD) != nullptr ||
+         M.getNamedMetadata(cs::O0MD) != nullptr ||
          M.getNamedMetadata(cs::PremisesMD) != nullptr ||
          M.getNamedMetadata(cs::RefinableMD) != nullptr ||
          M.getNamedMetadata(cs::ImpliedUnrollMD) != nullptr ||
@@ -559,14 +570,19 @@ struct ProofNormalization {
   /// The functions whose own attribute asks for optsize (first) or minsize
   /// (second), by name.
   StringMap<std::pair<bool, bool>> UserSize;
+  /// An -O0 module (O0MD): what the proof level does to each function's
+  /// attributes that -O0 does not (O0OptNone...), by name.
+  StringMap<unsigned> O0;
 };
 
 /// The name of the real function \p Name stands for in the proof module: a
 /// shadow's "<name>.contract.proof" or "<name>.contract.override.<pair>", a
-/// premise copy's "<name>.contract.premise", or \p Name itself.
+/// premise copy's "<name>.contract.premise", an -O0 module's
+/// available_externally body "<name>.contract.external", or \p Name itself.
 static StringRef getRealName(StringRef Name) {
   if (Name.consume_back(".contract.proof") ||
-      Name.consume_back(".contract.premise"))
+      Name.consume_back(".contract.premise") ||
+      Name.consume_back(".contract.external"))
     return Name;
   size_t Pos = Name.rfind(".contract.override.");
   return Pos == StringRef::npos ? Name : Name.take_front(Pos);
@@ -608,7 +624,9 @@ static MDNode *dropUnrollDisable(MDNode *Loop) {
 /// Replace in the proof module \p P, cloned with \p VMap, what the -O level
 /// alone implies (\p Norm) by what the proof level does: no
 /// llvm.loop.unroll.disable the proof level would not add (it unrolls if the
-/// list is made), and no optsize or minsize but a function's own.
+/// list is made), and no optsize or minsize but a function's own; in an -O0
+/// module, no optnone or noinline but what the proof level gives, and its
+/// inlinehint and optsize.
 static void normalizeProofModule(llvm::Module &P, ValueToValueMapTy &VMap,
                                  const ProofNormalization &Norm) {
   SmallPtrSet<const MDNode *, 16> Implied;
@@ -618,6 +636,16 @@ static void normalizeProofModule(llvm::Module &P, ValueToValueMapTy &VMap,
         Implied.insert(N);
   DenseMap<MDNode *, MDNode *> Dropped;
   for (Function &F : P) {
+    if (unsigned Bits = Norm.O0.lookup(getRealName(F.getName()))) {
+      if (Bits & cs::O0OptNone)
+        F.removeFnAttr(Attribute::OptimizeNone);
+      if (Bits & cs::O0NoInline)
+        F.removeFnAttr(Attribute::NoInline);
+      if (Bits & cs::O0InlineHint)
+        F.addFnAttr(Attribute::InlineHint);
+      if (Bits & cs::O0OptSize)
+        F.addFnAttr(Attribute::OptimizeForSize);
+    }
     if (Norm.Size) {
       std::pair<bool, bool> Own = Norm.UserSize.lookup(getRealName(F.getName()));
       if (!Own.first)
@@ -756,6 +784,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
                           bool AllowAssumptions,
                           SmallVectorImpl<std::pair<Function *, Function *>>
                               &Forced,
+                          const DenseMap<const Function *, Function *> &External,
                           const DenseMap<const Function *, Function *> *Copies =
                               nullptr) {
   // What the proof module holds: the shadows and, transitively, the
@@ -773,6 +802,11 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     }
     const GlobalValue *Obj = Base ? Base : G;
     if (const auto *F = dyn_cast<Function>(Obj)) {
+      // D4405: in an -O0 module, an available_externally function's body.
+      if (auto It = External.find(F); It != External.end()) {
+        F = It->second;
+        Obj = F;
+      }
       if (!FromCode || F->isDeclaration())
         return;
       if (Copies)
@@ -809,6 +843,21 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   ValueToValueMapTy VMap;
   std::unique_ptr<llvm::Module> P = CloneModule(
       M, VMap, [&](const GlobalValue *G) { return Keep.count(G) != 0; });
+  // D4405: in an -O0 module, each available_externally function used is its
+  // body, as at -O1.
+  for (auto &[F, Ext] : External) {
+    auto *PF = dyn_cast_or_null<Function>(VMap.lookup(F));
+    auto *PE = dyn_cast_or_null<Function>(VMap.lookup(Ext));
+    if (!PF || !PE || !PF->isDeclaration())
+      continue;
+    PF->replaceAllUsesWith(PE);
+    std::string Name = PF->getName().str();
+    PF->eraseFromParent();
+    if (!PE->isDeclaration()) {
+      PE->setName(Name);
+      PE->removeFnAttr(cs::ExternalAttr);
+    }
+  }
   // The premise round: every use of a function that has a copy -- in a
   // shadow, a copy, or any function either uses, and in the constants they
   // read -- is a use of its copy.
@@ -840,7 +889,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   StringMap<std::string> RemarkNames;
   for (Function &F : M) {
     auto It = VMap.find(&F);
-    if (It == VMap.end())
+    if (It == VMap.end() || F.hasFnAttribute(cs::ExternalAttr))
       continue;
     auto *PF = dyn_cast<Function>(It->second);
     if (!PF)
@@ -1113,6 +1162,7 @@ static void decidePremiseRound(
     const SmallPtrSetImpl<Function *> &Premises,
     const SmallPtrSetImpl<Function *> &Refinable,
     const DenseSet<unsigned> &Regions,
+    const DenseMap<const Function *, Function *> &External,
     const DenseMap<const Function *, Function *> &Copies) {
   auto IsOpen = [&](unsigned Id) {
     return Id < Results.size() && Id < Records.size() &&
@@ -1127,6 +1177,11 @@ static void decidePremiseRound(
   SmallVector<const Value *, 32> Work;
   for (auto &Entry : Copies)
     Work.push_back(Entry.first);
+  // D4405: a copy of an -O0 module's available_externally body is used
+  // through the declaration.
+  for (auto &[F, Ext] : External)
+    if (Copies.count(Ext))
+      Work.push_back(F);
   while (!Work.empty()) {
     const Value *V = Work.pop_back_val();
     for (const User *U : V->users()) {
@@ -1162,11 +1217,52 @@ static void decidePremiseRound(
   SmallVector<std::pair<Function *, Function *>, 2> Unused;
   decideShadows(M, Again, Records, Second, TM, PTO, TLII, Level, Verify,
                 std::move(FS), Norm, Premises, Refinable, Regions,
-                /*AllowAssumptions=*/false, Unused, &Copies);
+                /*AllowAssumptions=*/false, Unused, External, &Copies);
   for (unsigned Id = 0; Id != Results.size(); ++Id)
     if (IsOpen(Id) &&
         (Second[Id] == Outcome::Sound || Second[Id] == Outcome::Conditional))
       Results[Id] = Outcome::Conditional;
+}
+
+/// D4405: in an -O0 module, strip from \p M's real code what code generation
+/// made for the proofs only (\p Flags: O0StripTBAA, O0StripRange).
+static void stripO0ProofMetadata(llvm::Module &M, unsigned Flags) {
+  if (!Flags)
+    return;
+  if (Flags & cs::O0StripTBAA)
+    if (NamedMDNode *Errno = M.getNamedMetadata("llvm.errno.tbaa"))
+      M.eraseNamedMetadata(Errno);
+  for (Function &F : M)
+    for (Instruction &I : instructions(F)) {
+      if (Flags & cs::O0StripTBAA) {
+        I.setMetadata(LLVMContext::MD_tbaa, nullptr);
+        I.setMetadata(LLVMContext::MD_tbaa_struct, nullptr);
+      }
+      if (Flags & cs::O0StripRange) {
+        I.setMetadata(LLVMContext::MD_range, nullptr);
+        I.setMetadata(LLVMContext::MD_noundef, nullptr);
+      }
+    }
+}
+
+/// D4405: delete each alloca made for an assumption region (RegionTempMD)
+/// that nothing uses any more, and unmark the others -- but those a kept
+/// region uses (\p KeepMarks), which ContractAssumeCleanupPass deletes with
+/// the assumption.
+static void eraseRegionTemporaries(llvm::Module &M, bool KeepMarks) {
+  unsigned Kind = M.getContext().getMDKindID(cs::RegionTempMD);
+  for (Function &F : M) {
+    if (F.isDeclaration())
+      continue;
+    for (Instruction &I : llvm::make_early_inc_range(F.getEntryBlock())) {
+      if (!isa<AllocaInst>(I) || !I.getMetadata(Kind))
+        continue;
+      if (I.use_empty() && !I.isUsedByMetadata())
+        I.eraseFromParent();
+      else if (!KeepMarks)
+        I.setMetadata(Kind, nullptr);
+    }
+  }
 }
 
 bool CodeGen::decideContractProofs(
@@ -1206,9 +1302,24 @@ bool CodeGen::decideContractProofs(
               mdconst::extract<ConstantInt>(N->getOperand(2))->isOne()};
     M.eraseNamedMetadata(L);
   }
+  // D4405: an -O0 module proving at a proof level above 0.
+  unsigned O0Strip = 0;
+  if (NamedMDNode *L = M.getNamedMetadata(cs::O0MD)) {
+    for (const MDNode *N : L->operands()) {
+      if (N->getNumOperands() == 1)
+        O0Strip = mdconst::extract<ConstantInt>(N->getOperand(0))->getZExtValue();
+      else if (N->getNumOperands() == 2)
+        if (auto *F = mdconst::dyn_extract_or_null<Function>(N->getOperand(0)))
+          Norm.O0[F->getName()] =
+              mdconst::extract<ConstantInt>(N->getOperand(1))->getZExtValue();
+    }
+    M.eraseNamedMetadata(L);
+  }
   NamedMDNode *List = M.getNamedMetadata(cs::ObligationsMD);
-  if (!List)
+  if (!List) {
+    stripO0ProofMetadata(M, O0Strip);
     return false;
+  }
   SmallVector<ObligationRecord, 16> Records;
   for (const MDNode *N : List->operands()) {
     ObligationRecord R;
@@ -1229,9 +1340,21 @@ bool CodeGen::decideContractProofs(
   }
 
   SmallVector<Function *, 16> Shadows;
-  // D4405: the premise copies, "<name>.contract.premise", by real function.
+  // D4405: the premise copies, "<name>.contract.premise", by real function;
+  // in an -O0 module, the available_externally bodies,
+  // "<name>.contract.external", by real function (a declaration), which a
+  // premise copy is of then.
   SmallVector<Function *, 16> CopyFns;
-  DenseMap<const Function *, Function *> Copies;
+  DenseMap<const Function *, Function *> Copies, External;
+  for (Function &F : M) {
+    StringRef Name = F.getName();
+    if (F.hasFnAttribute(cs::ExternalAttr)) {
+      CopyFns.push_back(&F);
+      if (Name.consume_back(".contract.external"))
+        if (Function *Real = M.getFunction(Name); Real && Real->isDeclaration())
+          External[Real] = &F;
+    }
+  }
   for (Function &F : M) {
     if (F.hasFnAttribute(cs::ShadowAttr))
       Shadows.push_back(&F);
@@ -1239,9 +1362,12 @@ bool CodeGen::decideContractProofs(
       CopyFns.push_back(&F);
       StringRef Name = F.getName();
       if (Name.consume_back(".contract.premise"))
-        if (Function *Real = M.getFunction(Name);
-            Real && !Real->isDeclaration())
-          Copies[Real] = &F;
+        if (Function *Real = M.getFunction(Name)) {
+          if (!Real->isDeclaration())
+            Copies[Real] = &F;
+          else if (Function *Ext = External.lookup(Real))
+            Copies[Ext] = &F;
+        }
     }
   }
 
@@ -1255,14 +1381,14 @@ bool CodeGen::decideContractProofs(
 
   SmallVector<Outcome, 16> Results(Records.size(), Outcome::Pending);
   SmallVector<std::pair<Function *, Function *>, 4> Forced;
-  if (!Shadows.empty() && Level != OptimizationLevel::O0) {
+  if (!Shadows.empty()) {
     decideShadows(M, Shadows, Records, Results, TM, PTO, TLII, Level, Verify,
                   FS, Norm, Premises, Refinable, Regions, AllowAssumptions,
-                  Forced);
+                  Forced, External);
     if (!Copies.empty())
       decidePremiseRound(M, Shadows, Records, Results, TM, PTO, TLII, Level,
                          Verify, std::move(FS), Norm, Premises, Refinable,
-                         Regions, Copies);
+                         Regions, External, Copies);
   }
   // An obligation no shadow decided, or one also emitted where no shadow
   // covers it, is unproven.
@@ -1359,6 +1485,8 @@ bool CodeGen::decideContractProofs(
     }
   eraseUnusedGlobals(M, Refs);
   M.eraseNamedMetadata(List);
+  eraseRegionTemporaries(M, !WithRegions.empty());
+  stripO0ProofMetadata(M, O0Strip);
 
   // The diagnostics, in the order code generation met the evaluations.  A
   // caller-side diagnostic is issued once, though a nested diagnose
@@ -1447,8 +1575,11 @@ struct ContractAssumeCleanupPass
                                 : PreservedAnalyses::none();
     SmallPtrSet<GlobalValue *, 16> Refs;
     SmallPtrSet<const Constant *, 16> Seen;
+    SmallVector<BasicBlock *, 8> Regions;
     for (AssumeInst *A : Assumes) {
       Value *Cond = A->getArgOperand(0);
+      Regions.push_back(A->getParent());
+      collectGlobals(A->getCalledOperand(), Refs, Seen);
       A->eraseFromParent();
       RecursivelyDeleteTriviallyDeadInstructions(
           Cond, /*TLI=*/nullptr, /*MSSAU=*/nullptr, [&](Value *V) {
@@ -1456,6 +1587,33 @@ struct ContractAssumeCleanupPass
               collectGlobals(Op.get(), Refs, Seen);
           });
     }
+    // What is left of a region the pipeline kept as it was (-O0) rejoins
+    // the code around it, as without it, and the allocas made for its
+    // predicate go if nothing else uses them (RegionTempMD).
+    SmallPtrSet<BasicBlock *, 8> Merged;
+    for (BasicBlock *BB : Regions) {
+      if (Merged.count(BB) || !isa<UncondBrInst>(BB->front()) ||
+          !BB->getSingleSuccessor())
+        continue;
+      BasicBlock *Succ = BB->getSingleSuccessor();
+      BasicBlock *Pred = BB->getSinglePredecessor();
+      if (!Pred || Pred->getSingleSuccessor() != BB ||
+          !MergeBlockIntoPredecessor(BB))
+        continue;
+      Merged.insert(BB);
+      if (Succ->getSinglePredecessor() == Pred && MergeBlockIntoPredecessor(Succ))
+        Merged.insert(Succ);
+    }
+    unsigned TempKind = M.getContext().getMDKindID(cs::RegionTempMD);
+    for (Function &F : M)
+      if (!F.isDeclaration())
+        for (Instruction &I : make_early_inc_range(F.getEntryBlock()))
+          if (isa<AllocaInst>(I) && I.getMetadata(TempKind)) {
+            if (I.use_empty() && !I.isUsedByMetadata())
+              I.eraseFromParent();
+            else
+              I.setMetadata(TempKind, nullptr);
+          }
     eraseUnusedGlobals(M, Refs);
     return PreservedAnalyses::none();
   }

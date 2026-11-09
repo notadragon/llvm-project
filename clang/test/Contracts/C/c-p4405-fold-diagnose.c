@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
 
 // P4405 stage 2 in C: as c-p4405-fold-prove.c with the diagnose semantic --
 // a -Wcontract-unproven warning, for "always false" as for "cannot be

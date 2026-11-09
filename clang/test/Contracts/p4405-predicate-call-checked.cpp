@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-predicate-call-checked.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-predicate-call-checked.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify=expected,o0 %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-predicate-call-checked.json -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify=expected,o2 %s
 // REQUIRES: x86-registered-target
 

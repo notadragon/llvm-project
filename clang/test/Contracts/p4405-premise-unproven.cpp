@@ -1,4 +1,5 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontracts-prove-assume %libcxx_flags -O2 -S -emit-llvm -o - -Rcontract-proof -Xclang -verify %s | FileCheck %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontracts-prove-assume %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Rcontract-proof -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // P4405, notadragon_wg21 DECISIONS.md E196 item 1: an analysis evaluation

@@ -1,9 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,enf %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,enf %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O1 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,enf %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,obs %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,obs %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O1 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,obs %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,ign %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,ign %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,checked,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169: a caller-side precondition's
@@ -14,7 +17,7 @@
 // checked on the callee's side, where g's precondition is analyzed at its
 // call in f's check (an error at `g(y)` in f, noting g's predicate); with
 // runtime ignore f's predicate is only analyzed, at each call, and nothing
-// is diagnosed in f.  At -O0 folding alone, so the guarded call is not
+// is diagnosed in f.  At proof level 0 folding alone, so the guarded call is not
 // proven either.
 //
 // The shape crashed the proof shadow at -O1 and -O2 under enforce and

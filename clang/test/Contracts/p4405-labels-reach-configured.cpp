@@ -1,5 +1,5 @@
 // REQUIRES: contracts-libcxx
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 \
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 \
 // RUN:   -ferror-limit=0 \
 // RUN:   -fcontract-configuration-file=%S/p4405-labels-reach-configured.json \
 // RUN:   %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s

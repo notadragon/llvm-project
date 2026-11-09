@@ -1,8 +1,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-analysis-skip-dead-calls -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify %s
-// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls -c %s 2>&1 | FileCheck --check-prefix=DRIVER %s
-// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls -fcontract-analysis-skip-dead-calls -c %s 2>&1 | FileCheck --check-prefix=DRIVER-ON %s
+// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contract-analysis-skip-dead-calls -c %s 2>&1 | FileCheck --check-prefix=DRIVER %s
+// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contract-analysis-skip-dead-calls -fcontract-analysis-skip-dead-calls -c %s 2>&1 | FileCheck --check-prefix=DRIVER-ON %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169 (13), (14), (18): a call that
@@ -23,7 +23,7 @@
 // (`live*'), and so is any call behind a condition that does not fold
 // (`h4').  The nested walk of a predicate skips such an operand whatever
 // the option says (`h7', `h8': no note for g3's precondition; folding
-// alone, at -O0, cannot prove the assertion of `h7').
+// alone, at proof level 0, cannot prove the assertion of `h7').
 // -fno-contract-analysis-skip-dead-calls: p4405-analysis-dead-call-no-skip.cpp.
 //
 // Differences from gnu_gcc, which decides by constant evaluation where a
@@ -35,7 +35,7 @@
 //   lambda's body as a function of its own.
 // - `agg': the dead arm of a `?:' of class type is emitted all the same
 //   (CGExprAgg does not fold), so g3's precondition there is always false
-//   at -O0; from -O1 the proof shadow finds it never reached, as it does
+//   at proof level 0; from -O1 the proof shadow finds it never reached, as it does
 //   `h4' and `th4' (notadragon_wg21 DECISIONS.md E195: an evaluation never
 //   reached is proven).
 //

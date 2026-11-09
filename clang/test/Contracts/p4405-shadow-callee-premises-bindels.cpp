@@ -1,12 +1,21 @@
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=quick_enforce %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=quick_enforce %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=diagnose -Wno-contract-unproven %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=diagnose -Wno-contract-unproven %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=diagnose -Wno-contract-unproven %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=diagnose -Wno-contract-unproven %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fno-contracts-prove-callee-premises %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,off %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fno-contracts-prove-callee-premises %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,off %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fno-contracts-prove-callee-premises %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,off %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fno-contracts-prove-callee-premises %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,off %s
 // RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fno-contracts-prove-callee-premises %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
+// RUN: %clangxx -std=c++26 -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce -fno-contracts-prove-callee-premises %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,on %s
 // REQUIRES: contracts-libcxx
 
 // D4405R0's Peter Bindels `expected` example (the celink

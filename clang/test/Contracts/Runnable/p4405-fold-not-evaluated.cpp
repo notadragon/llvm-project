@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose %libcxx_flags -o %t -Xclang -verify
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose %libcxx_flags -o %t -Xclang -verify
 // RUN: %t
 
 // P4405 stage 2: folding never evaluates the predicate at run time and

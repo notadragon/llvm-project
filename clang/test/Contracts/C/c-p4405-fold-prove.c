@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
 
 // P4405 stage 2 in C, -fcontracts-prove-fold (implied by -fcontracts-p4405):
 // an evaluation with the prove semantic whose predicate folds to true is

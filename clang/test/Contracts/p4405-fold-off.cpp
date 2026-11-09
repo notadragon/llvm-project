@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fno-contracts-prove-fold -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
-// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fno-contracts-prove-fold -c %s 2>&1 | FileCheck %s --check-prefix=DRIVER
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contracts-prove-fold -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
+// RUN: %clang -### -std=c++26 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contracts-prove-fold -c %s 2>&1 | FileCheck %s --check-prefix=DRIVER
 
 // P4405: -fno-contracts-prove-fold turns the folding strategy off, giving
 // stage 1's behaviour back: every evaluation with prove is an error, "cannot

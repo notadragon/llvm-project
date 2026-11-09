@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts-p3850 -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts-p3850 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
 
 // P4405: the umbrella -fcontracts-p3850 implies -fcontracts-p4405, and so
 // the folding strategy.

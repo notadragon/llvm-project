@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fcontract-evaluation-semantic=diagnose -triple x86_64-unknown-linux-gnu -O0 -emit-llvm -o %t.diag0.ll -verify=diag %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fcontract-evaluation-semantic=ignore -triple x86_64-unknown-linux-gnu -O0 -emit-llvm -o %t.ignore0.ll %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fcontract-evaluation-semantic=diagnose -triple x86_64-unknown-linux-gnu -O0 -discard-value-names -emit-llvm -o %t.diag0.ll -verify=diag %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fcontract-evaluation-semantic=ignore -triple x86_64-unknown-linux-gnu -O0 -discard-value-names -emit-llvm -o %t.ignore0.ll %s
 // RUN: diff %t.diag0.ll %t.ignore0.ll
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fno-contracts-prove-assume -fcontract-evaluation-semantic=diagnose -triple x86_64-unknown-linux-gnu -O2 -emit-llvm -o %t.diag2.ll -verify=diag %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fexceptions -fcxx-exceptions -fcontract-evaluation-semantic=ignore -triple x86_64-unknown-linux-gnu -O2 -emit-llvm -o %t.ignore2.ll %s
@@ -13,9 +13,10 @@
 // would destroy an aggregate's already-built subobject is analyzed even
 // when nothing after it can throw, and Clang emits no partial-destruction
 // cleanup for it; the analysis emits nothing either.  With every
-// evaluation diagnose (each analyzed, by folding without optimization and
-// in a proof shadow with it, none proven), the module is emitted exactly
-// as with every evaluation ignore, without optimization and with it.  The
+// evaluation diagnose (each analyzed in a proof shadow, none proven), the
+// module is emitted exactly as with every evaluation ignore, without
+// optimization (but for value names, which the regions' code takes) and
+// with it.  The
 // diagnostics themselves are p4405-analysis-elided-temporary-aggregate.cpp's.
 // (Clang's own test.)
 

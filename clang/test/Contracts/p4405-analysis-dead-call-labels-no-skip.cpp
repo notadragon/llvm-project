@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls %libcxx_flags -ferror-limit=0 -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,o0 %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contract-analysis-skip-dead-calls %libcxx_flags -ferror-limit=0 -O0 -S -emit-llvm -o %t.ll -Xclang -verify=expected,o0 %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls %libcxx_flags -ferror-limit=0 -O2 -S -emit-llvm -o %t.ll -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
@@ -7,7 +7,7 @@
 // -fno-contract-analysis-skip-dead-calls: every call is analyzed.  The
 // `l*' and `b*' calls are emitted (code generation keeps a substatement
 // holding a label), so they are diagnosed as with the option, the code
-// before the label in `l6' and `l8' "always false" at -O0 and proven never
+// before the label in `l6' and `l8' "always false" at proof level 0 and proven never
 // reached by the proof shadow at -O2.  The `s*' calls are never emitted:
 // each is analyzed where it is, decided at once by folding (no proof
 // shadow holds code never emitted, CodeGenFunction::

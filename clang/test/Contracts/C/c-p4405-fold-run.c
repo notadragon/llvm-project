@@ -1,4 +1,4 @@
-// RUN: %clang -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-assume -fcontract-evaluation-semantic=diagnose %libcxx_flags %s -o %t -Xclang -verify && %t
+// RUN: %clang -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontracts-prove-assume -fcontract-evaluation-semantic=diagnose %libcxx_flags %s -o %t -Xclang -verify && %t
 // REQUIRES: contracts-libcxx, native
 
 // P4405 stage 2 in C: folding never evaluates the predicate at run time --

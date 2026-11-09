@@ -1612,6 +1612,11 @@ void CompilerInvocationBase::GenerateCodeGenArgs(const CodeGenOptions &Opts,
       GenerateArg(Consumer, OPT_finline_hint_functions);
     else if (Opts.Inlining == CodeGenOptions::OnlyAlwaysInlining)
       GenerateArg(Consumer, OPT_fno_inline);
+  } else if (Opts.ContractProofInlining == CodeGenOptions::OnlyHintInlining) {
+    GenerateArg(Consumer, OPT_finline_hint_functions);
+  } else if (Opts.ContractProofInlining ==
+             CodeGenOptions::OnlyAlwaysInlining) {
+    GenerateArg(Consumer, OPT_fno_inline);
   }
 
   if (Opts.DirectAccessExternalData && LangOpts->PICLevel != 0)
@@ -1936,6 +1941,23 @@ bool CompilerInvocation::ParseCodeGenArgs(CodeGenOptions &Opts, ArgList &Args,
       Opts.setInlining(CodeGenOptions::OnlyAlwaysInlining);
   } else {
     Opts.setInlining(CodeGenOptions::NormalInlining);
+  }
+
+  // D4405: the inlining the flags ask for, which O0 ignores and its proofs
+  // follow (ContractProofInlining).
+  Opts.setContractProofInlining(Opts.getInlining());
+  if (Opts.OptimizationLevel == 0) {
+    Opts.setContractProofInlining(CodeGenOptions::NormalInlining);
+    if (const Arg *A = Args.getLastArg(options::OPT_finline_functions,
+                                       options::OPT_finline_hint_functions,
+                                       options::OPT_fno_inline_functions,
+                                       options::OPT_fno_inline)) {
+      if (A->getOption().matches(options::OPT_fno_inline_functions) ||
+          A->getOption().matches(options::OPT_fno_inline))
+        Opts.setContractProofInlining(CodeGenOptions::OnlyAlwaysInlining);
+      else if (A->getOption().matches(options::OPT_finline_hint_functions))
+        Opts.setContractProofInlining(CodeGenOptions::OnlyHintInlining);
+    }
   }
 
   // PIC defaults to -fno-direct-access-external-data while non-PIC defaults to

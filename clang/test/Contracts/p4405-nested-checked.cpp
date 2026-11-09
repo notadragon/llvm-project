@@ -1,5 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o2 %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o2 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-nested-checked.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -fno-contracts-prove-callee-premises -verify=expected,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169 (5): when a predicate is also
@@ -12,7 +13,7 @@
 // in g1, inlined into the shadow where the analysis evaluation evaluates
 // `g1(y)`, would be a premise for the evaluation at the call in the check,
 // as any code before it is, and prove it conditionally (E169 (7),
-// p4405-nested-caller-side.cpp).  At -O0 folding alone: every outer
+// p4405-nested-caller-side.cpp).  At proof level 0 folding alone: every outer
 // assertion is unproven, noting its nested precondition unless that is
 // proven, and every nested precondition is reported at its call in the
 // check unless it is proven.
@@ -74,7 +75,7 @@ int guarded(int y) {
 // finds it always false, but the proof shadow decides whether it is reached
 // (DECISIONS.md E195), and the analysis evaluation's copy of g3(0), earlier
 // in the shadow, divides by zero, so it is not (E169 (7): a conditional
-// proof).  At -O0 both are diagnosed.
+// proof).  At proof level 0 both are diagnosed.
 int always_false(int y) {
   contract_assert(              // expected-error {{contract assertion cannot be proven}}
     g3(0) != 7);                // o0-error {{contract predicate is always false}}

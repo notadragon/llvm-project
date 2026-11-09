@@ -1,4 +1,5 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -O2 -S -emit-llvm -o %t.ll -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 %libcxx_flags -O0 -S -emit-llvm -o %t.ll -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // P4405, notadragon_wg21 DECISIONS.md E195 (CLANG-909): as

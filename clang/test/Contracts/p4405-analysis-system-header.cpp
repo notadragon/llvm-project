@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -O0 %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -O0 %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // D4405 ("The Analysis Evaluation") and notadragon_wg21 DECISIONS.md E186
@@ -9,7 +9,7 @@
 // A warning for an assertion that is itself in a system header stays
 // hidden without -Wsystem-headers: sys_caller's call of sys_callee, and the
 // header's own closure passed to sys_invoke.  A call of sys_callee made
-// here is located here and warned about as any other.  Compiled at -O0;
+// here is located here and warned about as any other.  Compiled at proof level 0;
 // the warnings are raised where code generation meets the evaluation,
 // never after inlining.  p4405-analysis-indirect-lambda.cpp has the libc++
 // form, and p4405-analysis-system-header-sys.cpp shows the hidden warnings

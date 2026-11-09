@@ -417,6 +417,9 @@ VALUE_CODEGENOPT(SSPBufferSize, 32, 0, Benign)
 
 /// The kind of inlining to perform.
 ENUM_CODEGENOPT(Inlining, InliningMethod, 2, NormalInlining, Compatible)
+/// The inlining the flags ask for, which -O0 ignores and its proofs follow
+/// (D4405).
+ENUM_CODEGENOPT(ContractProofInlining, InliningMethod, 2, NormalInlining, Benign)
 
 /// The maximum stack size a function can have to be considered for inlining.
 VALUE_CODEGENOPT(InlineMaxStackSize, 32, UINT_MAX, Benign)

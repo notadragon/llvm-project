@@ -92,6 +92,7 @@
 #include "clang/AST/GlobalDecl.h"
 #include "clang/Basic/SourceLocation.h"
 #include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/IntrusiveRefCntPtr.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/StringRef.h"
@@ -116,7 +117,9 @@ class FileSystem;
 } // namespace llvm
 
 namespace clang {
+class CodeGenOptions;
 class DiagnosticsEngine;
+class LangOptions;
 
 namespace CodeGen {
 class CodeGenFunction;
@@ -171,6 +174,30 @@ inline constexpr llvm::StringLiteral ImpliedUnrollMD =
 /// optsize, i1 minsize}, which ask for one by an attribute of their own
 /// (cold, minsize).
 inline constexpr llvm::StringLiteral SizeMD = "clang.contract.size";
+/// D4405: named metadata made when an -O0 module proves at a proof level
+/// above 0 (contractProofsAtO0): its first operand, {i32 flags} (O0StripTBAA,
+/// O0StripRange), says which metadata code generation made for the proofs
+/// only, which the back end strips from the real module; each other, {ptr
+/// F, i32 bits} (O0OptNone...), what the proof level does to F's attributes
+/// (and to its shadows' and copies') that -O0 does not.
+inline constexpr llvm::StringLiteral O0MD = "clang.contract.o0";
+/// D4405: function attribute marking "<name>.contract.external", the body of
+/// the available_externally function <name>, emitted in an -O0 module for
+/// the proofs only (the real <name> stays a declaration).
+inline constexpr llvm::StringLiteral ExternalAttr = "clang.contract.external";
+/// D4405: instruction metadata on an alloca made for the predicate of an
+/// assumption region in a real function: deleted with the region if nothing
+/// else uses it (-O0 keeps every alloca).
+inline constexpr llvm::StringLiteral RegionTempMD = "clang.contract.region";
+/// O0MD's flags and bits.
+enum : unsigned {
+  O0StripTBAA = 1,  // !tbaa, !tbaa.struct
+  O0StripRange = 2, // !range, !noundef
+  O0OptNone = 1,    // drop optnone
+  O0NoInline = 2,   // drop noinline
+  O0InlineHint = 4, // add inlinehint
+  O0OptSize = 8,    // add optsize (cold)
+};
 /// Instruction metadata on a call the back end made always_inline in the real
 /// module because a sound proof relied on the shadow's inlining of it.
 inline constexpr llvm::StringLiteral InlineMD = "clang.contract.inline";
@@ -269,6 +296,13 @@ struct ContractShadowModuleState {
   std::vector<std::pair<GlobalDecl, std::string>> PremiseCopies;
   llvm::StringSet<> PremiseCopyNames;
   size_t NextPremiseCopy = 0;
+  /// D4405 (contractProofsAtO0): the available_externally functions whose
+  /// bodies -O0 code generation did not emit, to be emitted for the proofs
+  /// once shadows are; and those emitted for the proofs only, by name.
+  std::vector<GlobalDecl> ExternalBodies;
+  llvm::DenseSet<GlobalDecl> ExternalBodySet;
+  std::vector<std::string> ExternalNames;
+  llvm::StringSet<> ExternalNameSet;
 };
 
 /// D4405: what an override pair's B::f assertions see in a shadow of D::f:
@@ -311,10 +345,21 @@ struct ContractShadowFunction {
   const ContractFoldFrame *NestFrame = nullptr;
 };
 
-/// Whether proof shadows of any kind can be made in \p CGM's module: it is
-/// optimized and nothing rules them out (isContractShadowActive, without the
-/// flag).
+/// Whether proof shadows of any kind can be made in \p CGM's module: nothing
+/// rules them out (isContractShadowActive, without the flag).
 bool canMakeContractShadows(CodeGenModule &CGM);
+
+/// D4405: whether an -O0 module (\p LO, \p CO) proves at a proof level above
+/// 0 with a shadow strategy: code generation then makes what the proof level
+/// needs and -O0 does not (TBAA, !range, available_externally bodies; see
+/// CodeGenModule::ContractProofsAtO0), for the proofs only.
+bool contractProofsAtO0(const LangOptions &LO, const CodeGenOptions &CO);
+
+/// D4405: whether such a module makes TBAA for the proofs: not where the
+/// options rule TBAA out (-fno-strict-aliasing), nor where a sanitizer makes
+/// some at -O0 already (ThreadSanitizer, TypeSanitizer), which the back end
+/// could not tell from the proofs'.
+bool contractProofTBAAAtO0(const LangOptions &LO, const CodeGenOptions &CO);
 
 /// Whether proof shadows are made in \p CGM's module: -fcontracts-prove-shadow
 /// and canMakeContractShadows.

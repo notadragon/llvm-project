@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=diagnose -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=diagnose -emit-llvm-only -verify %s
 
 // D4405 in C: -fcontract-analysis-semantic= selects the semantic of the
 // analysis evaluation of every contract assertion, separately from the

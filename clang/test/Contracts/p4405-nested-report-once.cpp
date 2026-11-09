@@ -1,5 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-report-once.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify=expected,o2 %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-report-once.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-nested-report-once.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o2 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-nested-report-once.json -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169 (9) and (11): a nested diagnose
@@ -11,7 +12,7 @@
 // evaluation under several outer evaluations -- dd::g5's precondition in
 // f's precondition, analyzed at each call of f -- is warned once per
 // outer.  At -O2 the outer assertions are proven, conditionally
-// (E169 (10)); at -O0 folding cannot prove them.
+// (E169 (10)); at proof level 0 folding cannot prove them.
 //
 // `pinned': f2's precondition is checked in f2 (callee side) and analyzed
 // at each call of f2; the check's evaluation at dd::g5's call and the

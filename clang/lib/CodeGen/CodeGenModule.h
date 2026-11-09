@@ -2311,6 +2311,20 @@ public:
   /// P4405 proof shadows (ContractProveShadow.cpp): the strategy's state,
   /// created on first use.
   struct ContractShadowModuleState &getContractShadowState();
+  /// D4405: an -O0 module proving at a proof level above 0
+  /// (contractProofsAtO0): it makes what the proofs need as at -O1 --
+  /// !range and !noundef, TBAA (ContractProofTBAA), available_externally
+  /// bodies -- which the real code does not keep.
+  bool ContractProofsAtO0 = false;
+  bool ContractProofTBAA = false;
+  /// D4405: set while the code made for the proofs only is emitted in such a
+  /// module (emitContractProofShadows).
+  bool ContractProofEmission = false;
+  /// D4405: set ContractProofsAtO0 and ContractProofTBAA.
+  void initContractProofsAtO0();
+  /// D4405: whether \p GD, an available_externally function whose body -O0
+  /// does not emit, is emitted for the proofs (noting it either way).
+  bool shouldEmitContractExternalBody(GlobalDecl GD);
   /// Emit the proof shadow of every function that deferred an evaluation to
   /// one, and whatever they need emitted; from Release.
   void emitContractProofShadows();

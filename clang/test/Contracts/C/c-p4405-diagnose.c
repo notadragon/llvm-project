@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -Wno-contract-unproven -emit-llvm-only -verify=quiet %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -Wno-contract-unproven -emit-llvm-only -verify=quiet %s
 // quiet-no-diagnostics
 
 // P4405 in C: every evaluation with the diagnose semantic gets a

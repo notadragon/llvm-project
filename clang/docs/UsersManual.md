@@ -4829,7 +4829,7 @@ like any other call.
   proven soundly; `-Rcontract-proof` says "override shadow" for these.  No
   override proof becomes an assumption: `D::f` also serves calls not made
   through `B::f`.  Override shadows are made when proof shadows could be
-  (the module is optimized) and `D::f` can have one; a function the
+  and `D::f` can have one; a function the
   translation unit does not emit, such as an inline overrider whose vtable
   is emitted elsewhere, is not analyzed.
 * Without override shadows (the option off, or none can be made), the same
@@ -4861,7 +4861,7 @@ like any other call.
   assumption under `-fcontracts-prove-assume`, is the same with the option
   on or off; the cost is the copies and, only when an evaluation is left
   unproven, a second optimization of the shadows holding one.  Copies are
-  made only when proof shadows are (the module is optimized).
+  made only when proof shadows are.
 :::
 
 :::{option} -fcontracts-prove-optimize=<level>
@@ -4891,8 +4891,9 @@ like any other call.
   itself, where `-Os`, `-Oz` and `-Og` count as 2.  The option is accepted
   for C too.
 * The proof shadows, override shadows and premise copies are optimized at
-  the proof level (at level 1 where a strategy given explicitly at level 0
-  makes them), with the tuning options it implies, unless given: loop
+  the proof level (at level 0, as at `-O0`, where a strategy given
+  explicitly at level 0 makes them), with the tuning options it implies,
+  unless given: loop
   unrolling and interleaving from level 2 (`-f[no-]unroll-loops`) and the
   vectorizers from level 2 (`-f[no-]vectorize`, `-f[no-]slp-vectorize`; one
   that only restates the optimization level's default cannot be told from
@@ -4904,9 +4905,24 @@ like any other call.
   pragma, a function's own `cold` or `minsize` attribute,
   `-fno-inline-functions`, `-fno-strict-aliasing` and every other flag
   given.  Identical-function merging (`-fmerge-functions`) is never applied
-  to proofs.  The code generated is the same whatever the proof level.  At
-  `-O0` no proof shadow is made yet, whatever the level, so the level only
-  selects the strategies there.
+  to proofs.  The code generated is the same whatever the proof level.
+* At `-O0` too the proofs are made at the proof level, 2 by default (`follow`
+  gives 0 there), so an `-O0` build proves what an `-O2` build does, at the
+  cost of optimizing the proofs.  What `-O0` alone implies is replaced for
+  them: no `optnone` and no `noinline` but a function's own (and those
+  `-fno-inline`, `-fno-inline-functions` or `-finline-hint-functions`
+  give); TBAA and the range of a `bool` or `enum` load are made as when
+  optimizing; and the bodies of `available_externally` functions (the inline
+  members of an `extern template` instantiation) are generated as when
+  optimizing -- for the proofs only: the code generated at `-O0` is the
+  same as without the proofs, whose assumptions (`-fcontracts-prove-assume`)
+  the end of the pipeline deletes -- but a call a sound proof relied on
+  inlining is inlined there too.  With `-g`, an assumption kept can leave
+  line-table entries.  Not done for the proofs at `-O0`:
+  the `available_externally` vtables of classes whose key function is
+  elsewhere, and the code shapes `-O0` chooses (the trap at the end of a
+  function flowing off its end, `llvm.expect`, the choice between a math
+  library call and its intrinsic).
 :::
 
 :::{option} -fcontract-analysis-skip-dead-calls

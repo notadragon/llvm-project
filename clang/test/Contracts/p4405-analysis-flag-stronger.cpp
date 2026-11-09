@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -fcontract-analysis-semantic=prove -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=diagnose -fcontract-analysis-semantic=prove -emit-llvm-only -verify %s
 
 // D4405, step 2 of "Adjusting to the Allowed Semantics": a prove or diagnose
 // configured for a runtime evaluation moves to the analysis evaluation,

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-analysis-json.json -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-analysis-json.json -emit-llvm-only -verify %s
 
 // D4405 ("P3595R1 Analysis Evaluation Configuration"): entries with
 // "analysis": true select the semantic of the analysis evaluation in a

@@ -114,7 +114,7 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CMakeLists.txt : /^  CGContracts\.cpp$/
 - clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3, #4, #6, #8:1, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/
 - clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:4, #4, #7, #8
-- clang/lib/CodeGen/CodeGenModule.cpp : #3, #4
+- clang/lib/CodeGen/CodeGenModule.cpp : #5, #6
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *

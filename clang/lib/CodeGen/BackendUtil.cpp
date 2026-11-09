@@ -1023,17 +1023,18 @@ void EmitAssemblyHelper::RunOptimizationPipeline(
             SanitizerKind::Thread | SanitizerKind::Type |
             SanitizerKind::DataFlow | SanitizerKind::NumericalStability);
     // D4405: the proofs are optimized at the proof optimization level
-    // (-fcontracts-prove-optimize=, LangOpts.ContractsProveOptimize; at
-    // least 1, where a strategy given explicitly at level 0 makes a shadow),
-    // with the tuning options that level implies unless given: loop
+    // (-fcontracts-prove-optimize=, LangOpts.ContractsProveOptimize; a
+    // strategy given explicitly at level 0 runs at level 0, DECISIONS.md
+    // E208 (a)), whatever the -O level, -O0 included, with the tuning
+    // options that level implies unless given: loop
     // unrolling and interleaving (-f[no-]unroll-loops) and the vectorizers
     // (the driver resolves -f[no-]vectorize and -f[no-]slp-vectorize
     // against the -O level, so a setting other than the -O level's default
     // counts as given).  The settings the -O level implies in the module are
     // replaced in the proof module (ContractShadowDecide.cpp).
-    unsigned ProofLevel =
-        std::max(1u, unsigned(LangOpts.ContractsProveOptimize));
-    OptimizationLevel ProofOptLevel = ProofLevel == 1   ? OptimizationLevel::O1
+    unsigned ProofLevel = LangOpts.ContractsProveOptimize;
+    OptimizationLevel ProofOptLevel = ProofLevel == 0   ? OptimizationLevel::O0
+                                      : ProofLevel == 1 ? OptimizationLevel::O1
                                       : ProofLevel == 2 ? OptimizationLevel::O2
                                                         : OptimizationLevel::O3;
     PipelineTuningOptions ProofPTO = PTO;

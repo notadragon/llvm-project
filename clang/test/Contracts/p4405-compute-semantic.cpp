@@ -1,5 +1,5 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce %libcxx_flags -DCODEGEN -S -emit-llvm -o /dev/null -Xclang -verify=codegen %s
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce %libcxx_flags -DCODEGEN -S -emit-llvm -o /dev/null -Xclang -verify=codegen %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
 
 // P4405: a compute_semantic facet may return prove or diagnose.  Allowed,
 // the evaluation is diagnosed accordingly; outside the label's allowed set

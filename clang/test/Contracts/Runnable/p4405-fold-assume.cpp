@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4405 -fno-contracts-prove-assume -fcontracts-prove-assume -fcontract-evaluation-semantic=diagnose %libcxx_flags -o %t -Xclang -verify
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contracts-prove-assume -fcontracts-prove-assume -fcontract-evaluation-semantic=diagnose %libcxx_flags -o %t -Xclang -verify
 // RUN: %t
 
 // P4405: -fcontracts-prove-assume (implied by -fcontracts-p4405) is

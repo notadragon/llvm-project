@@ -1,5 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -fcontract-configuration-file=%S/p4405-nested-diagnose.json -triple x86_64-unknown-linux-gnu -O2 -Rcontract-proof -emit-llvm-only -verify=expected,o2 %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -fcontract-configuration-file=%S/p4405-nested-diagnose.json -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -fcontract-configuration-file=%S/p4405-nested-diagnose.json -triple x86_64-unknown-linux-gnu -O0 -Rcontract-proof -emit-llvm-only -verify=expected,o2 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -fcontract-configuration-file=%S/p4405-nested-diagnose.json -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169: a nested precondition analyzed

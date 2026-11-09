@@ -10,8 +10,9 @@
 // side (see ContractProveShadow.h for the design; ContractShadowDecide.cpp is
 // the back end side).
 //
-// When the module is optimized (-O1 and up, and none of the exclusions in
-// isContractShadowActive), an evaluation with prove
+// When the strategy is on (from proof level 1 up, D4405's
+// -fcontracts-prove-optimize=, at any -O level; and none of the exclusions
+// in isContractShadowActive), an evaluation with prove
 // or diagnose that folding does not settle is deferred: it becomes an
 // obligation with an id, recorded in the module's obligation list, and the
 // function emitting it is queued for a proof shadow, unless the function is
@@ -47,6 +48,17 @@
 // no continuing semantic (ignore, observe, noexcept_observe, diagnose,
 // prove): another TU's copy of such a function may not check, so the back
 // end relies on this copy's check only where the real code runs this copy.
+//
+// An -O0 module proving at a proof level above 0 (contractProofsAtO0) makes
+// what the proof level needs and -O0 does not, for the proofs only: TBAA and
+// !range/!noundef everywhere, which the back end strips from the real code
+// (O0MD); the bodies of available_externally functions, emitted with the
+// shadows and then moved into "<name>.contract.external" (ExternalAttr),
+// the real function staying a declaration; and a list of what the proof
+// level does to each function's attributes that -O0 does not (optnone,
+// noinline, inlinehint, optsize), which the proof module applies.  The
+// allocas made for an assumption region are marked (RegionTempMD), so that
+// the back end deletes those it leaves unused, which -O0 would keep.
 //
 // D4405's override shadows (ContractProveOverride.cpp) are emitted here too,
 // as "<name>.contract.override.<pair>", with the attribute
@@ -84,6 +96,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "ContractProveShadow.h"
+#include "CGDebugInfo.h"
 #include "CodeGenFunction.h"
 #include "CodeGenModule.h"
 #include "clang/AST/ASTContext.h"
@@ -117,27 +130,71 @@ namespace cs = contract_shadow;
 // When shadows are made
 //===----------------------------------------------------------------------===//
 
-/// Whether proof shadows, of any kind, can be made in this module: the
-/// module is optimized (-O1 and up; with the LLVM passes disabled too, as
-/// -save-temps does for the step that writes the bitcode, the proof module
-/// being optimized at the proof level all the same), and nothing would
-/// duplicate state a second emission
-/// of a function cannot share (front-end profile instrumentation or use,
-/// coverage mapping), stream the shadows' optimization remarks to a file, or
-/// lower functions through another runtime (OpenMP, CUDA/HIP, OpenCL, SYCL,
-/// HLSL, the incremental compiler).
+/// Whether nothing in the options rules proof shadows out: nothing would
+/// duplicate state a second emission of a function cannot share (front-end
+/// profile instrumentation or use, coverage mapping), stream the shadows'
+/// optimization remarks to a file, or lower functions through another
+/// runtime (OpenMP, CUDA/HIP, OpenCL, SYCL, HLSL, the incremental compiler).
+static bool contractShadowOptionsAllow(const LangOptions &LO,
+                                       const CodeGenOptions &CO) {
+  return !LO.OpenMP && !LO.CUDA && !LO.OpenCL && !LO.SYCLIsDevice &&
+         !LO.HLSL && !LO.IncrementalExtensions && !CO.hasProfileClangInstr() &&
+         !CO.hasProfileClangUse() && !CO.CoverageMapping &&
+         CO.OptRecordFile.empty();
+}
+
+/// Whether proof shadows, of any kind, can be made in this module:
+/// contractShadowOptionsAllow.  At any -O level (D4405: the proofs are
+/// optimized at the proof level, -fcontracts-prove-optimize=; -O0 too, and
+/// with the LLVM passes disabled, as -save-temps does for the step that
+/// writes the bitcode); the strategies are on from their proof levels up.
 bool CodeGen::canMakeContractShadows(CodeGenModule &CGM) {
   ContractShadowModuleState &St = CGM.getContractShadowState();
   if (St.CanShadow >= 0)
     return St.CanShadow;
-  const LangOptions &LO = CGM.getLangOpts();
-  const CodeGenOptions &CO = CGM.getCodeGenOpts();
-  bool Can = CO.OptimizationLevel > 0 && !LO.OpenMP && !LO.CUDA && !LO.OpenCL &&
-             !LO.SYCLIsDevice && !LO.HLSL && !LO.IncrementalExtensions &&
-             !CO.hasProfileClangInstr() && !CO.hasProfileClangUse() &&
-             !CO.CoverageMapping && CO.OptRecordFile.empty();
+  bool Can = contractShadowOptionsAllow(CGM.getLangOpts(), CGM.getCodeGenOpts());
   St.CanShadow = Can;
   return Can;
+}
+
+bool CodeGen::contractProofsAtO0(const LangOptions &LO,
+                                 const CodeGenOptions &CO) {
+  return CO.OptimizationLevel == 0 && LO.ContractsP4405 &&
+         LO.ContractsProveOptimize > 0 &&
+         (LO.ContractsProveShadow || LO.ContractsProveOverride) &&
+         contractShadowOptionsAllow(LO, CO);
+}
+
+bool CodeGen::contractProofTBAAAtO0(const LangOptions &LO,
+                                    const CodeGenOptions &CO) {
+  return contractProofsAtO0(LO, CO) && !CO.RelaxedAliasing &&
+         !LO.Sanitize.hasOneOf(SanitizerKind::Thread | SanitizerKind::Type);
+}
+
+void CodeGenModule::initContractProofsAtO0() {
+  ContractProofsAtO0 = contractProofsAtO0(LangOpts, CodeGenOpts);
+  ContractProofTBAA = contractProofTBAAAtO0(LangOpts, CodeGenOpts);
+}
+
+/// D4405: in an -O0 module proving at a proof level above 0, an
+/// available_externally function's body is emitted as at -O1, for the
+/// proofs only: those met while the real code is emitted are noted, and
+/// emitted with the shadows (emitContractProofShadows); those met then are
+/// emitted at once.  Either way, its name is noted: its body is moved out of
+/// the real function, which stays a declaration.
+bool CodeGenModule::shouldEmitContractExternalBody(GlobalDecl GD) {
+  if (!ContractProofsAtO0)
+    return false;
+  ContractShadowModuleState &St = getContractShadowState();
+  if (!ContractProofEmission) {
+    if (St.ExternalBodySet.insert(GD).second)
+      St.ExternalBodies.push_back(GD);
+    return false;
+  }
+  StringRef Name = getMangledName(GD);
+  if (St.ExternalNameSet.insert(Name).second)
+    St.ExternalNames.push_back(Name.str());
+  return true;
 }
 
 /// Whether proof shadows are made in this module at all: the flag, and
@@ -1053,6 +1110,11 @@ void CodeGenFunction::emitContractShadowPredicate(
   bool InShadow = ContractShadow && ContractShadow->InShadow;
   EnsureInsertPoint();
   llvm::BasicBlock *Cont = createBasicBlock("contract.proof.cont");
+  // D4405: the allocas made for a real function's assumption region are
+  // marked, so that the back end deletes those it leaves unused with the
+  // region (-O0 would keep them; RegionTempMD).
+  llvm::Instruction *AllocaMark =
+      InShadow ? nullptr : AllocaInsertPt->getPrevNode();
   if (!InShadow) {
     llvm::Function *Proven =
         getMarker(CGM, cs::ProvenFn,
@@ -1107,6 +1169,13 @@ void CodeGenFunction::emitContractShadowPredicate(
     llvm::CallInst *Assume = Builder.CreateAssumption(Pred);
     Assume->setMetadata(cs::AssumeMD, llvm::MDNode::get(getLLVMContext(), {}));
     Builder.CreateBr(Cont);
+    llvm::BasicBlock &Entry = CurFn->getEntryBlock();
+    for (llvm::Instruction *I = AllocaMark ? AllocaMark->getNextNode()
+                                           : &Entry.front();
+         I && I != AllocaInsertPt; I = I->getNextNode())
+      if (isa<llvm::AllocaInst>(I))
+        I->setMetadata(cs::RegionTempMD,
+                       llvm::MDNode::get(getLLVMContext(), {}));
   }
   EmitBlock(Cont);
 }
@@ -1172,7 +1241,9 @@ bool CodeGenFunction::emitContractShadowAssumption(
     noteContractPremiseCopy(S, Sem, Dynamic);
     return false;
   }
-  if (Dynamic || S.isInvalid())
+  // A postcondition with captures (P3098) assumes nothing: its captures are
+  // emitted only where it is checked (as proveByShadow defers none).
+  if (Dynamic || S.isInvalid() || S.hasCaptures())
     return false;
   // D4405: an override shadow's obligation of the assertion precedes it, as
   // an analysis evaluation precedes the runtime one in the body.
@@ -1268,10 +1339,153 @@ void CodeGenModule::emitContractProofShadow(GlobalDecl GD, StringRef Name,
                       llvm::MDTuple::get(getLLVMContext(), Relied));
 }
 
+/// D4405: whether \p FD, or the pattern it was instantiated from, is declared
+/// inline (as SetLLVMFunctionAttributesForDefinition asks).
+static bool isDeclaredInline(const FunctionDecl *FD) {
+  auto Inline = [](const FunctionDecl *F) {
+    return llvm::any_of(F->redecls(), [](const FunctionDecl *R) {
+      return R->isInlineSpecified();
+    });
+  };
+  if (Inline(FD))
+    return true;
+  const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern();
+  return Pattern && Inline(Pattern);
+}
+
+/// D4405: in an -O0 module proving at a proof level above 0, list in \p List
+/// (O0MD) what the proof level does to each function's attributes that -O0
+/// does not (SetLLVMFunctionAttributesForDefinition): no optnone but the
+/// function's own; noinline only where its declaration or the inlining the
+/// options ask for (-fno-inline, -fno-inline-functions,
+/// -finline-hint-functions; CodeGenOptions::ContractProofInlining) gives it;
+/// inlinehint for a function declared inline; optsize for a cold one.
+static void listContractO0Attributes(CodeGenModule &CGM,
+                                     llvm::NamedMDNode *List) {
+  using llvm::Attribute;
+  CodeGenOptions::InliningMethod Inlining = CGM.getCodeGenOpts().getContractProofInlining();
+  llvm::LLVMContext &Ctx = CGM.getLLVMContext();
+  for (llvm::Function &F : CGM.getModule()) {
+    if (F.isDeclaration() || F.hasFnAttribute(cs::ShadowAttr) ||
+        F.hasFnAttribute(cs::PremiseCopyAttr))
+      continue;
+    GlobalDecl GD;
+    const Decl *D =
+        CGM.lookupRepresentativeDecl(F.getName(), GD) ? GD.getDecl() : nullptr;
+    const auto *FD = dyn_cast_or_null<FunctionDecl>(D);
+    bool Always = F.hasFnAttribute(Attribute::AlwaysInline);
+    bool OwnOptNone = D && D->hasAttr<OptimizeNoneAttr>();
+    bool NoInline = false, Hint = false;
+    if (!D)
+      NoInline = !Always && Inlining == CodeGenOptions::OnlyAlwaysInlining;
+    else if (OwnOptNone || D->hasAttr<NakedAttr>())
+      NoInline = !Always || D->hasAttr<NakedAttr>();
+    else if (D->hasAttr<NoDuplicateAttr>() || D->hasAttr<AlwaysInlineAttr>())
+      NoInline = false;
+    else if (D->hasAttr<NoInlineAttr>() ||
+             Inlining == CodeGenOptions::OnlyAlwaysInlining)
+      NoInline = !Always;
+    else if (FD && isDeclaredInline(FD))
+      Hint = true;
+    else if (FD && Inlining == CodeGenOptions::OnlyHintInlining &&
+             !FD->isInlined())
+      NoInline = !Always;
+    unsigned Bits = 0;
+    if (F.hasFnAttribute(Attribute::OptimizeNone) && !OwnOptNone)
+      Bits |= cs::O0OptNone;
+    if (F.hasFnAttribute(Attribute::NoInline) && !NoInline)
+      Bits |= cs::O0NoInline;
+    if (Hint && !F.hasFnAttribute(Attribute::InlineHint))
+      Bits |= cs::O0InlineHint;
+    if (D && !OwnOptNone && D->hasAttr<ColdAttr>() &&
+        !F.hasFnAttribute(Attribute::OptimizeForSize))
+      Bits |= cs::O0OptSize;
+    if (!Bits)
+      continue;
+    llvm::Metadata *Ops[] = {
+        llvm::ValueAsMetadata::get(&F),
+        llvm::ConstantAsMetadata::get(
+            llvm::ConstantInt::get(llvm::Type::getInt32Ty(Ctx), Bits))};
+    List->addOperand(llvm::MDNode::get(Ctx, Ops));
+  }
+}
+
+/// D4405: move the body of each available_externally function emitted for
+/// the proofs only (\p Names) into "<name>.contract.external", and make the
+/// function the declaration it was (\p Saved: a declaration holding its
+/// attributes then, if it had one).
+static void moveContractExternalBodies(
+    CodeGenModule &CGM, ArrayRef<std::string> Names,
+    llvm::StringMap<llvm::Function *> &Saved) {
+  llvm::Module &M = CGM.getModule();
+  for (const std::string &Name : Names) {
+    llvm::Function *F = M.getFunction(Name);
+    if (!F || F->isDeclaration())
+      continue;
+    llvm::Function *Ext = llvm::Function::Create(
+        F->getFunctionType(), F->getLinkage(), F->getAddressSpace(),
+        Name + ".contract.external", &M);
+    Ext->copyAttributesFrom(F);
+    Ext->copyMetadata(F, 0);
+    Ext->splice(Ext->end(), F);
+    for (auto [A, B] : llvm::zip(F->args(), Ext->args())) {
+      B.takeName(&A);
+      A.replaceAllUsesWith(&B);
+    }
+    Ext->addFnAttr(cs::ExternalAttr);
+    F->setPersonalityFn(nullptr);
+    F->clearMetadata();
+    F->setLinkage(llvm::GlobalValue::ExternalLinkage);
+    if (llvm::Function *Decl = Saved.lookup(Name)) {
+      F->copyAttributesFrom(Decl);
+      F->copyMetadata(Decl, 0);
+      F->setLinkage(Decl->getLinkage());
+    }
+  }
+  for (auto &Entry : Saved)
+    Entry.second->eraseFromParent();
+  Saved.clear();
+}
+
 void CodeGenModule::emitContractProofShadows() {
+  // D4405: an -O0 module proving at a proof level above 0 says what the back
+  // end strips from its real code, made for the proofs only.
+  llvm::NamedMDNode *O0List = nullptr;
+  if (ContractProofsAtO0) {
+    O0List = getModule().getOrInsertNamedMetadata(cs::O0MD);
+    unsigned Flags = cs::O0StripRange | (ContractProofTBAA ? cs::O0StripTBAA : 0);
+    O0List->addOperand(llvm::MDNode::get(
+        getLLVMContext(),
+        llvm::ConstantAsMetadata::get(llvm::ConstantInt::get(
+            llvm::Type::getInt32Ty(getLLVMContext()), Flags))));
+  }
   if (!ContractShadowData)
     return;
   ContractShadowModuleState &St = *ContractShadowData;
+  // D4405: there, once a shadow is made, the available_externally bodies the
+  // real code did not emit are emitted for the proofs, without debug
+  // information (as everything emitted for the proofs only), each function's
+  // attributes as a declaration kept.
+  bool AtO0 = ContractProofsAtO0 && !St.Pending.empty();
+  std::unique_ptr<CGDebugInfo> SavedDebugInfo;
+  llvm::StringMap<llvm::Function *> SavedDecls;
+  if (AtO0) {
+    ContractProofEmission = true;
+    SavedDebugInfo = std::move(DebugInfo);
+    for (GlobalDecl GD : St.ExternalBodies) {
+      StringRef Name = getMangledName(GD);
+      llvm::Function *F = getModule().getFunction(Name);
+      if (!F || !F->isDeclaration() || SavedDecls.count(Name))
+        continue;
+      llvm::Function *Decl = llvm::Function::Create(
+          F->getFunctionType(), F->getLinkage(), F->getAddressSpace(), "",
+          &getModule());
+      Decl->copyAttributesFrom(F);
+      Decl->copyMetadata(F, 0);
+      SavedDecls[Name] = Decl;
+      EmitGlobalDefinition(GD);
+    }
+  }
   // A shadow (or a premise copy) can make code generation emit more
   // functions (those only a predicate uses), which may defer evaluations of
   // their own.  The premise copies (D4405, ContractProvePremises.cpp) are
@@ -1290,6 +1504,12 @@ void CodeGenModule::emitContractProofShadows() {
       emitContractPremiseCopy(GD, Name);
     }
     EmitDeferred();
+  }
+  if (AtO0) {
+    listContractO0Attributes(*this, O0List);
+    moveContractExternalBodies(*this, St.ExternalNames, SavedDecls);
+    ContractProofEmission = false;
+    DebugInfo = std::move(SavedDebugInfo);
   }
   // D4405: the optsize and minsize the -O level implies are not the proof
   // level's; list the functions whose own attribute asks for one

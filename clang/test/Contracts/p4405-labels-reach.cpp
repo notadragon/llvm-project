@@ -1,5 +1,5 @@
 // REQUIRES: contracts-libcxx
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
 
 // P4405: adjusting a semantic to a label's allowed set reaches prove and
 // diagnose.  Both sit at ignore's level, where ignore is preferred, then

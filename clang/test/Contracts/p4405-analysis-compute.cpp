@@ -1,5 +1,5 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce %libcxx_flags -DCODEGEN -S -emit-llvm -o /dev/null -Xclang -verify=codegen %s
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce %libcxx_flags -DCODEGEN -S -emit-llvm -o /dev/null -Xclang -verify=codegen %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
 
 // D4405, step 6 of "Adjusting to the Allowed Semantics": the adjusted
 // runtime semantic is passed to compute_semantic.  A prove or diagnose

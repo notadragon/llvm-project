@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-configuration-file=%S/p4405-caller-side.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-configuration-file=%S/p4405-caller-side.json -triple x86_64-unknown-linux-gnu -emit-llvm-only -verify %s
 
 // P4405: a caller-side evaluation with prove or diagnose is diagnosed at the
 // call, once per call, with a note at the predicate; the callee-side ones

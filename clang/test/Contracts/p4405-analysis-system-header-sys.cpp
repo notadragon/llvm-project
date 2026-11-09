@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -O0 -Wsystem-headers -Wno-everything -Wcontract-unproven %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3400 -fcontracts-p4405 -fcontracts-prove-optimize=0 -O0 -Wsystem-headers -Wno-everything -Wcontract-unproven %libcxx_flags -S -emit-llvm -o /dev/null -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // p4405-analysis-system-header.cpp with -Wsystem-headers: the warnings for

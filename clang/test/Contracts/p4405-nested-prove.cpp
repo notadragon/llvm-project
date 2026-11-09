@@ -1,5 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -Rcontract-proof -emit-llvm-only -verify=expected,o2 %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -Rcontract-proof -emit-llvm-only -verify=expected,o2 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
 // REQUIRES: x86-registered-target
 
 // P4405, notadragon_wg21 DECISIONS.md E169: an analysis evaluation depends
@@ -15,7 +16,7 @@
 // decides the nested one (`g3(0)`, with the argument substituted) or the
 // shadow does (`g5(y)` after `y != 0` returned).  The -Rcontract-proof
 // remarks show each obligation's own result and, for an outer one, its
-// result with those nested in it (gnu_gcc's dump scans).  At -O0 folding
+// result with those nested in it (gnu_gcc's dump scans).  At proof level 0 folding
 // alone decides each evaluation: every outer assertion is unproven, noting
 // the nested precondition unless folding proves it (`g4(5)`).
 //

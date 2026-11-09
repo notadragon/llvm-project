@@ -66,7 +66,7 @@ own paper's commit.  The version script already names them by glob, so no
 later commit reopens it.
 
 ## Contents
-- clang/lib/CodeGen/CodeGenModule.cpp : #5
+- clang/lib/CodeGen/CodeGenModule.cpp : #8
 - clang/lib/Driver/ToolChains/Gnu.cpp : *
 - clang/lib/Headers/CMakeLists.txt : *
 - clang/lib/Headers/contracts.h : #0, #0:0

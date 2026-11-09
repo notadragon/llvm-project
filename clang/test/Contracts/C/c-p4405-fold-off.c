@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fno-contracts-prove-fold -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
-// RUN: %clang -### -fcontracts-p4299 -fcontracts-p4405 -fno-contracts-prove-fold -fno-contracts-prove-assume -c %s 2>&1 | FileCheck %s --check-prefix=DRIVER
+// RUN: %clang_cc1 -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contracts-prove-fold -fcontract-evaluation-semantic=prove -emit-llvm-only -verify %s
+// RUN: %clang -### -fcontracts-p4299 -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contracts-prove-fold -fno-contracts-prove-assume -c %s 2>&1 | FileCheck %s --check-prefix=DRIVER
 
 // P4405 in C: -fno-contracts-prove-fold gives stage 1's behaviour back:
 // every evaluation with prove is an error, "cannot be proven", even when its

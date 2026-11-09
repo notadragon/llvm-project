@@ -1,7 +1,7 @@
 // DEFINE: %{cc1} = %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -emit-llvm-only -round-trip-args
 // RUN: %{cc1} -O2 -fcontracts-prove-optimize=0 -verify=noshadow,nooverride %s
-// RUN: %{cc1} -O2 -fcontracts-prove-optimize=0 -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-assume -verify=all %s
-// RUN: %{cc1} -O2 -fcontracts-prove-optimize=0 -fcontracts-prove-shadow -verify=nooverride %s
+// RUN: %{cc1} -O2 -fcontracts-prove-optimize=0 -fcontracts-prove-shadow -fcontracts-prove-override -fcontracts-prove-assume -verify=noshadow,nooverride %s
+// RUN: %{cc1} -O2 -fcontracts-prove-optimize=0 -fcontracts-prove-shadow -verify=noshadow,nooverride %s
 // RUN: %{cc1} -O2 -fcontracts-prove-optimize=1 -verify=nooverride %s
 // RUN: %{cc1} -O2 -fcontracts-prove-optimize=1 -fcontracts-prove-override -verify=all %s
 // RUN: %{cc1} -O1 -fcontracts-prove-optimize=2 -verify=all %s
@@ -18,8 +18,10 @@
 // RUN: %{cc1} -Og -fcontracts-prove-optimize=follow -verify=all %s
 // RUN: %{cc1} -Os -fcontracts-prove-optimize=follow -verify=all %s
 // RUN: %{cc1} -Oz -fcontracts-prove-optimize=follow -verify=all %s
-// RUN: %{cc1} -O0 -verify=noshadow,nooverride %s
+// RUN: %{cc1} -O0 -verify=all %s
 // RUN: %{cc1} -O0 -fcontracts-prove-optimize=follow -verify=noshadow,nooverride %s
+// RUN: %{cc1} -O0 -fcontracts-prove-optimize=1 -verify=nooverride %s
+// RUN: %{cc1} -O0 -fcontracts-prove-optimize=0 -fcontracts-prove-shadow -fcontracts-prove-override -verify=noshadow,nooverride %s
 // RUN: %clang -std=c++26 -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove --target=x86_64-unknown-linux-gnu -O1 -fcontracts-prove-optimize=follow -S -emit-llvm -o %t.ll -Xclang -verify=nooverride %s
 // RUN: %clang -std=c++26 -fcontracts-p3097 -fcontracts-p4405 -fcontract-analysis-semantic=prove --target=x86_64-unknown-linux-gnu -O1 -S -emit-llvm -o %t.ll -Xclang -verify=all %s
 // REQUIRES: x86-registered-target
@@ -33,11 +35,12 @@
 // last option wins.  D::f is proven by its override shadow, from B::f's
 // precondition (below level 2 its pair takes the -fno-contracts-prove-override
 // fallback, E157); D::g and k by their proof shadows; D::h by folding.  At
-// -O0 no shadow is made whatever the level (stage 2, PO5), so the default
-// level changes nothing there.  -round-trip-args checks that the front end's
-// resolved level and strategies survive the arguments' regeneration; an
-// explicit strategy at level 0 runs at level 1.  (Which strategies become
-// assumptions: p4405-prove-optimize-assume.cpp.)
+// -O0 too the shadows are made at the proof level, 2 by default (stage 2,
+// PO5).  -round-trip-args checks that the front end's resolved level and
+// strategies survive the arguments' regeneration.  A strategy given
+// explicitly at level 0 runs at level 0 (DECISIONS.md E208 (a)), where the
+// shadows, optimized as at -O0, prove none of these.  (Which strategies
+// become assumptions: p4405-prove-optimize-assume.cpp.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-prove-optimize-0.C,
 // -0-explicit.C, -0-shadow.C, -1.C, -1-override.C, -2.C, -3.C,

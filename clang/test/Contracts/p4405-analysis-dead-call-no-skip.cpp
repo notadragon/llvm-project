@@ -1,5 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fno-contract-analysis-skip-dead-calls -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontracts-prove-optimize=0 -fno-contract-analysis-skip-dead-calls -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O0 -emit-llvm-only -verify=expected,o0 %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p4405 -fcontract-analysis-skip-dead-calls -fno-contract-analysis-skip-dead-calls -fcontract-evaluation-semantic=ignore -fcontract-analysis-semantic=prove -triple x86_64-unknown-linux-gnu -O2 -emit-llvm-only -verify %s
 // REQUIRES: x86-registered-target
 
@@ -12,11 +12,11 @@
 // and non-templates alike (but for the discarded statement of a template,
 // which is never instantiated, `t6', `tn6').  The nested walk of a
 // predicate skips such an operand whatever the option says (`h7', `h8';
-// folding alone, at -O0, cannot prove the assertion of `h7').  The code
+// folding alone, at proof level 0, cannot prove the assertion of `h7').  The code
 // that is emitted, `h4', `th4' and `agg', is decided by the proof shadow
 // from -O1, which finds g3's precondition there never reached
 // (notadragon_wg21 DECISIONS.md E195: an evaluation never reached is
-// proven), whatever the option says; always false at -O0.
+// proven), whatever the option says; always false at proof level 0.
 //
 // Differences from gnu_gcc (E169 (18)): `lam', a lambda's body in a dead
 // arm, is never emitted here, so its call is not analyzed even so (gnu_gcc
