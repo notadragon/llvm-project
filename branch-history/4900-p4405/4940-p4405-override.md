@@ -41,9 +41,10 @@ pair's override shadow, `<name>.contract.override.<n>`, which
 machinery emits through `GenerateCode` and decides like any proof shadow.
 There the same hook emits the pair's premises -- `B::f`'s preconditions, as
 `if (!pred) unreachable`, `B::f`'s parameters `D::f`'s by position and
-`this` the `B` subobject, not one with side effects, guaranteed only when
-the precondition's label settles it (every caller evaluates it, in any
-translation unit) -- and then the obligations.  Override shadows are made
+`this` the `B` subobject, not one with side effects of its own (its calls
+judged as an obligation's, `p4405-override-premise-call.cpp`), guaranteed
+only when the precondition's label settles it (every caller evaluates it,
+in any translation unit) -- and then the obligations.  Override shadows are made
 when proof shadows could be (an optimized module, the same exclusions) and
 the function can have one.  While they can be (C++ with
 `-fcontracts-p3097`), the strategy takes every diagnostic decided at once,

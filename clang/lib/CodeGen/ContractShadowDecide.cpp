@@ -53,8 +53,11 @@
 // holds a predicate with a side effect of its own -- a store other than to a
 // local, an indirect call, or a call of a function that, once optimized, is
 // not known to only read memory, return and not throw (or, scanned, to do
-// nothing else) -- and sound otherwise.  Copies of an obligation (in each
-// variant of a constructor) are merged, the worst result winning.  An
+// nothing else) -- or assumes a predicate the real code does not evaluate
+// (ignore, assume) that calls such a function or a replaceable one whose
+// code holds an unsettled evaluation (D4405, "Previous Assertions and
+// Undefined Behavior"), and sound otherwise.  Copies of an obligation (in
+// each variant of a constructor) are merged, the worst result winning.  An
 // obligation no shadow holds is unproven.
 //
 // Premises decided by this TU (the spec's rule).  A terminating check whose
@@ -204,6 +207,13 @@ struct ShadowFacts {
   /// The functions its predicates call, judged once it is optimized.  Like
   /// the shadow, kept alive (llvm.compiler.used), so not deleted.
   SmallVector<Function *, 4> Callees;
+  /// D4405 ("Previous Assertions and Undefined Behavior"): the functions
+  /// called by the predicates it assumes that the real code does not evaluate
+  /// (cs::PremiseTag), judged as Callees are -- and a replaceable one whose
+  /// code holds an unsettled evaluation never passes, another TU's copy
+  /// perhaps evaluating it with a violation handler's effects.  Kept alive
+  /// too.
+  SmallVector<Function *, 4> PremiseCallees;
   /// Once optimized: it relies on a premise this TU does not decide, through
   /// a call out of line (the replaceable-callee check).
   bool Undecided = false;
@@ -916,7 +926,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     if (const MDNode *R = S->getMetadata(cs::ReliedMD))
       for (const MDOperand &Op : R->operands())
         SF.Relied.push_back(mdconst::extract<ConstantInt>(Op)->getZExtValue());
-    SmallPtrSet<Function *, 4> Callees;
+    SmallPtrSet<Function *, 4> Callees, PremiseCallees;
     for (Instruction &I : instructions(*PS)) {
       if (auto *CB = dyn_cast<CallBase>(&I))
         if (Function *Callee = CB->getCalledFunction();
@@ -926,7 +936,8 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
             SF.Obligations.push_back(Id);
           continue;
         }
-      if (getPredicateTag(I) < 0)
+      int Tag = getPredicateTag(I);
+      if (Tag < 0)
         continue;
       if (auto *CB = dyn_cast<CallBase>(&I)) {
         Function *Callee = CB->getCalledFunction();
@@ -934,7 +945,10 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
           SF.Conditional = true;
         else if (Callee->isIntrinsic())
           SF.Conditional |= !isHarmlessCall(*CB);
-        else if (Callees.insert(Callee).second)
+        else if (Tag == cs::PremiseTag) {
+          if (PremiseCallees.insert(Callee).second)
+            SF.PremiseCallees.push_back(Callee);
+        } else if (Callees.insert(Callee).second)
           SF.Callees.push_back(Callee);
       } else if (I.mayWriteToMemory() && !isLocalStore(I)) {
         SF.Conditional = true;
@@ -942,6 +956,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     }
     Used.push_back(PS);
     llvm::append_range(Used, SF.Callees);
+    llvm::append_range(Used, SF.PremiseCallees);
     Facts.push_back(std::move(SF));
   }
   appendToCompilerUsed(*P, Used);
@@ -1072,7 +1087,7 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
         Function *F = CB->getFunction();
         for (const ShadowFacts &SF : Facts)
           if (SF.Fn == F && !SF.Conditional && SF.Callees.empty() &&
-              SF.Relied.empty())
+              SF.PremiseCallees.empty() && SF.Relied.empty())
             AlwaysFalse = true;
       }
       for (unsigned Id : Ids) {
@@ -1099,6 +1114,13 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
     for (Function *F : SF.Callees)
       if (!isSideEffectFree(F, Memo))
         Conditional = true;
+    for (Function *F : SF.PremiseCallees) {
+      auto It = FnFacts.find(F->getName());
+      if ((It != FnFacts.end() && It->second.Replaceable &&
+           It->second.Refinable) ||
+          !isSideEffectFree(F, Memo))
+        Conditional = true;
+    }
     // A surviving failure is a premise for what follows -- but for a nested
     // obligation's, on a side branch that never rejoins (DECISIONS.md E169).
     for (unsigned Id : SF.Obligations)

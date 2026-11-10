@@ -460,14 +460,17 @@ void CodeGenFunction::emitContractOverrideEntry() {
     if (P.BaseWithContracts)
       for (const ContractStmt *CS :
            P.BaseWithContracts->getContracts()->contracts()) {
-        // A premise from a predicate with side effects would evaluate them
-        // (DECISIONS.md E151 for when it is guaranteed).
+        // A premise from a predicate with side effects of its own would
+        // evaluate them (DECISIONS.md E151 for when it is guaranteed).  Its
+        // calls are judged as an obligation's (D4405, "Previous Assertions
+        // and Undefined Behavior"; cs::PremiseTag).
         if (CS->getContractKind() != ContractKind::Pre || CS->isInvalid() ||
-            CS->getCond()->HasSideEffects(Ctx))
+            CS->getCond()->HasSideEffects(Ctx,
+                                          /*IncludePossibleEffects=*/false))
           continue;
         EnsureInsertPoint();
-        emitContractShadowUnreachableUnless(
-            emitContractShadowCondition(*CS, nullptr, nullptr, &P, -1));
+        emitContractShadowUnreachableUnless(emitContractShadowCondition(
+            *CS, nullptr, nullptr, &P, cs::PremiseTag));
         if (!isContractPremiseSettled(*CS))
           ContractShadow->UnguaranteedAssumption = true;
       }

@@ -61,13 +61,15 @@ void CodeGenFunction::noteContractPremiseCopy(const ContractStmt &S,
     return;
   // What a shadow assumes (emitContractShadowAssumption) and the real code
   // does not guarantee; an evaluation that does not evaluate its predicate
-  // is assumed only if the predicate has no side effects.
+  // is assumed unless the predicate has side effects of its own (a call is
+  // not one: a proof resting on the copy is conditional in any case).
   switch (Sem) {
   case CES::Observe:
   case CES::NoexceptObserve:
     break;
   case CES::Ignore:
-    if (S.getCond()->HasSideEffects(getContext()))
+    if (S.getCond()->HasSideEffects(getContext(),
+                                    /*IncludePossibleEffects=*/false))
       return;
     break;
   default:

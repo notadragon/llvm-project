@@ -1271,14 +1271,26 @@ bool CodeGenFunction::emitContractShadowAssumption(
     // or diagnose, D4405: the analysis evaluation is an obligation).
     return false;
   }
-  // An evaluation that does not evaluate its predicate assumes it only if it
-  // has no side effects; otherwise nothing is emitted, as in the real code.
-  if (!Evaluated && S.getCond()->HasSideEffects(getContext()))
+  // D4405, "Previous Assertions and Undefined Behavior": an evaluation that
+  // does not evaluate its predicate assumes it unless it has side effects of
+  // its own (then nothing is emitted, as in the real code).  The calls it
+  // makes are tagged (PremiseTag): a proof resting on it is conditional
+  // unless each function called is found free of side effects, returning and
+  // not throwing (ContractShadowDecide.cpp), as an obligation's callees are.
+  if (!Evaluated &&
+      S.getCond()->HasSideEffects(getContext(),
+                                  /*IncludePossibleEffects=*/false))
     return false;
   EnsureInsertPoint();
-  llvm::Value *Pred = EmitScalarExpr(S.getCond());
-  if (Pred->getType() != Builder.getInt1Ty())
-    Pred = Builder.CreateIsNotNull(Pred, "contract.tobool");
+  llvm::Value *Pred;
+  if (Evaluated || !ContractShadow->InShadow) {
+    Pred = EmitScalarExpr(S.getCond());
+    if (Pred->getType() != Builder.getInt1Ty())
+      Pred = Builder.CreateIsNotNull(Pred, "contract.tobool");
+  } else {
+    Pred = emitContractShadowCondition(S, nullptr, nullptr, nullptr,
+                                       cs::PremiseTag);
+  }
   emitContractShadowUnreachableUnless(Pred);
   if (!Guaranteed)
     ContractShadow->UnguaranteedAssumption = true;

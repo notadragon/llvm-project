@@ -141,8 +141,13 @@ inline constexpr llvm::StringLiteral OverrideAttr = "clang.contract.override";
 /// obligations it takes as premises, whose results bound its proofs.
 inline constexpr llvm::StringLiteral ReliedMD = "clang.contract.relied";
 /// Instruction metadata, {i32 id}, on a call or a store emitted for the
-/// predicate of obligation id.
+/// predicate of obligation id -- or, with id PremiseTag, for the predicate of
+/// an earlier evaluation a shadow assumes without the real code evaluating
+/// it (ignore, assume): its calls are judged as an obligation's.
 inline constexpr llvm::StringLiteral PredicateMD = "clang.contract.pred";
+/// D4405 ("Previous Assertions and Undefined Behavior"): PredicateMD's id for
+/// an assumed predicate that the real code does not evaluate.
+inline constexpr int PremiseTag = 0x7fffffff;
 /// Instruction metadata on the llvm.assume of an assumption made of a proven
 /// evaluation (ContractAssumeCleanup removes it at the end of optimization).
 inline constexpr llvm::StringLiteral AssumeMD = "clang.contract.assume";

@@ -4759,7 +4759,15 @@ resolved as for the function's definition, and what the caller-side
 configuration moves into it; the function itself never analyzes its
 preconditions, and a function nobody calls is not analyzed.  A
 postcondition's and a `contract_assert`'s are made in the function body,
-ahead of the check.  Under `-fcontracts-prove-assume` a soundly proven
+ahead of the check.  An earlier evaluation is a premise of the proofs after
+it (a function's own preconditions in its body among them), its predicate
+assumed to hold unless that has side effects of its own; a proof resting on
+one the code does not guarantee (`ignore`, `observe`, an unproven analysis
+evaluation) is conditional, and so is one resting on a predicate that the
+code does not evaluate and that calls a function not found free of side
+effects, returning and not throwing (one whose definition another
+translation unit's may replace and whose code holds a contract evaluation
+that copy may make differently never is).  Under `-fcontracts-prove-assume` a soundly proven
 analysis evaluation becomes an assumption at that point, which may remove
 the checks after it in the same code, but never a check in a function the
 proof's caller calls (unless the optimizers inline it).  With `-g`, the
