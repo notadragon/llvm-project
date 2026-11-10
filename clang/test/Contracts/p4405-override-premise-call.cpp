@@ -12,6 +12,8 @@
 // function only declared here; k: an inline function holding a contract
 // evaluation that is not settled).  Before CLANG-918 was fixed none of them
 // was a premise, and each D precondition was "cannot be proven".
+//
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-premise-call.C
 
 #include <contracts>
 using namespace std::contracts::labels;

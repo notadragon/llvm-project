@@ -53,10 +53,12 @@
 // holds a predicate with a side effect of its own -- a store other than to a
 // local, an indirect call, or a call of a function that, once optimized, is
 // not known to only read memory, return and not throw (or, scanned, to do
-// nothing else) -- or assumes a predicate the real code does not evaluate
-// (ignore, assume) that calls such a function or a replaceable one whose
-// code holds an unsettled evaluation (D4405, "Previous Assertions and
-// Undefined Behavior"), and sound otherwise.  Copies of an obligation (in
+// nothing else), or a call out of line of a replaceable function whose code
+// holds an unsettled evaluation (another TU's copy may evaluate it with a
+// violation handler's effects; DECISIONS.md E214) -- or assumes a predicate
+// the real code does not evaluate (ignore, assume) that calls such a
+// function or, even inlined, such a replaceable one (D4405, "Previous
+// Assertions and Undefined Behavior"), and sound otherwise.  Copies of an obligation (in
 // each variant of a constructor) are merged, the worst result winning.  An
 // obligation no shadow holds is unproven.
 //
@@ -204,8 +206,10 @@ struct ShadowFacts {
   /// It holds an assumption that is not guaranteed, or a predicate with a
   /// side effect of its own.
   bool Conditional = false;
-  /// The functions its predicates call, judged once it is optimized.  Like
-  /// the shadow, kept alive (llvm.compiler.used), so not deleted.
+  /// The functions its predicates call, judged once it is optimized (one
+  /// still called out of line that is replaceable and whose code holds an
+  /// unsettled evaluation never passes).  Like the shadow, kept alive
+  /// (llvm.compiler.used), so not deleted.
   SmallVector<Function *, 4> Callees;
   /// D4405 ("Previous Assertions and Undefined Behavior"): the functions
   /// called by the predicates it assumes that the real code does not evaluate
@@ -495,8 +499,13 @@ static bool isLocalStore(const Instruction &I) {
 /// Whether calling \p F, once optimized, can have no effect but reading
 /// memory, returns and does not throw: by its attributes, or by scanning its
 /// body (an inline function's attributes are not inferred, its definition
-/// not being exact).  \p Memo also breaks recursion, conservatively.
+/// not being exact).  A function its body calls out of line for which
+/// \p Unsettled holds (a replaceable one whose code holds an unsettled
+/// evaluation, which another TU's copy may evaluate with a violation
+/// handler's effects) never passes.  \p Memo also breaks recursion,
+/// conservatively.
 static bool isSideEffectFree(Function *F, DenseMap<Function *, bool> &Memo,
+                             function_ref<bool(const Function *)> Unsettled,
                              unsigned Depth = 0) {
   if (F->onlyReadsMemory() && F->willReturn() && F->doesNotThrow())
     return true;
@@ -516,8 +525,8 @@ static bool isSideEffectFree(Function *F, DenseMap<Function *, bool> &Memo,
       if (isHarmlessCall(*CB))
         continue;
       Function *Callee = CB->getCalledFunction();
-      if (!Callee || Callee->isIntrinsic() ||
-          !isSideEffectFree(Callee, Memo, Depth + 1))
+      if (!Callee || Callee->isIntrinsic() || Unsettled(Callee) ||
+          !isSideEffectFree(Callee, Memo, Unsettled, Depth + 1))
         return false;
       continue;
     }
@@ -1105,6 +1114,21 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
   std::stable_partition(Facts.begin(), Facts.end(),
                         [](const ShadowFacts &SF) { return !SF.Override; });
   DenseMap<Function *, bool> Memo;
+  // A replaceable function whose code holds an unsettled evaluation: called
+  // out of line by a predicate, never side-effect free (DECISIONS.md E214;
+  // inlined, Rule 1 below decides).
+  auto Unsettled = [&](const Function *F) {
+    auto It = FnFacts.find(F->getName());
+    return It != FnFacts.end() && It->second.Replaceable &&
+           It->second.Refinable;
+  };
+  auto CalledOutOfLine = [](const Function *S, const Function *F) {
+    for (const User *U : F->users())
+      if (auto *CB = dyn_cast<CallBase>(U))
+        if (CB->getFunction() == S && CB->getCalledFunction() == F)
+          return true;
+    return false;
+  };
   for (const ShadowFacts &SF : Facts) {
     bool Conditional = SF.Conditional || SF.Undecided;
     for (unsigned Id : SF.Relied)
@@ -1112,15 +1136,12 @@ static void decideShadows(llvm::Module &M, ArrayRef<Function *> Shadows,
           (Records[Id].Flags & cs::Unshadowed) || Surviving.count(Id))
         Conditional = true;
     for (Function *F : SF.Callees)
-      if (!isSideEffectFree(F, Memo))
+      if ((Unsettled(F) && CalledOutOfLine(SF.Fn, F)) ||
+          !isSideEffectFree(F, Memo, Unsettled))
         Conditional = true;
-    for (Function *F : SF.PremiseCallees) {
-      auto It = FnFacts.find(F->getName());
-      if ((It != FnFacts.end() && It->second.Replaceable &&
-           It->second.Refinable) ||
-          !isSideEffectFree(F, Memo))
+    for (Function *F : SF.PremiseCallees)
+      if (Unsettled(F) || !isSideEffectFree(F, Memo, Unsettled))
         Conditional = true;
-    }
     // A surviving failure is a premise for what follows -- but for a nested
     // obligation's, on a side branch that never rejoins (DECISIONS.md E169).
     for (unsigned Id : SF.Obligations)
