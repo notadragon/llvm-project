@@ -41,6 +41,9 @@ happens in place, because the enclosing evaluation may be initializing a
 subobject of it; locals and temporaries the predicate created are left
 alone (`createLocal` reports them), and a heap allocation it deallocates
 is revived.  `contract-constexpr-side-effect-rollback.cpp` has the shapes.
+A predicate that exits via an exception is one that is not a core
+constant expression, and so a violation too
+(`contract-constexpr-throwing-predicate*.cpp`).
 
 **Reading a result name needs a hole in `findCompleteObject`.**  A
 postcondition names the return value of a call that, at constant-evaluation
@@ -131,6 +134,7 @@ the same function runs.
 - clang/test/Contracts/contract-constexpr-side-effect-rollback.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect-nested.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect-warn.cpp : *
+- clang/test/Contracts/contract-constexpr-throwing-predicate*.cpp : *
 - clang/test/Contracts/contract-nested-modifiable-tracker.cpp : *
 - clang/test/Contracts/contract-assume-nesting-permutations.cpp : *
 - clang/test/Contracts/contract-discardable-evaluation.cpp : *

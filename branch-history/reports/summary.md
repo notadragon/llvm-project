@@ -7,7 +7,7 @@
 | 1060 | 1060-p2900-base-sema-core | +2933/-17 | +594/-0 | 28 | -- |
 | 1070 | 1070-p2900-base-sema-predicate-scope | +311/-24 | +1293/-0 | 26 | -- |
 | 1080 | 1080-p2900-base-sema-templates | +514/-7 | +870/-0 | 15 | -- |
-| 1090 | 1090-p2900-base-sema-constexpr | +788/-33 | +11486/-0 | 43 | -- |
+| 1090 | 1090-p2900-base-sema-constexpr | +788/-33 | +11668/-0 | 46 | -- |
 | 1100 | 1100-p2900-base-codegen | +1932/-7 | +164/-0 | 15 | -- |
 | 1120 | 1120-p2900-base-serialization | +296/-5 | +0/-0 | 9 | -- |
 | 1140 | 1140-p2900-base-driver | +142/-0 | +126/-0 | 8 | -- |
@@ -79,5 +79,5 @@
 | 6990 | 6990-p3100-user-docs | +201/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
 | 6995 | 6995-contract-violation-information | +106/-0 | +911/-0 | 26 | 1000-p2900-base-basic, 1020-p2900-base-ast, 1160-p2900-base-libcxx, 2200-libcontracts, 2400-p3595, 2900-umbrella-option, 3300-p3290, 3600-p3099, 4200-p3400-core, 4800-p4298, 5000-p4299, 6000-p3100-core, 6900-cross-paper-options |
 | 6996 | 6996-contracts-option-docs | +142/-0 | +0/-0 | 1 | 4930-p4405-analysis, 5400-p4451, 6900-cross-paper-options, 6990-p3100-user-docs, 6995-contract-violation-information |
-| 9900 | 9900-fork-metadata | +12923/-0 | +0/-0 | 169 | -- |
+| 9900 | 9900-fork-metadata | +12927/-0 | +0/-0 | 169 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
