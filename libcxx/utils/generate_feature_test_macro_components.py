@@ -194,7 +194,7 @@ feature_test_macros = [
             # <contracts> needs is <source_location>) whenever the compiler
             # predefines the language macro of the facility, since
             # -fcontracts and the per-paper flags reach dialects below C++26.
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["cassert"],
             "test_suite_guard": "defined(__clang_contracts_p3290)",
             "libcxx_guard": "defined(__clang_contracts_p3290)",
@@ -641,7 +641,7 @@ feature_test_macros = [
         {
             "name": "__cpp_lib_contracts_api",
             # P3290
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["contracts"],
             "test_suite_guard": "defined(__clang_contracts_p3290)",
             "libcxx_guard": "defined(__clang_contracts_p3290)",
@@ -649,7 +649,7 @@ feature_test_macros = [
         {
             "name": "__cpp_lib_contracts_implicit",
             # P3100
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["contracts"],
             "test_suite_guard": "defined(__clang_contracts_p3100)",
             "libcxx_guard": "defined(__clang_contracts_p3100)",
@@ -657,7 +657,7 @@ feature_test_macros = [
         {
             "name": "__cpp_lib_contracts_labels",
             # P3400
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["contracts"],
             "test_suite_guard": "defined(__cpp_contracts_labels)",
             "libcxx_guard": "defined(__cpp_contracts_labels)",
@@ -665,7 +665,7 @@ feature_test_macros = [
         {
             "name": "__cpp_lib_contracts_message",
             # P3099
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["contracts"],
             "test_suite_guard": "defined(__cpp_contracts_message)",
             "libcxx_guard": "defined(__cpp_contracts_message)",
@@ -673,7 +673,7 @@ feature_test_macros = [
         {
             "name": "__cpp_lib_contracts_report",
             # P4301
-            "values": {"c++20": 202610},
+            "values": {"c++20": 202611},
             "headers": ["contracts"],
             "test_suite_guard": "defined(__cpp_contracts_report)",
             "libcxx_guard": "defined(__cpp_contracts_report)",

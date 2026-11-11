@@ -13,7 +13,7 @@
 
 // The header's version, as every C23 standard header has one: the date of
 // the implemented revision of P4299 until it is adopted.
-#define __STDC_VERSION_CONTRACTS_H__ 202610L
+#define __STDC_VERSION_CONTRACTS_H__ 202611L
 
 #ifdef __cplusplus
 extern "C" {

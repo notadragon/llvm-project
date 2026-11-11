@@ -42,8 +42,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++20"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202610L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202610L in c++20"
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -57,8 +57,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++23"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202610L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202610L in c++23"
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -72,8 +72,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++26"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202610L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202610L in c++26"
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -87,8 +87,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++29"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202610L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202610L in c++29"
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
