@@ -91,7 +91,7 @@ should follow it.
 Run it after every rebase, once the branch compiler is rebuilt *and* the stock
 nightly refreshed -- a stale nightly answers last week's question. The
 procedure is `notadragon_wg21`'s
-`src/pubs/impl/p3850impl/final-passes/rebase-runbook.md`; the cases and their
+`src/projects/p3850impl/final-passes/rebase-runbook.md`; the cases and their
 flags are in [`verify-cases.txt`](verify-cases.txt). The GCC fork carries the
 same script over its own reproducers; keep the two in step.
 

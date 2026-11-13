@@ -9,7 +9,7 @@ is correct since CLANG-611/614.
 
 ## What is wrong
 
-DECISIONS.md M7-M9 (notadragon `src/pubs/impl/p3850impl/DECISIONS.md`,
+DECISIONS.md M7-M9 (notadragon `src/projects/p3850impl/DECISIONS.md`,
 section P) say how contract problems met while constant-evaluating are
 reported: a not-constant predicate is diagnosed (error under a terminating
 semantic, warning under observe) only if the evaluation otherwise completes;

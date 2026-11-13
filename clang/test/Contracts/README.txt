@@ -28,7 +28,7 @@ Substitutions (lit.local.cfg)
 
 Generated files
   matrix-*.cpp are written by contract-matrix-gen.py (in the notadragon_wg21
-  repository, src/pubs/impl/p3850impl/); regenerate them rather than editing
+  repository, src/projects/p3850impl/); regenerate them rather than editing
   them by hand.  They are the only tests here that pass
   -verify-ignore-unexpected=note.
 
