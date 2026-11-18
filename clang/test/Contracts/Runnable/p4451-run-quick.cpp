@@ -12,13 +12,14 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-run-quick.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `contract_violation`, `terminating`
+#include <contracts>  // `contract_violation`, `labels::terminating`
 #include <cstdlib>    // `std::_Exit`
 
 void handle_contract_violation(const std::contracts::contract_violation &) {
   std::_Exit(0);
 }
 
+using std::contracts::labels::terminating;
 int f(int x) pre<terminating>(x > 0) { return x; }
 
 int main() { return f(-1); }

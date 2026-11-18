@@ -26,8 +26,11 @@ module;
 #include <contracts>
 export module p4451s;
 
-export inline int fi(int x) pre<terminating>(x > 0) { return x; }
-export int fn(int x) pre<terminating>(x > 0) { return x; }
+namespace scl = std::contracts::labels;
+using namespace std::contracts::labels;
+
+export inline int fi(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
+export int fn(int x) pre<scl::terminating>(x > 0) { return x; }
 export template <typename T>
 T ft(T x) pre<terminating>(x > 0) { return x; }
 

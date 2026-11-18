@@ -13,7 +13,9 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-constexpr.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `terminating`
+#include <contracts>  // `std::contracts::labels::terminating`
+
+using namespace std::contracts::labels;
 
 constexpr int pre_f(int x) pre<terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int post_f(int x) post<terminating>(r : r > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}

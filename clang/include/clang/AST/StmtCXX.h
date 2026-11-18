@@ -1512,11 +1512,12 @@ public:
   bool hasQuery() const { return ContractStmtBits.HasQuery; }
   void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
 
-  /// P4451: whether this is a terminating contract assertion marked by the
-  /// assertion-control-specifier `< terminating >` (without P3400, under
-  /// which the specifier is a label instead).  Its allowed semantics are
-  /// those of P3400's std::contracts::labels::terminating
-  /// (TerminatingContractSemanticsMask); there is no label object.
+  /// P4451: whether this is a terminating contract assertion marked by an
+  /// assertion-control-specifier naming std::contracts::labels::terminating
+  /// (without P3400, under which the specifier is a label instead).  Its
+  /// allowed semantics are those of P3400's
+  /// std::contracts::labels::terminating (TerminatingContractSemanticsMask);
+  /// there is no label object.
   bool isTerminating() const { return ContractStmtBits.IsTerminating; }
   void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 

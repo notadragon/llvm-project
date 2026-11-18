@@ -19,7 +19,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-prove-run.C (and its
 // -both variant; p4405-paper-analysis-terminating-run.C is the -p3400 one)
 
-#include <contracts>  // `contract_violation`, `terminating`
+#include <contracts>  // `contract_violation`, `labels::terminating`
 #include <cstdio>     // `std::printf`, `std::fflush`
 
 void handle_contract_violation(const std::contracts::contract_violation& v)
@@ -31,7 +31,7 @@ void handle_contract_violation(const std::contracts::contract_violation& v)
 int table[101];
 
 int lookup(int p)
-  pre<terminating>(p >= 0 && p <= 100)
+  pre<std::contracts::labels::terminating>(p >= 0 && p <= 100)
 {
   return table[p];
 }

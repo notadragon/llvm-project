@@ -10,5 +10,5 @@
 // CHECK: "-fno-contracts-p3400"
 
 struct L { using assertion_control_object = L; };
-constexpr L lbl{};
-int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{only '<terminating>' is allowed as an assertion-control-specifier without '-fcontracts-p3400'}}
+constexpr L lbl{}; // #lbl
+int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{assertion-control-specifier must name 'std::contracts::labels::terminating'; name lookup finds another declaration}} expected-note@#lbl {{'lbl' declared here}} expected-note {{declared by <contracts>}}

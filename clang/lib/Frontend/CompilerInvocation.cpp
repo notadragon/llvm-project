@@ -5027,7 +5027,7 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   // E175), so the umbrella implies it even with -fno-contracts-p3400.  An
   // explicit -fno-contracts-p4451 turns off only what the umbrella adds: with
   // P3400 on it is an error (diagnosed by the driver, which sees the options
-  // as given).  With P3400 on, `<terminating>` is an ordinary P3400 label;
+  // as given).  With P3400 on, the specifier is an ordinary P3400 label;
   // P4451 then decides only the feature-test macros and the library.
   if (Opts.ContractsP3400 || Opts.ContractsP3850)
     Opts.ContractsP4451 =

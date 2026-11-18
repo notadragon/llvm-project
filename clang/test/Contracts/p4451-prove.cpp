@@ -14,12 +14,12 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-prove.C (and its -both
 // variant; p4405-paper-analysis-terminating.C is the -p3400 one)
 
-#include <contracts>  // `terminating`
+#include <contracts>  // `std::contracts::labels::terminating`
 
 int table[101];
 
 int lookup(int p)
-  pre<terminating>(p >= 0 && p <= 100)  // expected-note {{the predicate of the contract assertion}}
+  pre<std::contracts::labels::terminating>(p >= 0 && p <= 100)  // expected-note {{the predicate of the contract assertion}}
 {
   return table[p];
 }

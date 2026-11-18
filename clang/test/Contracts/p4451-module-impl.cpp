@@ -19,7 +19,7 @@
 // P4451: a module interface that imports std without exporting it.  Its
 // implementation unit sees the declaration of
 // std::contracts::labels::terminating; an importer does not, so its
-// assertion-control-specifier is rejected.  Under -fcontracts-p4451 alone,
+// assertion-control-specifier, unqualified or qualified, is rejected.  Under -fcontracts-p4451 alone,
 // -fcontracts-p3400 alone (the label is undeclared) and both.
 //
 // Mirror: gcc/testsuite/g++.dg/modules/contract-p4451-impl_{a,b,c}.C (and
@@ -35,9 +35,10 @@ export int f(int);
 // expected-no-diagnostics
 module p4451m;
 
-static int g(int x) pre<terminating>(x > 0) { return x; }
+static int g(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
 
 int f(int x) {
+  using namespace std::contracts::labels;
   contract_assert<terminating>(x > 0);
   return g(x);
 }
@@ -45,4 +46,6 @@ int f(int x) {
 //--- use.cpp
 import p4451m;
 
-void h(int x) pre<terminating>(x > 0); // p4451-error {{no declaration of 'std::contracts::labels::terminating' precedes this assertion-control-specifier}} p4451-note {{declared by <contracts>}} p3400-error {{use of undeclared identifier 'terminating'}}
+void h(int x) pre<terminating>(x > 0); // p4451-error {{assertion-control-specifier must name 'std::contracts::labels::terminating'; name lookup finds nothing}} p4451-note {{declared by <contracts>}} p3400-error {{use of undeclared identifier 'terminating'}}
+void k(int x) pre<std::contracts::labels::terminating>(x > 0); // p4451-error {{must name 'std::contracts::labels::terminating'; name lookup finds nothing}} p4451-note {{declared by <contracts>}} p3400-error {{missing '#include <contracts>'; 'terminating' must be declared before it is used}}
+// p3400-note@*:* {{declaration here is not visible}}

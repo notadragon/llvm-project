@@ -3412,12 +3412,16 @@ public:
                                  Expr *RequiresClause = nullptr,
                                  bool IsTerminating = false);
 
-  /// P4451 [basic.contract.control]: check an assertion-control-specifier
-  /// `< terminating >` at \p Loc, parsed in scope \p S.  A declaration of
-  /// std::contracts::labels::terminating shall precede it (it is visible),
-  /// and unqualified lookup of `terminating` from it shall find nothing or
-  /// only that declaration.  False after a diagnostic.
-  bool CheckTerminatingSpecifier(SourceLocation Loc, Scope *S);
+  /// P4451 [basic.contract.control]: check the assertion-control-specifier
+  /// at \p Loc, parsed in scope \p S, without P3400.  Its id-expression,
+  /// when it has the only form that can name a variable at namespace scope
+  /// (\p IsName: an optional leading `::' when \p Global, then
+  /// \p Names separated by `::'), shall not be dependent, and name lookup
+  /// for it shall find the standard library declaration of
+  /// std::contracts::labels::terminating.  False after a diagnostic, which
+  /// is all that is reported when \p IsName is false.
+  bool CheckTerminatingSpecifier(SourceLocation Loc, bool IsName, bool Global,
+                                 ArrayRef<IdentifierLoc> Names, Scope *S);
 
   Decl *ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
                                   IdentifierInfo *Id, Expr *Init,

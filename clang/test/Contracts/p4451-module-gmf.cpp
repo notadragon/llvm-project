@@ -15,8 +15,9 @@
 // REQUIRES: contracts-libcxx
 
 // P4451: <contracts> included in a module's global module fragment does not
-// make std::contracts::labels::terminating visible to an importer, so it
-// does not precede the importer's assertion-control-specifier.  Under
+// make std::contracts::labels::terminating visible to an importer, so name
+// lookup from the importer's assertion-control-specifier, unqualified or
+// qualified, does not find it (D4451R1).  Under
 // -fcontracts-p4451 alone, -fcontracts-p3400 alone (the label is
 // undeclared) and both.
 //
@@ -33,4 +34,6 @@ export int x;
 //--- use.cpp
 import p4451g;
 
-void h(int x) pre<terminating>(x > 0); // p4451-error {{no declaration of 'std::contracts::labels::terminating' precedes this assertion-control-specifier}} p4451-note {{declared by <contracts>}} p3400-error {{use of undeclared identifier 'terminating'}}
+void h(int x) pre<terminating>(x > 0); // p4451-error {{assertion-control-specifier must name 'std::contracts::labels::terminating'; name lookup finds nothing}} p4451-note {{declared by <contracts>}} p3400-error {{use of undeclared identifier 'terminating'}}
+void k(int x) pre<std::contracts::labels::terminating>(x > 0); // p4451-error {{must name 'std::contracts::labels::terminating'; name lookup finds nothing}} p4451-note {{declared by <contracts>}} p3400-error {{missing '#include <contracts>'; 'terminating' must be declared before it is used}}
+// p3400-note@*:* {{declaration here is not visible}}

@@ -106,7 +106,7 @@ concept -- the reference is what fixes the order.
 
 Five features' parse diagnostics in a row.  The first three are flag gates:
 P3098's for postcondition captures, P4283's for requires clauses, and
-P3400's for assertion-control labels; then P4451's two for its
+P3400's for assertion-control labels; then P4451's for its
 assertion-control-specifier.  Each says the name of the very flag
 its own commit adds, so a gate landing before its feature would name a flag
 that does not exist yet.  The tail

@@ -180,22 +180,17 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   // replace ("expected '(' after 'pre'", "expected ';' at end of declaration
   // list").
   //
-  // P4451: without P3400, `< terminating >' under -fcontracts-p4451 is kept
-  // for the re-parse, which checks it where a label would be resolved; any
-  // other specifier is diagnosed as for P3400, `<terminating>' without the
-  // flag pointing at -fcontracts-p4451.
+  // P4451: without P3400, the assertion-control-specifier under
+  // -fcontracts-p4451 is kept for the re-parse, which checks it where a label
+  // would be resolved.  With neither, it is diagnosed as for P3400, one
+  // naming `terminating' pointing at -fcontracts-p4451.
   if (Tok.is(tok::less)) {
     const size_t LabelStart = Toks.size();
-    bool Keep = getLangOpts().ContractsP3400;
-    if (!Keep) {
-      bool Terminating = isTerminatingSpecifier();
-      Keep = Terminating && getLangOpts().ContractsP4451;
-      if (!Keep)
-        Diag(Tok, getLangOpts().ContractsP4451
-                      ? diag::err_contract_label_only_terminating
-                  : Terminating ? diag::err_contract_terminating_require_flag
-                                : diag::err_contract_label_require_flag);
-    }
+    bool Keep = getLangOpts().ContractsP3400 || getLangOpts().ContractsP4451;
+    if (!Keep)
+      Diag(Tok, isTerminatingSpecifier()
+                    ? diag::err_contract_terminating_require_flag
+                    : diag::err_contract_label_require_flag);
     if (!LateParseAngleBracketedTokens(Toks))
       return Fail();
     if (!Keep)
@@ -551,53 +546,90 @@ void Parser::DiagnoseUnattachedLateParsedContracts(Declarator &D,
   D.getLateParsedContracts().clear();
 }
 
-/// Whether the next tokens are P4451's assertion-control-specifier
-/// `< terminating >', Tok being the '<'.
+/// Whether the next tokens are an assertion-control-specifier whose
+/// id-expression is a possibly qualified `terminating', Tok being the '<':
+/// what, without -fcontracts-p4451, is pointed at that option.
 bool Parser::isTerminatingSpecifier() {
   assert(Tok.is(tok::less) && "Not a '<'");
-  const Token &Name = NextToken();
-  return Name.is(tok::identifier) &&
-         Name.getIdentifierInfo()->isStr("terminating") &&
-         GetLookAheadToken(2).is(tok::greater);
+  unsigned N = 1;
+  if (GetLookAheadToken(N).is(tok::coloncolon))
+    ++N;
+  while (true) {
+    Token Name = GetLookAheadToken(N++);
+    if (Name.isNot(tok::identifier))
+      return false;
+    Token Next = GetLookAheadToken(N++);
+    if (Next.is(tok::greater))
+      return Name.getIdentifierInfo()->isStr("terminating");
+    if (Next.isNot(tok::coloncolon))
+      return false;
+  }
+}
+
+/// Split the tokens of a P4451 assertion-control-specifier, '<' to '>', into
+/// the names of its id-expression when it has the only form that can name a
+/// variable at namespace scope: an optional leading `::', then identifiers
+/// separated by `::'.  False for anything else.
+static bool splitTerminatingSpecifier(ArrayRef<Token> Toks, bool &Global,
+                                      SmallVectorImpl<IdentifierLoc> &Names) {
+  assert(Toks.size() >= 2 && Toks.front().is(tok::less) &&
+         Toks.back().is(tok::greater) && "Not an assertion-control-specifier");
+  ArrayRef<Token> Inner = Toks.drop_front().drop_back();
+  Global = !Inner.empty() && Inner.front().is(tok::coloncolon);
+  if (Global)
+    Inner = Inner.drop_front();
+  while (true) {
+    if (Inner.empty() || Inner.front().isNot(tok::identifier))
+      return false;
+    Names.emplace_back(Inner.front().getLocation(),
+                       Inner.front().getIdentifierInfo());
+    Inner = Inner.drop_front();
+    if (Inner.empty())
+      return true;
+    if (Inner.front().isNot(tok::coloncolon))
+      return false;
+    Inner = Inner.drop_front();
+  }
 }
 
 /// Parse a contract assertion's optional P3400 label (or P4451
-/// `< terminating >', which sets \p IsTerminating) and P4283
+/// assertion-control-specifier, which sets \p IsTerminating) and P4283
 /// requires-clause.  Returns false after a diagnostic the caller cannot
 /// recover from.
 bool Parser::ParseContractLabelAndRequiresClause(
     ExprResult &LabelExpr, ExprResult &RequiresClauseExpr,
     bool &IsTerminating) {
-  // P4451: without P3400, `< terminating >' under -fcontracts-p4451 marks a
-  // terminating contract assertion.  `terminating' is an identifier with
-  // special meaning there, not an expression, but the specifier requires a
-  // declaration of std::contracts::labels::terminating to precede it and
-  // unqualified lookup of `terminating' from it to find nothing else, checked
-  // here: where the predicate is parsed, so a member function's class is
-  // complete and a function's parameters are in scope.
+  // P4451: without P3400, `< id-expression >' under -fcontracts-p4451 marks a
+  // terminating contract assertion.  The id-expression is not evaluated; it
+  // must not be dependent and name lookup for it must find the standard
+  // library declaration of std::contracts::labels::terminating, checked here:
+  // where the predicate is parsed, so a member function's class is complete
+  // and a function's parameters are in scope.  Its tokens are taken as a
+  // P3400 label's are, so anything that is not a name is reported once, by
+  // that check, and not also as whatever it fails to be as an expression.
   if (Tok.is(tok::less) && !getLangOpts().ContractsP3400 &&
-      getLangOpts().ContractsP4451 && isTerminatingSpecifier()) {
-    SourceLocation Loc = ConsumeToken(); // '<'
-    ConsumeToken();                      // terminating
-    ConsumeToken();                      // '>'
+      getLangOpts().ContractsP4451) {
+    SourceLocation Loc = Tok.getLocation();
+    CachedTokens Spec;
+    if (!LateParseAngleBracketedTokens(Spec))
+      return false;
+    bool Global = false;
+    SmallVector<IdentifierLoc, 4> Names;
+    bool IsName = splitTerminatingSpecifier(Spec, Global, Names);
     IsTerminating = true;
-    Actions.CheckTerminatingSpecifier(Loc, getCurScope());
-  }
-
-  // Recognise the label syntax even when P3400 is off, so we can diagnose the
-  // missing flag and still recover to the predicate.  Bailing out on the '<'
-  // instead would derail the whole declaration and bury the real problem under
-  // unrelated parse errors.  Mirrors the P4283 requires-clause handling below
-  // and GCC's "assertion-control labels require %<-fcontracts-p3400%>".
-  // The missing flag is diagnosed before anything wrong inside the label
-  // (CLANG-648).
-  if (Tok.is(tok::less) && !getLangOpts().ContractsP3400) {
-    // Not parsed as an expression, which would report the names in it as
-    // undeclared on top of the missing flag; skipped as the late-parse cache
-    // skips it.
-    Diag(Tok, getLangOpts().ContractsP4451
-                  ? diag::err_contract_label_only_terminating
-              : isTerminatingSpecifier()
+    Actions.CheckTerminatingSpecifier(Loc, IsName, Global, Names,
+                                      getCurScope());
+  } else if (Tok.is(tok::less) && !getLangOpts().ContractsP3400) {
+    // Recognise the label syntax even when P3400 is off, so we can diagnose
+    // the missing flag and still recover to the predicate.  Bailing out on
+    // the '<' instead would derail the whole declaration and bury the real
+    // problem under unrelated parse errors.  Mirrors the P4283
+    // requires-clause handling below and GCC's "assertion-control labels
+    // require %<-fcontracts-p3400%>".  The missing flag is diagnosed before
+    // anything wrong inside the label (CLANG-648).  Not parsed as an
+    // expression, which would report the names in it as undeclared on top
+    // of the missing flag; skipped as the late-parse cache skips it.
+    Diag(Tok, isTerminatingSpecifier()
                   ? diag::err_contract_terminating_require_flag
                   : diag::err_contract_label_require_flag);
     CachedTokens Discarded;

@@ -15,7 +15,9 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-constinit.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `terminating`
+#include <contracts>  // `std::contracts::labels::terminating`
 
-constexpr int l(int x) pre<terminating>(x != 1) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+namespace scl = std::contracts::labels;
+
+constexpr int l(int x) pre<scl::terminating>(x != 1) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 const int i1 = l(1); // expected-error {{initialization of constant-initialized variable failed}} expected-note {{initializer is constant when evaluated with 'ignore'}} expected-note {{in call to}}

@@ -25,4 +25,4 @@
 
 constexpr auto &t = std::contracts::labels::terminating;
 auto e = std::contracts::labels::empty_label; // expected-error {{no member named 'empty_label'}}
-void f(int x) pre<terminating>(x > 0);
+void f(int x) pre<std::contracts::labels::terminating>(x > 0);

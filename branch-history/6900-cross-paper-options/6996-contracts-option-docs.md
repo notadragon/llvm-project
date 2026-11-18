@@ -24,10 +24,11 @@ are C++ only; and which options warn that they have no
 effect, the negative forms never.
 
 "Terminating contract assertions" documents `-fcontracts-p4451`: the
-`< terminating >` specifier and where it is written, the semantics a
-terminating assertion takes (configured, dynamically selected, in constant
-evaluation, the constant-initialization exception, `prove` under P4405),
-the two lookup requirements, redeclaration matching, the diagnostics
+`< id-expression >` specifier naming `std::contracts::labels::terminating`
+and where it is written, the semantics a terminating assertion takes
+(configured, dynamically selected, in constant evaluation, the
+constant-initialization exception, `prove` under P4405), the lookup and
+dependence requirements, redeclaration matching, the diagnostics
 without P3400 or without the option, P3400's subsumption, and the
 feature-test macros and libc++ declarations.
 

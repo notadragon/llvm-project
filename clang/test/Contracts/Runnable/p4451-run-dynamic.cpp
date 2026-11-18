@@ -13,7 +13,8 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-run-dynamic.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `contract_violation`, `evaluation_semantic`
+#include <contracts>  // `contract_violation`, `evaluation_semantic`,
+                      // `labels::terminating`
 #include <cstdlib>    // `std::abort`
 
 using std::contracts::evaluation_semantic;
@@ -31,8 +32,11 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
   throw handled;
 }
 
-int f(int x) pre<terminating>(x > 0) { return x; }
-void g(int x) { contract_assert<terminating>(x > 0); }
+int f(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
+void g(int x) {
+  using namespace std::contracts::labels;
+  contract_assert<terminating>(x > 0);
+}
 
 int main() {
   for (evaluation_semantic s :

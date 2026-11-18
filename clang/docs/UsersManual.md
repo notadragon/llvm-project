@@ -4422,15 +4422,25 @@ an Always-Enforced Label").  Implied by `-fcontracts-p3400` and
 `-fcontracts`.
 :::
 
-The assertion-control-specifier `< terminating >`, written after `pre`,
-`post` or `contract_assert` and before any requires-clause, attributes and
-postcondition captures, makes a contract assertion a *terminating* one:
+An assertion-control-specifier `< id-expression >` naming
+`std::contracts::labels::terminating`, written after `pre`, `post` or
+`contract_assert` and before any requires-clause, attributes and
+postcondition captures, makes a contract assertion a *terminating* one
+(D4451R1):
 
 ```c++
 #include <contracts>
 
 int f(int x)
-  pre <terminating> (x > 0);
+  pre<std::contracts::labels::terminating>(x > 0);
+
+namespace scl = std::contracts::labels;
+int g(int x)
+  pre<scl::terminating>(x > 0);
+
+using namespace std::contracts::labels;
+int h(int x)
+  pre<terminating>(x > 0);
 ```
 
 Every evaluation of a terminating contract assertion uses a terminating
@@ -4446,19 +4456,24 @@ its analysis evaluation may be `prove`; a configured `diagnose`, which
 `terminating` does not allow, becomes `ignore`.  The violation is reported
 as an unlabeled contract assertion's.
 
-A declaration of `std::contracts::labels::terminating` must precede the
-specifier -- from `#include <contracts>`, `import <contracts>;`,
-`import std;` or `import std.compat;` -- and unqualified lookup of
-`terminating` from the specifier must find nothing or only that
-declaration, so a parameter, a member (a member function's contract
-assertions see its complete class) or a variable named `terminating` makes
-it an error.  `terminating` is not otherwise looked up.  Two declarations
-of a function must agree: of each pair of corresponding contract
-assertions, both have the specifier or neither does.
+Ordinary name lookup from the specifier for its id-expression must find
+the standard library's declaration of
+`std::contracts::labels::terminating` -- made visible by
+`#include <contracts>`, `import <contracts>;`, `import std;` or
+`import std.compat;` -- and the id-expression must not be dependent.  A
+qualified name, a namespace alias, or an unqualified `terminating` found
+through a using-directive or using-declaration all work; an unqualified
+`terminating` that lookup does not find, or that finds a parameter, a
+member (a member function's contract assertions see its complete class),
+a variable or anything else, is an error, as is any other id-expression or
+an expression that is not one.  The id-expression is not evaluated.  Two
+declarations of a function must agree: of each pair of corresponding
+contract assertions, both have the specifier or neither does, however it
+is spelled.
 
 Without `-fcontracts-p3400` no other assertion-control-specifier is
-accepted, and `<terminating>` without `-fcontracts-p4451` is an error that
-names the option.  With `-fcontracts-p3400` the specifier is an ordinary
+accepted, and one naming `terminating` without `-fcontracts-p4451` is an
+error that names the option.  With `-fcontracts-p3400` the specifier is an ordinary
 P3400 assertion-control label and the program means the same.
 `-fno-contracts-p4451` with P3400 on is an error, so with
 `-fcontracts-p3850` it also needs `-fno-contracts-p3400`.

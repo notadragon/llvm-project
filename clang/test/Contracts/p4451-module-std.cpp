@@ -22,8 +22,10 @@
 // expected-no-diagnostics
 
 // P4451: `import std;` and `import std.compat;` declare
-// std::contracts::labels::terminating, so a `<terminating>`
-// assertion-control-specifier after either is accepted.  Under
+// std::contracts::labels::terminating, so an assertion-control-specifier
+// naming it after either is accepted: qualified, through a namespace alias,
+// and unqualified through a using-directive or using-declaration (D4451R1).
+// Under
 // -fcontracts-p4451 alone, -fcontracts-p3400 alone (the label, found through
 // the exported contract_control directive) and both, the std modules built
 // with the same options.
@@ -37,13 +39,22 @@ import std.compat;
 import std;
 #endif
 
-int f(int x) pre<terminating>(x > 0) post<terminating>(r : r > 0) {
+namespace scl = std::contracts::labels;
+
+int f(int x) pre<std::contracts::labels::terminating>(x > 0)
+    post<scl::terminating>(r : r > 0) {
+  using namespace std::contracts::labels;
   contract_assert<terminating>(x > 1);
   return x;
 }
 
 struct S {
-  int m(int x) pre<terminating>(x > 0) { return x; }
+  int m(int x) pre<::std::contracts::labels::terminating>(x > 0) { return x; }
 };
+
+namespace u {
+using std::contracts::labels::terminating;
+int g(int x) pre<terminating>(x > 0) { return x; }
+}
 
 constexpr auto &t = std::contracts::labels::terminating;

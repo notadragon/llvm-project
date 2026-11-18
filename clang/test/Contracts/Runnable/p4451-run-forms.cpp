@@ -17,10 +17,11 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-run-forms.C (and its
 // -observe, -p3400 and -both variants)
 
-#include <contracts>
+#include <contracts>  // `std::contracts::labels::terminating`
 #include <cstdlib>
 
 using std::contracts::evaluation_semantic;
+using namespace std::contracts::labels;
 
 static int handled;
 
