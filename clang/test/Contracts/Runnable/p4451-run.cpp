@@ -14,7 +14,7 @@
 // P4451: every evaluation of a terminating contract assertion uses a
 // terminating semantic ([basic.contract.eval]); a configured ignore or
 // observe (from the command line or a P3595 configuration) becomes enforce,
-// as for P3400's labels::terminating.  Each kind of assertion: pre, post
+// as for P3400's controls::enforced.  Each kind of assertion: pre, post
 // with and without a result name, contract_assert, a member function, a
 // function template, a lambda, a P3097 virtual function, and with a P3098
 // capture, a P3099 message and a P4283 requires-clause.  The handler checks
@@ -25,11 +25,11 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-run.C (and its
 // -observe, -config, -p3400 and -both variants)
 
-#include <contracts>  // `contract_violation`, `labels::terminating`
+#include <contracts>  // `contract_violation`, `controls::enforced`
 #include <cstdlib>    // `std::abort`
 
 using std::contracts::evaluation_semantic;
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 
 static int handled;
 
@@ -40,35 +40,35 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
   throw handled;
 }
 
-int pre_f(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
-int post_f(const int x) post<scl::terminating>(x > 0) { return x; }
-int post_r(int x) post<::std::contracts::labels::terminating>(r : r > 0) { return x; }
+int pre_f(int x) pre<std::contracts::controls::enforced>(x > 0) { return x; }
+int post_f(const int x) post<scl::enforced>(x > 0) { return x; }
+int post_r(int x) post<::std::contracts::controls::enforced>(r : r > 0) { return x; }
 void assert_f(int x) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 0);
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 0);
 }
 
 struct S {
-  int mem(int x) pre<scl::terminating>(x > 0) { return x; }
-  static int smem(int x) pre<std::contracts::labels::terminating>(x > 0);
-  virtual int virt(int x) pre<scl::terminating>(x > 0) { return x; }
+  int mem(int x) pre<scl::enforced>(x > 0) { return x; }
+  static int smem(int x) pre<std::contracts::controls::enforced>(x > 0);
+  virtual int virt(int x) pre<scl::enforced>(x > 0) { return x; }
 };
-int S::smem(int x) pre<scl::terminating>(x > 0) { return x; }
+int S::smem(int x) pre<scl::enforced>(x > 0) { return x; }
 
 template <typename T>
-T tmpl(const T x) pre<scl::terminating>(x > 0)
-    post<std::contracts::labels::terminating>(r : r == x) {
+T tmpl(const T x) pre<scl::enforced>(x > 0)
+    post<std::contracts::controls::enforced>(r : r == x) {
   return x;
 }
 
 template <typename T>
-T req(T x) pre<scl::terminating> requires(sizeof(T) > 1)(x > 0) { return x; }
+T req(T x) pre<scl::enforced> requires(sizeof(T) > 1)(x > 0) { return x; }
 
-int cap(int x) post<scl::terminating>[x0 = x](r : r == x0 && x0 > 0) { return x; }
+int cap(int x) post<scl::enforced>[x0 = x](r : r == x0 && x0 > 0) { return x; }
 
-int msg(int x) pre<std::contracts::labels::terminating>(x > 0, "x must be positive") { return x; }
+int msg(int x) pre<std::contracts::controls::enforced>(x > 0, "x must be positive") { return x; }
 
-auto lam = [](int x) pre<scl::terminating>(x > 0) { return x; };
+auto lam = [](int x) pre<scl::enforced>(x > 0) { return x; };
 
 #define CHECK(E)                                                               \
   do {                                                                         \

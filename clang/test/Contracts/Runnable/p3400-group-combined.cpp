@@ -14,8 +14,8 @@
 
 #include <contracts>
 
-using std::contracts::labels::operator|;
-using std::contracts::labels::review;
+using std::contracts::controls::operator|;
+using std::contracts::controls::review;
 
 static int violations = 0;
 void handle_contract_violation(const std::contracts::contract_violation&) {

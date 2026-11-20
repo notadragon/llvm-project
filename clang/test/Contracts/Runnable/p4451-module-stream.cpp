@@ -26,13 +26,13 @@ module;
 #include <contracts>
 export module p4451s;
 
-namespace scl = std::contracts::labels;
-using namespace std::contracts::labels;
+namespace scl = std::contracts::controls;
+using namespace std::contracts::controls;
 
-export inline int fi(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
-export int fn(int x) pre<scl::terminating>(x > 0) { return x; }
+export inline int fi(int x) pre<std::contracts::controls::enforced>(x > 0) { return x; }
+export int fn(int x) pre<scl::enforced>(x > 0) { return x; }
 export template <typename T>
-T ft(T x) pre<terminating>(x > 0) { return x; }
+T ft(T x) pre<enforced>(x > 0) { return x; }
 
 //--- use.cpp
 import p4451s;

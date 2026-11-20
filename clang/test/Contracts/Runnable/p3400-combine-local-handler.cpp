@@ -21,7 +21,7 @@
 
 using std::contracts::contract_violation;
 using std::contracts::violation_handled;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 static int trace[8];
 static int trace_len = 0;

@@ -3418,7 +3418,7 @@ public:
   /// (\p IsName: an optional leading `::' when \p Global, then
   /// \p Names separated by `::'), shall not be dependent, and name lookup
   /// for it shall find the standard library declaration of
-  /// std::contracts::labels::terminating.  False after a diagnostic, which
+  /// std::contracts::controls::enforced.  False after a diagnostic, which
   /// is all that is reported when \p IsName is false.
   bool CheckTerminatingSpecifier(SourceLocation Loc, bool IsName, bool Global,
                                  ArrayRef<IdentifierLoc> Names, Scope *S);

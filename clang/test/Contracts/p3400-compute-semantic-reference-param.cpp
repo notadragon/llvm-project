@@ -17,7 +17,7 @@ struct by_ref_t {
   }
 };
 constexpr by_ref_t by_ref{};
-static_assert(std::contracts::labels::semantic_computation_label<by_ref_t>);
+static_assert(std::contracts::controls::semantic_computation_label<by_ref_t>);
 
 static int violations = 0;
 void handle_contract_violation(const std::contracts::contract_violation &) {

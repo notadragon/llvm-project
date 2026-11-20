@@ -10,7 +10,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using enum evaluation_semantic;

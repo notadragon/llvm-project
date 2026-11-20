@@ -7,16 +7,16 @@
 // D4405R0, "Analyzing Assertions With Restricted Semantics": built to ignore
 // contract assertions, the terminating precondition is still enforced
 // (ignore is not in its allowed set), and a configured analysis semantic
-// of diagnose, which terminating does not allow, falls back to ignore, so
+// of diagnose, which enforced does not allow, falls back to ignore, so
 // nothing is diagnosed.  The paper's illustration
 // (p4405-paper-analysis-terminating.cpp configures prove).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-paper-analysis-terminating-run.C
 
-#include <contracts>  // `terminating`, `contract_violation`
+#include <contracts>  // `enforced`, `contract_violation`
 #include <cstdio>  // `std::printf`, `std::fflush`
 
-using std::contracts::labels::terminating;
+using std::contracts::controls::enforced;
 
 // A violation handler that reports each violation; with *enforce* the
 // program then terminates.
@@ -29,7 +29,7 @@ void handle_contract_violation(const std::contracts::contract_violation& v)
 int table[101];
 
 int lookup(int p)
-  pre<terminating>(p >= 0 && p <= 100)
+  pre<enforced>(p >= 0 && p <= 100)
 {
   return table[p];
 }

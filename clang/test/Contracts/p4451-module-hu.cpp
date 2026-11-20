@@ -15,7 +15,7 @@
 // expected-no-diagnostics
 
 // P4451: <contracts> as a header unit declares
-// std::contracts::labels::terminating for its importers, so after `import
+// std::contracts::controls::enforced for its importers, so after `import
 // <contracts>;` assertion-control-specifiers can name it (qualified, through
 // an alias and through a using-directive).  Under -fcontracts-p4451 alone,
 // -fcontracts-p3400 alone and both.
@@ -25,11 +25,11 @@
 
 import <contracts>;
 
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 
-int f(int x) pre<std::contracts::labels::terminating>(x > 0)
-    post<scl::terminating>(r : r > 0) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 1);
+int f(int x) pre<std::contracts::controls::enforced>(x > 0)
+    post<scl::enforced>(r : r > 0) {
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 1);
   return x;
 }

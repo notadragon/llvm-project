@@ -28,7 +28,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 using enum evaluation_semantic;
@@ -88,10 +88,10 @@ constexpr int assert_ad_ok = assert_ad(1);
 constexpr int assert_ad_bad = assert_ad(-1);
 static_assert(assert_ad_bad == -1);
 
-// L::terminating: constant evaluation enforce.
-constexpr int pre_term(int x) pre<L::terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
-constexpr int post_term(int x) post<L::terminating>(r: r > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
-constexpr int assert_term(int x) { contract_assert<L::terminating>(x > 0); return x; } // expected-error {{contract failed during execution of constexpr function}}
+// L::enforced: constant evaluation enforce.
+constexpr int pre_term(int x) pre<L::enforced>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int post_term(int x) post<L::enforced>(r: r > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int assert_term(int x) { contract_assert<L::enforced>(x > 0); return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int pre_term_ok = pre_term(1);
 constexpr int pre_term_bad = pre_term(-1); // expected-error {{constexpr variable 'pre_term_bad' must be initialized by a constant expression}}
 constexpr int post_term_ok = post_term(1);

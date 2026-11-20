@@ -4,7 +4,7 @@
 #include <cstdio>
 
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 int handler_called = 0;
 

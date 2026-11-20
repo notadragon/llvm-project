@@ -5,14 +5,14 @@
 // in either order: P3400 is off, the label is rejected and
 // __cpp_contracts_labels is not defined.  The umbrella still implies P4451
 // (DECISIONS.md E175), whose assertion-control-specifier must name
-// std::contracts::labels::terminating (D4451R1).  The driver half is
+// std::contracts::controls::enforced (P4451R2).  The driver half is
 // umbrella-fno-subflag-driver.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/umbrella-fno-subflag.C
 
 struct L { using assertion_control_object = L; };
 constexpr L lbl{}; // #lbl
-int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{assertion-control-specifier must name 'std::contracts::labels::terminating'; name lookup finds another declaration}} expected-note@#lbl {{'lbl' declared here}} expected-note {{declared by <contracts>}}
+int f(int x) pre<lbl>(x > 0) { return x; } // expected-error {{assertion-control-specifier must name 'std::contracts::controls::enforced'; name lookup finds another declaration}} expected-note@#lbl {{'lbl' declared here}} expected-note {{'<contracts>' declares it}}
 
 #if defined(__cpp_contracts_labels)
 #error "__cpp_contracts_labels defined with -fno-contracts-p3400"

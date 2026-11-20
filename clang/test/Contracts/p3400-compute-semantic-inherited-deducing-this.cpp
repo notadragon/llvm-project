@@ -20,7 +20,7 @@ struct derived_t : compute_base {
   using assertion_control_object = derived_t;
 };
 constexpr derived_t derived{};
-static_assert(std::contracts::labels::semantic_computation_label<derived_t>);
+static_assert(std::contracts::controls::semantic_computation_label<derived_t>);
 static_assert(derived.compute_semantic(evaluation_semantic::enforce) ==
               evaluation_semantic::observe);
 

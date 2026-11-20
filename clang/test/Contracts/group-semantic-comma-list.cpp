@@ -7,7 +7,7 @@
 
 #include <cstdio>
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 void handle_contract_violation(const std::contracts::contract_violation &v) {
   std::fprintf(stderr, "violation sem=%d\n", (int)v.semantic());

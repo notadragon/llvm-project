@@ -34,7 +34,7 @@ constexpr allow<enforce, prove> enforce_or_prove{};
 
 int sink(int);
 
-struct B1 { virtual int f(int x) pre<std::contracts::labels::always_enforce>(x > 0); };
+struct B1 { virtual int f(int x) pre<std::contracts::controls::always_enforce>(x > 0); };
 struct D1 : B1 {
   virtual void key();
   int f(int x) override         // expected-remark {{override shadow: proven, sound}}

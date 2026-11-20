@@ -21,7 +21,7 @@
 // -bindels-enforce-O0.C, -bindels-0-explicit.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 struct Expected {
   int d_value;

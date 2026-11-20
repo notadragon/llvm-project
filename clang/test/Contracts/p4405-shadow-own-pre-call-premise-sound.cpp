@@ -27,7 +27,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-own-pre-call-premise-sound.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 int sink(int);
 bool opaque(const int *);

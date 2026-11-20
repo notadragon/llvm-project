@@ -8,7 +8,7 @@
 
 #include <contracts>
 
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 using std::contracts::evaluation_semantic;
 
 template<evaluation_semantic _S>

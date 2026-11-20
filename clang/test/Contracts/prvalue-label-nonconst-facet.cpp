@@ -1,6 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
-// The labels:: concepts probe a const object, so a non-const member function
+// The controls:: concepts probe a const object, so a non-const member function
 // is not a facet, for a prvalue label `pre<L{}>' as for an lvalue one: only
 // the global handler runs, with the original comment.
 //
@@ -20,8 +20,8 @@ struct L {
   constexpr const char *compute_comment(const char *) { return "nonconst"; }
 };
 
-static_assert(!std::contracts::labels::local_violation_label<L>);
-static_assert(!std::contracts::labels::compute_comment_label<L>);
+static_assert(!std::contracts::controls::local_violation_label<L>);
+static_assert(!std::contracts::controls::compute_comment_label<L>);
 
 void handle_contract_violation(const std::contracts::contract_violation &v) {
   ++global_calls;

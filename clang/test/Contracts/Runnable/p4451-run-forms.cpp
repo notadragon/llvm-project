@@ -17,11 +17,11 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-run-forms.C (and its
 // -observe, -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 #include <cstdlib>
 
 using std::contracts::evaluation_semantic;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 static int handled;
 
@@ -32,18 +32,18 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
   throw handled;
 }
 
-auto tr(int x) -> int post<terminating>(r : r > 0) { return x; }
-auto ded(int x) post<terminating>(r : r > 0) { return x; }
+auto tr(int x) -> int post<enforced>(r : r > 0) { return x; }
+auto ded(int x) post<enforced>(r : r > 0) { return x; }
 
 template <class T> struct CT {
-  T m(T x) pre<terminating>(x > 0) { return x; }
-  T d(T x) pre<terminating>(x > 0);
+  T m(T x) pre<enforced>(x > 0) { return x; }
+  T d(T x) pre<enforced>(x > 0);
 };
-template <class T> T CT<T>::d(T x) pre<terminating>(x > 0) { return x; }
+template <class T> T CT<T>::d(T x) pre<enforced>(x > 0) { return x; }
 
-auto glam = [](auto x) pre<terminating>(x > 0) { return x; };
-template <class T> auto tded(T x) post<terminating>(r : r > 0) { return x; }
-template <class T> void tassert(T x) { contract_assert<terminating>(x > 0); }
+auto glam = [](auto x) pre<enforced>(x > 0) { return x; };
+template <class T> auto tded(T x) post<enforced>(r : r > 0) { return x; }
+template <class T> void tassert(T x) { contract_assert<enforced>(x > 0); }
 
 #define CHECK(E)                                                               \
   do {                                                                         \

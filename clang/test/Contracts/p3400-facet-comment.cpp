@@ -26,7 +26,7 @@ template <class F> void call(const char *name, F f) {
   }
 }
 
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 struct redact_comment_t {
   using assertion_control_object = redact_comment_t;

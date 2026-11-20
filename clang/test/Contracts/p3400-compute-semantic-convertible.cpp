@@ -18,7 +18,7 @@
 #include <contracts>
 
 using std::contracts::evaluation_semantic;
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 
 // Not computed-semantics control types: the result converts to
 // evaluation_semantic only explicitly.

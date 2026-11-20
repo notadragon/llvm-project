@@ -1,6 +1,6 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3400 -fcontracts-p4298 -fcontract-evaluation-semantic=noexcept_enforce %libcxx_flags -o %t && %t
 
-// labels::review maps noexcept_enforce, a terminating semantic, to
+// controls::review maps noexcept_enforce, a terminating semantic, to
 // noexcept_observe (it keeps the nothrow property), as it maps enforce and
 // quick_enforce to observe: the violation is observed and the program
 // continues.
@@ -19,7 +19,7 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
       v.semantic() == std::contracts::evaluation_semantic::noexcept_observe;
 }
 
-int f(int x) pre<std::contracts::labels::review>(x > 0) { return x; }
+int f(int x) pre<std::contracts::controls::review>(x > 0) { return x; }
 
 int main() {
   f(0);

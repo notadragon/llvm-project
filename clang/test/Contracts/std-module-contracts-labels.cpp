@@ -6,7 +6,7 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p3850 %libcxx_flags -Wno-unused-command-line-argument -fmodule-file=probe=%t/probe-p3850.pcm -DP3400 -fsyntax-only -Xclang -verify=p3400 %t/use.cpp
 
 // The std module's contracts partition (libcxx/modules/std/contracts.inc)
-// exports std::contracts::labels, including the concept
+// exports std::contracts::controls, including the concept
 // assertion_control_object (CLANG-667, found by libc++'s module_std.gen.py),
 // under the condition <contracts> declares them: only when the compiler
 // implements P3400 labels (CLANG-883).  As in std-module-contracts-names.cpp,
@@ -25,13 +25,13 @@ export module probe;
 import probe;
 #ifdef P3400
 // p3400-no-diagnostics
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 constexpr L::empty_label_t e = L::empty_label;
 static_assert(L::assertion_control_object<L::empty_label_t>);
 static_assert(L::assertion_control_object<L::review_t>);
 static_assert(!L::assertion_control_object<int>);
 #else
-namespace L = std::contracts::labels; // none-error {{expected namespace name}}
+namespace L = std::contracts::controls; // none-error {{expected namespace name}}
 #endif
 
 // REQUIRES: contracts-libcxx

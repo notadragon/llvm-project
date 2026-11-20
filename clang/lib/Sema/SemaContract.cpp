@@ -1990,8 +1990,8 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   }
 
   // The facets are probed and called on a const lvalue of the label type, as
-  // the labels:: concepts ask (`const T&'): a non-const member is not a facet,
-  // even for a prvalue label such as pre<L{}>.
+  // the controls:: concepts ask (`const T&'): a non-const member is not a
+  // facet, even for a prvalue label such as pre<L{}>.
   if (!LabelExpr->isLValue())
     LabelExpr = S.CreateMaterializeTemporaryExpr(
         LabelTy.withConst(), LabelExpr, /*BoundToLvalueReference=*/true);
@@ -2230,7 +2230,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
         ExprResult Call =
             S.BuildCallExpr(/*Scope=*/nullptr, QueryMember, Loc, ArgExprs, Loc,
                             /*ExecConfig=*/nullptr);
-        // labels::queryable_label requires exactly void*.
+        // controls::queryable_label requires exactly void*.
         QueryViable =
             !Call.isInvalid() &&
             S.Context.hasSameType(Call.get()->getType(), S.Context.VoidPtrTy);
@@ -2431,7 +2431,7 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                            Captures, Attrs, RequiresClause);
 
   // P4451: a terminating contract assertion may use exactly the semantics
-  // P3400's std::contracts::labels::terminating allows, so a configured,
+  // P3400's std::contracts::controls::enforced allows, so a configured,
   // dynamically selected or constant-evaluation semantic outside them is
   // adjusted as it is for that label; set before the resolution below reads
   // the mask.  No label object is involved, so the violation is reported as
@@ -2660,10 +2660,10 @@ bool Sema::CheckTerminatingSpecifier(SourceLocation Loc, bool IsName,
   if (Std)
     if (auto *Contracts = dyn_cast_if_present<NamespaceDecl>(
             LookupIn(Std, "contracts", LookupNamespaceName)))
-      if (auto *Labels = dyn_cast_if_present<NamespaceDecl>(
-              LookupIn(Contracts, "labels", LookupNamespaceName)))
+      if (auto *Controls = dyn_cast_if_present<NamespaceDecl>(
+              LookupIn(Contracts, "controls", LookupNamespaceName)))
         Entity = dyn_cast_if_present<VarDecl>(
-            LookupIn(Labels, "terminating", LookupOrdinaryName));
+            LookupIn(Controls, "enforced", LookupOrdinaryName));
 
   // One diagnostic per specifier: why it does not name the label, a note per
   // declaration lookup found instead, and where the label comes from when it

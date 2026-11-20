@@ -16,7 +16,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-override-premise-call.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 bool opaque(int);
 inline bool positive(int x) { return x > 0; }

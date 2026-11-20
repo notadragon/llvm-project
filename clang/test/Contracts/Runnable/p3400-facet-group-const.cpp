@@ -24,7 +24,7 @@
 
 #include <contracts>
 
-namespace lbl = std::contracts::labels;
+namespace lbl = std::contracts::controls;
 using lbl::operator|;
 
 static int reported = 0;

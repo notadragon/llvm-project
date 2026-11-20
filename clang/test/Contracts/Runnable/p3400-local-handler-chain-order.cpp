@@ -11,7 +11,7 @@
 #include <cstdio>
 
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 void handle_contract_violation (const contract_violation &)
 {

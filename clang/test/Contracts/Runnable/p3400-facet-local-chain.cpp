@@ -10,7 +10,7 @@
 
 using std::contracts::contract_violation;
 using std::contracts::violation_handled;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 static int lhs_calls = 0;
 static int rhs_calls = 0;

@@ -16,7 +16,7 @@ struct generic_t {
   }
 };
 constexpr generic_t generic{};
-static_assert(std::contracts::labels::semantic_computation_label<generic_t>);
+static_assert(std::contracts::controls::semantic_computation_label<generic_t>);
 
 static int violations = 0;
 void handle_contract_violation(const std::contracts::contract_violation &) {

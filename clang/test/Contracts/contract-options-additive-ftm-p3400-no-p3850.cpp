@@ -26,6 +26,6 @@
 #error "__cpp_lib_contracts_labels"
 #endif
 
-constexpr auto &t = std::contracts::labels::terminating;
-constexpr auto &e = std::contracts::labels::empty_label;
-void f(int x) pre<terminating>(x > 0);
+constexpr auto &t = std::contracts::controls::enforced;
+constexpr auto &e = std::contracts::controls::empty_label;
+void f(int x) pre<enforced>(x > 0);

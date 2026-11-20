@@ -35,7 +35,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-callee-premises-bindels.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 struct Expected {
   int d_value;

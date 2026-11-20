@@ -26,7 +26,7 @@ template <class F> void call(const char *name, F f) {
   }
 }
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 // Neither facet
 void f1(int x) pre<empty_label>(x > 0) {}

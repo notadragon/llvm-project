@@ -148,7 +148,7 @@ that paper, so this is cut once per macro.
 
 Piece 0 is not purely base: `__cpp_contracts` is defined by one block that
 takes the greatest applicable value, raising it to the private date when
-P3097 is on and to D4451R0's 202611L when P4451 is.  The block is one
+P3097 is on and to P4451R2's 202611L when P4451 is.  The block is one
 statement and cannot be divided, so the P3097 and P4451 bumps stay with the
 base facility, where they are inert until their LangOpts are turned on.
 
@@ -519,7 +519,7 @@ private constructor and `__all_`.
 ## libcxx/include/contracts#0.21
 
 The base facility's `invoke_default_contract_violation_handler`, then the
-opening of P3400's `-fcontracts-p3400` gate around the labels namespace.
+opening of P3400's `-fcontracts-p3400` gate around the controls namespace.
 
 - +/^\/\/ The labels are P3400's library \(\[support\.contract\.labels\]\), declared only$/
 
@@ -533,8 +533,8 @@ P3400's `never_X` labels, then the opening of D4405's
 
 ## libcxx/include/contracts#0.98
 
-P3400's label combination `operator|` and the end of its labels gate,
-then the opening of P4451's gate around the terminating label alone.
+P3400's label combination `operator|` and the end of its gate,
+then the opening of P4451's gate around the enforced label alone.
 
 - +/^#  if defined\(__clang_contracts_p4451\) && !defined\(__cpp_contracts_labels\)$/
 

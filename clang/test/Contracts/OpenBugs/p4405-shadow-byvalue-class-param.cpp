@@ -11,7 +11,7 @@
 // this XFAIL becomes an XPASS.
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 struct T { int c; };
 int byval(T t) pre<always_prove>(t.c == 1);

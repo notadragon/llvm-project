@@ -27,7 +27,7 @@ template <class F> void call(const char *name, F f) {
   }
 }
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 struct observe_only_t {
   using assertion_control_object = observe_only_t;

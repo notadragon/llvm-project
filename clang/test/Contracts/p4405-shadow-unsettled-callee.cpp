@@ -30,7 +30,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-unsettled-callee.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 int sink(int);
 

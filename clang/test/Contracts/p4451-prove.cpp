@@ -6,7 +6,7 @@
 // REQUIRES: contracts-libcxx
 
 // P4451, D4405: a terminating contract assertion allows prove, as P3400's
-// labels::terminating does: with the analysis evaluations configured prove
+// controls::enforced does: with the analysis evaluations configured prove
 // its precondition must be proven at each call, and it is still enforced at
 // run time.  p4405-paper-analysis-terminating.cpp under -fcontracts-p4451
 // alone, -fcontracts-p3400 alone and both.
@@ -14,12 +14,12 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-prove.C (and its -both
 // variant; p4405-paper-analysis-terminating.C is the -p3400 one)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
 int table[101];
 
 int lookup(int p)
-  pre<std::contracts::labels::terminating>(p >= 0 && p <= 100)  // expected-note {{the predicate of the contract assertion}}
+  pre<std::contracts::controls::enforced>(p >= 0 && p <= 100)  // expected-note {{the predicate of the contract assertion}}
 {
   return table[p];
 }

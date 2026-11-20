@@ -6,7 +6,7 @@
 
 #include <contracts>
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 // With -fcontract-group-evaluation-semantic=safety:observe,
 // contracts in group "safety" get observe semantic.

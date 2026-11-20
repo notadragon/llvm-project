@@ -27,7 +27,7 @@ template <class F> void call(const char *name, F f) {
   }
 }
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 // Basic group label via UDL
 void f(int x) pre<"safety"group>(x > 0) {}

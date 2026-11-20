@@ -28,7 +28,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
@@ -77,23 +77,23 @@ static_assert(!L::analysis_semantic_label<returns_int>);
 static_assert(!L::analysis_semantic_label<hidden>);
 static_assert(!L::analysis_semantic_label<no_aco>);
 static_assert(!L::analysis_semantic_label<L::empty_label_t>);
-static_assert(!L::analysis_semantic_label<decltype(L::terminating)>);
+static_assert(!L::analysis_semantic_label<decltype(L::enforced)>);
 
 // A combined label models the concept if either constituent does.
-static_assert(L::analysis_semantic_label<decltype(a_diagnose | L::terminating)>);
-static_assert(L::analysis_semantic_label<decltype(L::terminating | a_diagnose)>);
-static_assert(!L::analysis_semantic_label<decltype(L::terminating | L::symbolic)>);
+static_assert(L::analysis_semantic_label<decltype(a_diagnose | L::enforced)>);
+static_assert(L::analysis_semantic_label<decltype(L::enforced | a_diagnose)>);
+static_assert(!L::analysis_semantic_label<decltype(L::enforced | L::symbolic)>);
 
 // The variable template for the concept, applied to a control object,
 // including combinations with an allowed_semantics constituent.
 static_assert(L::is_analysis_semantic_label<a_prove>);
 static_assert(L::is_analysis_semantic_label<a_diagnose | L::empty_label>);
 static_assert(L::is_analysis_semantic_label<a_ignore | a_prove>);
-static_assert(L::is_analysis_semantic_label<a_diagnose | L::terminating>);
+static_assert(L::is_analysis_semantic_label<a_diagnose | L::enforced>);
 static_assert(L::is_analysis_semantic_label<L::always_enforce | a_prove>);
-static_assert(!L::is_analysis_semantic_label<L::terminating | L::symbolic>);
+static_assert(!L::is_analysis_semantic_label<L::enforced | L::symbolic>);
 static_assert(!L::is_analysis_semantic_label<L::empty_label>);
-static_assert(!L::is_analysis_semantic_label<L::terminating>);
+static_assert(!L::is_analysis_semantic_label<L::enforced>);
 
 // One constituent's value, and the stronger of two.
 static_assert((a_diagnose | L::empty_label).analysis_semantic() == diagnose);

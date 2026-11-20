@@ -633,7 +633,7 @@ feature_test_macros = [
             "headers": ["contracts"],
             "test_suite_guard": "defined(__cpp_contracts)",
             "libcxx_guard": "defined(__cpp_contracts)",
-            # P4451 (-fcontracts-p4451): D4451R0's wording gives 202611,
+            # P4451 (-fcontracts-p4451): P4451R2's wording gives 202611,
             # used as is (not a private date), keyed on the compiler's
             # vendor macro.
             "raised": ("defined(__clang_contracts_p4451)", 202611),

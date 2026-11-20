@@ -30,8 +30,8 @@ struct short_name_t {
   static constexpr const char *const group_names[] = {"a"};
 };
 
-using std::contracts::labels::operator|;
-using std::contracts::labels::operator""group;
+using std::contracts::controls::operator|;
+using std::contracts::controls::operator""group;
 
 constexpr auto both = long_name_t{} | short_name_t{};
 constexpr auto with_group = long_name_t{} | "zz"group;

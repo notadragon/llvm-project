@@ -21,7 +21,7 @@ void g(int x) pre<my_label>(x > 0) { }
 // Constexpr function call.
 void h(int x) pre<get_label()>(x > 0) { }
 // Library-provided empty_label.
-void k(int x) pre<std::contracts::labels::empty_label>(x > 0) { }
+void k(int x) pre<std::contracts::controls::empty_label>(x > 0) { }
 // contract_assert with constexpr function.
 void m() { contract_assert<get_label()>(true); }
 // Postcondition with constexpr variable.

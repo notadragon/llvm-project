@@ -26,6 +26,6 @@ struct sv_c_array_t {
   static constexpr std::string_view group_names[] = {"safety"};
 };
 
-static_assert(std::contracts::labels::identification_label<sv_std_array_t>);
-static_assert(std::contracts::labels::identification_label<sv_c_array_t>);
-static_assert(std::contracts::labels::is_identification_label<sv_std_array>);
+static_assert(std::contracts::controls::identification_label<sv_std_array_t>);
+static_assert(std::contracts::controls::identification_label<sv_c_array_t>);
+static_assert(std::contracts::controls::is_identification_label<sv_std_array>);

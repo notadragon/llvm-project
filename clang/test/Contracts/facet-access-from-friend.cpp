@@ -25,7 +25,7 @@ private:
   friend struct User;
 };
 constexpr L lbl{};
-static_assert(!std::contracts::labels::semantic_computation_label<L>);
+static_assert(!std::contracts::controls::semantic_computation_label<L>);
 
 struct User {
   static void f(int x) pre<lbl>(x > 0) {}

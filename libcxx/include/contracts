@@ -318,7 +318,7 @@ _LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS
 // when the compiler implements P3400 labels, as is the contract_control
 // directive below.
 #  if defined(__cpp_contracts_labels)
-namespace labels {
+namespace controls {
 
 struct empty_label_t {
   using assertion_control_object = empty_label_t;
@@ -431,12 +431,12 @@ struct __never_t {
       ~contracts::evaluation_semantic_set(_Excluded);
 };
 
-// D4405: terminating also allows prove, and symbolic diagnose and prove, so
+// D4405: enforced also allows prove, and symbolic diagnose and prove, so
 // that their assertions can be analyzed.
 inline constexpr allowed_semantics_t<contracts::evaluation_semantic::enforce,
                                      contracts::evaluation_semantic::quick_enforce,
                                      contracts::evaluation_semantic::prove>
-    terminating{};
+    enforced{};
 inline constexpr allowed_semantics_t<contracts::evaluation_semantic::ignore,
                                      contracts::evaluation_semantic::diagnose,
                                      contracts::evaluation_semantic::prove>
@@ -889,25 +889,25 @@ _LIBCPP_HIDE_FROM_ABI constexpr auto operator|(const _Lhs& __lhs, const _Rhs& __
   return __combined_label<_Lhs, _Rhs>(__lhs, __rhs);
 }
 
-} // namespace labels
+} // namespace controls
 #  endif // __cpp_contracts_labels
 
 #  if defined(__clang_contracts_p4451) && !defined(__cpp_contracts_labels)
-// P4451 without P3400: labels declares terminating alone, of an internal type
-// and in an inline namespace, so never P3400's labels::terminating.
-struct __terminating_label_t {
-  _LIBCPP_HIDE_FROM_ABI explicit __terminating_label_t() = default;
+// P4451 without P3400: controls declares enforced alone, of an internal type
+// and in an inline namespace, so never P3400's controls::enforced.
+struct __enforced_label_t {
+  _LIBCPP_HIDE_FROM_ABI explicit __enforced_label_t() = default;
 };
-namespace labels::inline __p4451 {
-inline constexpr __terminating_label_t terminating{};
-} // namespace labels::inline __p4451
+namespace controls::inline __p4451 {
+inline constexpr __enforced_label_t enforced{};
+} // namespace controls::inline __p4451
 #  endif // __clang_contracts_p4451 && !__cpp_contracts_labels
 
 } // namespace contracts
 _LIBCPP_END_NAMESPACE_STD
 
 #  ifdef __cpp_contracts_labels
-using contract_control namespace std::contracts::labels;
+using contract_control namespace std::contracts::controls;
 #  endif
 
 #  ifdef __cpp_lib_contracts_api

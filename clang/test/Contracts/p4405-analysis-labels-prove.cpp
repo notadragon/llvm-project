@@ -6,7 +6,7 @@
 // prove for the runtime evaluations, which step 2 moves to the analysis
 // evaluation.  symbolic now allows prove, so its assertions are proven and
 // still never checked; always_ignore allows neither, so they are never
-// analyzed.  terminating allows prove too, but its runtime evaluations are
+// analyzed.  enforced allows prove too, but its runtime evaluations are
 // still adjusted to enforce (step 5, which never reaches prove), as the
 // constant evaluation shows -- configuration never lets a check be skipped
 // when the label allows a runtime semantic.  (A Sema error stops code
@@ -17,7 +17,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 
 #ifdef CODEGEN
 int a(int x) pre<L::symbolic>(x > 0) { return x; }      // codegen-note {{the predicate of the contract assertion}}
@@ -29,7 +29,7 @@ void ae2_calls(int y) {
   c();
 }
 #else
-constexpr int t(int x) pre<L::terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int t(int x) pre<L::enforced>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int good = t(1);
 constexpr int bad = t(-1); // expected-error {{constexpr variable 'bad' must be initialized by a constant expression}}
   // expected-note@-1 {{in call to 't(-1)'}}

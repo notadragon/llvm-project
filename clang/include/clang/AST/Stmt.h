@@ -945,7 +945,7 @@ protected:
     unsigned PredicateCanThrow : 1;
 
     // P4451: whether the assertion has an assertion-control-specifier
-    // naming std::contracts::labels::terminating without P3400 (with P3400
+    // naming std::contracts::controls::enforced without P3400 (with P3400
     // it is a label).
     LLVM_PREFERRED_TYPE(bool)
     unsigned IsTerminating : 1;

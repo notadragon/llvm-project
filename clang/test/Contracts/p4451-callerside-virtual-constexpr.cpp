@@ -21,13 +21,13 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-callerside-virtual.C
 // (and its -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
 struct B {
   constexpr virtual int f(int x) const
-    pre<std::contracts::labels::terminating>(x > 0)  // expected-error {{contract failed during execution of constexpr function}}
+    pre<std::contracts::controls::enforced>(x > 0)  // expected-error {{contract failed during execution of constexpr function}}
     pre(x > 1)
-    post<std::contracts::labels::terminating>(r : r < 10) { return x; }  // expected-error {{contract failed during execution of constexpr function}}
+    post<std::contracts::controls::enforced>(r : r < 10) { return x; }  // expected-error {{contract failed during execution of constexpr function}}
   constexpr virtual ~B() = default;
 };
 

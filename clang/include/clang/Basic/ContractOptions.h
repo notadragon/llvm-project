@@ -188,7 +188,7 @@ inline constexpr unsigned AllContractSemanticsMaskWithExtensions =
     ProvingContractSemanticsMask;
 
 /// P4451: the semantics a terminating contract assertion may use, those
-/// P3400's std::contracts::labels::terminating allows: enforce,
+/// P3400's std::contracts::controls::enforced allows: enforce,
 /// quick_enforce and, for its analysis evaluation, prove (which the
 /// -fcontracts-p4405 gate removes without that flag).
 inline constexpr unsigned TerminatingContractSemanticsMask =

@@ -24,7 +24,7 @@
 using std::contracts::contract_violation;
 using std::contracts::detection_mode;
 using std::contracts::violation_handled;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 static int query_key = 1;
 static const char query_answer[] = "answered";

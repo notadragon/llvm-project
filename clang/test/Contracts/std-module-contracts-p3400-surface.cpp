@@ -26,7 +26,7 @@ export module probe;
 import probe;
 
 namespace C = std::contracts;
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using enum C::evaluation_semantic;
 
 constexpr bool set_ops() {
@@ -48,7 +48,7 @@ static_assert(!C::is_terminating(assume) && !C::is_continuing(assume));
 
 static_assert(L::allowed_semantics_t<observe>::allowed_semantics.contains(
     observe));
-static_assert(L::terminating.allowed_semantics.contains(enforce));
+static_assert(L::enforced.allowed_semantics.contains(enforce));
 static_assert(L::symbolic.allowed_semantics.contains(ignore));
 static_assert(L::always_enforce.allowed_semantics.contains(enforce));
 static_assert(
@@ -63,7 +63,7 @@ static_assert(!L::never_ignore.allowed_semantics.contains(ignore));
 
 static_assert(L::is_assertion_control_object<L::review>);
 static_assert(L::is_semantic_computation_label<L::review>);
-static_assert(L::is_allowed_semantics_label<L::terminating>);
+static_assert(L::is_allowed_semantics_label<L::enforced>);
 static_assert(!L::is_local_violation_label<L::review>);
 static_assert(!L::is_compute_comment_label<L::review>);
 static_assert(!L::is_compute_message_label<L::review>);
@@ -71,16 +71,16 @@ static_assert(!L::is_queryable_label<L::review>);
 static_assert(!L::is_identification_label<L::review>);
 // D4405's analysis_semantic_label, with the labels terminating and symbolic
 // now allowing prove.
-static_assert(!L::analysis_semantic_label<decltype(L::terminating)>);
-static_assert(!L::is_analysis_semantic_label<L::terminating>);
-static_assert(L::terminating.allowed_semantics.contains(prove));
+static_assert(!L::analysis_semantic_label<decltype(L::enforced)>);
+static_assert(!L::is_analysis_semantic_label<L::enforced>);
+static_assert(L::enforced.allowed_semantics.contains(prove));
 static_assert(L::symbolic.allowed_semantics.contains(prove));
 
 // D3400R6: evaluation_semantic_set, and a combination of labels holding
 // one, are structural types.
 template <auto> constexpr bool usable = true;
 static_assert(usable<C::evaluation_semantic_set{enforce, observe}>);
-static_assert(L::is_allowed_semantics_label<L::terminating | L::symbolic>);
+static_assert(L::is_allowed_semantics_label<L::enforced | L::symbolic>);
 static_assert(L::is_identification_label<L::assertion_group_label("g") |
                                          L::always_enforce>);
 

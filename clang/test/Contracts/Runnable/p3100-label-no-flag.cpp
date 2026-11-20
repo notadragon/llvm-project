@@ -4,7 +4,7 @@
 
 #include <contracts>
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 // Lists observe AND assume, but -fcontracts-allow-assume is off.
 struct ob_as_t {

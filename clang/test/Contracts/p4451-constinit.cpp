@@ -15,9 +15,9 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-constinit.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 
-constexpr int l(int x) pre<scl::terminating>(x != 1) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int l(int x) pre<scl::enforced>(x != 1) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 const int i1 = l(1); // expected-error {{initialization of constant-initialized variable failed}} expected-note {{initializer is constant when evaluated with 'ignore'}} expected-note {{in call to}}

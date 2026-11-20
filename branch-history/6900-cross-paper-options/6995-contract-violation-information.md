@@ -64,7 +64,7 @@ None.
 - clang/lib/AST/ASTContext.cpp : /-fcontract-violation-information=none: the record carries an empty$/
 - clang/lib/Headers/contracts.h : #0:1
 - libcxx/include/__cassert/assert_contract.h : #0:1
-- libcxx/include/contracts : @labels:2
+- libcxx/include/contracts : @controls:2
 - clang/docs/UsersManual.md : #0
 - clang/test/Contracts/contract-violation-information-*.cpp : *
 - clang/test/Contracts/contract-violation-information-*.c : *

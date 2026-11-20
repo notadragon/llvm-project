@@ -183,7 +183,7 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   // P4451: without P3400, the assertion-control-specifier under
   // -fcontracts-p4451 is kept for the re-parse, which checks it where a label
   // would be resolved.  With neither, it is diagnosed as for P3400, one
-  // naming `terminating' pointing at -fcontracts-p4451.
+  // naming `enforced' pointing at -fcontracts-p4451.
   if (Tok.is(tok::less)) {
     const size_t LabelStart = Toks.size();
     bool Keep = getLangOpts().ContractsP3400 || getLangOpts().ContractsP4451;
@@ -547,7 +547,7 @@ void Parser::DiagnoseUnattachedLateParsedContracts(Declarator &D,
 }
 
 /// Whether the next tokens are an assertion-control-specifier whose
-/// id-expression is a possibly qualified `terminating', Tok being the '<':
+/// id-expression is a possibly qualified `enforced', Tok being the '<':
 /// what, without -fcontracts-p4451, is pointed at that option.
 bool Parser::isTerminatingSpecifier() {
   assert(Tok.is(tok::less) && "Not a '<'");
@@ -560,7 +560,7 @@ bool Parser::isTerminatingSpecifier() {
       return false;
     Token Next = GetLookAheadToken(N++);
     if (Next.is(tok::greater))
-      return Name.getIdentifierInfo()->isStr("terminating");
+      return Name.getIdentifierInfo()->isStr("enforced");
     if (Next.isNot(tok::coloncolon))
       return false;
   }
@@ -602,7 +602,7 @@ bool Parser::ParseContractLabelAndRequiresClause(
   // P4451: without P3400, `< id-expression >' under -fcontracts-p4451 marks a
   // terminating contract assertion.  The id-expression is not evaluated; it
   // must not be dependent and name lookup for it must find the standard
-  // library declaration of std::contracts::labels::terminating, checked here:
+  // library declaration of std::contracts::controls::enforced, checked here:
   // where the predicate is parsed, so a member function's class is complete
   // and a function's parameters are in scope.  Its tokens are taken as a
   // P3400 label's are, so anything that is not a name is reported once, by

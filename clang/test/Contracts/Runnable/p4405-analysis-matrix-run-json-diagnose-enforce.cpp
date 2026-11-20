@@ -25,7 +25,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
@@ -91,11 +91,11 @@ int(*volatile p_ad) (int) = pre_ad;
 [[gnu::noinline]] int post_ad(int x) post<always_diagnose>(r: chk(r)) { return x; }
 [[gnu::noinline]] int assert_ad(int x) { contract_assert<always_diagnose>(chk(x)); return x; }
 
-// L::terminating: analysis ignore, runtime enforce.
-[[gnu::noinline]] int pre_term(int x) pre<L::terminating>(chk(x)) { return x; }
+// L::enforced: analysis ignore, runtime enforce.
+[[gnu::noinline]] int pre_term(int x) pre<L::enforced>(chk(x)) { return x; }
 int(*volatile p_term) (int) = pre_term;
-[[gnu::noinline]] int post_term(int x) post<L::terminating>(r: chk(r)) { return x; }
-[[gnu::noinline]] int assert_term(int x) { contract_assert<L::terminating>(chk(x)); return x; }
+[[gnu::noinline]] int post_term(int x) post<L::enforced>(r: chk(r)) { return x; }
+[[gnu::noinline]] int assert_term(int x) { contract_assert<L::enforced>(chk(x)); return x; }
 
 // L::symbolic: analysis diagnose, runtime ignore.
 [[gnu::noinline]] int pre_sym(int x) pre<L::symbolic>(chk(x)) { return x; }
@@ -129,11 +129,11 @@ int(*volatile p_fdsym) (int) = pre_fdsym;
 [[gnu::noinline]] int post_fdsym(int x) post<diagnosed | L::symbolic>(r: chk(r)) { return x; }
 [[gnu::noinline]] int assert_fdsym(int x) { contract_assert<diagnosed | L::symbolic>(chk(x)); return x; }
 
-// diagnosed | L::terminating: analysis ignore, runtime enforce.
-[[gnu::noinline]] int pre_fdterm(int x) pre<diagnosed | L::terminating>(chk(x)) { return x; }
+// diagnosed | L::enforced: analysis ignore, runtime enforce.
+[[gnu::noinline]] int pre_fdterm(int x) pre<diagnosed | L::enforced>(chk(x)) { return x; }
 int(*volatile p_fdterm) (int) = pre_fdterm;
-[[gnu::noinline]] int post_fdterm(int x) post<diagnosed | L::terminating>(r: chk(r)) { return x; }
-[[gnu::noinline]] int assert_fdterm(int x) { contract_assert<diagnosed | L::terminating>(chk(x)); return x; }
+[[gnu::noinline]] int post_fdterm(int x) post<diagnosed | L::enforced>(r: chk(r)) { return x; }
+[[gnu::noinline]] int assert_fdterm(int x) { contract_assert<diagnosed | L::enforced>(chk(x)); return x; }
 
 // proven | L::always_enforce: analysis ignore, runtime enforce.
 [[gnu::noinline]] int pre_fpae(int x) pre<proven | L::always_enforce>(chk(x)) { return x; }

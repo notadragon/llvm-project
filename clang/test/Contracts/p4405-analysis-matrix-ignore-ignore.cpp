@@ -9,7 +9,7 @@
 // unguarded and a guarded contract_assert.  The analysis semantic follows
 // the label: none, symbolic and an analysis_semantic facet take the
 // configured one (a facet the stronger of the two), always_prove and
-// always_diagnose force theirs, terminating keeps only prove, always_enforce
+// always_diagnose force theirs, enforced keeps only prove, always_enforce
 // is never analyzed, a combined label takes the stronger facet adjusted to
 // the combined allowed set, and a compute_semantic result of prove or
 // diagnose moves to the analysis evaluation.  The runtime configuration
@@ -21,7 +21,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
@@ -102,15 +102,15 @@ void calls_ad(int y)
   pre_ad(1);
 }
 
-// L::terminating: analysis ignore.
-int pre_term(int x) pre<L::terminating>(x > 0) { return x; }
-int post_term(int x) post<L::terminating>(r: r > 0) { return x; }
-int postok_term(int x) post<L::terminating>(r: r > 0) { return x > 0 ? x : 1; }
+// L::enforced: analysis ignore.
+int pre_term(int x) pre<L::enforced>(x > 0) { return x; }
+int post_term(int x) post<L::enforced>(r: r > 0) { return x; }
+int postok_term(int x) post<L::enforced>(r: r > 0) { return x > 0 ? x : 1; }
 int assert_term(int x)
 {
-  contract_assert<L::terminating>(x > 0);
+  contract_assert<L::enforced>(x > 0);
   if (x > 0)
-    contract_assert<L::terminating>(x > 0);
+    contract_assert<L::enforced>(x > 0);
   return x;
 }
 void calls_term(int y)
@@ -254,15 +254,15 @@ void calls_fdsym(int y)
   pre_fdsym(1);
 }
 
-// diagnosed | L::terminating: analysis ignore.
-int pre_fdterm(int x) pre<diagnosed | L::terminating>(x > 0) { return x; }
-int post_fdterm(int x) post<diagnosed | L::terminating>(r: r > 0) { return x; }
-int postok_fdterm(int x) post<diagnosed | L::terminating>(r: r > 0) { return x > 0 ? x : 1; }
+// diagnosed | L::enforced: analysis ignore.
+int pre_fdterm(int x) pre<diagnosed | L::enforced>(x > 0) { return x; }
+int post_fdterm(int x) post<diagnosed | L::enforced>(r: r > 0) { return x; }
+int postok_fdterm(int x) post<diagnosed | L::enforced>(r: r > 0) { return x > 0 ? x : 1; }
 int assert_fdterm(int x)
 {
-  contract_assert<diagnosed | L::terminating>(x > 0);
+  contract_assert<diagnosed | L::enforced>(x > 0);
   if (x > 0)
-    contract_assert<diagnosed | L::terminating>(x > 0);
+    contract_assert<diagnosed | L::enforced>(x > 0);
   return x;
 }
 void calls_fdterm(int y)

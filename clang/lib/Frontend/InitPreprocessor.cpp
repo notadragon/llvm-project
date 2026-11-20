@@ -777,7 +777,7 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     long CppContracts = 202502L;
     if (LangOpts.ContractsP3097)
       CppContracts = std::max(CppContracts, 202611L);
-    // D4451R0's wording gives P4451's value as 202611L, which is used as is.
+    // P4451R2's wording gives P4451's value as 202611L, which is used as is.
     if (LangOpts.ContractsP4451)
       CppContracts = std::max(CppContracts, 202611L);
     Builder.defineMacro("__cpp_contracts", Twine(CppContracts) + "L");
@@ -794,7 +794,7 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__cpp_contracts_requires", "202611L");
   // P4451 raises __cpp_contracts, which the library cannot key on (P3097
   // raises it too), so a vendor macro tells <contracts> to declare its
-  // terminating label and raise __cpp_lib_contracts.
+  // enforced label and raise __cpp_lib_contracts.
   if (LangOpts.Contracts && LangOpts.ContractsP4451)
     Builder.defineMacro("__clang_contracts_p4451", "202611L");
   if (LangOpts.ContractsP3100)

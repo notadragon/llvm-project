@@ -44,7 +44,7 @@
 // -bindels-Oz.C, -bindels-enforce-Os.C, -bindels-enforce-Oz.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 #ifndef ATTR
 #define ATTR

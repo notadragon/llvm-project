@@ -6,7 +6,7 @@
 #include <cstdio>
 
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 static int local_calls = 0;
 static int global_calls = 0;

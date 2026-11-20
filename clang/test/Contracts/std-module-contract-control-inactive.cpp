@@ -16,13 +16,12 @@
 import std;
 
 // Active: an assertion-control expression.
-int f(int x) pre<review>(x > 0) pre<terminating>(x > 1) { return x; }
+int f(int x) pre<review>(x > 0) pre<enforced>(x > 1) { return x; }
 
 // Inactive: ordinary lookup, at namespace scope, in a function body and in
 // a predicate.
 auto leak1 = review; // expected-error {{use of undeclared identifier 'review'}}
-auto leak2 = terminating; // expected-error {{use of undeclared identifier 'terminating'}}
-// expected-note@*:* {{'std::contracts::labels::terminating' declared here}}
+auto leak2 = enforced; // expected-error {{use of undeclared identifier 'enforced'}}
 
 void g() {
   auto leak3 = review; // expected-error {{use of undeclared identifier 'review'}}

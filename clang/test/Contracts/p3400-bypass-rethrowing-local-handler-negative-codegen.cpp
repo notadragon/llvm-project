@@ -13,7 +13,7 @@
 using std::contracts::contract_violation;
 using std::contracts::detection_mode;
 using std::contracts::violation_handled;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 bool boom();
 void log_it();

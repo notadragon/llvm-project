@@ -10,7 +10,7 @@
 #include <cstdlib>
 
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 int observe_count = 0;
 int enforce_count = 0;

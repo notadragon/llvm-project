@@ -7,9 +7,9 @@
 
 // expected-no-diagnostics
 
-// P4451 [basic.contract.control] (D4451R1): the assertion-control-specifier
+// P4451 [basic.contract.control] (P4451R2): the assertion-control-specifier
 // is `< id-expression >`, and every way of naming the standard library
-// declaration of std::contracts::labels::terminating by ordinary name lookup
+// declaration of std::contracts::controls::enforced by ordinary name lookup
 // is accepted: qualified (R1), from the global namespace (R2), through a
 // namespace alias (R3), unqualified after a using-directive at namespace
 // scope, at block scope and in a namespace that has one (R4), after a
@@ -21,57 +21,57 @@
 // alone, -fcontracts-p3400 alone and both: what P4451 accepts means the same
 // under P3400 (E173).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-r1-names.C (and its
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-r1-spellings.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
 // R1: qualified, on pre, post and contract_assert.
-int r1(int x) pre<std::contracts::labels::terminating>(x > 0)
-    post<std::contracts::labels::terminating>(r : r > 0) {
-  contract_assert<std::contracts::labels::terminating>(x > 1);
+int r1(int x) pre<std::contracts::controls::enforced>(x > 0)
+    post<std::contracts::controls::enforced>(r : r > 0) {
+  contract_assert<std::contracts::controls::enforced>(x > 1);
   return x;
 }
 
 // R2: from the global namespace.
-int r2(int x) pre<::std::contracts::labels::terminating>(x > 0)
-    post<::std::contracts::labels::terminating>(r : r > 0) {
-  contract_assert<::std::contracts::labels::terminating>(x > 1);
+int r2(int x) pre<::std::contracts::controls::enforced>(x > 0)
+    post<::std::contracts::controls::enforced>(r : r > 0) {
+  contract_assert<::std::contracts::controls::enforced>(x > 1);
   return x;
 }
 
 // R3: namespace aliases, for labels and for an enclosing namespace.
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 namespace sc = std::contracts;
-int r3(int x) pre<scl::terminating>(x > 0) post<sc::labels::terminating>(r : r > 0) {
-  contract_assert<scl::terminating>(x > 1);
+int r3(int x) pre<scl::enforced>(x > 0) post<sc::controls::enforced>(r : r > 0) {
+  contract_assert<scl::enforced>(x > 1);
   return x;
 }
 
 // R4: using-directives.
 namespace r4ns {
-using namespace std::contracts::labels;
-int f(int x) pre<terminating>(x > 0) post<terminating>(r : r > 0) {
-  contract_assert<terminating>(x > 1);
+using namespace std::contracts::controls;
+int f(int x) pre<enforced>(x > 0) post<enforced>(r : r > 0) {
+  contract_assert<enforced>(x > 1);
   return x;
 }
 }
-int r4q(int x) pre<r4ns::terminating>(x > 0) { return x; }
+int r4q(int x) pre<r4ns::enforced>(x > 0) { return x; }
 int r4b(int x) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 1);
-  auto l = [](int y) pre<terminating>(y > 0) { return y; };
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 1);
+  auto l = [](int y) pre<enforced>(y > 0) { return y; };
   return l(x);
 }
 
 // R5: using-declarations, at namespace and block scope.
 namespace r5ns {
-using std::contracts::labels::terminating;
-int f(int x) pre<terminating>(x > 0) { return x; }
+using std::contracts::controls::enforced;
+int f(int x) pre<enforced>(x > 0) { return x; }
 }
 int r5b(int x) {
-  using std::contracts::labels::terminating;
-  contract_assert<terminating>(x > 1);
+  using std::contracts::controls::enforced;
+  contract_assert<enforced>(x > 1);
   return x;
 }
 
@@ -79,7 +79,7 @@ int r5b(int x) {
 // namespace.
 namespace r4p {
 using namespace std::contracts;
-int f(int x) pre<labels::terminating>(x > 0) { return x; }
+int f(int x) pre<controls::enforced>(x > 0) { return x; }
 }
 
 // R7: complete-class context.  The class has members named like each part
@@ -87,16 +87,16 @@ int f(int x) pre<labels::terminating>(x > 0) { return x; }
 // is a namespace, so the nested-name-specifier still finds std.  A block
 // scope variable named std does not hide it either.
 struct R7 {
-  int f(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
-  int g(int x) pre<scl::terminating>(x > 0);
+  int f(int x) pre<std::contracts::controls::enforced>(x > 0) { return x; }
+  int g(int x) pre<scl::enforced>(x > 0);
   static constexpr int std = 0;
-  static constexpr int terminating = 0;
+  static constexpr int enforced = 0;
   int scl = 0;
 };
-int R7::g(int x) pre<scl::terminating>(x > 0) { return x; }
+int R7::g(int x) pre<scl::enforced>(x > 0) { return x; }
 int r7b(int x) {
   int std = x;
-  contract_assert<std::contracts::labels::terminating>(std > 0);
+  contract_assert<std::contracts::controls::enforced>(std > 0);
   return std;
 }
 
@@ -104,24 +104,24 @@ int r7b(int x) {
 // template's members (defined in and out of class), a generic lambda and a
 // variable template's lambda, all instantiated.
 template <class T>
-T r8f(T x) pre<std::contracts::labels::terminating>(x > 0)
-    post<scl::terminating>(r : r > 0) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 1);
+T r8f(T x) pre<std::contracts::controls::enforced>(x > 0)
+    post<scl::enforced>(r : r > 0) {
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 1);
   return x;
 }
 template <class T> struct R8 {
-  T m(T x) pre<scl::terminating>(x > 0) { return x; }
-  T d(T x) pre<::std::contracts::labels::terminating>(x > 0);
+  T m(T x) pre<scl::enforced>(x > 0) { return x; }
+  T d(T x) pre<::std::contracts::controls::enforced>(x > 0);
   T a(T x) {
-    contract_assert<r4ns::terminating>(x > 0);
+    contract_assert<r4ns::enforced>(x > 0);
     return x;
   }
 };
-template <class T> T R8<T>::d(T x) pre<::std::contracts::labels::terminating>(x > 0) { return x; }
-auto r8l = [](auto x) pre<r5ns::terminating>(x > 0) { return x; };
+template <class T> T R8<T>::d(T x) pre<::std::contracts::controls::enforced>(x > 0) { return x; }
+auto r8l = [](auto x) pre<r5ns::enforced>(x > 0) { return x; };
 template <class T>
-auto r8v = [](T x) pre<std::contracts::labels::terminating>(x > 0) { return x; };
+auto r8v = [](T x) pre<std::contracts::controls::enforced>(x > 0) { return x; };
 
 void use() {
   r1(2); r2(2); r3(2); r4ns::f(2); r4p::f(2); r4q(2); r4b(2); r5ns::f(2); r5b(2);

@@ -20,7 +20,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-callerside-virtual.C
 // (and its -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 #include <cstdlib>
 #include <cstring>
 
@@ -45,9 +45,9 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
 
 struct B {
   virtual void f()
-    pre<std::contracts::labels::terminating>(check(1))
+    pre<std::contracts::controls::enforced>(check(1))
     pre(check(2))
-    post<std::contracts::labels::terminating>(check(3));
+    post<std::contracts::controls::enforced>(check(3));
 };
 
 void B::f() {}

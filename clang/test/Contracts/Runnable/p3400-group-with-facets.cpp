@@ -16,7 +16,7 @@
 
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 struct only_observe_t {
   using assertion_control_object = only_observe_t;

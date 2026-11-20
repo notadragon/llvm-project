@@ -4,7 +4,7 @@
 
 // DECISIONS.md E175: -fcontracts-p3850 with an explicit -fno-contracts-p3400
 // still implies P4451, whatever the order: the macros are raised, and
-// <contracts> declares P4451's labels::terminating alone.
+// <contracts> declares P4451's controls::enforced alone.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-options-additive-ftm-p3850-no-p3400.C
 
@@ -23,6 +23,6 @@
 #error "__cpp_lib_contracts_labels"
 #endif
 
-constexpr auto &t = std::contracts::labels::terminating;
-auto e = std::contracts::labels::empty_label; // expected-error {{no member named 'empty_label'}}
-void f(int x) pre<std::contracts::labels::terminating>(x > 0);
+constexpr auto &t = std::contracts::controls::enforced;
+auto e = std::contracts::controls::empty_label; // expected-error {{no member named 'empty_label'}}
+void f(int x) pre<std::contracts::controls::enforced>(x > 0);

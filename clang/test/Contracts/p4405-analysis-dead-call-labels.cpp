@@ -27,7 +27,7 @@
 // `l6' and `l8', and at proof level 0 analyzes `s1' and `s4'.
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 void g (int x) pre<always_prove> (x != 0);  // expected-note 17 {{predicate}} o0-note 2 {{predicate}}
 

@@ -13,22 +13,22 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-constexpr.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
-constexpr int pre_f(int x) pre<terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
-constexpr int post_f(int x) post<terminating>(r : r > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int pre_f(int x) pre<enforced>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr int post_f(int x) post<enforced>(r : r > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int assert_f(int x) {
-  contract_assert<terminating>(x > 0); // expected-error {{contract failed during execution of constexpr function}}
+  contract_assert<enforced>(x > 0); // expected-error {{contract failed during execution of constexpr function}}
   return x;
 }
 struct S {
-  static constexpr int mem(int x) pre<terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+  static constexpr int mem(int x) pre<enforced>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 };
 template <typename T>
-constexpr T tmpl(T x) pre<terminating>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
-constexpr auto lam = [](int x) pre<terminating>(x > 0) { return x; }; // expected-error {{contract failed during execution of constexpr function}}
+constexpr T tmpl(T x) pre<enforced>(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
+constexpr auto lam = [](int x) pre<enforced>(x > 0) { return x; }; // expected-error {{contract failed during execution of constexpr function}}
 
 constexpr int a = pre_f(1);
 constexpr int b = pre_f(-1);     // expected-error {{must be initialized by a constant expression}} expected-note {{in call to}}

@@ -26,7 +26,7 @@ export module probe;
 // expected-no-diagnostics
 import probe;
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 
@@ -50,6 +50,6 @@ void h(int x) pre<prove | always_diagnose>(x > 0);
 //--- absent.cpp
 import probe;
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 constexpr auto ok = L::always_enforce;
-constexpr auto a = L::prove; // nop4405-error {{no member named 'prove' in namespace 'std::contracts::labels'}}
+constexpr auto a = L::prove; // nop4405-error {{no member named 'prove' in namespace 'std::contracts::controls'}}

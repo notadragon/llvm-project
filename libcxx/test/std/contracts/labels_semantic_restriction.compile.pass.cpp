@@ -24,7 +24,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 using enum evaluation_semantic;
@@ -36,8 +36,8 @@ static_assert(L::allowed_semantics_t<observe, assume>::allowed_semantics == eval
 template <auto X>
 constexpr evaluation_semantic_set allowed = evaluation_semantic_set(decltype(X)::allowed_semantics);
 
-// D4405: terminating also allows prove, symbolic diagnose and prove.
-static_assert(allowed<L::terminating> == evaluation_semantic_set{enforce, quick_enforce, prove});
+// D4405: enforced also allows prove, symbolic diagnose and prove.
+static_assert(allowed<L::enforced> == evaluation_semantic_set{enforce, quick_enforce, prove});
 static_assert(allowed<L::symbolic> == evaluation_semantic_set{ignore, diagnose, prove});
 static_assert(allowed<L::always_enforce> == evaluation_semantic_set{enforce});
 static_assert(allowed<L::always_quick_enforce> == evaluation_semantic_set{quick_enforce});
@@ -58,7 +58,7 @@ static_assert(allowed<L::never_ignore> ==
                   observe, enforce, quick_enforce, assume, noexcept_observe, noexcept_enforce, prove, diagnose});
 
 static_assert(L::is_assertion_control_object<L::never_ignore>);
-static_assert(L::is_allowed_semantics_label<L::terminating>);
+static_assert(L::is_allowed_semantics_label<L::enforced>);
 static_assert(!L::is_allowed_semantics_label<L::review>);
 static_assert(L::is_semantic_computation_label<L::review>);
 static_assert(!L::is_semantic_computation_label<L::symbolic>);
@@ -75,5 +75,5 @@ static_assert(!L::is_identification_label<L::review>);
 static_assert(!L::is_assertion_control_object<0>);
 
 // Combining keeps the intersection.
-constexpr auto c = L::never_ignore | L::terminating;
+constexpr auto c = L::never_ignore | L::enforced;
 static_assert(evaluation_semantic_set(c.allowed_semantics) == evaluation_semantic_set{enforce, quick_enforce, prove});

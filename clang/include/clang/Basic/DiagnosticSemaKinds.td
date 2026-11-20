@@ -13488,11 +13488,12 @@ def err_contract_group_names_too_many : Error<
   NoSFINAE;
 def err_contract_terminating_specifier : Error<
   "assertion-control-specifier must name "
-  "'std::contracts::labels::terminating'%select{|; name lookup finds nothing|"
+  "'std::contracts::controls::enforced'%select{|; name lookup finds nothing|"
   "; name lookup finds another declaration|; name lookup is ambiguous|"
   ", not a dependent name}0">;
 def note_contract_terminating_declared_by : Note<
-  "'std::contracts::labels::terminating' is declared by <contracts>">;
+  "no declaration of 'std::contracts::controls::enforced' precedes it; "
+  "'<contracts>' declares it">;
 def err_contract_invalid_label : Error<
   "value of type %0 is not a valid assertion-control label; its type must be a "
   "class type with an 'assertion_control_object' member type">;

@@ -5,7 +5,7 @@
 #include <cstddef>
 
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 static int info_key = 1;
 static int handler_calls = 0;

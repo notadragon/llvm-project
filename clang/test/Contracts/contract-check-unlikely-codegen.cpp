@@ -13,7 +13,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using enum std::contracts::evaluation_semantic;
 
 constexpr L::allowed_semantics_t<noexcept_observe> nx_observe{};

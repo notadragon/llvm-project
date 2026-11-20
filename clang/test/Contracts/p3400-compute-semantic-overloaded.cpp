@@ -43,8 +43,8 @@ public:
 };
 constexpr A a{};
 constexpr B b{};
-static_assert(std::contracts::labels::semantic_computation_label<A>);
-static_assert(std::contracts::labels::semantic_computation_label<B>);
+static_assert(std::contracts::controls::semantic_computation_label<A>);
+static_assert(std::contracts::controls::semantic_computation_label<B>);
 
 void f(int x) pre<a>(x > 0) {}
 void g(int x) pre<b>(x > 0) {}

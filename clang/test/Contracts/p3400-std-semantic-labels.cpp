@@ -4,7 +4,7 @@
 // labels as contract labels.  The configured semantic is observe; each label
 // adjusts it into its allowed set (D3595R1, "Adjusting a Semantic to the
 // Allowed Set"): always_observe and never_enforce keep observe, symbolic and
-// always_ignore make it ignore (not evaluated), and terminating,
+// always_ignore make it ignore (not evaluated), and enforced,
 // always_enforce and never_observe make it enforce (never_observe allows
 // noexcept_observe, but that needs -fcontracts-p4298, so the adjustment
 // moves up a level).
@@ -15,7 +15,7 @@
 #include <contracts>
 #include <cstdlib>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using std::contracts::evaluation_semantic;
 
 static int evaluated, observed, enforced;
@@ -42,7 +42,7 @@ void a_obs(int x) pre<L::always_observe>(chk(x)) {}
 void n_enf(int x) pre<L::never_enforce>(chk(x)) {}
 void sym(int x) pre<L::symbolic>(chk(x)) {}
 void a_ign(int x) pre<L::always_ignore>(chk(x)) {}
-void term(int x) pre<L::terminating>(chk(x)) {}
+void term(int x) pre<L::enforced>(chk(x)) {}
 void a_enf(int x) pre<L::always_enforce>(chk(x)) {}
 void n_obs(int x) pre<L::never_observe>(chk(x)) {}
 

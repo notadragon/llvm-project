@@ -12,14 +12,14 @@
 // P4451: feature-test macros.  Under -fcontracts-p4451, and under
 // -fcontracts-p3400 and -fcontracts-p3850, which imply it,
 // __cpp_contracts and __cpp_lib_contracts are raised from P2900's 202502L
-// (to D4451R0's 202611L, not pinned) and __clang_contracts_p4451 is
+// (to P4451R2's 202611L, not pinned) and __clang_contracts_p4451 is
 // defined; the P3400 library is there only with P3400.  (A later
 // -fno-contracts-p4451: p4451-diag-no-flag.cpp.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-ftm.C, p4451-ftm-p3400.C
 // and p4451-ftm-p3850.C
 
-#include <contracts>  // `terminating`
+#include <contracts>  // `enforced`
 
 #if !(__cpp_contracts > 202502L)
 #error "__cpp_contracts"
@@ -51,4 +51,4 @@
 #error "__cpp_lib_contracts_labels"
 #endif
 
-constexpr auto &t = std::contracts::labels::terminating;
+constexpr auto &t = std::contracts::controls::enforced;

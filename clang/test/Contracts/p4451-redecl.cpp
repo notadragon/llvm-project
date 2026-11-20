@@ -15,22 +15,22 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-redecl.C (and its
 // -p3400 and -both variants)
 
-#include <contracts>  // `std::contracts::labels::terminating`
+#include <contracts>  // `std::contracts::controls::enforced`
 
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 
-void f(int x) pre<std::contracts::labels::terminating>(x > 0); // p4451-note {{contract previously specified with an assertion-control-specifier}} p3400-note {{contract previously specified with a different assertion-control label}}
+void f(int x) pre<std::contracts::controls::enforced>(x > 0); // p4451-note {{contract previously specified with an assertion-control-specifier}} p3400-note {{contract previously specified with a different assertion-control label}}
 void f(int x) pre(x > 0) { } // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
 
 void g(int x) pre(x > 0); // p4451-note {{contract previously specified without an assertion-control-specifier}} p3400-note {{contract previously specified with a different assertion-control label}}
-void g(int x) pre<scl::terminating>(x > 0) { } // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
+void g(int x) pre<scl::enforced>(x > 0) { } // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
 
-void h(const int x) pre<std::contracts::labels::terminating>(x > 0) post<scl::terminating>(x > 0);
-void h(const int x) pre<scl::terminating>(x > 0) post<::std::contracts::labels::terminating>(x > 0) { }
+void h(const int x) pre<std::contracts::controls::enforced>(x > 0) post<scl::enforced>(x > 0);
+void h(const int x) pre<scl::enforced>(x > 0) post<::std::contracts::controls::enforced>(x > 0) { }
 
 struct S {
-  void m(int x) pre<scl::terminating>(x > 0); // p4451-note {{contract previously specified with an assertion-control-specifier}} p3400-note {{contract previously specified with a different assertion-control label}}
-  void n(int x) pre<scl::terminating>(x > 0);
+  void m(int x) pre<scl::enforced>(x > 0); // p4451-note {{contract previously specified with an assertion-control-specifier}} p3400-note {{contract previously specified with a different assertion-control label}}
+  void n(int x) pre<scl::enforced>(x > 0);
 };
 void S::m(int x) pre(x > 0) { } // expected-error {{method out-of-line definition differs in contract specifier sequence}} expected-note {{in contract specified here}}
-void S::n(int x) pre<std::contracts::labels::terminating>(x > 0) { }
+void S::n(int x) pre<std::contracts::controls::enforced>(x > 0) { }

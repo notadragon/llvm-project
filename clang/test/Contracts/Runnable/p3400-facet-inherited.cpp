@@ -24,7 +24,7 @@
 
 using std::contracts::contract_violation;
 using std::contracts::evaluation_semantic;
-namespace lbl = std::contracts::labels;
+namespace lbl = std::contracts::controls;
 
 static int key = 1;
 static int global_calls = 0;

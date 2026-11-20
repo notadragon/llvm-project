@@ -14,7 +14,7 @@ release build with assertions)
 
 ```c++
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 struct T { int c; };
 int byval(T t)        pre<always_prove>(t.c == 1);
 int byref(const T &t) pre<always_prove>(t.c == 1);

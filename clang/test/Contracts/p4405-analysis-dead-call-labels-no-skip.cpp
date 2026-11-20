@@ -17,7 +17,7 @@
 // proves them never reached at -O2.
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 void g (int x) pre<always_prove> (x != 0);  // expected-note 23 {{predicate}} o0-note 2 {{predicate}}
 

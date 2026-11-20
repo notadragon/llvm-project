@@ -7,8 +7,8 @@
 #include <contracts>
 #include <cstring>
 
-using std::contracts::labels::operator|;
-using std::contracts::labels::fixed_message_label_t;
+using std::contracts::controls::operator|;
+using std::contracts::controls::fixed_message_label_t;
 
 struct redact_message_t {
   using assertion_control_object = redact_message_t;

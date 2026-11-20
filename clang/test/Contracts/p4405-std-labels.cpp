@@ -3,7 +3,7 @@
 
 // D4405 ("Local Proofs", "Controlling the Analysis Semantic with Labels"):
 // <contracts> declares the standard labels prove, diagnose, always_prove
-// and always_diagnose in std::contracts::labels with -fcontracts-p4405.
+// and always_diagnose in std::contracts::controls with -fcontracts-p4405.
 // prove and diagnose are an analysis_semantic facet and nothing else, so
 // the runtime evaluations keep the configured semantic; always_prove and
 // always_diagnose allow only prove (diagnose).  Combined with |, the
@@ -17,7 +17,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
@@ -78,14 +78,14 @@ static_assert(L::is_analysis_semantic_label<L::diagnose>);
 static_assert(L::is_analysis_semantic_label<L::prove | L::diagnose>);
 static_assert(L::is_analysis_semantic_label<L::diagnose | L::review>);
 static_assert(L::is_analysis_semantic_label<L::diagnose | L::always_enforce>);
-static_assert(L::is_analysis_semantic_label<L::terminating | L::prove>);
+static_assert(L::is_analysis_semantic_label<L::enforced | L::prove>);
 static_assert(L::is_analysis_semantic_label<L::always_prove | L::diagnose>);
 static_assert(!L::is_analysis_semantic_label<L::always_prove |
                                              L::always_diagnose>);
 static_assert(!L::is_analysis_semantic_label<L::always_prove>);
 static_assert(!L::is_analysis_semantic_label<L::always_diagnose>);
 static_assert(!L::is_analysis_semantic_label<L::empty_label>);
-static_assert(!L::is_analysis_semantic_label<L::terminating>);
+static_assert(!L::is_analysis_semantic_label<L::enforced>);
 
 // The labels on contract assertions, named unqualified (the
 // contract_control lookup <contracts> installs) and qualified.
@@ -126,16 +126,16 @@ void proven(int x) {
 
 // E198: diagnose combined with a label that restricts the runtime
 // semantics is adjusted to the combined allowed set -- {enforce}, or
-// terminating's {enforce, quick_enforce, prove} -- where diagnose is not,
+// enforced's {enforce, quick_enforce, prove} -- where diagnose is not,
 // so the analysis evaluation falls back to ignore and nothing is
 // diagnosed.  (Diagnose-then-enforce is diagnose | L with L a
 // compute_semantic label: p4405-std-labels-diagnose-enforced-*-run.cpp.)
 void ae(int x) pre<diagnose | always_enforce>(x > 0);
-void at(int x) pre<diagnose | terminating>(x > 0);
+void at(int x) pre<diagnose | enforced>(x > 0);
 
 void restricted(int y) {
   ae(y);
   at(y);
   contract_assert<diagnose | always_enforce>(y > 0);
-  contract_assert<diagnose | terminating>(y > 0);
+  contract_assert<diagnose | enforced>(y > 0);
 }

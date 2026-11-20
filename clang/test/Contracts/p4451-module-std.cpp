@@ -22,9 +22,9 @@
 // expected-no-diagnostics
 
 // P4451: `import std;` and `import std.compat;` declare
-// std::contracts::labels::terminating, so an assertion-control-specifier
+// std::contracts::controls::enforced, so an assertion-control-specifier
 // naming it after either is accepted: qualified, through a namespace alias,
-// and unqualified through a using-directive or using-declaration (D4451R1).
+// and unqualified through a using-directive or using-declaration (P4451R2).
 // Under
 // -fcontracts-p4451 alone, -fcontracts-p3400 alone (the label, found through
 // the exported contract_control directive) and both, the std modules built
@@ -39,22 +39,22 @@ import std.compat;
 import std;
 #endif
 
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 
-int f(int x) pre<std::contracts::labels::terminating>(x > 0)
-    post<scl::terminating>(r : r > 0) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 1);
+int f(int x) pre<std::contracts::controls::enforced>(x > 0)
+    post<scl::enforced>(r : r > 0) {
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 1);
   return x;
 }
 
 struct S {
-  int m(int x) pre<::std::contracts::labels::terminating>(x > 0) { return x; }
+  int m(int x) pre<::std::contracts::controls::enforced>(x > 0) { return x; }
 };
 
 namespace u {
-using std::contracts::labels::terminating;
-int g(int x) pre<terminating>(x > 0) { return x; }
+using std::contracts::controls::enforced;
+int g(int x) pre<enforced>(x > 0) { return x; }
 }
 
-constexpr auto &t = std::contracts::labels::terminating;
+constexpr auto &t = std::contracts::controls::enforced;

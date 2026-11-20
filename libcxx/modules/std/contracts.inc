@@ -30,67 +30,67 @@ export namespace std::contracts {
 
 // The P3400 labels, under the condition <contracts> declares them.
 #if defined(__cpp_contracts_labels)
-export namespace std::contracts::labels {
-  using std::contracts::labels::assertion_control_object;
-  using std::contracts::labels::empty_label_t;
-  using std::contracts::labels::empty_label;
-  using std::contracts::labels::semantic_computation_label;
-  using std::contracts::labels::allowed_semantics_label;
-  using std::contracts::labels::local_violation_label;
-  using std::contracts::labels::queryable_label;
-  using std::contracts::labels::identification_label;
-  using std::contracts::labels::compute_comment_label;
-  using std::contracts::labels::compute_message_label;
-  using std::contracts::labels::analysis_semantic_label;
-  using std::contracts::labels::is_assertion_control_object;
-  using std::contracts::labels::is_semantic_computation_label;
-  using std::contracts::labels::is_allowed_semantics_label;
-  using std::contracts::labels::is_local_violation_label;
-  using std::contracts::labels::is_queryable_label;
-  using std::contracts::labels::is_identification_label;
-  using std::contracts::labels::is_compute_comment_label;
-  using std::contracts::labels::is_compute_message_label;
-  using std::contracts::labels::is_analysis_semantic_label;
-  using std::contracts::labels::allowed_semantics_t;
-  using std::contracts::labels::terminating;
-  using std::contracts::labels::symbolic;
-  using std::contracts::labels::always_enforce;
-  using std::contracts::labels::always_quick_enforce;
-  using std::contracts::labels::always_observe;
-  using std::contracts::labels::always_ignore;
-  using std::contracts::labels::never_enforce;
-  using std::contracts::labels::never_quick_enforce;
-  using std::contracts::labels::never_observe;
-  using std::contracts::labels::never_ignore;
-  using std::contracts::labels::assertion_group_label;
-  using std::contracts::labels::operator""group;
-  using std::contracts::labels::review_t;
-  using std::contracts::labels::review;
-  using std::contracts::labels::fixed_message_label_t;
-  using std::contracts::labels::operator|;
+export namespace std::contracts::controls {
+  using std::contracts::controls::assertion_control_object;
+  using std::contracts::controls::empty_label_t;
+  using std::contracts::controls::empty_label;
+  using std::contracts::controls::semantic_computation_label;
+  using std::contracts::controls::allowed_semantics_label;
+  using std::contracts::controls::local_violation_label;
+  using std::contracts::controls::queryable_label;
+  using std::contracts::controls::identification_label;
+  using std::contracts::controls::compute_comment_label;
+  using std::contracts::controls::compute_message_label;
+  using std::contracts::controls::analysis_semantic_label;
+  using std::contracts::controls::is_assertion_control_object;
+  using std::contracts::controls::is_semantic_computation_label;
+  using std::contracts::controls::is_allowed_semantics_label;
+  using std::contracts::controls::is_local_violation_label;
+  using std::contracts::controls::is_queryable_label;
+  using std::contracts::controls::is_identification_label;
+  using std::contracts::controls::is_compute_comment_label;
+  using std::contracts::controls::is_compute_message_label;
+  using std::contracts::controls::is_analysis_semantic_label;
+  using std::contracts::controls::allowed_semantics_t;
+  using std::contracts::controls::enforced;
+  using std::contracts::controls::symbolic;
+  using std::contracts::controls::always_enforce;
+  using std::contracts::controls::always_quick_enforce;
+  using std::contracts::controls::always_observe;
+  using std::contracts::controls::always_ignore;
+  using std::contracts::controls::never_enforce;
+  using std::contracts::controls::never_quick_enforce;
+  using std::contracts::controls::never_observe;
+  using std::contracts::controls::never_ignore;
+  using std::contracts::controls::assertion_group_label;
+  using std::contracts::controls::operator""group;
+  using std::contracts::controls::review_t;
+  using std::contracts::controls::review;
+  using std::contracts::controls::fixed_message_label_t;
+  using std::contracts::controls::operator|;
 #  if defined(__cpp_contracts_prove)
   // D4405's standard labels.
-  using std::contracts::labels::prove_t;
-  using std::contracts::labels::prove;
-  using std::contracts::labels::diagnose_t;
-  using std::contracts::labels::diagnose;
-  using std::contracts::labels::always_prove_t;
-  using std::contracts::labels::always_prove;
-  using std::contracts::labels::always_diagnose_t;
-  using std::contracts::labels::always_diagnose;
+  using std::contracts::controls::prove_t;
+  using std::contracts::controls::prove;
+  using std::contracts::controls::diagnose_t;
+  using std::contracts::controls::diagnose;
+  using std::contracts::controls::always_prove_t;
+  using std::contracts::controls::always_prove;
+  using std::contracts::controls::always_diagnose_t;
+  using std::contracts::controls::always_diagnose;
 #  endif // __cpp_contracts_prove
-} // namespace std::contracts::labels
+} // namespace std::contracts::controls
 
 // The short-name lookup <contracts> installs for the #include path.  It is a
 // using-directive rather than a declaration, so a sweep over the header's
 // public declarations does not list it.
-export using contract_control namespace std::contracts::labels;
+export using contract_control namespace std::contracts::controls;
 #endif // __cpp_contracts_labels
 
-// P4451 without P3400: the terminating label alone, under the condition
+// P4451 without P3400: the enforced label alone, under the condition
 // <contracts> declares it.
 #if defined(__clang_contracts_p4451) && !defined(__cpp_contracts_labels)
-export namespace std::contracts::labels {
-  using std::contracts::labels::terminating;
-} // namespace std::contracts::labels
+export namespace std::contracts::controls {
+  using std::contracts::controls::enforced;
+} // namespace std::contracts::controls
 #endif // __clang_contracts_p4451 && !__cpp_contracts_labels

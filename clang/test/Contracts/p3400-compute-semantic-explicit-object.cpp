@@ -18,7 +18,7 @@ struct xobj_t {
   }
 };
 constexpr xobj_t xobj{};
-static_assert(std::contracts::labels::semantic_computation_label<xobj_t>);
+static_assert(std::contracts::controls::semantic_computation_label<xobj_t>);
 static_assert(xobj.compute_semantic(evaluation_semantic::enforce) ==
               evaluation_semantic::observe);
 

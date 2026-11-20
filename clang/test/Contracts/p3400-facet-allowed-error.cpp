@@ -9,7 +9,7 @@
 
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
-using std::contracts::labels::operator|;
+using std::contracts::controls::operator|;
 
 // Empty allowed set.
 struct nothing_allowed_t {

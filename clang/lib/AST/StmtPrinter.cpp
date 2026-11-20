@@ -2954,7 +2954,7 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     PrintExpr(Node->getLabelExpr());
     OS << ">";
   } else if (Node->isTerminating()) {
-    OS << "<std::contracts::labels::terminating>";
+    OS << "<std::contracts::controls::enforced>";
   }
 
   // Then the P4283 requires-clause (if present)...

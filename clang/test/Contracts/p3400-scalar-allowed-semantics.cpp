@@ -16,7 +16,7 @@ struct only_observe_t {
       evaluation_semantic::observe;
 };
 constexpr only_observe_t only_observe{};
-static_assert(std::contracts::labels::allowed_semantics_label<only_observe_t>);
+static_assert(std::contracts::controls::allowed_semantics_label<only_observe_t>);
 
 static int violations = 0;
 void handle_contract_violation(const std::contracts::contract_violation &) {

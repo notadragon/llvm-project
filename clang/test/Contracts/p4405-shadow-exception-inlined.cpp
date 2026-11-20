@@ -11,7 +11,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-shadow-exception-inlined.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 [[noreturn]] void thr();
 struct P {

@@ -67,7 +67,7 @@ This branch fixes it by exporting the directive from `chrono.inc`:
     } // namespace std::chrono
 
 This branch's `contracts.inc` already exported a directive the same way
-(`export using contract_control namespace std::contracts::labels;`), and
+(`export using contract_control namespace std::contracts::controls;`), and
 Clang carries it to importers.  `std.compat` re-exports `std`, and with it
 the directive; no change to `std.compat` is needed.
 

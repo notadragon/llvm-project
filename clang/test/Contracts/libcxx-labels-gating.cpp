@@ -14,7 +14,7 @@
 // RUN:   -DMODULE -DP3400 -fsyntax-only -Xclang -verify=p3400 %s
 // REQUIRES: contracts-libcxx, libcxx-std-module
 
-// libc++'s <contracts> and the std module declare P3400's labels namespace,
+// libc++'s <contracts> and the std module declare P3400's controls namespace,
 // and the contract_control directive, only under -fcontracts-p3400
 // (CLANG-883).
 
@@ -26,9 +26,9 @@ import std;
 
 #ifdef P3400
 // p3400-no-diagnostics
-constexpr auto a = std::contracts::labels::empty_label;
-constexpr auto b = std::contracts::labels::terminating;
-void f(int x) pre<terminating>(x > 0); // the directive's short name
+constexpr auto a = std::contracts::controls::empty_label;
+constexpr auto b = std::contracts::controls::enforced;
+void f(int x) pre<enforced>(x > 0); // the directive's short name
 #else
-auto x = std::contracts::labels::empty_label; // none-error {{no member named 'labels'}}
+auto x = std::contracts::controls::empty_label; // none-error {{no member named 'controls'}}
 #endif

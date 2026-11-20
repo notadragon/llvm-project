@@ -15,7 +15,7 @@ namespace my {
 
 using contract_control namespace my;
 
-namespace std::contracts::labels {
+namespace std::contracts::controls {
   template<typename L, typename R>
     requires requires { typename L::assertion_control_object;
                         typename R::assertion_control_object; }
@@ -34,7 +34,7 @@ namespace std::contracts::labels {
   { return __combined_label<L, R>(l, r); }
 }
 
-using contract_control namespace std::contracts::labels;
+using contract_control namespace std::contracts::controls;
 
 // Basic combine
 constexpr auto ab = contract_control(a | b);

@@ -11,7 +11,7 @@ struct my_label_t {
 constexpr my_label_t my_label{};
 
 // operator| is visible in assertion-control expressions via the
-// header's using contract_control namespace std::contracts::labels;
+// header's using contract_control namespace std::contracts::controls;
 void f(int x) pre<my_label | empty_label>(x > 0) {}
 void g(int x) pre<empty_label | my_label>(x > 0) {}
 void h(int x) pre<empty_label | empty_label>(x > 0) {}

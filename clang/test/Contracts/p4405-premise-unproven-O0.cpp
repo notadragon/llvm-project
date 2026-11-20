@@ -9,7 +9,7 @@
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-premise-unproven-O0.C
 
 #include <contracts>
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 void f(int x) pre<diagnose>(x > 3)  // expected-note {{predicate}}
     pre<diagnose>(x > 2)            // expected-note {{predicate}}

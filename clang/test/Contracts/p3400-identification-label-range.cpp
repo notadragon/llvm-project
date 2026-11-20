@@ -26,7 +26,7 @@
 #include <span>
 #include <string_view>
 
-namespace lbl = std::contracts::labels;
+namespace lbl = std::contracts::controls;
 using lbl::identification_label;
 using lbl::operator|;
 using lbl::operator""group;

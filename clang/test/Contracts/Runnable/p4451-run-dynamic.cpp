@@ -6,7 +6,7 @@
 
 // P4451: a semantic selected at run time (P3595 dynamic selection) is
 // adjusted for a terminating contract assertion as for P3400's
-// labels::terminating: a selected ignore or observe is evaluated as
+// controls::enforced: a selected ignore or observe is evaluated as
 // enforce.  Under -fcontracts-p4451 alone, -fcontracts-p3400 alone and
 // both.
 //
@@ -14,7 +14,7 @@
 // -p3400 and -both variants)
 
 #include <contracts>  // `contract_violation`, `evaluation_semantic`,
-                      // `labels::terminating`
+                      // `controls::enforced`
 #include <cstdlib>    // `std::abort`
 
 using std::contracts::evaluation_semantic;
@@ -32,10 +32,10 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
   throw handled;
 }
 
-int f(int x) pre<std::contracts::labels::terminating>(x > 0) { return x; }
+int f(int x) pre<std::contracts::controls::enforced>(x > 0) { return x; }
 void g(int x) {
-  using namespace std::contracts::labels;
-  contract_assert<terminating>(x > 0);
+  using namespace std::contracts::controls;
+  contract_assert<enforced>(x > 0);
 }
 
 int main() {

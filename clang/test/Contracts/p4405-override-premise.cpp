@@ -14,7 +14,7 @@
 
 struct B {
   virtual int f(int x) pre(x > 0);
-  virtual int g(int x) pre<std::contracts::labels::always_enforce>(x > 0);
+  virtual int g(int x) pre<std::contracts::controls::always_enforce>(x > 0);
 };
 
 struct D : B {

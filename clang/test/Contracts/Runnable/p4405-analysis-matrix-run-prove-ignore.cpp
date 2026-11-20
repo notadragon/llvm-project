@@ -25,7 +25,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using L::operator|;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
@@ -89,8 +89,8 @@ int(*volatile p_ad) (int) = pre_ad;
 [[gnu::noinline]] int post_ad(int x) post<always_diagnose>(r: chk(r)) { return x; }
 [[gnu::noinline]] int assert_ad(int x) { contract_assert<always_diagnose>(chk(x)); return x; }
 
-// L::terminating: analysis prove, runtime enforce.
-[[gnu::noinline]] int pre_term(int x) pre<L::terminating>(chk(x)) { return x; }
+// L::enforced: analysis prove, runtime enforce.
+[[gnu::noinline]] int pre_term(int x) pre<L::enforced>(chk(x)) { return x; }
 int(*volatile p_term) (int) = pre_term;
 
 // L::symbolic: analysis prove, runtime ignore.
@@ -119,8 +119,8 @@ int(*volatile p_fdfp) (int) = pre_fdfp;
 [[gnu::noinline]] int pre_fdsym(int x) pre<diagnosed | L::symbolic>(chk(x)) { return x; }
 int(*volatile p_fdsym) (int) = pre_fdsym;
 
-// diagnosed | L::terminating: analysis prove, runtime enforce.
-[[gnu::noinline]] int pre_fdterm(int x) pre<diagnosed | L::terminating>(chk(x)) { return x; }
+// diagnosed | L::enforced: analysis prove, runtime enforce.
+[[gnu::noinline]] int pre_fdterm(int x) pre<diagnosed | L::enforced>(chk(x)) { return x; }
 int(*volatile p_fdterm) (int) = pre_fdterm;
 
 // proven | L::always_enforce: analysis ignore, runtime enforce.

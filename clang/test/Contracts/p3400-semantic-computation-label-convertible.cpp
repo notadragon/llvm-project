@@ -18,7 +18,7 @@
 #include <type_traits>
 
 using std::contracts::evaluation_semantic;
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 
 struct int_sem_t {
   using assertion_control_object = int_sem_t;

@@ -4,12 +4,12 @@
 
 #include <contracts>
 
-void f(int x) pre<std::contracts::labels::empty_label>(x > 0) {}
+void f(int x) pre<std::contracts::controls::empty_label>(x > 0) {}
 
-int g(const int x) post<std::contracts::labels::empty_label>(r: r >= 0) { return x; }
+int g(const int x) post<std::contracts::controls::empty_label>(r: r >= 0) { return x; }
 
 void h() {
-  contract_assert<std::contracts::labels::empty_label_t{}>(true);
+  contract_assert<std::contracts::controls::empty_label_t{}>(true);
 }
 
 // REQUIRES: contracts-libcxx

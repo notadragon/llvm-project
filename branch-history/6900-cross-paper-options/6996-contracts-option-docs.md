@@ -24,7 +24,7 @@ are C++ only; and which options warn that they have no
 effect, the negative forms never.
 
 "Terminating contract assertions" documents `-fcontracts-p4451`: the
-`< id-expression >` specifier naming `std::contracts::labels::terminating`
+`< id-expression >` specifier naming `std::contracts::controls::enforced`
 and where it is written, the semantics a terminating assertion takes
 (configured, dynamically selected, in constant evaluation, the
 constant-initialization exception, `prove` under P4405), the lookup and

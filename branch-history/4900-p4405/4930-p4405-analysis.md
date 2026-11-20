@@ -153,19 +153,19 @@ converts to `evaluation_semantic`; its value must be a constant `ignore`,
 label models it when either side does and returns the stronger of the two.
 `is_analysis_semantic_label<c>`, like P3400's other `is_C` variable
 templates, is the concept applied to `decltype(c)`.
-libc++'s `terminating` also allows `prove`, and `symbolic` `diagnose` and
+libc++'s `enforced` also allows `prove`, and `symbolic` `diagnose` and
 `prove`; `all()` and the `never_` labels already hold every enumerator.
 
 The standard labels (D4405R0, "Local Proofs" and "Controlling the Analysis
 Semantic with Labels"): with `-fcontracts-p4405`, libc++'s `<contracts>`
-declares `prove` and `diagnose` in `std::contracts::labels`, of types
+declares `prove` and `diagnose` in `std::contracts::controls`, of types
 `prove_t` and `diagnose_t`, whose only facet is an `analysis_semantic`
 returning that semantic, so the runtime evaluations keep the configured
 semantic; and `always_prove` and `always_diagnose`, whose allowed set is
 `{prove}` (or `{diagnose}`), so the analysis evaluation is always that and
 the runtime evaluations `ignore`.  Combined with `|`, the facet is the
 stronger one and the allowed sets intersect: `diagnose | always_enforce`
-and `diagnose | terminating` fall back to an `ignore` analysis evaluation,
+and `diagnose | enforced` fall back to an `ignore` analysis evaluation,
 while `diagnose` with a label whose `compute_semantic` returns `enforce`
 warns and then enforces.  The std module exports them.  Tests:
 `p4405-std-labels*.cpp`, `Runnable/p4405-std-labels-*-run.cpp` and
@@ -200,7 +200,7 @@ enumerators; the `ContractStmt` fields and their serialization are
 `1020-p2900-base-ast`'s and `1120-p2900-base-serialization`'s; the constant
 evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
 steps, the libc++ concept and its variable template, the combined label's
-member and the `terminating` and `symbolic` sets `4200-p3400-core`'s; the `std` module
+member and the `enforced` and `symbolic` sets `4200-p3400-core`'s; the `std` module
 export, of the concept, its variable template and the standard labels,
 `1160-p2900-base-libcxx`'s; the driver's forwarding
 `6900-cross-paper-options`'s.  Likewise for the placement: the body's

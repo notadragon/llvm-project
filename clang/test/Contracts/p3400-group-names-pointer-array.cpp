@@ -26,8 +26,8 @@ struct std_array_t {
 };
 constexpr std_array_t std_array{};
 
-static_assert(std::contracts::labels::identification_label<ptr_array_t>);
-static_assert(std::contracts::labels::identification_label<std_array_t>);
+static_assert(std::contracts::controls::identification_label<ptr_array_t>);
+static_assert(std::contracts::controls::identification_label<std_array_t>);
 
 void f(int x) pre<ptr_array>(x > 0) {}
 void g(int x) pre<std_array>(x > 0) {}

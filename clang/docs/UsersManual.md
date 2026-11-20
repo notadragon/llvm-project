@@ -4416,31 +4416,31 @@ installation's library directory as well.
 
 :::{option} -fcontracts-p4451, -fno-contracts-p4451
 
-Enable D4451's terminating contract assertions in C++ ("Early Adoption of
+Enable P4451's terminating contract assertions in C++ ("Early Adoption of
 an Always-Enforced Label").  Implied by `-fcontracts-p3400` and
 `-fcontracts-p3850`; like the other per-paper options it enables
 `-fcontracts`.
 :::
 
 An assertion-control-specifier `< id-expression >` naming
-`std::contracts::labels::terminating`, written after `pre`, `post` or
+`std::contracts::controls::enforced`, written after `pre`, `post` or
 `contract_assert` and before any requires-clause, attributes and
 postcondition captures, makes a contract assertion a *terminating* one
-(D4451R1):
+(P4451R2):
 
 ```c++
 #include <contracts>
 
 int f(int x)
-  pre<std::contracts::labels::terminating>(x > 0);
+  pre<std::contracts::controls::enforced>(x > 0);
 
-namespace scl = std::contracts::labels;
+namespace scl = std::contracts::controls;
 int g(int x)
-  pre<scl::terminating>(x > 0);
+  pre<scl::enforced>(x > 0);
 
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 int h(int x)
-  pre<terminating>(x > 0);
+  pre<enforced>(x > 0);
 ```
 
 Every evaluation of a terminating contract assertion uses a terminating
@@ -4448,22 +4448,22 @@ semantic, `enforce` or `quick_enforce`.  A semantic selected for it by
 `-fcontract-evaluation-semantic=`, by a configuration
 (`-fcontract-configuration=`, `-fcontract-configuration-file=`), or at run
 time by dynamic selection is adjusted as for P3400's
-`std::contracts::labels::terminating`: `ignore` and `observe` become
+`std::contracts::controls::enforced`: `ignore` and `observe` become
 `enforce`, and `quick_enforce` is kept.  Constant evaluation is adjusted
 the same way, but whether a variable is constant-initialized is still
 decided with every contract assertion ignored.  Under `-fcontracts-p4405`
 its analysis evaluation may be `prove`; a configured `diagnose`, which
-`terminating` does not allow, becomes `ignore`.  The violation is reported
+`enforced` does not allow, becomes `ignore`.  The violation is reported
 as an unlabeled contract assertion's.
 
 Ordinary name lookup from the specifier for its id-expression must find
 the standard library's declaration of
-`std::contracts::labels::terminating` -- made visible by
+`std::contracts::controls::enforced` -- made visible by
 `#include <contracts>`, `import <contracts>;`, `import std;` or
 `import std.compat;` -- and the id-expression must not be dependent.  A
-qualified name, a namespace alias, or an unqualified `terminating` found
+qualified name, a namespace alias, or an unqualified `enforced` found
 through a using-directive or using-declaration all work; an unqualified
-`terminating` that lookup does not find, or that finds a parameter, a
+`enforced` that lookup does not find, or that finds a parameter, a
 member (a member function's contract assertions see its complete class),
 a variable or anything else, is an error, as is any other id-expression or
 an expression that is not one.  The id-expression is not evaluated.  Two
@@ -4472,18 +4472,18 @@ contract assertions, both have the specifier or neither does, however it
 is spelled.
 
 Without `-fcontracts-p3400` no other assertion-control-specifier is
-accepted, and one naming `terminating` without `-fcontracts-p4451` is an
+accepted, and one naming `enforced` without `-fcontracts-p4451` is an
 error that names the option.  With `-fcontracts-p3400` the specifier is an ordinary
 P3400 assertion-control label and the program means the same.
 `-fno-contracts-p4451` with P3400 on is an error, so with
 `-fcontracts-p3850` it also needs `-fno-contracts-p3400`.
 
-Under `-fcontracts-p4451` Clang raises `__cpp_contracts` to D4451R0's
+Under `-fcontracts-p4451` Clang raises `__cpp_contracts` to P4451R2's
 `202611L` (or higher, when `-fcontracts-p3097` raises it further) and
 defines `__clang_contracts_p4451`, and libc++ raises `__cpp_lib_contracts`
 to `202611L`.  Without `-fcontracts-p3400`
 libc++'s `<contracts>` and `std` module declare
-`std::contracts::labels::terminating` alone, of an internal type in an
+`std::contracts::controls::enforced` alone, of an internal type in an
 inline namespace; the rest of the P3400 labels library is there only under
 `-fcontracts-p3400`.
 
@@ -4746,9 +4746,9 @@ R is empty, so only a label, never the configuration, lets a check in the
 function be skipped; a caller-side one may always be `ignore`.  A label's
 `analysis_semantic()` facet strengthens the analysis evaluation, and a
 `compute_semantic()` result of `prove` or `diagnose` moves to it.  The
-library's `terminating` label also allows `prove`, and `symbolic` also
+library's `enforced` label also allows `prove`, and `symbolic` also
 `diagnose` and `prove`.  With `-fcontracts-p3400`, `<contracts>` declares
-four such labels in `std::contracts::labels`: `prove` and `diagnose`, whose
+four such labels in `std::contracts::controls`: `prove` and `diagnose`, whose
 `analysis_semantic()` returns that semantic and which leave the other
 evaluations to the configuration, and `always_prove` and `always_diagnose`,
 which allow only `prove` (or `diagnose`), so their assertions are always

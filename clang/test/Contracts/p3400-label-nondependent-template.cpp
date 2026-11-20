@@ -30,7 +30,7 @@ template <typename T>
 constexpr T e(T x) pre<my_enforce>(x > 0) { return x; }  // expected-error {{contract failed during execution of constexpr function}}
 
 template <typename T>
-constexpr T t(T x) pre<std::contracts::labels::terminating>(x > 0)  // expected-error {{contract failed during execution of constexpr function}}
+constexpr T t(T x) pre<std::contracts::controls::enforced>(x > 0)  // expected-error {{contract failed during execution of constexpr function}}
 {
   contract_assert<my_enforce>(x != 2);  // expected-error {{contract failed during execution of constexpr function}}
   return x;

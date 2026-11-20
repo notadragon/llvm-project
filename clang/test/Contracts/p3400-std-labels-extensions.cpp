@@ -11,7 +11,7 @@
 
 #include <contracts>
 
-namespace L = std::contracts::labels;
+namespace L = std::contracts::controls;
 using std::contracts::evaluation_semantic;
 using std::contracts::evaluation_semantic_set;
 

@@ -5,7 +5,7 @@
 
 #include <contracts>
 using namespace std::contracts;
-using namespace std::contracts::labels;
+using namespace std::contracts::controls;
 
 // Allows ignore + observe (assume is not listed).
 struct ig_ob_t {
