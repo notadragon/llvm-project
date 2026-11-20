@@ -1,7 +1,7 @@
 ---
 id: 6996-contracts-option-docs
 subject: '[clang][contracts] user documentation for the contracts option rule and -fcontracts-p4451'
-depends: [4930-p4405-analysis, 5400-p4451, 6900-cross-paper-options, 6990-p3100-user-docs, 6995-contract-violation-information]
+depends: [4930-p4405-analysis, 1500-p4451, 6900-cross-paper-options, 6990-p3100-user-docs, 6995-contract-violation-information]
 regenerates: []
 fixes: []
 ---

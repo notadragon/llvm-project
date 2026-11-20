@@ -248,6 +248,11 @@ it unproven, noted after "precondition here"; a nested `diagnose` one is
 warned on its own, at its call.  The nested-evaluation tests
 (`p4405-nested-*`) are here, all using the analysis semantic.
 
+P4451's `TerminatingContractSemanticsMask` (`1500-p4451`) gains prove, as
+P3400's `controls::enforced` allows it: a terminating contract assertion
+can be proven at its analysis evaluation, which the `p4451-prove*` tests
+check.
+
 ## Compile gap
 **Compile gap: an earlier commit calls into this one.**
 `4200-p3400-core`'s `applyLabelFacets` calls `labelAnalysisSemantic`,
@@ -314,3 +319,6 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p4405-std-labels*.cpp : *
 - clang/test/Contracts/Runnable/p4405-std-labels-*.cpp : *
 - clang/test/Contracts/std-module-contracts-p4405-labels.cpp : *
+- clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1
+- clang/test/Contracts/p4451-prove.cpp : *
+- clang/test/Contracts/Runnable/p4451-prove-run.cpp : *

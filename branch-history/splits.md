@@ -119,6 +119,25 @@ contract in a place no feature makes legal.
 - +/^def err_contract_terminating_require_flag : Error<$/
 - +/^def warn_contract_on_parameter_declarator : Warning</
 
+## clang/include/clang/Basic/ContractOptions.h#0.19
+
+P4451's `TerminatingContractSemanticsMask`, `1500-p4451`'s, with the bit
+for D4405's prove (piece 1, with its comment) `4930-p4405-analysis`'s.  The
+prove line comes first in the expression so that the pieces either side of
+it stand alone.
+
+- +/^    \/\/ D4405: and prove, for its analysis evaluation, as P3400\'s$/
+- +/^    \(1u << static_cast<unsigned>\(ContractEvaluationSemantic::Enforce\)\) \|$/
+
+## clang/include/clang/Options/Options.td#0.12
+
+`-fcontracts-p4451`, `1500-p4451`'s, with the help text in adjacent
+strings so that the one naming the options that imply it (piece 1) comes
+with `4200-p3400-core`, by which time `-fcontracts-p3850` exists too.
+
+- +/^          " \(implied by -fcontracts-p3400 and -fcontracts-p3850\)"$/
+- +/^          >,$/
+
 ## clang/lib/Sema/TreeTransform.h#3
 
 `TransformContractStmt` is one 206-line function that instantiates every
@@ -148,20 +167,23 @@ that paper, so this is cut once per macro.
 
 Piece 0 is not purely base: `__cpp_contracts` is defined by one block that
 takes the greatest applicable value, raising it to the private date when
-P3097 is on and to P4451R2's 202611L when P4451 is.  The block is one
-statement and cannot be divided, so the P3097 and P4451 bumps stay with the
-base facility, where they are inert until their LangOpts are turned on.
+P3097 is on and to P4451R2's 202611L when P4451 is.  The P3097 bump stays
+with the base facility, where it is inert until its LangOpt is turned on;
+P4451's bump is cut out of the block (pieces 1 and 2) for `1500-p4451`,
+which follows the base facility directly.
 
 The last piece is P3100's: `__clang_contracts_allow_assume` reflects
 `-fcontracts-allow-assume`, which exists only because P3100 can route a
 check to the assume semantic.
 
+- +/^    \/\/ P4451R2's wording gives P4451's value as 202611L, which is used as is\.$/
+- +/^    Builder\.defineMacro\("__cpp_contracts", Twine\(CppContracts\) \+ "L"\);$/
 - +/^  if \(LangOpts\.ContractsP3099\)$/
 - +/^  if \(LangOpts\.ContractsP3098\)$/
 - +/^  if \(LangOpts\.ContractsP3290\)$/
 - +/^  if \(LangOpts\.ContractsP3400\)$/
 - +/^  if \(LangOpts\.ContractsP4283\)$/
-- +/^  \/\/ P4451 raises __cpp_contracts, which the library cannot key on \(P3097$/
+- +/^  \/\/ P4451 raises __cpp_contracts, which the library cannot key on \(another$/
 - +/^  if \(LangOpts\.ContractsP3100\)$/
 - +/^  if \(LangOpts\.ContractsP4298\)$/
 - +/^  if \(LangOpts\.ContractsP4301\)$/
@@ -179,6 +201,30 @@ and `6995-contract-violation-information`'s.
 
 - +/^  \/\/ P4299's keywords need no header/
 - +/^  \/\/ -fcontract-violation-information=none: <cassert>'s contract path, the$/
+
+## clang/lib/Frontend/CompilerInvocation.cpp#10
+
+`GenerateLangArgs`' contracts block, `2400-p3595`'s, except the records of
+an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
+(piece 1) is `2900-umbrella-option`'s, the one `-fcontracts-p3400` needs
+(piece 2) `4200-p3400-core`'s.
+
+- +/^  \/\/ -fcontracts-p3850 enables P4451 unless explicitly disabled; record an$/
+- +/^  \/\/ So does -fcontracts-p3400 \(recorded once when -fcontracts-p3850 is on$/
+- +/^  \/\/ -fcontracts-p4405 enables each P4405 proving strategy from its proof$/
+
+## clang/lib/Frontend/CompilerInvocation.cpp#12
+
+`ParseLangArgs`' contracts block, `2400-p3595`'s, except what implies
+`-fcontracts-p4451`: `-fcontracts-p3850` (piece 1, `2900-umbrella-option`),
+`-fcontracts-p3400` (piece 2, `4200-p3400-core`), and the error for
+`-fno-contracts-p4451` with P3400 on (piece 3, `6900-cross-paper-options`,
+whose diagnostic it is).
+
+- +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order$/
+- +/^  \/\/ P3400 subsumes P4451: -fcontracts-p3400 implies -fcontracts-p4451,$/
+- +/^  \/\/ An explicit -fno-contracts-p4451 turns off only what the umbrella adds:$/
+- +/^  \/\/ Any per-paper C\+\+ contracts sub-flag implies the base -fcontracts feature\.$/
 
 ## clang/lib/AST/ExprConstant.cpp#21
 
@@ -538,6 +584,21 @@ then the opening of P4451's gate around the enforced label alone.
 
 - +/^#  if defined\(__clang_contracts_p4451\) && !defined\(__cpp_contracts_labels\)$/
 
+## libcxx/include/contracts#0.100
+
+P4451's enforced label and the end of its gate, `1500-p4451`'s, then the
+end of `namespace contracts`, which the base facility opened
+(`1160-p2900-base-libcxx`).
+
+- +/^\} \/\/ namespace contracts$/
+
+## libcxx/include/contracts#0.101
+
+The end of namespace `std`, the base facility's, then the opening of
+P3400's gate around its `contract_control` directive.
+
+- +/^#  ifdef __cpp_contracts_labels$/
+
 ## libcxx/include/contracts#0.102
 
 P3400's `using contract_control namespace`, then the opening of P3290's
@@ -548,3 +609,167 @@ redefinition under `__clang_contracts_violation_information_none`,
 
 - +/^\/\/ The default location of a P3290 manual contract violation\.$/
 - +/^#    ifdef __clang_contracts_violation_information_none$/
+
+## clang/test/Contracts/p4451-diag-no-flag.cpp#0
+
+P4451's diagnostics with the option off, `1500-p4451`'s, except the two
+specifiers that do not name `enforced` (pieces 1 and 3), which are
+diagnosed as P3400 labels with `4200-p3400-core`'s diagnostic and so belong
+to `4285-p4451-under-p3400`.
+
+- +/^void g\(int x\) pre<other>\(x > 0\);/
+- +/^void q\(int x\) pre<std::contracts::controls::enforced>\(x > 0\);/
+- +/^void u\(int x\) pre<\(enforced\)>\(x > 0\);/
+- +/^void h\(int x\) \{ contract_assert<enforced>\(x > 0\); \}/
+
+## clang/test/Contracts/p4451-lookup.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -Xclang -verify=p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-lookup-templates.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -Xclang -verify=p3400 -Xclang -verify-ignore-unexpected=note$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-precedes.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -Xclang -verify=p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-r1-errors.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -Xclang -verify=p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-r1-names.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-redecl.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -Xclang -verify=expected,p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-module-gmf.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ REDEFINE: %\{v\} = -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-module-hu.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ REDEFINE: %\{v\} = -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-module-impl.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ REDEFINE: %\{v\} = -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx, libcxx-std-module$/
+
+## clang/test/Contracts/p4451-module-std.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ REDEFINE: %\{v\} = -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx, libcxx-std-module$/
+
+## clang/test/Contracts/p4451-ftm.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400 -DP3400$/
+- +/^\/\/ RUN: %\{cc\} -fcontracts -fcontracts-p4451$/
+
+## clang/test/Contracts/p4451-constexpr.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-constinit.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p4451-callerside-virtual-constexpr.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{cc\} -fcontracts-p3400$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/Runnable/p4451-run-quick.cpp#0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{run\} -fcontracts-p3400 && not --crash %t$/
+- +/^\/\/ P4451: a configured quick_enforce is a terminating semantic and is kept$/
+
+## clang/test/Contracts/Runnable/p4451-run-forms.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{run\} -fcontracts-p3400 -fcontract-evaluation-semantic=ignore && %t$/
+- +/^\/\/ P4451: a terminating contract assertion is enforced under a configured$/
+
+## clang/test/Contracts/Runnable/p4451-run-dynamic.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{run\} -fcontracts-p3400 && %t$/
+- +/^\/\/ P4451: a semantic selected at run time \(P3595 dynamic selection\) is$/
+
+## clang/test/Contracts/Runnable/p4451-module-stream.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ REDEFINE: %\{v\} = -fcontracts-p3400$/
+- +/^\/\/ P4451: a terminating contract assertion on an exported inline function, an$/
+
+## clang/test/Contracts/Runnable/p4451-callerside-virtual.cpp#0.0
+
+The RUN lines under `-fcontracts-p3400` alone and with both options
+(piece 1) are `4285-p4451-under-p3400`'s; the rest is the test's owner's.
+
+- +/^\/\/ RUN: %\{run\} -fcontracts-p3400 && %t$/
+- +/^\/\/ P3097, notadragon_wg21 DECISIONS.md E180 \(5\): the checks a virtual call$/

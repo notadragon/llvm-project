@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-919
+**Next ID:** CLANG-920
 
 ## Layout
 
@@ -168,4 +168,5 @@ above. Cleanups live in [`CLEANUP.md`](CLEANUP.md).
 
 | ID | Summary | Kind | Where |
 |----|---------|------|-------|
+| CLANG-919 | The generated `contracts-p3850` history is not buildable in the P2900 band (1000-1190), and so neither is `1500-p4451` on top of it: lines claimed by 1000-band entries use names later bands define, and some leave scopes open.  Found 2026-11-20 (M2b-Clang) by `-fsyntax-only` of the generated 1190 and 1500 commits with the installed clang: `ContractOptions.h` uses `ContractGroupDiagnostic` and the other P3595 configuration types (`2400-p3595`), so `LangOptions` is incomplete and every Clang TU cascades (6542 errors in `ContractOptions.cpp`, ~20000-34000 in `InitPreprocessor.cpp`, `ParseContracts.cpp`, `SemaContract.cpp`), with unclosed namespaces (`clang::llvm::details::...`); `Diagnostic.td` does not parse ("expected '}' at end of top level let command"); libc++'s `<contracts>` reopens `std::contracts` and uses P3290 names.  The 1000-band also forward-references P4451's own names (`TerminatingContractSemanticsMask`, `splitTerminatingSpecifier`, `CheckTerminatingSpecifier`), which `1500-p4451` now supplies directly after it.  P4451's own lines add no error of their own (identical TableGen results; the only new compiler errors are cascades in the broken context).  User decision 2026-11-20 (as GCC-1009): recorded, not fixed now | task | `branch-history/` 1000-band entries and `splits.md`; `clang/include/clang/Basic/ContractOptions.h`, `Diagnostic*.td`, `libcxx/include/contracts` |
 | CLANG-910 | Quality (R1 finding (A)): the P4405 proof shadow does not prove an exception path through an inlined member function -- `try { S s; s.at(0); } catch (...) { c = true; } contract_assert<always_prove>(c);` with `at` calling a `[[noreturn]]` function on a null pointer -- "cannot be proven" at -O2, though stock Clang -O2 folds the same code; gnu_gcc and EDG prove it.  Accepted divergence (compilers may prove different things, DECISIONS.md E169 (18)); fix only if the user schedules it.  Reproducer `red_throw11.cpp`; watch test `OpenBugs/p4405-shadow-exception-inlined.cpp` (control: `p4405-shadow-exception-inlined.cpp`) | task | `clang/lib/CodeGen/ContractShadowDecide.cpp` (the proof module's pipeline) |

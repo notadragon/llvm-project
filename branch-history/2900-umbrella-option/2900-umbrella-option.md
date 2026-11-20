@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-`-fcontracts-p3850`, and nothing else.
+`-fcontracts-p3850`, and its implication of `-fcontracts-p4451`.
 
 The umbrella turns on every extension this fork implements at once.  It is
 the flag a user of the fork actually types, and it is separated out for two
@@ -38,6 +38,12 @@ stub it.  Clang has no such coupling -- its per-paper options never name
 the umbrella -- but the band number is a shared contract between the two
 mappings, so it matches.
 
+**P4451 is the exception.**  `1500-p4451` precedes this commit, so the
+umbrella's implication of `-fcontracts-p4451` is here, in
+`CompilerInvocation.cpp`: `ParseLangArgs` turns it on unless it is given
+in either form, even with `-fno-contracts-p3400`, and `GenerateLangArgs`
+records an explicit `-fno-contracts-p4451` for the round trip.
+
 ## Compile gap
 None.  `LangOpts<"ContractsP3850">` is declared by
 `1000-p2900-base-basic`'s `LangOptions.def`, which now precedes this
@@ -51,3 +57,4 @@ papers its own help text names.
 
 ## Contents
 - clang/include/clang/Options/Options.td : @p3850
+- clang/lib/Frontend/CompilerInvocation.cpp : #10:1, #12:1

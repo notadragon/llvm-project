@@ -58,7 +58,7 @@ default is off.
 - clang/lib/CodeGen/CGContracts.cpp : @EmitCXXAssumeCheck, @EmitCXXAssumeAttr, @assumeHasOwnSideEffect
 - clang/lib/CodeGen/CGStmt.cpp : #4
 - clang/lib/CodeGen/CodeGenFunction.cpp : #5
-- clang/lib/Frontend/InitPreprocessor.cpp : #0:11, #1:0
+- clang/lib/Frontend/InitPreprocessor.cpp : #0:13, #1:0
 - clang/test/Contracts/Runnable/p3100-assume-allowed.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-ignore.cpp : *
 - clang/test/Contracts/Runnable/p3100-assume-member-precondition-O2.cpp : *

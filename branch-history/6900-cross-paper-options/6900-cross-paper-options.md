@@ -45,6 +45,12 @@ This is the same shape as GCC's `6900`, arrived at for a different reason:
 GCC's residue survived because `.opt`'s format resisted cutting, Clang's
 because the logic is genuinely cross-cutting.
 
+The P4451 rule is here too: `-fno-contracts-p4451` with P3400 on is
+`err_drv_contracts_no_p4451_with_p3400`, from the driver and, for a direct
+`-cc1`, from `ParseLangArgs`; and with the forwarding above
+`-fcontracts-p4451` alone enables contracts and links the runtime before
+C++26 (`contract-runtime-link-p4451.cpp`).
+
 ## Compile gap
 Every flag this block forwards -- the nine per-paper ones and the umbrella
 from `2900-umbrella-option` -- is introduced by an earlier commit, so
@@ -143,3 +149,5 @@ its `depends`, matching what GCC's `6900` records.
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/std-module-contracts-labels.cpp : *
+- clang/lib/Frontend/CompilerInvocation.cpp : #12:3
+- clang/test/Contracts/Runnable/contract-runtime-link-p4451.cpp : *
