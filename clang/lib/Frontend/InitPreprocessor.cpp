@@ -792,9 +792,9 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__cpp_contracts_labels", "202611L");
   if (LangOpts.ContractsP4283)
     Builder.defineMacro("__cpp_contracts_requires", "202611L");
-  // P4451 raises __cpp_contracts, which the library cannot key on (P3097
-  // raises it too), so a vendor macro tells <contracts> to declare its
-  // enforced label and raise __cpp_lib_contracts.
+  // P4451 raises __cpp_contracts, which the library cannot key on (another
+  // paper may raise it too), so a vendor macro tells <contracts> to declare
+  // its enforced label and raise __cpp_lib_contracts.
   if (LangOpts.Contracts && LangOpts.ContractsP4451)
     Builder.defineMacro("__clang_contracts_p4451", "202611L");
   if (LangOpts.ContractsP3100)

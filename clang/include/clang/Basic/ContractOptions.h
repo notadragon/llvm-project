@@ -187,14 +187,15 @@ inline constexpr unsigned AllContractSemanticsMaskWithExtensions =
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::NoexceptObserve)) |
     ProvingContractSemanticsMask;
 
-/// P4451: the semantics a terminating contract assertion may use, those
-/// P3400's std::contracts::controls::enforced allows: enforce,
-/// quick_enforce and, for its analysis evaluation, prove (which the
-/// -fcontracts-p4405 gate removes without that flag).
+/// P4451: the semantics a terminating contract assertion may use, the
+/// terminating ones: enforce and quick_enforce.
 inline constexpr unsigned TerminatingContractSemanticsMask =
+    // D4405: and prove, for its analysis evaluation, as P3400's
+    // std::contracts::controls::enforced allows (the -fcontracts-p4405 gate
+    // removes it without that flag).
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Prove)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Enforce)) |
-    (1u << static_cast<unsigned>(ContractEvaluationSemantic::QuickEnforce)) |
-    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Prove));
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::QuickEnforce));
 
 /// Width of a ContractStmt's allowed-semantics mask, which it holds in a
 /// uint16_t member: bit N for every semantic value N up to
