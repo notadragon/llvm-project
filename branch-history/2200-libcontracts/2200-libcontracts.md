@@ -43,7 +43,9 @@ be added later without editing it again.
 `clang/lib/Headers/contracts.h` and `stdcontracts.h` are the freestanding
 declarations a translation unit gets without libc++; `Gnu.cpp`, and the
 Darwin, MinGW, bare-metal and MSVC linkers alike, are the driver knowing to
-link the library (`tools::needsContractsRuntime` decides when), and libc++'s
+link the library (`tools::needsContractsRuntime` decides when) -- and,
+paired with libstdc++, its C++ contracts runtime libstdc++exp as g++ does,
+when the GCC installation has it -- and libc++'s
 x86_64 Linux ABI list records the entry points it exports;
 `CodeGenModule.cpp` is the compiler emitting the descriptor tables the chain
 walk reads.
@@ -99,5 +101,6 @@ later commit reopens it.
 - clang/lib/Driver/ToolChains/MinGW.cpp : *
 - clang/lib/Driver/ToolChains/MSVC.cpp : *
 - clang/test/Contracts/contracts-runtime-link-toolchains.cpp : *
+- clang/test/Contracts/libstdcxx-exp-link-driver.cpp : *
 - clang/test/Contracts/Runnable/contracts-abi-header-crosscheck.cpp : *
 - libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : *
