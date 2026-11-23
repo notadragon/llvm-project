@@ -300,6 +300,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p4405-analysis-*.cpp : *
 - clang/test/Contracts/p4405-analysis-*.json : *
 - clang/test/Contracts/p4405-analysis-system-header.h : *
+- clang/test/Contracts/p4405-prove-string-literal-arg.cpp : *
 - clang/test/Contracts/p4405-nested-*.cpp : *
 - clang/test/Contracts/p4405-nested-*.json : *
 - clang/test/Contracts/Runnable/p4405-analysis-*.cpp : *
