@@ -4683,6 +4683,17 @@ void CodeGenFunction::EmitFunctionEpilog(
 }
 
 llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
+  // The epilogue is being emitted into a return block nothing branches to:
+  // the body never returns (an infinite loop, a throw, a [[noreturn]] call).
+  // No evaluation reaches the postconditions, and FinishFunction erases that
+  // block under exactly this condition.  Checks emitted here would split the
+  // epilogue, leaving its 'ret' in a block that outlives the erased one but
+  // uses a value -- the load of the return slot -- defined in it.  So emit
+  // nothing, as EmitReturnValueCheck does on the same grounds.
+  if (ReturnBlock.isValid() && ReturnBlock.getBlock()->use_empty() &&
+      Builder.GetInsertBlock() == ReturnBlock.getBlock())
+    return RV;
+
   const FunctionDecl *FD = dyn_cast_or_null<FunctionDecl>(CurCodeDecl);
   // D4405: then the obligations of a virtual function's override pairs.
   struct OverridePosts {

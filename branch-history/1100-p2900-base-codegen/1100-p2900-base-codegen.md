@@ -46,7 +46,11 @@ in `CGException.cpp` could do that before.  It asserts its narrow contract
 
 `CGCall.cpp`'s four changes are all in `EmitFunctionEpilog`: postconditions
 run after the return value exists and before the function returns, and that
-is the only place that ordering can be expressed.  `CGDecl` only teaches
+is the only place that ordering can be expressed.  `EmitPostContracts`
+emits nothing into a return block nothing branches to (a body that never
+returns), which `FinishFunction` erases: checks there would split the
+epilogue and leave its `ret` using a value from the erased block
+(`post-noreturn-body.cpp`).  `CGDecl` only teaches
 `EmitDecl` the new declaration kinds: a contract specifier and a result
 name never appear in a declaration statement, and a postcondition capture is
 emitted as the local variable it is.  `CGDebugInfo` needs nothing:
@@ -119,3 +123,4 @@ configuration, rather than failing to build.
 - clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *
 - clang/test/Contracts/contract-check-unlikely-codegen.cpp : *
+- clang/test/CodeGenCXX/contracts/post-noreturn-body.cpp : #0:0, #0:2, @int_loop, @void_loop, @named_loop, @int_throw, @int_noreturn_call, @int_unreachable, @ref_throw, @a, @small_throw, @Big, @big_throw, @complex_throw, @pre_post, @assert_loop, @one_path:0, @call_lambda
