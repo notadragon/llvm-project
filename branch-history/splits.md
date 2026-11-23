@@ -167,17 +167,17 @@ Twelve feature-test macros in one hunk, one per paper.  Section 3.2's rule
 is that a per-paper feature-test macro rides with the commit implementing
 that paper, so this is cut once per macro.
 
-Piece 0 is not purely base: `__cpp_contracts` is defined by one block that
-takes the greatest applicable value, raising it to the private date when
-P3097 is on and to P4451R2's 202611L when P4451 is.  The P3097 bump stays
-with the base facility, where it is inert until its LangOpt is turned on;
-P4451's bump is cut out of the block (pieces 1 and 2) for `1500-p4451`,
-which follows the base facility directly.
+`__cpp_contracts` is defined by one block that takes the greatest
+applicable value, raising it to P3097's 202612L when P3097 is on and to
+P4451R2's 202611L when P4451 is.  Piece 0 is the base facility's; the
+P3097 bump (piece 1) is `3000-p3097`'s, and P4451's (pieces 2 and 3)
+`1500-p4451`'s, which follows the base facility directly.
 
 The last piece is P3100's: `__clang_contracts_allow_assume` reflects
 `-fcontracts-allow-assume`, which exists only because P3100 can route a
 check to the assume semantic.
 
+- +/^    \/\/ P3097's value is 202612L \(notadragon_wg21 DECISIONS\.md E222 \(3\)\); there$/
 - +/^    \/\/ P4451R2's wording gives P4451's value as 202611L, which is used as is\.$/
 - +/^    Builder\.defineMacro\("__cpp_contracts", Twine\(CppContracts\) \+ "L"\);$/
 - +/^  if \(LangOpts\.ContractsP3099\)$/
@@ -210,11 +210,13 @@ and `6995-contract-violation-information`'s.
 an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
 (piece 1) is `2900-umbrella-option`'s, the one `-fcontracts-p3400` needs
 (piece 2) `4200-p3400-core`'s, the one C++26 needs (piece 3)
-`1500-p4451`'s.
+`1500-p4451`'s; and the record of an explicit `-fno-contracts-p3097` that
+C++29 needs (piece 4) is `3000-p3097`'s.
 
 - +/^  \/\/ -fcontracts-p3850 enables P4451 unless explicitly disabled; record an$/
 - +/^  \/\/ So does -fcontracts-p3400 \(recorded once when -fcontracts-p3850 is on$/
 - +/^  \/\/ C\+\+26 with contracts on enables P4451 unless explicitly disabled; record$/
+- +/^  \/\/ C\+\+29 with contracts on enables P3097 likewise \(recorded once when$/
 - +/^  \/\/ -fcontracts-p4405 enables each P4405 proving strategy from its proof$/
 
 ## clang/lib/Frontend/CompilerInvocation.cpp#12
@@ -223,13 +225,15 @@ an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
 `-fcontracts-p4451`: `-fcontracts-p3850` (piece 1, `2900-umbrella-option`),
 `-fcontracts-p3400` (piece 2, `4200-p3400-core`), the error for
 `-fno-contracts-p4451` with P3400 on (piece 3, `6900-cross-paper-options`,
-whose diagnostic it is), and C++26 (piece 5, `1500-p4451`).
+whose diagnostic it is), and C++26 (piece 5, `1500-p4451`); and C++29's
+implication of `-fcontracts-p3097` (piece 6, `3000-p3097`).
 
 - +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order$/
 - +/^  \/\/ P3400 subsumes P4451: -fcontracts-p3400 implies -fcontracts-p4451,$/
 - +/^  \/\/ An explicit -fno-contracts-p4451 turns off only what the umbrella adds:$/
 - +/^  \/\/ Any per-paper C\+\+ contracts sub-flag implies the base -fcontracts feature\.$/
 - +/^  \/\/ P4451R2 is part of C\+\+26: with contracts on, -std=c\+\+26 and every later$/
+- +/^  \/\/ C\+\+29 adds P3097: with contracts on, -std=c\+\+2d and every later standard$/
 - +/^  \/\/ -fcontracts-p4405 \(so also -fcontracts-p3850\) implies the P4405 proving$/
 
 ## clang/lib/AST/ExprConstant.cpp#21

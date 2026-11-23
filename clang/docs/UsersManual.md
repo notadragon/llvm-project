@@ -4363,6 +4363,14 @@ their order.
   `-fno-contracts-p4451` turns it off, except that P3400 subsumes it:
   `-fno-contracts-p4451` with P3400 on (given, or from the umbrella) is an
   error.
+* P3097 is on when `-fcontracts-p3097` or `-fcontracts-p3850` is on, and
+  when contracts are on under `-std=c++2d` (C++29) or a later standard;
+  again only the language mode does that, not `-fcontracts` with
+  `-std=c++26`.  An explicit `-fno-contracts-p3097` turns it off.  With
+  P3097 on, `__cpp_contracts` is P3097's `202612L`, the greatest value of
+  the enabled papers; there is no P3097-only macro, so code that needs
+  contract assertions on virtual functions tests
+  `__cpp_contracts >= 202612L`.
 * In C, `-fcontracts-p3100`, `-fcontracts-p4298` and `-fcontracts-p4405`
   relate to `-fcontracts-p4299` as the per-paper options relate to
   `-fcontracts` in C++: each turns C contracts on, and is an error with a
@@ -4485,7 +4493,7 @@ P3400 assertion-control label and the program means the same.
 `-fcontracts-p3850` it also needs `-fno-contracts-p3400`.
 
 With P4451 on Clang raises `__cpp_contracts` to P4451R2's
-`202611L` (or higher, when `-fcontracts-p3097` raises it further) and
+`202611L` (or to P3097's `202612L`, when P3097 is on too) and
 defines `__clang_contracts_p4451`, and libc++ raises `__cpp_lib_contracts`
 to `202611L`.  Without `-fcontracts-p3400`
 libc++'s `<contracts>` and `std` module declare

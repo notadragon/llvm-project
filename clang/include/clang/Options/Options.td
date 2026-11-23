@@ -1889,7 +1889,8 @@ defm contracts_p3290 : BoolFOption<"contracts-p3290",
 defm contracts_p3097 : BoolFOption<"contracts-p3097",
   LangOpts<"ContractsP3097">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
-          "Enable P3097 contract assertions on virtual functions">,
+          "Enable P3097 contract assertions on virtual functions"
+          " (implied by -std=c++2d and later)">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contracts_p3098 : BoolFOption<"contracts-p3098",

@@ -31,14 +31,13 @@
 #error "__clang_contracts_p4451"
 #endif
 #ifdef P3097
-// P3850 implies P3097 too, whose value tracks the month as
-// __clang_contracts_p4451 does; __cpp_contracts is the greater of that and
-// P4451's value, which __cpp_lib_contracts carries.
+// P3850 implies P3097 too, whose value, 202612L, is above P4451's, which
+// __cpp_lib_contracts carries; __cpp_contracts is the greater of the two.
 #if !(__cpp_contracts >= __cpp_lib_contracts)
 #error "__cpp_contracts below P4451's value"
 #endif
-#if !(__cpp_contracts >= __clang_contracts_p4451)
-#error "__cpp_contracts below P3097's value"
+#if __cpp_contracts != 202612L
+#error "__cpp_contracts not P3097's value"
 #endif
 #else
 // Without P3097, nothing else raises __cpp_contracts: both macros carry
