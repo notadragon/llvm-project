@@ -787,13 +787,14 @@ bool ContractOptions::configRequestsCallerSideChecks() const {
   if (!Config)
     return false;
   for (const auto &Entry : Config->Entries) {
-    // A dynamic-only entry (no explicit "semantic") has no compile-time
-    // Semantic to read; conservatively treat it as "not ignore" rather than
-    // reading the field's default-initialized value.
+    // A dynamic entry's semantic is chosen at run time, whatever "semantic"
+    // it also gives (the selector may choose a checking one), and a
+    // dynamic-only entry has no compile-time Semantic to read: both request
+    // caller-side checks.
     // Caller-side prove and diagnose are implemented: they have no run-time
     // effect, and are diagnosed at the call (CodeGen).
     if (Entry.CallerSide == 1 &&
-        (!Entry.HasSemantic ||
+        (!Entry.HasSemantic || !Entry.DynName.empty() ||
          (Entry.Semantic != ContractEvaluationSemantic::Ignore &&
           !isProvingContractSemantic(Entry.Semantic))))
       return true;
