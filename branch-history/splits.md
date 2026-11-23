@@ -780,7 +780,7 @@ The RUN lines under `-fcontracts-p3400` alone and with both options
 - +/^\/\/ RUN: %\{run\} -fcontracts-p3400 && %t$/
 - +/^\/\/ P3097, notadragon_wg21 DECISIONS.md E180 \(5\): the checks a virtual call$/
 
-## clang/test/CodeGenCXX/contracts/post-noreturn-body.cpp#0.0
+## clang/test/Contracts/post-noreturn-body.cpp#0.0
 
 The RUN lines under `-fcontracts-p3097` (piece 1) are `3000-p3097`'s; the
 rest is the test's owner's.
@@ -788,7 +788,7 @@ rest is the test's owner's.
 - +/^\/\/ RUN: %clang_cc1 -std=c\+\+26 -fcontracts -fcontracts-p3097 -DP3097 \\$/#1
 - +/^\/\/ A postcondition on a function whose body never returns -- an infinite$/
 
-## clang/test/CodeGenCXX/contracts/post-noreturn-body.cpp#0.15
+## clang/test/Contracts/post-noreturn-body.cpp#0.18
 
 The virtual function's `#ifdef P3097` and its comment (piece 1) are
 `3000-p3097`'s, with the block they open.

@@ -23,7 +23,10 @@
 // are emitted as usual, and a body that returns on one path still checks the
 // postcondition on that path.
 //
-// Mirror: the GCC post-noreturn-body tests in gcc/testsuite/g++.dg/contracts/
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/post-noreturn-body.C,
+// post-noreturn-body-O2.C, post-noreturn-body-p3097.C and
+// post-noreturn-body-p3097-O2.C
+// and EDG's codegen/post_noreturn_body
 
 [[noreturn]] void die();
 
@@ -107,6 +110,30 @@ Big big_throw() post(true) { throw 1; }
 // CHECK-NEXT: unreachable
 // CHECK-NEXT: }
 _Complex double complex_throw() post(true) { throw 1; }
+
+// A result-named postcondition on a body that flows off the end without
+// returning a value (emitted, never called), and on class returns, in a
+// register and through an sret pointer, whose body is a [[noreturn]] call.
+// CHECK-LABEL: define {{.*}}i32 @_Z8flow_offv()
+// CHECK-NOT: contract
+// CHECK: unreachable
+// CHECK-NOT: contract
+// CHECK: {{^}}}
+int flow_off() post(r: true) { }
+
+// CHECK-LABEL: define {{.*}}i32 @_Z9small_diev()
+// CHECK-NOT: contract
+// CHECK: call void @_Z3diev()
+// CHECK-NEXT: unreachable
+// CHECK-NEXT: }
+Small small_die() post(r: r.a > 0) { die(); }
+
+// CHECK-LABEL: define {{.*}}void @_Z7big_diev(ptr {{.*}}sret(%struct.Big)
+// CHECK-NOT: contract
+// CHECK: call void @_Z3diev()
+// CHECK-NEXT: unreachable
+// CHECK-NEXT: }
+Big big_die() post(r: r.a > 0) { die(); }
 
 // The precondition is checked; the postcondition is not emitted.
 // CHECK-LABEL: define {{.*}}i32 @_Z8pre_posti(

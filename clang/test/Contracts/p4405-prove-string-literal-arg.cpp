@@ -18,7 +18,8 @@
 // the literal itself, and through the local pointer by the proof shadow, so
 // not with -fcontracts-prove-optimize=0.
 //
-// Mirror: GCC p4405 string-literal proof-shadow ICE test
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-prove-string-literal-arg.C
+// and p4405-prove-string-literal-arg-fold.C
 
 #include <contracts>  // `always_prove`, `always_diagnose`
 
