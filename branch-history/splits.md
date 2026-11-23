@@ -132,10 +132,12 @@ it stand alone.
 ## clang/include/clang/Options/Options.td#0.12
 
 `-fcontracts-p4451`, `1500-p4451`'s, with the help text in adjacent
-strings so that the one naming the options that imply it (piece 1) comes
-with `4200-p3400-core`, by which time `-fcontracts-p3850` exists too.
+strings so that the one naming the options that imply it besides C++26
+(piece 1) comes with `4200-p3400-core`, by which time `-fcontracts-p3850`
+exists too.
 
-- +/^          " \(implied by -fcontracts-p3400 and -fcontracts-p3850\)"$/
+- +/^          ", -fcontracts-p3400 and -fcontracts-p3850"$/
+- +/^          "\)"$/
 - +/^          >,$/
 
 ## clang/lib/Sema/TreeTransform.h#3
@@ -207,24 +209,28 @@ and `6995-contract-violation-information`'s.
 `GenerateLangArgs`' contracts block, `2400-p3595`'s, except the records of
 an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
 (piece 1) is `2900-umbrella-option`'s, the one `-fcontracts-p3400` needs
-(piece 2) `4200-p3400-core`'s.
+(piece 2) `4200-p3400-core`'s, the one C++26 needs (piece 3)
+`1500-p4451`'s.
 
 - +/^  \/\/ -fcontracts-p3850 enables P4451 unless explicitly disabled; record an$/
 - +/^  \/\/ So does -fcontracts-p3400 \(recorded once when -fcontracts-p3850 is on$/
+- +/^  \/\/ C\+\+26 with contracts on enables P4451 unless explicitly disabled; record$/
 - +/^  \/\/ -fcontracts-p4405 enables each P4405 proving strategy from its proof$/
 
 ## clang/lib/Frontend/CompilerInvocation.cpp#12
 
 `ParseLangArgs`' contracts block, `2400-p3595`'s, except what implies
 `-fcontracts-p4451`: `-fcontracts-p3850` (piece 1, `2900-umbrella-option`),
-`-fcontracts-p3400` (piece 2, `4200-p3400-core`), and the error for
+`-fcontracts-p3400` (piece 2, `4200-p3400-core`), the error for
 `-fno-contracts-p4451` with P3400 on (piece 3, `6900-cross-paper-options`,
-whose diagnostic it is).
+whose diagnostic it is), and C++26 (piece 5, `1500-p4451`).
 
 - +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order$/
 - +/^  \/\/ P3400 subsumes P4451: -fcontracts-p3400 implies -fcontracts-p4451,$/
 - +/^  \/\/ An explicit -fno-contracts-p4451 turns off only what the umbrella adds:$/
 - +/^  \/\/ Any per-paper C\+\+ contracts sub-flag implies the base -fcontracts feature\.$/
+- +/^  \/\/ P4451R2 is part of C\+\+26: with contracts on, -std=c\+\+26 and every later$/
+- +/^  \/\/ -fcontracts-p4405 \(so also -fcontracts-p3850\) implies the P4405 proving$/
 
 ## clang/lib/AST/ExprConstant.cpp#21
 
@@ -788,3 +794,12 @@ The virtual function's `#ifdef P3097` and its comment (piece 1) are
 `3000-p3097`'s, with the block they open.
 
 - +/^\/\/ A virtual function's own postcondition, under P3097\.$/
+
+## clang/test/Contracts/p4451-cxx26.cpp#0.0
+
+The RUN lines for `-fno-contracts-p4451` with `-fcontracts-p3400` (piece 1)
+are `6900-cross-paper-options`'s, with the error; the rest is the test's
+owner's.
+
+- +/^\/\/ RUN: not %\{cc\} -std=c\+\+26 -fcontracts-p3400 -fno-contracts-p4451 2>&1 \\$/
+- +/^\/\/ REQUIRES: contracts-libcxx$/

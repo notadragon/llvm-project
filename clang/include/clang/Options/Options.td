@@ -1909,7 +1909,9 @@ defm contracts_p4451 : BoolFOption<"contracts-p4451",
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable P4451 terminating contract assertions, "
           "`pre<std::contracts::controls::enforced>`"
-          " (implied by -fcontracts-p3400 and -fcontracts-p3850)"
+          " (implied by -std=c++26 and later"
+          ", -fcontracts-p3400 and -fcontracts-p3850"
+          ")"
           >,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 

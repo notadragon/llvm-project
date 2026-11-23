@@ -1,9 +1,11 @@
-// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fno-contracts-p4451 %libcxx_flags -fsyntax-only -Xclang -verify %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p4451 -fno-contracts-p4451 %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++23 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // P4451: without -fcontracts-p4451 (or -fcontracts-p3400, which implies
-// it), or with a later -fno-contracts-p4451, an assertion-control-specifier
+// it, or C++26, which implies it when contracts are on; DECISIONS.md E220
+// (2)), or with a later -fno-contracts-p4451, an assertion-control-specifier
 // is rejected, and one whose id-expression is a possibly qualified
 // `enforced` is pointed at the option (nothing is looked up).  Nor does
 // <contracts> declare the controls namespace, and the feature-test macros

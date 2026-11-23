@@ -3965,6 +3965,11 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
   if (Opts.ContractsP3400 && !Opts.ContractsP3850 && !Opts.ContractsP4451)
     GenerateArg(Consumer, OPT_fno_contracts_p4451);
 
+  // C++26 with contracts on enables P4451 unless explicitly disabled; record
+  // an explicit -fno- likewise.
+  if (Opts.Contracts && Opts.CPlusPlus26 && !Opts.ContractsP4451)
+    GenerateArg(Consumer, OPT_fno_contracts_p4451);
+
   // -fcontracts-p4405 enables each P4405 proving strategy from its proof
   // optimization level up, unless given explicitly; record the resolved
   // level, and each strategy whose state is not the level's.
@@ -5057,6 +5062,13 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
       Opts.ContractsP4301 || Opts.ContractsP4451 ||
       (Opts.ContractsP4405 && Opts.CPlusPlus))
     Opts.Contracts = true;
+  // P4451R2 is part of C++26: with contracts on, -std=c++26 and every later
+  // standard imply -fcontracts-p4451 unless -fno-contracts-p4451 turns it off
+  // (notadragon_wg21 DECISIONS.md E220 (2)).  Only the language mode does:
+  // -fcontracts with an earlier standard leaves it off.
+  if (Opts.Contracts && Opts.CPlusPlus26)
+    Opts.ContractsP4451 =
+        Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
 
   // -fcontracts-p4405 (so also -fcontracts-p3850) implies the P4405 proving
   // strategy flags from their proof optimization level up (DECISIONS.md

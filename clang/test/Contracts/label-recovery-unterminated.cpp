@@ -1,9 +1,10 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=expected,noflag %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fno-contracts-p4451 -fsyntax-only -verify=expected,noflag %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3400 -fsyntax-only -verify %s
 
-// Without -fcontracts-p3400 an assertion-control label is reported as
-// needing the flag before anything wrong inside it: a label with no '>' was
-// reported only as the missing '>' (CLANG-648), at namespace scope and in a
+// Without -fcontracts-p3400 (and with P4451, which C++26 implies, turned
+// off) an assertion-control label is reported as needing the flag before
+// anything wrong inside it: a label with no '>' was reported only as the
+// missing '>' (CLANG-648), at namespace scope and in a
 // class, where the contract is cached to be parsed later.  With the flag or
 // without it, recovery stops at the end of the declaration, so later
 // declarations are still diagnosed.

@@ -4357,8 +4357,12 @@ their order.
   is positive or, when it is not given, when `-fcontracts-p3850` is on, so
   `-fno-contracts-p3850` never turns off an option given explicitly.
 * P4451 is on when `-fcontracts-p4451`, `-fcontracts-p3400` or
-  `-fcontracts-p3850` is on.  P3400 subsumes it, so `-fno-contracts-p4451`
-  with P3400 on (given, or from the umbrella) is an error.
+  `-fcontracts-p3850` is on, and when contracts are on under `-std=c++26`
+  or a later standard (P4451R2 is part of C++26); only the language mode
+  does that, not `-fcontracts` with an earlier standard.  An explicit
+  `-fno-contracts-p4451` turns it off, except that P3400 subsumes it:
+  `-fno-contracts-p4451` with P3400 on (given, or from the umbrella) is an
+  error.
 * In C, `-fcontracts-p3100`, `-fcontracts-p4298` and `-fcontracts-p4405`
   relate to `-fcontracts-p4299` as the per-paper options relate to
   `-fcontracts` in C++: each turns C contracts on, and is an error with a
@@ -4417,9 +4421,11 @@ installation's library directory as well.
 :::{option} -fcontracts-p4451, -fno-contracts-p4451
 
 Enable P4451's terminating contract assertions in C++ ("Early Adoption of
-an Always-Enforced Label").  Implied by `-fcontracts-p3400` and
-`-fcontracts-p3850`; like the other per-paper options it enables
-`-fcontracts`.
+an Always-Enforced Label").  Implied by `-std=c++26` and every later
+standard (`-std=gnu++26`, `-std=c++2d`, ...) when contracts are on, and by
+`-fcontracts-p3400` and `-fcontracts-p3850`; like the other per-paper
+options it enables `-fcontracts`.  `-fno-contracts-p4451` turns it off
+under C++26 (`-fcontracts` with C++23 or earlier does not enable it).
 :::
 
 An assertion-control-specifier `< id-expression >` naming
@@ -4478,7 +4484,7 @@ P3400 assertion-control label and the program means the same.
 `-fno-contracts-p4451` with P3400 on is an error, so with
 `-fcontracts-p3850` it also needs `-fno-contracts-p3400`.
 
-Under `-fcontracts-p4451` Clang raises `__cpp_contracts` to P4451R2's
+With P4451 on Clang raises `__cpp_contracts` to P4451R2's
 `202611L` (or higher, when `-fcontracts-p3097` raises it further) and
 defines `__clang_contracts_p4451`, and libc++ raises `__cpp_lib_contracts`
 to `202611L`.  Without `-fcontracts-p3400`

@@ -9,9 +9,10 @@
 // exports std::contracts::controls, including the concept
 // assertion_control_object (CLANG-667, found by libc++'s module_std.gen.py),
 // under the condition <contracts> declares them: only when the compiler
-// implements P3400 labels (CLANG-883).  As in std-module-contracts-names.cpp,
-// the partition is exported from a small module rather than building all of
-// std.
+// implements P3400 labels (CLANG-883); without them, C++26 implies P4451,
+// whose controls::enforced alone it exports.  As in
+// std-module-contracts-names.cpp, the partition is exported from a small
+// module rather than building all of std.
 //
 // Mirror: gcc/testsuite/g++.dg/modules/std-module-contract-labels.C
 
@@ -31,7 +32,8 @@ static_assert(L::assertion_control_object<L::empty_label_t>);
 static_assert(L::assertion_control_object<L::review_t>);
 static_assert(!L::assertion_control_object<int>);
 #else
-namespace L = std::contracts::controls; // none-error {{expected namespace name}}
+namespace L = std::contracts::controls;
+constexpr auto e = L::empty_label; // none-error {{no member named 'empty_label'}}
 #endif
 
 // REQUIRES: contracts-libcxx

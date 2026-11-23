@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fno-contracts-p4451 -fsyntax-only -verify %s
 
 // A precondition or postcondition whose predicate is not parenthesized is
 // diagnosed once, and parsing recovers (CLANG-638: on a namespace-scope
@@ -7,6 +7,8 @@
 // contract was diagnosed again when its cached tokens were replayed).  So
 // are a malformed label, a contract after a well-formed one, a declaration
 // abandoned after a well-formed contract, and a local function definition.
+// The label is reported as needing -fcontracts-p3400 with P4451, which C++26
+// implies, turned off.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/pre-without-parenthesis.C in
 // the gnu_gcc fork.  Found by the EDG fork's parse/errors test.

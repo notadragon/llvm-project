@@ -1,6 +1,7 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fno-contracts-p4451 -fsyntax-only -verify %s
 
-// Without -fcontracts-p3400, label syntax is rejected.
+// Without -fcontracts-p3400 (and with P4451, which C++26 implies, turned off),
+// label syntax is rejected.
 
 struct L { using assertion_control_object = L; };
 constexpr L l{};

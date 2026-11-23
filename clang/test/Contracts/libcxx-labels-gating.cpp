@@ -16,7 +16,8 @@
 
 // libc++'s <contracts> and the std module declare P3400's controls namespace,
 // and the contract_control directive, only under -fcontracts-p3400
-// (CLANG-883).
+// (CLANG-883).  Without it, C++26 implies P4451, which declares only
+// controls::enforced.
 
 #ifdef MODULE
 import std;
@@ -30,5 +31,5 @@ constexpr auto a = std::contracts::controls::empty_label;
 constexpr auto b = std::contracts::controls::enforced;
 void f(int x) pre<enforced>(x > 0); // the directive's short name
 #else
-auto x = std::contracts::controls::empty_label; // none-error {{no member named 'controls'}}
+auto x = std::contracts::controls::empty_label; // none-error {{no member named 'empty_label'}}
 #endif
