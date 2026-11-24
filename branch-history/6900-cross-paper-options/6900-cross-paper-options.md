@@ -51,6 +51,10 @@ The P4451 rule is here too: `-fno-contracts-p4451` with P3400 on is
 `-fcontracts-p4451` alone enables contracts and links the runtime before
 C++26 (`contract-runtime-link-p4451.cpp`).
 
+The driver diagnostics the contracts work adds, this commit's last among
+them, take the driver's diagnostic count past the 400 IDs
+`DiagnosticIDs.h` reserves for it, so `DIAG_SIZE_DRIVER` grows to 500 here.
+
 ## Compile gap
 Every flag this block forwards -- the nine per-paper ones and the umbrella
 from `2900-umbrella-option` -- is introduced by an earlier commit, so
@@ -61,6 +65,7 @@ its `depends`, matching what GCC's `6900` records.
 ## Contents
 - clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @handleContractsOptionRule, @ConstructJob:0
 - clang/include/clang/Basic/DiagnosticDriverKinds.td : #1:1
+- clang/include/clang/Basic/DiagnosticIDs.h : *
 - clang/test/Contracts/C/c-contract-options-no-effect-contracts-on.c : *
 - clang/test/Contracts/C/c-contract-options-no-effect-default-value.c : *
 - clang/test/Contracts/C/c-contract-options-no-effect-negative.c : *
