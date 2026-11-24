@@ -13,9 +13,9 @@
 // libc++'s headers are system headers, but ld's precondition is this
 // file's, so the warning for ld's call in them is shown without
 // -Wsystem-headers (notadragon_wg21 DECISIONS.md E186 (a)), with the
-// instantiation trail into this file -- once: std::function and
-// std::invoke both call it through the same specialization of
-// std::__invoke.  The error for lp's call is shown as any error is.
+// instantiation trail into this file -- twice: std::invoke calls it from
+// its own body, std::function through std::__invoke.  The error for lp's
+// call is shown as any error is.
 // p4405-analysis-system-header.cpp covers a system header of the
 // testsuite's own, and an assertion that is itself in a system header.
 //
@@ -39,16 +39,17 @@ use()
   auto lp = [](int x) pre<always_prove>(x > 0) {};  // expected-note {{the predicate of the contract assertion}}
   std::function<void(int)> g1 = lp;  // expected-note {{in instantiation of function template specialization 'std::function<void (int)>::function<}}
   g1(1);
-  auto ld = [](int x) pre<always_diagnose>(x > 0) {};  // expected-note 2 {{the predicate of the contract assertion}}
-  std::function<void(int)> g2 = ld;
+  auto ld = [](int x) pre<always_diagnose>(x > 0) {};  // expected-note 3 {{the predicate of the contract assertion}}
+  std::function<void(int)> g2 = ld;  // expected-note {{in instantiation of function template specialization 'std::function<void (int)>::function<}}
   std::invoke(ld, 2);  // expected-note {{in instantiation of function template specialization 'std::invoke<}}
   my_invoke(ld, 3);  // expected-note {{in instantiation of function template specialization 'my_invoke<}}
   g2(1);
 }
 
-// The error inside libc++ (std::function's call of lp), the warning there
-// (the call of ld), and the frames of their instantiation there.  These
-// come last, after the directives for this file's lines.
+// The error inside libc++ (std::function's call of lp), the warnings there
+// (std::function's and std::invoke's calls of ld), and the frames of their
+// instantiation there.  These come last, after the directives for this
+// file's lines.
 // expected-error@*:* {{contract assertion cannot be proven}}
-// expected-warning@*:* {{contract assertion cannot be proven}}
+// expected-warning@*:* 2 {{contract assertion cannot be proven}}
 // expected-note@*:* 1+ {{in instantiation of}}

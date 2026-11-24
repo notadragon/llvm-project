@@ -4,11 +4,11 @@
 // RUN: %{cxx} -Oz -fcontract-evaluation-semantic=observe -Xclang -verify=on %s
 // RUN: %{cxx} -Os -Xclang -verify=on %s
 // RUN: %{cxx} -Oz "-DATTR=[[clang::minsize]]" -Xclang -verify=minsize %s
-// RUN: %{cxx} -O2 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise,l1 %s
+// RUN: %{cxx} -O2 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise %s
 // RUN: %{cxx} -O2 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -fcontracts-prove-callee-premises -Xclang -verify=on %s
 // RUN: %{cxx} -O2 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=0 -fcontracts-prove-callee-premises -Xclang -verify=noshadow,nopremise %s
 // RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=2 -Xclang -verify=on %s
-// RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=follow -Xclang -verify=nopremise,l1 %s
+// RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=follow -Xclang -verify=nopremise %s
 // RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -Xclang -verify=on %s
 // RUN: %{cxx} -Og -fcontract-evaluation-semantic=observe -Xclang -verify=on %s
 // RUN: %{cxx} -Os -fcontract-evaluation-semantic=observe -Xclang -verify=on %s
@@ -16,9 +16,9 @@
 // RUN: %{cxx} -Og -fcontract-evaluation-semantic=observe -fno-contracts-prove-callee-premises -Xclang -verify=nopremise %s
 // RUN: %{cxx} -Os -fcontract-evaluation-semantic=enforce -Xclang -verify=on %s
 // RUN: %{cxx} -Oz -fcontract-evaluation-semantic=enforce -Xclang -verify=on %s
-// RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise,l1 %s
-// RUN: %{cxx} -Og -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise,l1 %s
-// RUN: %{cxx} -Os -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise,l1 %s
+// RUN: %{cxx} -O1 -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise %s
+// RUN: %{cxx} -Og -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise %s
+// RUN: %{cxx} -Os -fcontract-evaluation-semantic=observe -fcontracts-prove-optimize=1 -Xclang -verify=nopremise %s
 // RUN: %{cxx} -O1 -fcontracts-prove-optimize=1 -Xclang -verify=on %s
 // REQUIRES: contracts-libcxx
 
@@ -30,13 +30,13 @@
 // proven.  Under observe the call of value() is proven only through
 // index()'s premise copy (-fcontracts-prove-callee-premises), on from level
 // 2, and needing the proof shadow, which level 0 turns off; one given
-// explicitly wins.  At level 1 the call of error() is not proven either
-// without the copies: the -O1 pipeline does not merge the loads of d_index
-// across the observed postcondition's check of the inlined index() (the
-// handler may write memory), which a premise copy assumes instead.  So
-// at -O1, -Og and -Os too the default level, 2, proves both calls under
-// observe (value()'s only with the copies) and under enforce at -Os and
-// -Oz, and level 1 loses both under observe at every -O level.
+// explicitly wins.  The call of error() needs no copy, at level 1 as at
+// level 2: on the path where is_error() held, the inlined index() returned
+// 1, its observed postcondition held and no handler ran, so the -O1
+// pipeline relates the two loads of d_index.  So at -O1, -Og and -Os too
+// the default level, 2, proves both calls under observe (value()'s only
+// with the copies) and under enforce at -Os and -Oz, and level 1 loses
+// value()'s under observe at every -O level.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4405-prove-optimize-premises-0-explicit.C,
 // -premises-1.C, -premises-1-explicit.C, -premises-2.C, -premises-follow-O1.C,
@@ -57,7 +57,7 @@ struct Expected {
 
   int index() const post(r : r == 0 || r == 1) { return d_index; }
   bool is_error() const { return index() == 1; }
-  int error() const pre<prove>(index() == 1) { return d_error; } // noshadow-note {{predicate}} minsize-note {{predicate}} l1-note {{predicate}}
+  int error() const pre<prove>(index() == 1) { return d_error; } // noshadow-note {{predicate}} minsize-note {{predicate}}
   int value() const pre<prove>(index() == 0) { return d_value; } // nopremise-note {{predicate}} minsize-note {{predicate}}
 };
 
@@ -68,7 +68,7 @@ ATTR void g()
 {
   Expected p = get12thPrime();
   if (p.is_error()) {
-    use(p.error());  // noshadow-error {{cannot be proven}} minsize-error {{cannot be proven}} l1-error {{cannot be proven}}
+    use(p.error());  // noshadow-error {{cannot be proven}} minsize-error {{cannot be proven}}
   }
   else {
     use(p.value());  // nopremise-error {{cannot be proven}} minsize-error {{cannot be proven}}
