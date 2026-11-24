@@ -7,7 +7,7 @@ fixes: []
 ---
 
 ## Rationale
-Eight upstream defects found while implementing contracts, none
+Seven upstream defects found while implementing contracts, none
 contracts-specific and none ours.  They lead the branch because a
 reviewer should be able to take them without taking anything else.
 
@@ -73,15 +73,9 @@ themselves apply to `__FILE__` is upstream's, and differs from GCC's (the
 first of an equal old prefix wins across the two options, no
 `-fcanon-prefix-map`); `prefix-map-precedence.c` pins it.
 
-`Block::getMetadataSize` in the bytecode interpreter was a constexpr
-function ending in `llvm_unreachable`, which with assertions enabled calls
-the non-constexpr `llvm_unreachable_internal`; GCC 8, above LLVM's minimum
-host compiler, rejects that in a constexpr function's body, so `clangAST`
-did not build with the RHEL 8 system compiler.  Nothing evaluates the
-function in a constant expression, so it is no longer constexpr.
 
 ## Compile gap
-None in the code.  All eight are self-contained fixes to existing upstream
+None in the code.  All seven are self-contained fixes to existing upstream
 code, and none references anything this branch adds.  The `std`-module
 test sits in `clang/test/Contracts/` and uses that directory's
 `%libcxx_flags` and `%libcxx_moduledir` substitutions, which a later commit
@@ -113,4 +107,3 @@ adds; so do the sanitizer prefix-map tests, the runnable ones with
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #0, #1, #2
 - clang/lib/AST/ByteCode/State.h : #0
-- clang/lib/AST/ByteCode/Block.h : *
