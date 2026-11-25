@@ -118,3 +118,5 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-virtual-call-base-mem-init.cpp : *
 - clang/test/Contracts/constexpr-void-cast-pointer-plus.cpp : *
 - clang/test/Contracts/constexpr-volatile-through-nonvolatile.cpp : *
+- clang/test/Contracts/init-list-backing-array-contract.cpp : *
+- clang/test/Contracts/Runnable/init-list-backing-array-contract-run.cpp : *
