@@ -69,6 +69,21 @@ install built from `8408bf6fe1fb`).  The fix there is the same distinction:
 and `constexpr-contract-manifest-codegen.cpp` pin the tree evaluator's
 behaviour; they belong in the lit switch the plan below describes.
 
+## The narrowing check treats a contract problem as non-constant (E225)
+
+Under E225 a braced initializer's source whose only non-constant part is a
+contract predicate is a constant for the narrowing check, and the contract
+problem is reported once (`Expr::EvaluateNarrowingSourceWithContracts`,
+tree evaluator only).  With the interpreter that entry point does nothing,
+so every such source is a variable: `char x{f(5)};` with a false
+precondition is "non-constant-expression cannot be narrowed" under every
+semantic, and a constexpr variable's or template argument's narrowing is
+both a narrowing error and its own report, which under observe can repeat
+(measured 2026-11-25 on the install built for N1-Clang).  The fix is the
+interpreter's own evaluation in a constant context that records problems
+and keeps the value.  `braced-init-narrowing-contract.cpp` pins the tree
+evaluator.
+
 ## Other Contracts tests failing under the interpreter
 
 Measured 2026-09-30 at `e551cc96e842` by running each Contracts test's plain
