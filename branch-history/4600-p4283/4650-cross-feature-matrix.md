@@ -85,4 +85,4 @@ explicitly for that reason; do not "simplify" them onto the umbrella.
 - clang/test/Contracts/matrix-sfinae-p4283-run.cpp : *
 - clang/test/Contracts/matrix-sfinae-p4283.cpp : *
 - clang/test/Contracts/matrix-sfinae.cpp : *
-- clang/test/Contracts/matrix-throwpaths-p3850-run.cpp : *
+- clang/test/Contracts/matrix-throwpaths-p3850-run*.cpp : *

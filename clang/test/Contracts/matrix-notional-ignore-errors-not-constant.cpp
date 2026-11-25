@@ -14,12 +14,25 @@
 // initialized at run time (an array bound becomes a VLA), or a required constant
 // is simply not constant -- and the predicates are evaluated at run time.
 //
+// A braced initializer that can narrow is judged the same way: constant apart
+// from its predicates, it is a constant judged on its value (a value that does
+// not fit is also a narrowing error) and its contract problems are reported;
+// otherwise it narrows from a non-constant.  A conversion that cannot narrow,
+// and any evaluation that is not manifestly constant-evaluated, reports
+// nothing at compile time, at any phase.
+//
 // Each cell sequences two assertions, each true, false, never constant, constant
 // only for a known argument, or reading the argument, against a body that is
 // constant, reads the argument, or is never constant, in contexts that decide
-// by notional evaluation, that require a constant, or that are not manifestly
-// constant-evaluated at all.  The run cells check the run-time half: where the
-// notional evaluation fails, the violations are still reported, once each.
+// by notional evaluation, that require a constant, that narrow, or that are not
+// manifestly constant-evaluated at all; further cells cover particular shapes
+// (returned calls, aggregate members, braced initializers, member initializers
+// and default arguments).  Every compile cell is checked at the syntax phase and
+// through code generation at -O0 and -O2, and each report is expected exactly as
+// many times as marked -- once, unless one assertion is reached from several
+// constructs.  The run cells check the run-time half: where the evaluation is
+// not constant, or not manifestly constant-evaluated, the violations are still
+// reported at run time, once each.
 //
 // Mirror: g++.dg/contracts/cpp26/matrix-notional-ignore-errors-not-constant.C
 

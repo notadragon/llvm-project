@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts-p3850 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
+// RUN: %clangxx -std=c++26 %s -fcontracts-p3850 -O0 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 // Generated from a contract-feature cross-product specification.
 //
