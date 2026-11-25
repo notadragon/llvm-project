@@ -50,6 +50,25 @@ The watch test runs the tree evaluator's three M7-M9 regression tests
 `constexpr-contract-observe-warning-once.cpp`) under the interpreter; all
 three fail today.
 
+## A non-manifest fold reports under observe (CLANG-920's shapes)
+
+The tree evaluator reports contract problems only from a manifestly
+constant evaluation: each `ContractProblemReport` in `ExprConstant.cpp` is
+told whether its entry point is manifest, and a generic fold
+(`isEvaluatable`, `EvaluateAsRValue`, `EvaluateAsInt`, ...) asked to run
+"in a constant context" only fails on a recorded problem (CLANG-920, fixed
+2026-11-25).  The interpreter's `ContractFailed` still reports from such a
+fold.  With `constexpr int f(int x) pre(x > 0)` and `constexpr int k() {
+return f(0); }`, under observe with code generation, `return f(0);`,
+`return f(0) + 1;` and `return k();` in ordinary functions draw "contract
+failed during execution of constexpr function" (4 warnings for those three
+plus an emitted `k`; 0 with `-fsyntax-only`; measured 2026-11-25 on the
+install built from `8408bf6fe1fb`).  The fix there is the same distinction:
+`EvalSettings` would need to say whether the evaluation is manifest, and
+`ContractFailed` report only if it is.  `non-mce-false-precondition.cpp`
+and `constexpr-contract-manifest-codegen.cpp` pin the tree evaluator's
+behaviour; they belong in the lit switch the plan below describes.
+
 ## Other Contracts tests failing under the interpreter
 
 Measured 2026-09-30 at `e551cc96e842` by running each Contracts test's plain
