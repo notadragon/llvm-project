@@ -58,7 +58,7 @@ call sites are in the later commits, not stubbed here.
 - clang/lib/Sema/SemaDeclCXX.cpp : @CheckConstexprFunctionStmt, @ActOnFinishDelayedCXXMethodDeclaration, @PushUsingDirective, @SetDeclDeleted
 - clang/lib/Sema/SemaExceptionSpec.cpp : /ContractStmtClass/
 - clang/lib/Sema/SemaExprMember.cpp : *
-- clang/lib/Sema/SemaOverload.cpp : *
+- clang/lib/Sema/SemaOverload.cpp : @PerformImplicitObjectArgumentInitialization
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *
 - clang/test/Contracts/Sema/decl.contract.func.cpp : *
 - clang/test/Contracts/Sema/decl.contract.res.cpp : *

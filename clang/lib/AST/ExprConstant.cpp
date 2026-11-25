@@ -891,11 +891,14 @@ namespace {
     /// assertion, whether its semantic terminates, and for a terminating one
     /// the diagnostics to report -- the error at the assertion with the call
     /// stack where it was met, and for a predicate that was not a core
-    /// constant expression the notes saying why.
+    /// constant expression the notes saying why.  Call is where the
+    /// outermost call of the evaluation that reached the assertion begins;
+    /// see ContractProblemReport.
     struct ContractProblem {
       const ContractStmt *S;
       bool Terminating;
       SmallVector<PartialDiagnosticAt, 2> Diags;
+      SourceLocation Call;
     };
 
     /// The contract problems of this evaluation, once per assertion, in
@@ -6352,7 +6355,11 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     if (P.S == S)
       return true;
 
-  EvalInfo::ContractProblem P{S, !NonTerminating, {}};
+  EvalInfo::ContractProblem P{S, !NonTerminating, {}, SourceLocation()};
+  const CallStackFrame *Outermost = Info.CurrentCall;
+  while (Outermost->Caller && Outermost->Caller != &Info.BottomFrame)
+    Outermost = Outermost->Caller;
+  P.Call = Outermost->CallRange.getBegin();
   if (P.Terminating) {
     // Build the error now, while the call stack it was met in is there to be
     // noted; ContractProblemReport emits it if the evaluation completes.
@@ -6392,15 +6399,25 @@ namespace {
 /// them.  For such an evaluation a recorded problem only makes it fail,
 /// silently: the expression is evaluated at run time, where its assertions
 /// are checked (CLANG-862, CLANG-920).
+///
+/// The narrowing check of a braced initializer is manifest too, but keeps the
+/// value: its evaluation passes through finishNarrowing() (E225).  A
+/// construct that is manifestly constant-evaluated itself -- a constexpr
+/// variable, a template argument -- then evaluates the same call again; a
+/// problem the narrowing check reported is not reported again by an
+/// evaluation whose expression contains that call.  Problems are identified
+/// by assertion and the location of the outermost call that reached it, so a
+/// member initializer or default argument, whose call is not inside the
+/// expression of the construct using it, still reports for each use.
 class ContractProblemReport {
   EvalInfo &Info;
-  SourceLocation Where;
+  SourceRange Outer;
   bool Manifest;
 public:
   ContractProblemReport(EvalInfo &Info, const Expr *Outer, bool Manifest)
-      : Info(Info), Where(Outer->getBeginLoc()), Manifest(Manifest) {}
+      : Info(Info), Outer(Outer->getSourceRange()), Manifest(Manifest) {}
   ContractProblemReport(EvalInfo &Info, SourceLocation Where, bool Manifest)
-      : Info(Info), Where(Where), Manifest(Manifest) {}
+      : Info(Info), Outer(Where), Manifest(Manifest) {}
   ~ContractProblemReport() { Info.ContractProblems.clear(); }
 
   bool finish(bool Success) {
@@ -6413,26 +6430,70 @@ public:
       Info.ContractProblems.clear();
       return false;
     }
+    return !report(/*NarrowingDiags=*/nullptr);
+  }
+
+  /// For the narrowing check's evaluation of a braced initializer's source:
+  /// succeeds only if the evaluation completed and recorded a contract
+  /// problem, which it reports -- a terminating one as the errors appended
+  /// to \p Diags, for the caller to emit -- and the value stands even so.
+  bool finishNarrowing(bool Success,
+                       SmallVectorImpl<PartialDiagnosticAt> &Diags) {
+    assert(Manifest && "the narrowing check is manifest");
+    Info.EvalStatus.SkippedContract |= Info.SkippedContract;
+    if (Info.ContractProblems.empty() || !Success) {
+      Info.ContractProblems.clear();
+      return false;
+    }
+    report(&Diags);
+    return true;
+  }
+
+private:
+  /// Whether the outermost expression of this evaluation contains \p Loc.
+  bool contains(SourceLocation Loc) const {
+    if (Outer.isInvalid() || Loc.isInvalid())
+      return false;
+    FullSourceLoc L = Info.Ctx.getFullLoc(Loc).getExpansionLoc();
+    FullSourceLoc B = Info.Ctx.getFullLoc(Outer.getBegin()).getExpansionLoc();
+    FullSourceLoc E = Info.Ctx.getFullLoc(Outer.getEnd()).getExpansionLoc();
+    return !L.isBeforeInTranslationUnitThan(B) &&
+           !E.isBeforeInTranslationUnitThan(L);
+  }
+
+  /// Reports the recorded problems; returns whether one terminates.  With
+  /// \p NarrowingDiags, for the narrowing check: terminating errors go there.
+  bool report(SmallVectorImpl<PartialDiagnosticAt> *NarrowingDiags) {
     bool Terminating = false;
+    auto &Narrowing = Info.Ctx.NarrowingReportedContractProblems;
     for (EvalInfo::ContractProblem &P : Info.ContractProblems) {
+      Terminating |= P.Terminating;
+      std::pair<const Stmt *, SourceLocation::UIntTy> Key{
+          P.S, P.Call.getRawEncoding()};
+      if (NarrowingDiags ? P.Call.isValid() && !Narrowing.insert(Key).second
+                         : Narrowing.contains(Key) && contains(P.Call))
+        continue;
       const Expr *Cond = P.S->getCond();
       std::string UserMsg = P.S->getUserMessage(Info.Ctx);
       if (P.Terminating) {
-        Terminating = true;
+        if (NarrowingDiags) {
+          NarrowingDiags->append(P.Diags.begin(), P.Diags.end());
+          continue;
+        }
         Info.EvalStatus.DiagEmitted = true;
         if (Info.EvalStatus.Diag)
           Info.EvalStatus.Diag->append(P.Diags.begin(), P.Diags.end());
         continue;
       }
       if (!Info.Ctx.ReportedConstexprContractWarnings
-               .insert({P.S, Where.getRawEncoding()})
+               .insert({P.S, Outer.getBegin().getRawEncoding()})
                .second)
         continue;
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
           << !UserMsg.empty() << UserMsg << Cond->getSourceRange();
     }
     Info.ContractProblems.clear();
-    return !Terminating;
+    return Terminating;
   }
 };
 } // namespace
@@ -24380,6 +24441,29 @@ bool Expr::isCXX11ConstantExpr(const ASTContext &Ctx, APValue &Result,
         Info.discardCleanups() && !Status.HasSideEffects;
   }
   return IsConstExpr && !Status.DiagEmitted;
+}
+
+bool Expr::EvaluateNarrowingSourceWithContracts(
+    const ASTContext &Ctx, APValue &Result,
+    SmallVectorImpl<PartialDiagnosticAt> &ContractDiags) const {
+  assert(!isValueDependent() &&
+         "Expression evaluator can't be called on a dependent expression.");
+  // The bytecode interpreter does not record contract problems (CLANG-617).
+  const LangOptions &LO = Ctx.getLangOpts();
+  if (!LO.Contracts || !LO.CPlusPlus11 || LO.EnableNewConstInterp)
+    return false;
+
+  // As isCXX11ConstantExpr, but in a constant context, where a contract
+  // problem is recorded and the evaluation continues past it.
+  Expr::EvalStatus Status;
+  EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
+                EvaluationMode::ConstantExpression);
+  Info.InConstantContext = true;
+  ContractProblemReport Report(Info, this, /*Manifest=*/true);
+  bool Completed = ::EvaluateAsRValue(Info, this, Result) &&
+                   Info.discardCleanups() && !Status.HasSideEffects &&
+                   !Status.DiagEmitted;
+  return Report.finishNarrowing(Completed, ContractDiags);
 }
 
 bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,

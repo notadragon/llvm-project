@@ -1452,6 +1452,13 @@ public:
   mutable llvm::DenseSet<std::pair<const Stmt *, SourceLocation::UIntTy>>
       ReportedConstexprContractWarnings;
 
+  /// The contract problems the narrowing check of a braced initializer has
+  /// reported, by contract statement and the location of the outermost call
+  /// that reached it, so the construct the initializer belongs to does not
+  /// report them again (E225).
+  mutable llvm::DenseSet<std::pair<const Stmt *, SourceLocation::UIntTy>>
+      NarrowingReportedContractProblems;
+
   // Implicitly-declared type 'struct _GUID'.
   mutable TagDecl *MSGuidTagDecl = nullptr;
 

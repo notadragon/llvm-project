@@ -9960,10 +9960,13 @@ void InitializationSequence::dump() const {
 
 static NarrowingKind getNarrowingKindWithEmbedExpanded(
     Sema &S, const StandardConversionSequence &SCS, const Expr *Init,
-    APValue &ConstantValue, QualType &ConstantType) {
+    APValue &ConstantValue, QualType &ConstantType,
+    SmallVectorImpl<PartialDiagnosticAt> *ContractDiags = nullptr) {
   const auto *Embed = dyn_cast<EmbedExpr>(Init->IgnoreParenImpCasts());
   if (!Embed || Embed->getDataElementCount() <= 1)
-    return SCS.getNarrowingKind(S.Context, Init, ConstantValue, ConstantType);
+    return SCS.getNarrowingKind(S.Context, Init, ConstantValue, ConstantType,
+                                /*IgnoreFloatToIntegralConversion=*/false,
+                                /*AllowRelaxedEval=*/false, ContractDiags);
   for (const IntegerLiteral *Elt : Embed->underlying_data_elements())
     if (NarrowingKind NK =
             SCS.getNarrowingKind(S.Context, Elt, ConstantValue, ConstantType);
@@ -10006,10 +10009,16 @@ static void DiagnoseNarrowingInInitList(Sema &S,
   };
 
   // C++11 [dcl.init.list]p7: Check whether this is a narrowing conversion.
+  // A source whose only non-constant part is a contract predicate is a
+  // constant, and its contract problems are reported here (E225).
   APValue ConstantValue;
   QualType ConstantType;
-  switch (getNarrowingKindWithEmbedExpanded(S, *SCS, PostInit, ConstantValue,
-                                            ConstantType)) {
+  SmallVector<PartialDiagnosticAt, 2> ContractDiags;
+  NarrowingKind NK = getNarrowingKindWithEmbedExpanded(
+      S, *SCS, PostInit, ConstantValue, ConstantType, &ContractDiags);
+  for (const PartialDiagnosticAt &D : ContractDiags)
+    S.Diag(D.first, D.second);
+  switch (NK) {
   case NK_Not_Narrowing:
   case NK_Dependent_Narrowing:
     // No narrowing occurred.

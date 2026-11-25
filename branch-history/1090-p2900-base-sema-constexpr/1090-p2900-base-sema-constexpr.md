@@ -88,6 +88,28 @@ constant-evaluated.  `constexpr-contract-manifest-codegen.cpp` checks each
 manifest context reports once through code generation, and
 `non-mce-false-precondition.cpp` that the folds report nothing.
 
+**A contract never makes a braced initializer's source non-constant.**
+The narrowing check ([dcl.init.list]) asks whether the source of a
+conversion that can narrow is a constant, through `isCXX11ConstantExpr`,
+outside a constant context, where a contract problem fails the evaluation;
+the source would then be a variable and every such conversion a narrowing
+error.  When that evaluation fails and contracts are enabled,
+`getNarrowingKind` (for `DiagnoseNarrowingInInitList` only) evaluates the
+source again through `EvaluateNarrowingSourceWithContracts`: in a constant
+context, with a manifest `ContractProblemReport` whose `finishNarrowing`
+reports the problems -- a warning under observe, errors under a terminating
+semantic, which Sema emits -- and keeps the value, which decides whether the
+conversion narrows.  It succeeds only if a contract problem was recorded, so
+a source not constant for any other reason, and all code without contract
+problems, take upstream's path unchanged; a conversion that cannot narrow
+evaluates nothing.  A construct that is manifestly constant-evaluated itself
+(a constexpr variable, a template argument, a constant-initialized local)
+then evaluates the same call again; each problem carries the location of the
+outermost call that reached it, and one the narrowing check reported is not
+reported again by an evaluation whose expression contains that call, so a
+member initializer or default argument still reports for each use.
+`braced-init-narrowing-contract.cpp` and its run test.
+
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
@@ -157,3 +179,9 @@ the same function runs.
 - clang/test/Contracts/contract-discardable-evaluation.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts-constant-destruction.cpp : *
 - clang/test/Contracts/constexpr-contract-manifest-codegen.cpp : *
+- clang/include/clang/AST/Expr.h : /EvaluateNarrowingSourceWithContracts/
+- clang/include/clang/Sema/Overload.h : *
+- clang/lib/Sema/SemaInit.cpp : *
+- clang/lib/Sema/SemaOverload.cpp : @getNarrowingKind, /param ContractDiags/
+- clang/test/Contracts/braced-init-narrowing-contract.cpp : *
+- clang/test/Contracts/Runnable/braced-init-narrowing-contract-run.cpp : *

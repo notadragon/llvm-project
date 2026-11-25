@@ -394,12 +394,33 @@ static const Expr *IgnoreNarrowingConversion(ASTContext &Ctx,
 ///        from floating point types to integral types should be ignored.
 /// \param AllowRelaxedEval If true constant expression evaluation is relaxed
 ///        to conform MSVC compiler behavior.
+/// \param ContractDiags If given (a braced initializer's narrowing check), a
+///        source whose only non-constant part is a contract predicate is a
+///        constant, judged on its value; its contract problems are reported,
+///        the terminating ones as errors appended here (E225).
 NarrowingKind StandardConversionSequence::getNarrowingKind(
     ASTContext &Ctx, const Expr *Converted, APValue &ConstantValue,
     QualType &ConstantType, bool IgnoreFloatToIntegralConversion,
-    bool AllowRelaxedEval) const {
+    bool AllowRelaxedEval,
+    SmallVectorImpl<PartialDiagnosticAt> *ContractDiags) const {
   assert((Ctx.getLangOpts().CPlusPlus || Ctx.getLangOpts().C23) &&
          "narrowing check outside C++");
+
+  // A constant integral source's value: an integral constant expression, or,
+  // with ContractDiags, one whose only problem is a contract.
+  auto IntegerConstant = [&](const Expr *Initializer,
+                             bool Relaxed) -> std::optional<llvm::APSInt> {
+    if (std::optional<llvm::APSInt> Value =
+            Initializer->getIntegerConstantExpr(Ctx, Relaxed))
+      return Value;
+    APValue Result;
+    if (ContractDiags &&
+        Initializer->EvaluateNarrowingSourceWithContracts(Ctx, Result,
+                                                          *ContractDiags) &&
+        Result.isInt())
+      return Result.getInt();
+    return std::nullopt;
+  };
 
   // C++11 [dcl.init.list]p7:
   //   A narrowing conversion is an implicit conversion ...
@@ -444,7 +465,7 @@ NarrowingKind StandardConversionSequence::getNarrowingKind(
         return NK_Dependent_Narrowing;
 
       if (std::optional<llvm::APSInt> IntConstantValue =
-              Initializer->getIntegerConstantExpr(Ctx)) {
+              IntegerConstant(Initializer, /*Relaxed=*/false)) {
         // Convert the integer to the floating type.
         llvm::APFloat Result(Ctx.getFloatTypeSemantics(ToType));
         Result.convertFromAPInt(*IntConstantValue, IntConstantValue->isSigned(),
@@ -486,8 +507,12 @@ NarrowingKind StandardConversionSequence::getNarrowingKind(
       Expr::EvalResult R;
       if ((Ctx.getLangOpts().C23 && Initializer->EvaluateAsRValue(R, Ctx)) ||
           ((Ctx.getLangOpts().CPlusPlus &&
-            Initializer->isCXX11ConstantExpr(Ctx, ConstantValue,
-                                             AllowRelaxedEval)))) {
+            (Initializer->isCXX11ConstantExpr(Ctx, ConstantValue,
+                                              AllowRelaxedEval) ||
+             (ContractDiags &&
+              Initializer->EvaluateNarrowingSourceWithContracts(
+                  Ctx, ConstantValue, *ContractDiags) &&
+              ConstantValue.isFloat()))))) {
         // Constant!
         if (Ctx.getLangOpts().C23)
           ConstantValue = R.Val;
@@ -577,7 +602,7 @@ NarrowingKind StandardConversionSequence::getNarrowingKind(
       return NK_Dependent_Narrowing;
 
     std::optional<llvm::APSInt> OptInitializerValue =
-        Initializer->getIntegerConstantExpr(Ctx, AllowRelaxedEval);
+        IntegerConstant(Initializer, AllowRelaxedEval);
     if (!OptInitializerValue) {
       // If the bit-field width was dependent, it might end up being small
       // enough to fit in the target type (unless the target type is unsigned

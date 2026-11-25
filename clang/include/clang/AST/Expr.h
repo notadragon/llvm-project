@@ -588,6 +588,19 @@ public:
   bool isCXX11ConstantExpr(const ASTContext &Ctx, APValue &Result,
                            bool AllowRelaxedEval = false) const;
 
+  /// For the narrowing check of a braced initializer, when isCXX11ConstantExpr
+  /// found this source not constant: evaluate it again in a constant context,
+  /// where a contract predicate that is false or not a core constant
+  /// expression does not end the evaluation (E225).  Succeeds, setting
+  /// \p Result, only if the evaluation completes and met such a contract
+  /// problem: the source is then a constant, and the problem is reported --
+  /// under observe as a warning, under a terminating semantic as the errors
+  /// appended to \p ContractDiags for the caller to emit -- once.  Otherwise
+  /// fails and reports nothing.
+  bool EvaluateNarrowingSourceWithContracts(
+      const ASTContext &Ctx, APValue &Result,
+      SmallVectorImpl<PartialDiagnosticAt> &ContractDiags) const;
+
   /// isPotentialConstantExpr - Return true if this function's definition
   /// might be usable in a constant expression in C++11, if it were marked
   /// constexpr. Return false if the function can never produce a constant

@@ -15,7 +15,9 @@
 // function without constexpr.  The case is GCC PR125459 comment 6, there
 // written with -fimplicit-constexpr and a non-constexpr peek.  The same holds
 // for a temporary bound to a reference member of an automatic aggregate, and
-// for a widening braced initializer of an automatic variable.
+// for a widening braced initializer of an automatic variable, which cannot
+// narrow.  A conversion that can narrow evaluates its source for the narrowing
+// check: braced-init-narrowing-contract.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/init-list-backing-array-contract.C
 
