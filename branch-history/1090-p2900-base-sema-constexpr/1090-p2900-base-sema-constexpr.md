@@ -110,6 +110,30 @@ reported again by an evaluation whose expression contains that call, so a
 member initializer or default argument still reports for each use.
 `braced-init-narrowing-contract.cpp` and its run test.
 
+**Nor a substitution, a constraint or an array bound (E226, M9).**  A
+caller that needs the value whatever the assertions find -- a converted
+constant expression in a SFINAE context, a constraint's atomic expression,
+an array bound, an `enable_if` or `diagnose_if` condition -- sets
+`EvalStatus::ContractProblemKeepsValue`.  Its `ContractProblemReport` then
+reports a terminating problem as an error at once and the evaluation keeps
+its value; otherwise the error would travel as a note of a failed
+evaluation, which Sema's `SFINAETrap` turns into a silent substitution
+failure and an array bound into a VLA, so the semantic would change the
+overload selected.  The report goes through `ASTContext::ContractReportContext`,
+which Sema implements (`SemaContract.cpp`): it emits outside any SFINAE
+context (`Sema::EmitKeptValueContractDiagnostics`, also used for the
+narrowing check's errors) and identifies the template substitution or
+instantiation the evaluation runs in, which keys every report -- one
+signature substituted again reports once, each specialization reports, and
+a report where the template is defined covers them all.  A candidate that
+overload resolution does not choose still reports: the substitution
+evaluated it.  The converted-constant-expression path's own narrowing check
+now evaluates with contracts too, so a contract-only template argument is
+judged on its value under every semantic.  The class and its declarations
+in `ASTContext.h`, `Expr.h` and `Sema.h` fall in 1020's and 1060's existing
+segments, and `Sema.cpp`'s installation in 2400's.
+`sfinae-contract-report.cpp` and its run test.
+
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
@@ -182,6 +206,14 @@ the same function runs.
 - clang/include/clang/AST/Expr.h : /EvaluateNarrowingSourceWithContracts/
 - clang/include/clang/Sema/Overload.h : *
 - clang/lib/Sema/SemaInit.cpp : *
-- clang/lib/Sema/SemaOverload.cpp : @getNarrowingKind, /param ContractDiags/
+- clang/lib/Sema/SemaOverload.cpp : @getNarrowingKind, /param ContractDiags/, @BuildConvertedConstantExpression, @EvaluateConvertedConstantExpression
 - clang/test/Contracts/braced-init-narrowing-contract.cpp : *
 - clang/test/Contracts/Runnable/braced-init-narrowing-contract-run.cpp : *
+- clang/include/clang/Sema/Sema.h : #8
+- clang/include/clang/Sema/TemplateDeduction.h : *
+- clang/lib/Sema/SemaConcept.cpp : *
+- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics
+- clang/lib/Sema/SemaExpr.cpp : #15
+- clang/lib/Sema/SemaType.cpp : *
+- clang/test/Contracts/sfinae-contract-report.cpp : *
+- clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *

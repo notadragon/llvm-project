@@ -18790,6 +18790,7 @@ Sema::VerifyIntegerConstantExpression(Expr *E, llvm::APSInt *Result,
   SmallVector<PartialDiagnosticAt> MSWarning;
   EvalResult.Diag = &Notes;
   EvalResult.ExtendedDiag = &MSWarning;
+  EvalResult.ContractProblemKeepsValue = Diagnoser.ContractProblemKeepsValue;
 
   // Try to evaluate the expression, and produce diagnostics explaining why it's
   // not a constant expression as a side-effect.

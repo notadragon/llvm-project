@@ -653,6 +653,16 @@ public:
     /// result.
     bool SkippedContract = false;
 
+    /// Set by the caller of a manifestly constant evaluation whose value the
+    /// program needs whatever its contract assertions find: an array bound
+    /// (M9), and an evaluation that decides a template argument substitution
+    /// or a constraint (E226; a contract never makes an expression
+    /// non-constant, E225).  A terminating contract problem of a completed
+    /// evaluation is then reported as an error at once, through
+    /// ASTContext::ContractReportContext, and the evaluation keeps its value
+    /// instead of failing.
+    bool ContractProblemKeepsValue = false;
+
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant
     /// expression).

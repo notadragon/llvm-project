@@ -6708,9 +6708,17 @@ static ExprResult BuildConvertedConstantExpression(Sema &S, Expr *From,
   // Check for a narrowing implicit conversion.
   bool ReturnPreNarrowingValue = false;
   QualType PreNarrowingType;
-  switch (SCS->getNarrowingKind(
+  // A source whose only non-constant part is a contract predicate is a
+  // constant, judged on its value, and its contract problems are reported
+  // here (E225), so the semantic never decides whether a template argument
+  // narrows (E226).
+  SmallVector<PartialDiagnosticAt, 2> ContractDiags;
+  NarrowingKind NK = SCS->getNarrowingKind(
       S.Context, Result.get(), PreNarrowingValue, PreNarrowingType,
-      /*IgnoreFloatToIntegralConversion*/ false, AllowRelaxedEval)) {
+      /*IgnoreFloatToIntegralConversion*/ false, AllowRelaxedEval,
+      &ContractDiags);
+  S.EmitKeptValueContractDiagnostics(ContractDiags);
+  switch (NK) {
   case NK_Variable_Narrowing:
     // Implicit conversion to a narrower type, and the value is not a constant
     // expression. We'll diagnose this in a moment.
@@ -6829,6 +6837,11 @@ Sema::EvaluateConvertedConstantExpression(Expr *E, QualType T, APValue &Value,
     Kind = ConstantExprKind::NonClassTemplateArgument;
   else
     Kind = ConstantExprKind::Normal;
+
+  // A contract problem neither makes an array bound non-constant (M9) nor
+  // fails a substitution (E226).
+  Eval.ContractProblemKeepsValue =
+      CCE == CCEKind::ArrayBound || isSFINAEContext();
 
   EvalProxy SProxy(*this);
   if (!E->EvaluateAsMandatedConstantExpr(Eval, Context, SProxy, Kind) ||

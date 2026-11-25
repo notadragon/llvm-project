@@ -69,11 +69,11 @@ specific things are *rejected*.
 ## Contents
 - clang/include/clang/Sema/Scope.h : *
 - clang/include/clang/Sema/ScopeInfo.h : #0, #1
-- clang/include/clang/Sema/Sema.h : #2, #3, #4, #8
+- clang/include/clang/Sema/Sema.h : #2, #3, #4, #9
 - clang/lib/Sema/SemaContract.cpp : @isUsingDirectiveInEffect
 - clang/lib/Sema/Scope.cpp : *
 - clang/lib/Sema/SemaCoroutine.cpp : *
-- clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #15, #16, #17, #18
+- clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #16, #17, #18, #19
 - clang/lib/Sema/SemaExprCXX.cpp : #2
 - clang/lib/Sema/SemaLookup.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *

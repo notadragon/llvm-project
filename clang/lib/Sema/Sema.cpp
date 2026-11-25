@@ -370,9 +370,11 @@ Sema::Sema(Preprocessor &pp, ASTContext &ctxt, ASTConsumer &consumer,
   // before any contract is resolved.  CompilerInstance::ExecuteAction has
   // usually done so already (initConfig is idempotent), but a frontend that
   // does not go through it -- ASTUnit, for libclang -- has not.
-  if (getLangOpts().Contracts || getLangOpts().ContractsP4299)
+  if (getLangOpts().Contracts || getLangOpts().ContractsP4299) {
     getLangOpts().ContractOpts.initConfig(
         Diags, SourceMgr.getFileManager().getVirtualFileSystem());
+    installContractReportContext();
+  }
 }
 
 // Anchor Sema's type info to this TU.

@@ -10016,8 +10016,9 @@ static void DiagnoseNarrowingInInitList(Sema &S,
   SmallVector<PartialDiagnosticAt, 2> ContractDiags;
   NarrowingKind NK = getNarrowingKindWithEmbedExpanded(
       S, *SCS, PostInit, ConstantValue, ConstantType, &ContractDiags);
-  for (const PartialDiagnosticAt &D : ContractDiags)
-    S.Diag(D.first, D.second);
+  // Not trapped in the immediate context of a substitution: the problem does
+  // not make the source non-constant, so it is no substitution failure (E226).
+  S.EmitKeptValueContractDiagnostics(ContractDiags);
   switch (NK) {
   case NK_Not_Narrowing:
   case NK_Dependent_Narrowing:

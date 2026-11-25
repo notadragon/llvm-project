@@ -921,7 +921,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_T_F_u_const_enforce
@@ -942,7 +942,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_T_NC_u_const_enforce
@@ -963,7 +963,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_F_T_u_const_enforce
@@ -984,7 +984,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_F_F_u_const_enforce
@@ -1005,7 +1005,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_u_const_enforce
@@ -1026,7 +1026,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_NR_T_u_const_enforce
@@ -1047,7 +1047,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_NR_F_u_const_enforce
@@ -1068,7 +1068,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (p)];  // expected-warning {{variable length arrays in C}}
+  char a[f (p)];
   return sizeof a;
 }
 }  // namespace vla_pp_NR_NC_u_const_enforce
@@ -1089,7 +1089,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_CD_F_k_const_enforce
@@ -1110,7 +1110,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_F_CD_k_const_enforce
@@ -1131,7 +1131,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_CD_NC_k_const_enforce
@@ -1152,7 +1152,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_NC_CD_k_const_enforce
@@ -1173,7 +1173,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_NR_NC_k_const_enforce
@@ -1194,7 +1194,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_NC_NR_k_const_enforce
@@ -1215,7 +1215,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_F_NC_k_const_enforce
@@ -1236,7 +1236,7 @@ f (const int &v)
 int
 use (int p)
 {
-  char a[f (1)];  // expected-warning {{variable length arrays in C}}
+  char a[f (1)];
   return sizeof a;
 }
 }  // namespace vla_pp_NC_F_k_const_enforce

@@ -6409,6 +6409,16 @@ namespace {
 /// by assertion and the location of the outermost call that reached it, so a
 /// member initializer or default argument, whose call is not inside the
 /// expression of the construct using it, still reports for each use.
+///
+/// An evaluation whose caller needs its value whatever the assertions find
+/// (EvalStatus::ContractProblemKeepsValue: an array bound, M9; a template
+/// argument substitution or a constraint, E226) reports a terminating problem
+/// as an error at once, through the ASTContext's ContractReportContext -- so
+/// that Sema does not trap it as a substitution failure -- and keeps its
+/// value.  Every report is identified by the template substitution or
+/// instantiation it was met in too (ContractReportContext): one signature
+/// substituted again reports once, each specialization reports, and a report
+/// made where the template is defined covers every specialization.
 class ContractProblemReport {
   EvalInfo &Info;
   SourceRange Outer;
@@ -6430,7 +6440,8 @@ public:
       Info.ContractProblems.clear();
       return false;
     }
-    return !report(/*NarrowingDiags=*/nullptr);
+    return !report(/*NarrowingDiags=*/nullptr) ||
+           Info.EvalStatus.ContractProblemKeepsValue;
   }
 
   /// For the narrowing check's evaluation of a braced initializer's source:
@@ -6461,23 +6472,69 @@ private:
            !E.isBeforeInTranslationUnitThan(L);
   }
 
+  using ReportedSet = llvm::DenseSet<ASTContext::ReportedContractProblemKey>;
+
+  /// Whether \p Seen holds (S, Loc) for template context \p Context, or for
+  /// none: an evaluation where the template is defined covers them all.
+  static bool reported(const ReportedSet &Seen, const Stmt *S,
+                       SourceLocation Loc, unsigned Context) {
+    return Seen.contains({S, Loc.getRawEncoding(), Context}) ||
+           (Context && Seen.contains({S, Loc.getRawEncoding(), 0}));
+  }
+
+  /// Records (S, Loc) in \p Seen for \p Context; false if it was reported.
+  static bool firstReport(ReportedSet &Seen, const Stmt *S, SourceLocation Loc,
+                          unsigned Context) {
+    if (reported(Seen, S, Loc, Context))
+      return false;
+    Seen.insert({S, Loc.getRawEncoding(), Context});
+    return true;
+  }
+
+  /// Emits a terminating problem of an evaluation that keeps its value.
+  void emitKeptValue(ArrayRef<PartialDiagnosticAt> Diags) {
+    if (ASTContext::ContractReportContext *Reports = Info.Ctx.ContractReports)
+      return Reports->emitKeptValueContractDiagnostics(Diags);
+    for (const PartialDiagnosticAt &D : Diags) {
+      DiagnosticBuilder DB =
+          Info.Ctx.getDiagnostics().Report(D.first, D.second.getDiagID());
+      D.second.Emit(DB);
+    }
+  }
+
   /// Reports the recorded problems; returns whether one terminates.  With
   /// \p NarrowingDiags, for the narrowing check: terminating errors go there.
   bool report(SmallVectorImpl<PartialDiagnosticAt> *NarrowingDiags) {
     bool Terminating = false;
-    auto &Narrowing = Info.Ctx.NarrowingReportedContractProblems;
+    ReportedSet &Narrowing = Info.Ctx.NarrowingReportedContractProblems;
+    ReportedSet &Reported = Info.Ctx.ReportedConstexprContractWarnings;
+    unsigned Context = Info.Ctx.ContractReports
+                           ? Info.Ctx.ContractReports->getTemplateContextID()
+                           : 0;
     for (EvalInfo::ContractProblem &P : Info.ContractProblems) {
       Terminating |= P.Terminating;
-      std::pair<const Stmt *, SourceLocation::UIntTy> Key{
-          P.S, P.Call.getRawEncoding()};
-      if (NarrowingDiags ? P.Call.isValid() && !Narrowing.insert(Key).second
-                         : Narrowing.contains(Key) && contains(P.Call))
+      if (NarrowingDiags
+              ? P.Call.isValid() &&
+                    !firstReport(Narrowing, P.S, P.Call, Context)
+              : reported(Narrowing, P.S, P.Call, Context) && contains(P.Call))
         continue;
       const Expr *Cond = P.S->getCond();
       std::string UserMsg = P.S->getUserMessage(Info.Ctx);
       if (P.Terminating) {
+        // A narrowing check run again where the expression was already
+        // evaluated and reported (an array bound's conversion to size_t,
+        // evaluated where the template is defined and in the substitution)
+        // does not report again.
         if (NarrowingDiags) {
-          NarrowingDiags->append(P.Diags.begin(), P.Diags.end());
+          if (firstReport(Reported, P.S, Outer.getBegin(), Context))
+            NarrowingDiags->append(P.Diags.begin(), P.Diags.end());
+          continue;
+        }
+        // The caller keeps the value and so will not report the problem with
+        // a diagnostic of its own: report it now, once.
+        if (Info.EvalStatus.ContractProblemKeepsValue) {
+          if (firstReport(Reported, P.S, Outer.getBegin(), Context))
+            emitKeptValue(P.Diags);
           continue;
         }
         Info.EvalStatus.DiagEmitted = true;
@@ -6485,9 +6542,7 @@ private:
           Info.EvalStatus.Diag->append(P.Diags.begin(), P.Diags.end());
         continue;
       }
-      if (!Info.Ctx.ReportedConstexprContractWarnings
-               .insert({P.S, Outer.getBegin().getRawEncoding()})
-               .second)
+      if (!firstReport(Reported, P.S, Outer.getBegin(), Context))
         continue;
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
           << !UserMsg.empty() << UserMsg << Cond->getSourceRange();
@@ -24547,6 +24602,9 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   // Build fake call to Callee.
   CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr, This,
                        Call);
+  // The condition of an enable_if or diagnose_if attribute decides overload
+  // resolution or a diagnostic: a contract problem does not decide it (E226).
+  Info.EvalStatus.ContractProblemKeepsValue = true;
   ContractProblemReport Report(Info, this, /*Manifest=*/true);
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);

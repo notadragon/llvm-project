@@ -1,10 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A bound whose only non-constant part is a contract predicate is a constant
-// bound, and the violation is diagnosed (after which Clang recovers by
-// treating the bound as a VLA, hence the extension warning there).  A bound
-// that is not constant apart from its predicate is a VLA, and its predicate
-// is left to run time.
+// bound: the violation is diagnosed and the array is not a VLA (M9), as the
+// static_assert shows -- a contract never makes the bound non-constant.  A
+// bound that is not constant apart from its predicate is a VLA, and its
+// predicate is left to run time.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-array-bound.C
 
@@ -18,8 +18,8 @@ constexpr int f(const int &v)
 }
 
 int use(int p) {
-  char a[f(p)]; // expected-warning {{variable length arrays in C++ are a Clang extension}}
-  // expected-note@-1 {{in call to 'f(p)'}}
+  char a[f(p)]; // expected-note {{in call to 'f(p)'}}
+  static_assert(sizeof a == 1);
   return sizeof a;
 }
 
