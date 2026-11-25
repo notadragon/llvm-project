@@ -71,6 +71,23 @@ the object needs destroying at exit, so a problem just makes it
 non-constant and the object is destroyed, and its destructor's assertions
 evaluated, at run time.  `constexpr-dtor-contracts-constant-destruction.cpp`.
 
+**Only a manifestly constant evaluation reports.**  `InConstantContext` is
+not the test: upstream's generic folding entry points -- `isEvaluatable`,
+`EvaluateAsRValue`, `EvaluateAsInt` and their kin -- are asked to fold "in a
+constant context" by callers that only want to know whether an expression
+folds; code generation calls `isEvaluatable` on every returned expression.
+So each `ContractProblemReport` is told whether its entry point is
+manifest: a constant expression, a constant initializer, a constant
+destruction, an integral constant expression
+(`EvaluateAsMandatedConstantRValue`, behind array bounds and the other
+ICEs) and a static_assert message report; the generic folds do not, and
+for them a recorded problem just makes the fold fail, so the expression is
+evaluated, and its assertions checked, at run time.  Without that, under
+observe, `return f(0);` in an ordinary function warned as if it were
+constant-evaluated.  `constexpr-contract-manifest-codegen.cpp` checks each
+manifest context reports once through code generation, and
+`non-mce-false-precondition.cpp` that the folds report nothing.
+
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
 evaluation opt out entirely -- used where evaluating a predicate would
 change the answer to the question being asked, such as rechecking whether
@@ -139,3 +156,4 @@ the same function runs.
 - clang/test/Contracts/contract-assume-nesting-permutations.cpp : *
 - clang/test/Contracts/contract-discardable-evaluation.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts-constant-destruction.cpp : *
+- clang/test/Contracts/constexpr-contract-manifest-codegen.cpp : *

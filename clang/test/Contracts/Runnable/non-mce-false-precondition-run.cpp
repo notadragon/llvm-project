@@ -14,14 +14,12 @@
 // A precondition that is false for a constant argument, on a constexpr
 // function whose evaluation otherwise completes as a constant, is checked at
 // run time when the call is not manifestly constant-evaluated: an automatic,
-// non-const local initialized by the call, and a call reached through a
-// constexpr function that is called at run time.  The violations are
-// reported once each; enforce aborts at the first and quick_enforce traps.
+// non-const local initialized by the call, a returned call, and a call
+// reached through a constexpr function that is called at run time.  The
+// violations are reported once each; enforce aborts at the first and
+// quick_enforce traps.
 // The compile-time half, with no diagnostic, is
-// ../non-mce-false-precondition.cpp.  Under observe, `int b = h();` also draws
-// a compile-time warning at c's precondition (CLANG-920,
-// ../OpenBugs/non-mce-observe-fold-warning.cpp); the run-time half is
-// unaffected.
+// ../non-mce-false-precondition.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/basic.contract.eval.p17-SMF2.C
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/callerside-checks/ctor.C
@@ -47,6 +45,8 @@ constexpr int f(int x) pre(x > 0) { return x; }
   return x;
 }
 
+[[gnu::noinline]] int r1() { return f(0); }
+
 int main() {
   std::printf("start reports=%d\n", reports);
   std::fflush(stdout);
@@ -61,8 +61,14 @@ int main() {
   std::fflush(stdout);
   // OBSERVE-NEXT: after g1 0 reports=1
 
+  int r = r1();
+  // OBSERVE-NEXT: violation: x > 0
+  std::printf("after r1 %d reports=%d\n", r, reports);
+  std::fflush(stdout);
+  // OBSERVE-NEXT: after r1 0 reports=2
+
   int b = h();
   // OBSERVE-NEXT: violation: x > 5
   std::printf("after h %d reports=%d\n", b, reports);
-  // OBSERVE-NEXT: after h 1 reports=2
+  // OBSERVE-NEXT: after h 1 reports=3
 }

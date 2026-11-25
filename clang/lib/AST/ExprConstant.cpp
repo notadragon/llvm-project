@@ -6275,10 +6275,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     return EvaluateCond(Info, nullptr, E, Result) && Scope.destroy();
   };
 
-  // Outside a manifestly constant-evaluated context -- constant folding, or a
-  // speculative evaluation such as the unused-variable check's -- nothing is
-  // reported: a problem makes the evaluation non-constant, so the check is
-  // emitted and runs at run time.
+  // Outside a constant context -- constant folding, or a speculative
+  // evaluation such as the unused-variable check's -- nothing is reported: a
+  // problem makes the evaluation non-constant, so the check is emitted and
+  // runs at run time.
   if (!Info.InConstantContext) {
     if (!EvaluatePredicate())
       return false;
@@ -6318,7 +6318,10 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // ([basic.contract.eval]).  Record it and continue: whether it is reported
   // depends on the rest of the evaluation.  If that completes, every recorded
   // problem is reported (ContractProblemReport); if it does not, the
-  // expression is not constant-evaluated at all and nothing is.
+  // expression is not constant-evaluated at all and nothing is.  A fold that
+  // is merely asked to run in a constant context records too, and its
+  // ContractProblemReport, not being manifest, turns any problem into a
+  // failure to fold instead.
   //
   // So the predicate's own failure must not end the evaluation.  Evaluate it
   // for real -- it may modify objects of the enclosing evaluation, which is
@@ -6379,14 +6382,25 @@ namespace {
 /// `f(g) == 1` twice, and the two evaluations need not see the same node.
 /// Anything not passed through finish() is discarded.  An evaluation with no
 /// expression (a variable's destruction) is identified by a location.
+///
+/// Only a \p Manifest evaluation -- one the program requires to be constant
+/// (a constant expression, a constant initializer, a constant destruction, an
+/// integral constant expression) -- reports.  InConstantContext does not say
+/// that: the generic folding entry points (EvaluateAsRValue, isEvaluatable,
+/// EvaluateAsInt, ...) are asked to fold "in a constant context" by callers
+/// that only want to know whether an expression folds, code generation among
+/// them.  For such an evaluation a recorded problem only makes it fail,
+/// silently: the expression is evaluated at run time, where its assertions
+/// are checked (CLANG-862, CLANG-920).
 class ContractProblemReport {
   EvalInfo &Info;
   SourceLocation Where;
+  bool Manifest;
 public:
-  ContractProblemReport(EvalInfo &Info, const Expr *Outer)
-      : Info(Info), Where(Outer->getBeginLoc()) {}
-  ContractProblemReport(EvalInfo &Info, SourceLocation Where)
-      : Info(Info), Where(Where) {}
+  ContractProblemReport(EvalInfo &Info, const Expr *Outer, bool Manifest)
+      : Info(Info), Where(Outer->getBeginLoc()), Manifest(Manifest) {}
+  ContractProblemReport(EvalInfo &Info, SourceLocation Where, bool Manifest)
+      : Info(Info), Where(Where), Manifest(Manifest) {}
   ~ContractProblemReport() { Info.ContractProblems.clear(); }
 
   bool finish(bool Success) {
@@ -6395,6 +6409,10 @@ public:
     Info.EvalStatus.SkippedContract |= Info.SkippedContract;
     if (Info.ContractProblems.empty() || !Success)
       return Success;
+    if (!Manifest) {
+      Info.ContractProblems.clear();
+      return false;
+    }
     bool Terminating = false;
     for (EvalInfo::ContractProblem &P : Info.ContractProblems) {
       const Expr *Cond = P.S->getCond();
@@ -23168,7 +23186,7 @@ static bool doEvaluateAsRValue(const Expr *E, Expr::EvalResult &Result,
 
   EvalInfo Info(Ctx, SProxy, Result, EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, E);
+  ContractProblemReport Report(Info, E, /*Manifest=*/SProxy != nullptr);
   return Report.finish(::EvaluateAsRValue(E, Result, Ctx, Info));
 }
 
@@ -23233,7 +23251,7 @@ bool Expr::EvaluateAsInt(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, this);
+  ContractProblemReport Report(Info, this, /*Manifest=*/false);
   return Report.finish(
       ::EvaluateAsInt(this, Result, Ctx, AllowSideEffects, Info));
 }
@@ -23266,7 +23284,7 @@ bool Expr::EvaluateAsFixedPoint(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, this);
+  ContractProblemReport Report(Info, this, /*Manifest=*/false);
   return Report.finish(
       ::EvaluateAsFixedPoint(this, Result, Ctx, AllowSideEffects, Info));
 }
@@ -23310,7 +23328,7 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
   LValue LV;
   CheckedTemporaries CheckedTemps;
 
-  ContractProblemReport Report(Info, this);
+  ContractProblemReport Report(Info, this, /*Manifest=*/false);
   if (!EvaluateLValue(this, LV, Info) || !Info.discardCleanups() ||
       Result.HasSideEffects ||
       !CheckLValueConstantExpression(Info, getExprLoc(),
@@ -23341,7 +23359,12 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   LValue LVal;
   LVal.set(Base);
 
-  ContractProblemReport Report(Info, Loc);
+  // A contract problem of the destructor (a violation, or a predicate that is
+  // not a core constant expression) is reported as in any other constant
+  // evaluation when the destruction must be constant.  Otherwise it only
+  // makes the destruction non-constant, silently: the object is destroyed at
+  // run time, where the assertion is evaluated (CLANG-862).
+  ContractProblemReport Report(Info, Loc, MustBeConstant);
   if (!HandleDestruction(Info, Loc, Base, DestroyedValue, Type) ||
       EStatus.HasSideEffects)
     return false;
@@ -23349,13 +23372,6 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   if (!Info.discardCleanups())
     llvm_unreachable("Unhandled cleanup; missing full expression marker?");
 
-  // A contract problem of the destructor (a violation, or a predicate that is
-  // not a core constant expression) is reported as in any other constant
-  // evaluation when the destruction must be constant.  Otherwise it only
-  // makes the destruction non-constant, silently: the object is destroyed at
-  // run time, where the assertion is evaluated (CLANG-862).
-  if (!MustBeConstant && !Info.ContractProblems.empty())
-    return false;
   return Report.finish(true);
 }
 
@@ -23397,7 +23413,7 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
 
   LValue LVal;
   LVal.set(Base);
-  ContractProblemReport Report(Info, E);
+  ContractProblemReport Report(Info, E, /*Manifest=*/true);
   // C++23 [intro.execution]/p5
   // A full-expression is [...] a constant-expression
   // So we need to make sure temporary objects are destroyed after having
@@ -23480,7 +23496,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   Info.setEvaluatingDecl(VD, EStatus.Val);
   Info.InConstantContext = IsConstantInitialization;
   Info.EvaluateContracts = EvaluateContracts;
-  ContractProblemReport Report(Info, E);
+  ContractProblemReport Report(Info, E, IsConstantInitialization);
 
   LValue LVal;
   LVal.set(VD);
@@ -23793,7 +23809,7 @@ static ICEDiag CheckEvalInICE(const Expr* E, const ASTContext &Ctx) {
                 EvaluationMode::ConstantExpression);
 
   Info.InConstantContext = true;
-  ContractProblemReport Report(Info, E);
+  ContractProblemReport Report(Info, E, /*Manifest=*/true);
   if (!Report.finish(::EvaluateAsRValue(E, EVResult, Ctx, Info)) ||
       EVResult.HasSideEffects || !EVResult.Val.isInt())
     return ICEDiag(IK_NotICE, E->getBeginLoc());
@@ -24314,7 +24330,7 @@ Expr::getIntegerConstantExpr(const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = true;
-  ContractProblemReport Report(Info, this);
+  ContractProblemReport Report(Info, this, /*Manifest=*/true);
 
   if (!Report.finish(
           ::EvaluateAsInt(this, ExprResult, Ctx, SE_AllowSideEffects, Info)))
@@ -24447,7 +24463,7 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   // Build fake call to Callee.
   CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr, This,
                        Call);
-  ContractProblemReport Report(Info, this);
+  ContractProblemReport Report(Info, this, /*Manifest=*/true);
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);
   return Report.finish(Evaluate(Value, Info, this) && Scope.destroy() &&
@@ -24739,7 +24755,7 @@ static bool EvaluateCharRangeAsStringImpl(const Expr *, T &Result,
   Info.InConstantContext = true;
 
   LValue String;
-  ContractProblemReport Report(Info, SizeExpression);
+  ContractProblemReport Report(Info, SizeExpression, /*Manifest=*/true);
   FullExpressionRAII Scope(Info);
   APSInt SizeValue;
   if (!::EvaluateInteger(SizeExpression, SizeValue, Info))
