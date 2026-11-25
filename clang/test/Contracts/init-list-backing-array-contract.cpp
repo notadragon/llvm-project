@@ -13,9 +13,11 @@
 // or observe, and the precondition is checked at run time
 // (Runnable/init-list-backing-array-contract-run.cpp).  peek_rt is the same
 // function without constexpr.  The case is GCC PR125459 comment 6, there
-// written with -fimplicit-constexpr and a non-constexpr peek.
+// written with -fimplicit-constexpr and a non-constexpr peek.  The same holds
+// for a temporary bound to a reference member of an automatic aggregate, and
+// for a widening braced initializer of an automatic variable.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-init-list-backing-array-contract.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/init-list-backing-array-contract.C
 
 #include <initializer_list>
 
@@ -41,4 +43,20 @@ unsigned k(int n) {
   R r{n};
   std::initializer_list<int> l{r.peek(0), r.peek(1)};
   return l.size();
+}
+
+// A temporary bound to a reference member of an automatic aggregate.
+struct S {
+  const int &m;
+};
+
+int aggregate_ref_member(const R &r) {
+  S s{r.peek(0)};
+  return s.m;
+}
+
+// A widening braced initializer, with no temporary.
+long widening(const R &r) {
+  long x{r.peek(0)};
+  return x;
 }

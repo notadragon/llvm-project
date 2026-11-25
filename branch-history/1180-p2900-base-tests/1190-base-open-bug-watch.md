@@ -120,3 +120,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/constexpr-volatile-through-nonvolatile.cpp : *
 - clang/test/Contracts/init-list-backing-array-contract.cpp : *
 - clang/test/Contracts/Runnable/init-list-backing-array-contract-run.cpp : *
+- clang/test/Contracts/non-mce-false-precondition.cpp : *
+- clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
+- clang/test/Contracts/OpenBugs/non-mce-observe-fold-warning.cpp : *
