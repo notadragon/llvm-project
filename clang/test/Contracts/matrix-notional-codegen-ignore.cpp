@@ -1270,3 +1270,43 @@ pick ()
   return t<char> (nullptr);
 }
 }  // namespace sfinae_bound_ignore
+
+// --------------------------------------------------------------------------
+// A template argument fs (sizeof (T) + 4) converted to char, a value that fits, in the same SFINAE position: the conversion's narrowing check and the argument's evaluation are one report, however often the substitution converts it, and the substitution succeeds (E225, E226 (a)).  Under ignore.
+// Compiled through code generation.
+// --------------------------------------------------------------------------
+namespace sfinae_targ_char_ignore {
+constexpr int
+fs (int v)
+  pre (v < 5)
+{
+  return v;
+}
+
+template <char>
+struct XC
+{
+};
+
+template <class T>
+constexpr int
+t (XC<fs (sizeof (T) + 4)> *)
+{
+  return 1;
+}
+
+template <class T>
+constexpr int
+t (...)
+{
+  return 2;
+}
+
+static_assert (t<char> (nullptr) == 1);
+
+int
+pick ()
+{
+  return t<char> (nullptr);
+}
+}  // namespace sfinae_targ_char_ignore
