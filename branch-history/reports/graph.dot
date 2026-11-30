@@ -16,6 +16,7 @@ digraph branch_history {
   "1170-p2900-base-lambdas";
   "1180-p2900-base-tests";
   "1190-base-open-bug-watch";
+  "1200-p2900-base-format";
   "1500-p4451";
   "2200-libcontracts";
   "2400-p3595";
@@ -79,6 +80,7 @@ digraph branch_history {
   "6410-p3100-check-assign-overlap";
   "6900-cross-paper-options";
   "6970-refinable-body-tests";
+  "6980-contracts-format-extensions";
   "6990-p3100-user-docs";
   "6995-contract-violation-information";
   "6996-contracts-option-docs";
@@ -176,6 +178,12 @@ digraph branch_history {
   "4800-p4298" -> "6970-refinable-body-tests";
   "5000-p4299" -> "6970-refinable-body-tests";
   "6000-p3100-core" -> "6970-refinable-body-tests";
+  "1200-p2900-base-format" -> "6980-contracts-format-extensions";
+  "1500-p4451" -> "6980-contracts-format-extensions";
+  "4000-p3098" -> "6980-contracts-format-extensions";
+  "4200-p3400-core" -> "6980-contracts-format-extensions";
+  "4600-p4283" -> "6980-contracts-format-extensions";
+  "5000-p4299" -> "6980-contracts-format-extensions";
   "6000-p3100-core" -> "6990-p3100-user-docs";
   "6060-p3100-msan-runtime" -> "6990-p3100-user-docs";
   "6110-p3100-check-null-and-alignment" -> "6990-p3100-user-docs";

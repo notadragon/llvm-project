@@ -15,6 +15,7 @@
 | 1170 | 1170-p2900-base-lambdas | +668/-74 | +3117/-0 | 73 | -- |
 | 1180 | 1180-p2900-base-tests | +0/-0 | +6728/-0 | 140 | -- |
 | 1190 | 1190-base-open-bug-watch | +0/-0 | +2430/-0 | 74 | 1180-p2900-base-tests |
+| 1200 | 1200-p2900-base-format | +1065/-4 | +0/-0 | 14 | -- |
 | 1500 | 1500-p4451 | +212/-0 | +881/-0 | 24 | 1000-p2900-base-basic, 1020-p2900-base-ast, 1040-p2900-base-parse, 1060-p2900-base-sema-core, 1160-p2900-base-libcxx |
 | 2200 | 2200-libcontracts | +1847/-6 | +498/-0 | 36 | -- |
 | 2400 | 2400-p3595 | +2241/-0 | +3447/-0 | 193 | -- |
@@ -78,8 +79,9 @@
 | 6410 | 6410-p3100-check-assign-overlap | +162/-0 | +644/-0 | 15 | 6000-p3100-core, 6110-p3100-check-null-and-alignment |
 | 6900 | 6900-cross-paper-options | +348/-1 | +1902/-0 | 94 | 2900-umbrella-option, 3000-p3097, 3300-p3290, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283, 4800-p4298, 5000-p4299, 5200-p4301, 6000-p3100-core |
 | 6970 | 6970-refinable-body-tests | +0/-0 | +1532/-0 | 17 | 1100-p2900-base-codegen, 2400-p3595, 3000-p3097, 4200-p3400-core, 4230-p3400-facet-allowed-semantics, 4800-p4298, 5000-p4299, 6000-p3100-core |
+| 6980 | 6980-contracts-format-extensions | +454/-0 | +0/-0 | 8 | 1200-p2900-base-format, 1500-p4451, 4000-p3098, 4200-p3400-core, 4600-p4283, 5000-p4299 |
 | 6990 | 6990-p3100-user-docs | +201/-0 | +0/-0 | 2 | 6000-p3100-core, 6060-p3100-msan-runtime, 6110-p3100-check-null-and-alignment, 6410-p3100-check-assign-overlap |
 | 6995 | 6995-contract-violation-information | +106/-0 | +911/-0 | 26 | 1000-p2900-base-basic, 1020-p2900-base-ast, 1160-p2900-base-libcxx, 2200-libcontracts, 2400-p3595, 2900-umbrella-option, 3300-p3290, 3600-p3099, 4200-p3400-core, 4800-p4298, 5000-p4299, 6000-p3100-core, 6900-cross-paper-options |
 | 6996 | 6996-contracts-option-docs | +171/-0 | +0/-0 | 1 | 4930-p4405-analysis, 1500-p4451, 6900-cross-paper-options, 6990-p3100-user-docs, 6995-contract-violation-information |
-| 9900 | 9900-fork-metadata | +13508/-0 | +0/-0 | 171 | -- |
+| 9900 | 9900-fork-metadata | +13694/-0 | +0/-0 | 173 | -- |
 | 9999 | 9999-unknown | +0/-0 | +0/-0 | 0 | -- |
