@@ -807,3 +807,108 @@ owner's.
 
 - +/^\/\/ RUN: not %\{cc\} -std=c\+\+26 -fcontracts-p3400 -fno-contracts-p4451 2>&1 \\$/
 - +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/lib/Format/FormatToken.h#0
+
+clang-format's contract token types.  P3098's capture-list types (piece 1)
+and P4283's requires-clause type (piece 3), each with its comment, are
+`6980-contracts-format-extensions`'s; the rest is `1200-p2900-base-format`'s.
+
+- +/^  \/\* P3098: a contract's capture list \*\//
+- +/^  TYPE\(ContractLParen\)/
+- +/^  \/\* P4283: a contract's requires-clause \*\//
+- +/^  TYPE\(ContractSpecifierKeyword\)/
+
+## clang/lib/Format/FormatToken.h#1
+
+The contract keywords' identifiers: P4299's C spellings (piece 1) are
+`6980-contracts-format-extensions`'s.
+
+- +/^    \/\/ P4299: the C spellings\.$/
+
+## clang/lib/Format/FormatToken.h#2
+
+The contract keywords' members: P4299's C spellings (piece 1) are
+`6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P4299: the C spellings\.$/
+
+## clang/lib/Format/FormatToken.h#3
+
+The three spelling predicates.  Each one's P4299 test of the C spelling
+(pieces 1, 3 and 5) is `6980-contracts-format-extensions`'s; the rest is
+`1200-p2900-base-format`'s.
+
+- +/^    \/\/ P4299: _Pre and _Post\.$/
+- +/^    return false;$/#1
+- +/^    \/\/ P4299: _Post\.$/
+- +/^    return false;$/#2
+- +/^    \/\/ P4299: _ContractAssert\.$/
+- +/^    return false;$/#3
+
+## clang/lib/Format/UnwrappedLineParser.h#0
+
+The contract parsing members: `skipBalancedContractGroup` with its comment
+(piece 1) is `6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P3098, P3400\/P4451\.$/
+- +/^  bool canFollowContractKeyword\(\);$/
+
+## clang/lib/Format/UnwrappedLineParser.cpp#3.0
+
+`contractsEnabledFor`: P4299's C spellings, recognized in C too (piece 1),
+are `6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P4299: the C spellings are reserved in C and C\+\+ alike\.$/
+- +/^  return ContractsStandard;$/
+
+## clang/lib/Format/UnwrappedLineParser.cpp#3.3
+
+`canFollowContractKeyword`: what may follow the keyword besides the
+predicate and an attribute -- P3098's capture list, P4283's requires-clause
+and P3400/P4451's label (piece 1) -- is
+`6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P3098: what can follow a capture list or attribute-specifier/
+- +/^  FormatTok = Tokens->setPosition\(StoredPosition\);$/
+
+## clang/lib/Format/UnwrappedLineParser.cpp#3.6
+
+`parseContractAssertion`: the label, requires-clause and capture list
+between the keyword and the attribute-specifier-seq (piece 1) are
+`6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P3400\/P4451: a label or assertion-control-specifier, balanced as a$/
+- +/^  while \(FormatTok->is\(tok::l_square\)\) \/\/ attribute-specifier-seq$/
+
+## clang/lib/Format/TokenAnnotator.cpp#3
+
+`contractSpaceRequiredBefore`: the spacing around a label, a capture list
+and a requires-clause (piece 1) is `6980-contracts-format-extensions`'s.
+
+- +/^  \/\/ P3400\/P4451: the predicate's '\(' follows a label as it follows the$/
+- +/^  return std::nullopt;$/
+
+## clang/lib/Format/TokenAnnotator.cpp#6
+
+`canBreakBefore`: no break around a capture list or a requires-clause's
+keyword (piece 1) is `6980-contracts-format-extensions`'s.
+
+- +/^    \/\/ P3098, P4283: nor around a capture list or a requires-clause's$/
+- +/^  }$/
+
+## clang/lib/Format/ContinuationIndenter.cpp#0.1
+
+`getContractSequenceLength`: stepping over a label, a capture list and a
+requires-clause on the way to the predicate (piece 1) is
+`6980-contracts-format-extensions`'s.
+
+- +/^      \/\/ P3400\/P4451: step over a label, which can hold braces\.$/
+- +/^      Tok = Tok->Next;$/
+
+## clang/unittests/Format/CMakeLists.txt#0
+
+The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
+`6980-contracts-format-extensions`'s.
+
+- +/^  FormatTestContractsExtensions\.cpp$/

@@ -4984,6 +4984,136 @@ TEST_F(TokenAnnotatorTest, UnderstandsContractAssertions) {
   EXPECT_FALSE(Tokens[5]->is(TT_ContractAssertKeyword)) << Tokens;
 }
 
+TEST_F(TokenAnnotatorTest, UnderstandsContractExtensions) {
+  auto Tokens = annotate("int f(int x) pre<audit>(x > 0);");
+  ASSERT_EQ(Tokens.size(), 17u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[7], tok::less, TT_TemplateOpener);
+  EXPECT_TOKEN(Tokens[9], tok::greater, TT_TemplateCloser);
+  EXPECT_TOKEN(Tokens[10], tok::l_paren, TT_ContractLParen);
+
+  Tokens = annotate("int f(int x) _Pre(x > 0) _Post(r: r > 0);");
+  ASSERT_EQ(Tokens.size(), 22u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[12], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[15], tok::colon, TT_ContractResultColon);
+
+  Tokens = annotate("void g() { _ContractAssert(x); }");
+  ASSERT_EQ(Tokens.size(), 12u) << Tokens;
+  EXPECT_TOKEN(Tokens[5], tok::identifier, TT_ContractAssertKeyword);
+
+  // A template named like a keyword is no label.
+  Tokens = annotate("auto f() -> const pre<int> &;");
+  ASSERT_EQ(Tokens.size(), 13u) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  Tokens = annotate("auto f() -> std::vector<post<int>>;");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  Tokens = annotate("auto f() -> typename pre<T>::type;");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  Tokens = annotate("auto x = pre<int>(y);");
+  ASSERT_EQ(Tokens.size(), 12u) << Tokens;
+  EXPECT_FALSE(Tokens[3]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  // The C spellings in C, and before C++26; labels only from C++26.
+  Tokens =
+      annotate("int f(int x) _Pre(x > 0);", getLLVMStyle(FormatStyle::LK_C));
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  auto Style = getLLVMStyle();
+  Style.Standard = FormatStyle::LS_Cpp20;
+  Tokens = annotate("int f(int x) _Pre(x > 0);", Style);
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  Tokens = annotate("int f(int x) pre<audit>(x);", Style);
+  ASSERT_EQ(Tokens.size(), 15u) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  // P3098 capture lists and P4283 requires-clauses.
+  Tokens = annotate("void cap(int *p) post [p] (r: *p == r);");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_TOKEN(Tokens[7], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[8], tok::l_square, TT_ContractCaptureLSquare);
+  EXPECT_TOKEN(Tokens[10], tok::r_square, TT_ContractCaptureRSquare);
+  EXPECT_TOKEN(Tokens[11], tok::l_paren, TT_ContractLParen);
+  EXPECT_TOKEN(Tokens[13], tok::colon, TT_ContractResultColon);
+
+  Tokens =
+      annotate("template <class T> void g(T x) pre requires C<T> (x > 0);");
+  ASSERT_EQ(Tokens.size(), 24u) << Tokens;
+  EXPECT_TOKEN(Tokens[11], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[12], tok::kw_requires, TT_ContractRequiresClause);
+  EXPECT_TOKEN(Tokens[17], tok::l_paren, TT_ContractLParen);
+  EXPECT_FALSE(Tokens[16]->ClosesRequiresClause) << Tokens;
+
+  Tokens = annotate("void cap(int *p) post [p] (r: *p == r) { return; }");
+  EXPECT_TOKEN(Tokens[19], tok::l_brace, TT_FunctionLBrace);
+
+  // After a label.
+  Tokens = annotate("int f(int x) post<l> [x] (r: r > x);");
+  ASSERT_EQ(Tokens.size(), 22u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[10], tok::l_square, TT_ContractCaptureLSquare);
+  EXPECT_TOKEN(Tokens[12], tok::r_square, TT_ContractCaptureRSquare);
+  EXPECT_TOKEN(Tokens[13], tok::l_paren, TT_ContractLParen);
+
+  // A subscript after a C-style cast is no capture list.
+  Tokens = annotate("y = (int)post[i];");
+  ASSERT_EQ(Tokens.size(), 11u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractCaptureLSquare)) << Tokens;
+  Tokens = annotate("sum += (double)pre[k] * 2;");
+  ASSERT_EQ(Tokens.size(), 13u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractCaptureLSquare)) << Tokens;
+
+  Tokens = annotate("y = (int)post[i][j];");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractCaptureLSquare)) << Tokens;
+
+  // Nor, after a cast, are a label and a capture list before a '('.
+  Tokens = annotate("y = (T)pre<int>(x);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  Tokens = annotate("y = (F)post[i](x);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractCaptureLSquare)) << Tokens;
+
+  // A comment after a capture list.
+  Tokens = annotate("void cap(int *p) post [p] /* c */ (r: r > 0);");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_TOKEN(Tokens[10], tok::r_square, TT_ContractCaptureRSquare);
+  EXPECT_TOKEN(Tokens[12], tok::l_paren, TT_ContractLParen);
+
+  // A capture list on a lambda.
+  Tokens =
+      annotate("auto l = [](int *p) post [p] (r: r == *p) { return *p; };");
+  EXPECT_TOKEN(Tokens[11], tok::l_square, TT_ContractCaptureLSquare);
+  EXPECT_TOKEN(Tokens[22], tok::l_brace, TT_LambdaLBrace);
+
+  // A requires-expression as the constraint ends at its '}'.
+  Tokens = annotate(
+      "template <class T> void g(T x) pre requires requires { x.f(); } "
+      "(x.f() > 0);");
+  ASSERT_EQ(Tokens.size(), 33u) << Tokens;
+  EXPECT_TOKEN(Tokens[12], tok::kw_requires, TT_ContractRequiresClause);
+  EXPECT_TOKEN(Tokens[22], tok::l_paren, TT_ContractLParen);
+  Tokens =
+      annotate("template <class T> T g(T x) post requires requires { x.f(); } "
+               "(r: r > 0);");
+  ASSERT_EQ(Tokens.size(), 31u) << Tokens;
+  EXPECT_TOKEN(Tokens[22], tok::l_paren, TT_ContractLParen);
+  EXPECT_TOKEN(Tokens[24], tok::colon, TT_ContractResultColon);
+  Tokens =
+      annotate("template <class T> void g(T x) pre requires requires (T t) "
+               "{ t.f(); } (x);");
+  ASSERT_EQ(Tokens.size(), 31u) << Tokens;
+  EXPECT_TOKEN(Tokens[26], tok::l_paren, TT_ContractLParen);
+}
+
 } // namespace
 } // namespace format
 } // namespace clang

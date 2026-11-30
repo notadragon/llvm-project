@@ -189,6 +189,8 @@ private:
   void parseConstraintExpression();
   bool contractsEnabledFor(const FormatToken &Tok) const;
   FormatToken *getNextNonCommentToken();
+  // P3098, P3400/P4451.
+  bool skipBalancedContractGroup(FormatToken *&Tok);
   bool canFollowContractKeyword();
   bool endsFunctionDeclarator() const;
   bool tryToParseContractAssertion();

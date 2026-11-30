@@ -4210,6 +4210,11 @@ void UnwrappedLineParser::parseConstraintExpression() {
 bool UnwrappedLineParser::contractsEnabledFor(const FormatToken &Tok) const {
   if (!IsCpp)
     return false;
+  // P4299: the C spellings are reserved in C and C++ alike.
+  if (Tok.isOneOf(Keywords.kw__Pre, Keywords.kw__Post,
+                  Keywords.kw__ContractAssert)) {
+    return true;
+  }
   return ContractsStandard;
 }
 
@@ -4221,6 +4226,36 @@ FormatToken *UnwrappedLineParser::getNextNonCommentToken() {
   return Tok;
 }
 
+/// P3098, P3400/P4451: with \p Tok at the '<' of a label or the '[' of a
+/// capture list, advance it to the matching '>' or ']', or return false if a
+/// ';' or the end comes first.  The lexer splits '>>'.  Inside a label,
+/// bracketed groups (where a '>' can be an operator, or a label's braces) are
+/// skipped whole.
+bool UnwrappedLineParser::skipBalancedContractGroup(FormatToken *&Tok) {
+  const bool IsAngle = Tok->is(tok::less);
+  int Depth = 1;
+  do {
+    Tok = getNextNonCommentToken();
+    // Never read past the end: a directive's token source asserts.
+    if (Tok->isOneOf(tok::semi, tok::eof))
+      return false;
+    if (Tok->isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
+      if (!IsAngle)
+        ++Depth;
+      else if (!skipBalancedContractGroup(Tok))
+        return false;
+    } else if (Tok->isOneOf(tok::r_paren, tok::r_square, tok::r_brace)) {
+      if (!IsAngle)
+        --Depth;
+    } else if (IsAngle && Tok->is(tok::less)) {
+      ++Depth;
+    } else if (IsAngle && Tok->is(tok::greater)) {
+      --Depth;
+    }
+  } while (Depth > 0);
+  return true;
+}
+
 /// With FormatTok at a contract keyword, whether the next token can follow
 /// one: the predicate's '(' or an attribute-specifier-seq's '[['.
 bool UnwrappedLineParser::canFollowContractKeyword() {
@@ -4229,6 +4264,37 @@ bool UnwrappedLineParser::canFollowContractKeyword() {
   bool Result =
       Tok->is(tok::l_paren) ||
       (Tok->is(tok::l_square) && getNextNonCommentToken()->is(tok::l_square));
+  // P3098: what can follow a capture list or attribute-specifier: the
+  // predicate's '(' or an attribute's '[['.  A '[' is never the end.
+  auto PredicateOrAttributeFollows = [this] {
+    const FormatToken *Next = getNextNonCommentToken();
+    return Next->is(tok::l_paren) ||
+           (Next->is(tok::l_square) &&
+            getNextNonCommentToken()->is(tok::l_square));
+  };
+  // P3098: a capture list (or an attribute-specifier-seq), if the
+  // predicate's '(' or an attribute follows it; otherwise the '[' is a
+  // subscript, as in `(int)post[i]` or `(int)post[i][j]`.  P4283: a
+  // requires-clause.
+  if (Tok->is(tok::kw_requires)) {
+    Result = true;
+  } else if (Tok->is(tok::l_square) && !Result) {
+    Tokens->setPosition(StoredPosition);
+    Tok = getNextNonCommentToken();
+    Result = skipBalancedContractGroup(Tok) && PredicateOrAttributeFollows();
+  }
+  // P3400/P4451: a label or assertion-control-specifier, if what follows
+  // its '>' can follow a keyword.  Otherwise the '<' opens a template
+  // argument list, as in a trailing return type `-> pre<int> &`.
+  if (Tok->is(tok::less) && skipBalancedContractGroup(Tok)) {
+    Tok = getNextNonCommentToken();
+    // P3098, P4283: a capture list (or an attribute's '[[') or a
+    // requires-clause can follow a label too.
+    if (Tok->is(tok::l_square))
+      Result = skipBalancedContractGroup(Tok) && PredicateOrAttributeFollows();
+    else
+      Result = Tok->isOneOf(tok::l_paren, tok::kw_requires);
+  }
   FormatTok = Tokens->setPosition(StoredPosition);
   return Result;
 }
@@ -4429,6 +4495,44 @@ void UnwrappedLineParser::parseContractAssertion(TokenType KeywordType) {
   const bool IsPost = Keywords.isPostconditionSpelling(*FormatTok);
   FormatTok->setFinalizedType(KeywordType);
   nextToken();
+  // P3400/P4451: a label or assertion-control-specifier, balanced as a
+  // template argument list is.
+  if (FormatTok->is(tok::less)) {
+    nextToken();
+    parseBracedList(/*IsAngleBracket=*/true);
+  }
+  // P4283: a requires-clause.  Not TT_RequiresClause, whose
+  // RequiresClausePosition handling would break the specifier apart; it ends
+  // at the predicate's '(' (parseConstraintExpression stops at a second
+  // top-level parenthesis).
+  if (FormatTok->is(tok::kw_requires)) {
+    FormatTok->setFinalizedType(TT_ContractRequiresClause);
+    nextToken();
+    // A leading requires-expression ends at its '}'; parseConstraintExpression
+    // would read on into the predicate.  (One after '&&' or '||' still does.)
+    if (FormatTok->is(tok::kw_requires)) {
+      parseRequiresExpression();
+      if (FormatTok->isOneOf(tok::ampamp, tok::pipepipe)) {
+        FormatTok->setFinalizedType(TT_BinaryOperator);
+        nextToken();
+        parseConstraintExpression();
+      }
+    } else {
+      parseConstraintExpression();
+    }
+  }
+  // P3098: a capture list -- a '[' not starting an attribute.
+  if (FormatTok->is(tok::l_square) &&
+      Tokens->peekNextToken(/*SkipComment=*/true)->isNot(tok::l_square)) {
+    FormatTok->setFinalizedType(TT_ContractCaptureLSquare);
+    nextToken();
+    parseSquare(/*SkipLambda=*/true);
+    FormatToken *RSquare = FormatTok->Previous;
+    while (RSquare && RSquare->is(tok::comment))
+      RSquare = RSquare->Previous;
+    if (RSquare && RSquare->is(tok::r_square))
+      RSquare->setFinalizedType(TT_ContractCaptureRSquare);
+  }
   while (FormatTok->is(tok::l_square)) // attribute-specifier-seq
     parseSquare();
   if (FormatTok->isNot(tok::l_paren))
