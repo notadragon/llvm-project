@@ -3721,6 +3721,38 @@ the configuration (without a prefix: `Auto`).
 
 
 
+(breakbeforecontractspecifiers)=
+
+**BreakBeforeContractSpecifiers** (`BreakBeforeContractSpecifiersStyle`) {versionbadge}`clang-format 24` {ref}`¶ <BreakBeforeContractSpecifiers>`
+
+: The function-contract-specifier (`pre` / `post`) breaking style to
+  use.
+
+  Possible values:
+
+  - `BBCSS_WhenBroken` (in configuration: `WhenBroken`)
+    Keep the specifiers on the declarator's line when they all fit there;
+    otherwise put each on its own line.
+
+    ```c++
+    int f(int x) pre(x > 0) post(r: r > x);
+
+    int very_long_function_name_here(int argument_one, int argument_two)
+        pre(argument_one > 0)
+        post(result: result > argument_one);
+    ```
+
+  - `BBCSS_Always` (in configuration: `Always`)
+    Always put each specifier on its own line.
+
+    ```c++
+    int f(int x)
+        pre(x > 0)
+        post(r: r > x);
+    ```
+
+
+
 (breakbeforeinlineasmcolon)=
 
 **BreakBeforeInlineASMColon** (`BreakBeforeInlineASMColonStyle`) {versionbadge}`clang-format 16` {ref}`¶ <BreakBeforeInlineASMColon>`
@@ -7464,6 +7496,15 @@ the configuration (without a prefix: `Auto`).
     AfterControlStatements: true
     AfterFunctionDefinitionName: true
   ```
+
+  - `bool AfterContractKeywords` If `true`, put a space between a contract keyword (`pre`,
+    `post`, `contract_assert`) and the opening parenthesis of its
+    predicate.
+
+    ```c++
+    true:                                  false:
+    int f(int x) pre (x > 0);       vs.    int f(int x) pre(x > 0);
+    ```
 
   - `bool AfterControlStatements` If `true`, put space between control statement keywords
     (for/if/while...) and opening parentheses.

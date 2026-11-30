@@ -2453,6 +2453,32 @@ struct FormatStyle {
   /// \version 12
   BreakBeforeConceptDeclarationsStyle BreakBeforeConceptDeclarations;
 
+  /// Different ways to break before function-contract-specifiers.
+  enum BreakBeforeContractSpecifiersStyle : int8_t {
+    /// Keep the specifiers on the declarator's line when they all fit there;
+    /// otherwise put each on its own line.
+    /// \code
+    ///   int f(int x) pre(x > 0) post(r: r > x);
+    ///
+    ///   int very_long_function_name_here(int argument_one, int argument_two)
+    ///       pre(argument_one > 0)
+    ///       post(result: result > argument_one);
+    /// \endcode
+    BBCSS_WhenBroken,
+    /// Always put each specifier on its own line.
+    /// \code
+    ///   int f(int x)
+    ///       pre(x > 0)
+    ///       post(r: r > x);
+    /// \endcode
+    BBCSS_Always,
+  };
+
+  /// The function-contract-specifier (`pre` / `post`) breaking style to
+  /// use.
+  /// \version 24
+  BreakBeforeContractSpecifiersStyle BreakBeforeContractSpecifiers;
+
   /// Different ways to break ASM parameters.
   enum BreakBeforeInlineASMColonStyle : int8_t {
     /// No break before inline ASM colon.
@@ -5476,6 +5502,14 @@ struct FormatStyle {
   ///     AfterFunctionDefinitionName: true
   /// \endcode
   struct SpaceBeforeParensCustom {
+    /// If `true`, put a space between a contract keyword (`pre`,
+    /// `post`, `contract_assert`) and the opening parenthesis of its
+    /// predicate.
+    /// \code
+    ///    true:                                  false:
+    ///    int f(int x) pre (x > 0);       vs.    int f(int x) pre(x > 0);
+    /// \endcode
+    bool AfterContractKeywords;
     /// If `true`, put space between control statement keywords
     /// (for/if/while...) and opening parentheses.
     /// \code
@@ -5563,15 +5597,16 @@ struct FormatStyle {
     bool BeforeNonEmptyParentheses;
 
     SpaceBeforeParensCustom()
-        : AfterControlStatements(false), AfterForeachMacros(false),
-          AfterFunctionDeclarationName(false),
+        : AfterContractKeywords(false), AfterControlStatements(false),
+          AfterForeachMacros(false), AfterFunctionDeclarationName(false),
           AfterFunctionDefinitionName(false), AfterIfMacros(false),
           AfterNot(false), AfterOverloadedOperator(false),
           AfterPlacementOperator(true), AfterRequiresInClause(false),
           AfterRequiresInExpression(false), BeforeNonEmptyParentheses(false) {}
 
     bool operator==(const SpaceBeforeParensCustom &Other) const {
-      return AfterControlStatements == Other.AfterControlStatements &&
+      return AfterContractKeywords == Other.AfterContractKeywords &&
+             AfterControlStatements == Other.AfterControlStatements &&
              AfterForeachMacros == Other.AfterForeachMacros &&
              AfterFunctionDeclarationName ==
                  Other.AfterFunctionDeclarationName &&
@@ -6259,6 +6294,7 @@ struct FormatStyle {
            BreakBeforeCloseBracketLoop == R.BreakBeforeCloseBracketLoop &&
            BreakBeforeCloseBracketSwitch == R.BreakBeforeCloseBracketSwitch &&
            BreakBeforeConceptDeclarations == R.BreakBeforeConceptDeclarations &&
+           BreakBeforeContractSpecifiers == R.BreakBeforeContractSpecifiers &&
            BreakBeforeInlineASMColon == R.BreakBeforeInlineASMColon &&
            BreakBeforeReturnType == R.BreakBeforeReturnType &&
            BreakBeforeTemplateCloser == R.BreakBeforeTemplateCloser &&

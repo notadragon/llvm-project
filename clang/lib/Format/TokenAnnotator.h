@@ -243,6 +243,10 @@ private:
 
   bool spaceRequiredBeforeParens(const FormatToken &Right) const;
 
+  std::optional<bool>
+  contractSpaceRequiredBefore(const FormatToken &Left,
+                              const FormatToken &Right) const;
+
   bool spaceRequiredBetween(const AnnotatedLine &Line, const FormatToken &Left,
                             const FormatToken &Right) const;
 
