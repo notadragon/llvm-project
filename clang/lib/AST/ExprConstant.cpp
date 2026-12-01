@@ -6471,8 +6471,11 @@ public:
       Info.ContractProblems.clear();
       return false;
     }
-    return !report(/*NarrowingDiags=*/nullptr) ||
-           Info.EvalStatus.ContractProblemKeepsValue;
+    if (!report(/*NarrowingDiags=*/nullptr) ||
+        Info.EvalStatus.ContractProblemKeepsValue)
+      return true;
+    Info.EvalStatus.ContractProblemFailed = true;
+    return false;
   }
 
   /// For the narrowing check's evaluation of a braced initializer's source:

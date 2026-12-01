@@ -663,6 +663,13 @@ public:
     /// instead of failing.
     bool ContractProblemKeepsValue = false;
 
+    /// Set by a manifestly constant evaluation that completed and failed
+    /// only because of a contract problem under a terminating semantic.  The
+    /// violation is diagnosed, but a contract never makes an expression
+    /// non-constant (E225): such an immediate invocation does not make the
+    /// enclosing function immediate-escalating (E243).
+    bool ContractProblemFailed = false;
+
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant
     /// expression).

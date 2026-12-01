@@ -19118,7 +19118,10 @@ ExprResult Sema::CheckForImmediateInvocation(ExprResult E, FunctionDecl *Decl) {
       Cached = std::move(Eval.Val);
       return true;
     }
-    return false;
+    // A contract violation does not make the invocation non-constant, and so
+    // never escalates (DECISIONS.md E243): the invocation is diagnosed where
+    // it is.
+    return Eval.ContractProblemFailed;
   };
 
   if (!E.get()->isValueDependent() &&

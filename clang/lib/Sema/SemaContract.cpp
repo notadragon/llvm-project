@@ -45,6 +45,7 @@
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/Support/SaveAndRestore.h"
 
 using namespace clang;
 using namespace sema;
@@ -4022,6 +4023,13 @@ void Sema::InstantiateContractSpecifier(
       dyn_cast_if_present<CXXMethodDecl>(Instantiation));
 
   Sema::ContextRAII SavedContext(*this, Instantiation);
+  // A function's preconditions and postconditions are not its function-body
+  // ([dcl.contract.func]), so an immediate invocation in them never makes the
+  // function immediate-escalating ([expr.const]): one that is not a constant
+  // expression is ill-formed, in a specialization as in a non-template
+  // function (DECISIONS.md E243).
+  llvm::SaveAndRestore NotEscalating(
+      currentEvaluationContext().InImmediateEscalatingFunctionContext, false);
   Sema::CXXThisScopeRAII ThisScope(
       SemaRef, Method ? Method->getParent() : nullptr,
       Method ? Method->getMethodQualifiers().withConst() : Qualifiers{},
@@ -4345,6 +4353,10 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 
   RebuildFunctionContracts Rebuilder(*this, true);
   Rebuilder.LocalsOf = FD;
+  // Not the function-body: no immediate escalation (as in
+  // InstantiateContractSpecifier).
+  llvm::SaveAndRestore NotEscalating(
+      currentEvaluationContext().InImmediateEscalatingFunctionContext, false);
 
   QualType Replacement;
   auto CheckFunctionReturnType = [&](SourceLocation Loc) -> bool {

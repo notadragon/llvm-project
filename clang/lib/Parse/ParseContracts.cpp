@@ -905,6 +905,10 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
   EnterExpressionEvaluationContext EC(
       Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
+  // A precondition or postcondition is not the function-body: an immediate
+  // invocation in it never makes the function immediate-escalating (E243).
+  Actions.currentEvaluationContext().InImmediateEscalatingFunctionContext =
+      false;
 
   DeclStmt *CapturesDeclStmt = nullptr;
   if (!CaptureDecls.empty()) {
