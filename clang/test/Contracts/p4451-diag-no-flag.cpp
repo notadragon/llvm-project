@@ -1,6 +1,6 @@
 // RUN: %clangxx -std=c++26 -fno-contracts-p4451 %libcxx_flags -fsyntax-only -Xclang -verify %s
 // RUN: %clangxx -std=c++26 -fcontracts -fcontracts-p4451 -fno-contracts-p4451 %libcxx_flags -fsyntax-only -Xclang -verify %s
-// RUN: %clangxx -std=c++23 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++23 -Wno-c++26-extensions -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // P4451: without -fcontracts-p4451 (or -fcontracts-p3400, which implies

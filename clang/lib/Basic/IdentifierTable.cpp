@@ -150,10 +150,13 @@ static KeywordStatus getKeywordStatusHelper(const LangOptions &LangOpts,
   case KEYCOROUTINES:
     return LangOpts.Coroutines ? KS_Enabled : KS_Unknown;
   case KEYCONTRACTS:
-    // C spells it _ContractAssert (P4299; <stdcontracts.h> maps the C++
-    // spelling to it), and before C++11 it is an ordinary identifier.
-    return (LangOpts.Contracts && LangOpts.CPlusPlus11) ? KS_Enabled
-                                                        : KS_Unknown;
+    // A keyword in C++26 and later whether or not contracts are enabled, and
+    // in every C++ mode with -fcontracts (notadragon_wg21 DECISIONS.md
+    // E227.8).  C spells it _ContractAssert (P4299; <stdcontracts.h> maps the
+    // C++ spelling to it).
+    return (LangOpts.CPlusPlus && (LangOpts.Contracts || LangOpts.CPlusPlus26))
+               ? KS_Enabled
+               : KS_Unknown;
   case KEYCONTRACTSP3400:
     return LangOpts.ContractsP3400 ? KS_Enabled : KS_Unknown;
   case KEYCONTRACTSP4299:

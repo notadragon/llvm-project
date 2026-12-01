@@ -9241,6 +9241,11 @@ private:
   /// any of their spellings -- or std::nullopt if it is none.
   std::optional<ContractKind> getContractKeyword(const Token &T) const;
 
+  /// Diagnose the use of contract keyword \p T, of kind \p CK, as a C++26
+  /// feature: an extension before C++26 (-Wc++26-extensions), an
+  /// incompatibility with earlier standards in C++26 (-Wpre-c++26-compat).
+  void DiagnoseContractKeywordCompat(const Token &T, ContractKind CK);
+
   /// Whether \p T begins a function-contract-specifier (pre or post).
   bool isFunctionContractKeyword(const Token &T) const {
     std::optional<ContractKind> K = getContractKeyword(T);

@@ -1,4 +1,4 @@
-// RUN: %clang -std=c++23 -fcontracts-p4451 -fno-contracts-p3850 -fno-contracts-p3400 -fsyntax-only -Xclang -verify %s 2>&1 \
+// RUN: %clang -std=c++23 -Wno-c++26-extensions -fcontracts-p4451 -fno-contracts-p3850 -fno-contracts-p3400 -fsyntax-only -Xclang -verify %s 2>&1 \
 // RUN:   | FileCheck --allow-empty --check-prefix=QUIET %s
 
 // DECISIONS.md E175: -fcontracts-p3850, -fcontracts-p3400 and

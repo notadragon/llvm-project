@@ -1,4 +1,4 @@
-// RUN: %clang -std=c++23 -fno-contracts -fcontracts-p3400 -fcontracts -fsyntax-only -Xclang -verify %s 2>&1 \
+// RUN: %clang -std=c++23 -Wno-c++26-extensions -fno-contracts -fcontracts-p3400 -fcontracts -fsyntax-only -Xclang -verify %s 2>&1 \
 // RUN:   | FileCheck --allow-empty %s
 
 // DECISIONS.md E175-E177: the contracts option rule.  The last of

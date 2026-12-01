@@ -8,8 +8,8 @@
 // RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p3850 -Xclang -verify=off -DVALUE=202611L
 // RUN: %{cc} -std=c++2d -fno-contracts -Xclang -verify=none -DNONE
 // RUN: %{cc} -std=c++26 -fcontracts-p3097 -Xclang -verify=on -DVALUE=202612L
-// RUN: %{cc} -std=c++23 -fcontracts -Xclang -verify=off -DVALUE=202502L
-// RUN: %{cc} -std=c++23 -fcontracts-p3097 -Xclang -verify=on -DVALUE=202612L
+// RUN: %{cc} -std=c++23 -Wno-c++26-extensions -fcontracts -Xclang -verify=off -DVALUE=202502L
+// RUN: %{cc} -std=c++23 -Wno-c++26-extensions -fcontracts-p3097 -Xclang -verify=on -DVALUE=202612L
 //
 // RUN: %clang_cc1 -std=c++2d -fcontracts -fsyntax-only -verify=on -DVALUE=202612L %s
 // RUN: %clang_cc1 -std=c++2d -fcontracts -fno-contracts-p3097 -fsyntax-only -verify=off -DVALUE=202611L %s

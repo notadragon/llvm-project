@@ -13,9 +13,9 @@
 // RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p4451 -fno-contracts-p4451 -Xclang -verify=off -DOFF
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fno-contracts-p4451 -fsyntax-only -verify=off -DOFF -DSTANDIN %s
 //
-// RUN: %{cc} -std=c++23 -fcontracts -Xclang -verify=off -DOFF -DBELOW
-// RUN: %{cc} -std=c++20 -fcontracts -Xclang -verify=off -DOFF -DBELOW
-// RUN: %clang_cc1 -std=c++23 -fcontracts -fsyntax-only -verify=off -DOFF -DBELOW -DSTANDIN %s
+// RUN: %{cc} -std=c++23 -Wno-c++26-extensions -fcontracts -Xclang -verify=off -DOFF -DBELOW
+// RUN: %{cc} -std=c++20 -Wno-c++26-extensions -fcontracts -Xclang -verify=off -DOFF -DBELOW
+// RUN: %clang_cc1 -std=c++23 -Wno-c++26-extensions -fcontracts -fsyntax-only -verify=off -DOFF -DBELOW -DSTANDIN %s
 //
 // RUN: %{cc} -std=c++26 -fno-contracts -Xclang -verify=none -DNONE
 //

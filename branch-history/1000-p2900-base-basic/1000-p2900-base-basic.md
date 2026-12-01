@@ -16,6 +16,12 @@ Nothing here does anything on its own, which is the point -- it is the
 header layer that lets the AST, parser, Sema and CodeGen commits that follow
 refer to the same types.
 
+`contract_assert` is a keyword in C++26 and later whether or not contracts
+are enabled, and in every C++ mode with `-fcontracts` (a C++26 keyword
+offered as an extension, like the others Clang offers early); `pre` and
+`post` stay identifiers with special meaning.  C spells the keyword
+`_ContractAssert` (P4299).
+
 One thing in here is worth a reviewer's attention: the
 `AllContractSemanticsMask*` constants name P3100's `assume`, P4298's
 noexcept-terminating semantics and P4405's `prove` and `diagnose` even
@@ -52,3 +58,4 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 - clang/test/Contracts/lit.local.cfg : *
 - clang/test/Contracts/Runnable/lit.local.cfg : *
 - clang/test/Contracts/README.txt : *
+- clang/test/CXX/drs/cwg3088.cpp : *

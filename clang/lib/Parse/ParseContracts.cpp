@@ -41,15 +41,15 @@ Parser::getContractKeyword(const Token &T) const {
   if (T.is(tok::kw__ContractAssert))
     return ContractKind::Assert;
 
-  // We offer the reserved keywords as identifiers in C++11 mode.
-  if (!getLangOpts().CPlusPlus11 ||
-      (T.isNot(tok::identifier) && !T.is(tok::kw_contract_assert)))
-    return std::nullopt;
-
-  // contract_assert is a keyword only where it is enabled (as __contract_assert
-  // it is one in every C++11 mode), so it needs no language check here.
+  // contract_assert is a keyword only where it is enabled -- C++26 and later,
+  // or any C++ mode with -fcontracts (as __contract_assert it is one in every
+  // C++11 mode) -- so it needs no language check here.
   if (T.is(tok::kw_contract_assert))
     return ContractKind::Assert;
+
+  // pre and post are identifiers with special meaning from C++11 on.
+  if (!getLangOpts().CPlusPlus11 || T.isNot(tok::identifier))
+    return std::nullopt;
 
   const IdentifierInfo *II = T.getIdentifierInfo();
   assert(II && "Missing identifier info");
@@ -73,6 +73,36 @@ Parser::getContractKeyword(const Token &T) const {
     return ContractKind::Post;
 
   return std::nullopt;
+}
+
+/// Contracts are a C++26 feature, so each use of a standard spelling --
+/// pre, post or contract_assert -- before C++26 (with -fcontracts) is an
+/// extension (notadragon_wg21 DECISIONS.md E228.5), diagnosed once per
+/// contract assertion as Clang does for the other C++26 features.  The
+/// reserved spellings __pre, __post and __contract_assert are this
+/// implementation's own, available in every C++11 mode, and draw nothing;
+/// neither do C's keywords (P4299).
+void Parser::DiagnoseContractKeywordCompat(const Token &T, ContractKind CK) {
+  if (!getLangOpts().CPlusPlus)
+    return;
+  const IdentifierInfo *II = T.getIdentifierInfo();
+  if (!II || II->getName().starts_with("__"))
+    return;
+  unsigned Index = 0;
+  switch (CK) {
+  case ContractKind::Pre:
+    Index = 0;
+    break;
+  case ContractKind::Post:
+    Index = 1;
+    break;
+  case ContractKind::Assert:
+    Index = 2;
+    break;
+  case ContractKind::Implicit:
+    return;
+  }
+  DiagCompat(T, diag_compat::contract_assertions) << Index;
 }
 
 void Parser::LateParseFunctionContractSpecifierSeq(CachedTokens &Toks) {
@@ -342,8 +372,10 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
 StmtResult Parser::ParseContractAssertStatement() {
   assert((Tok.is(tok::kw_contract_assert) || Tok.is(tok::kw__ContractAssert)) &&
          "Not a contract assert statement");
-  // The extension spelling __contract_assert is a keyword whether or not
-  // contracts are enabled; without them it cannot be used.
+  // contract_assert is a keyword in C++26 and later, and the extension
+  // spelling __contract_assert in every C++11 mode, whether or not contracts
+  // are enabled; without them neither can be used, which is said once rather
+  // than left to a cascade of parse errors.
   if (Tok.is(tok::kw_contract_assert) && !getLangOpts().Contracts) {
     Diag(Tok, diag::err_contract_assert_requires_contracts)
         << Tok.getIdentifierInfo();
@@ -352,6 +384,7 @@ StmtResult Parser::ParseContractAssertStatement() {
   }
   const ContractKind CK = ContractKind::Assert;
   const char *CKStr = getContractKeywordStr(CK);
+  DiagnoseContractKeywordCompat(Tok, CK);
   SourceLocation KeywordLoc = ConsumeToken();
 
   ExprResult LabelExpr, RequiresClauseExpr;
@@ -515,6 +548,7 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   SmallVector<ContractStmt *, 4> Contracts;
   while (isFunctionContractKeyword(Tok)) {
     ContractKind CK = *getContractKeyword(Tok);
+    DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
     Contracts.push_back(ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
@@ -1114,6 +1148,7 @@ void Parser::ParseLexedFunctionContracts(
   while (isFunctionContractKeyword(Tok)) {
     assert(Actions.CurContext == FunctionToPush &&
            "contracts are parsed in the function's context");
+    DiagnoseContractKeywordCompat(Tok, CK);
     ContractKind CK = *getContractKeyword(Tok);
     SourceLocation KeywordLoc = ConsumeToken();
     Contracts.push_back(

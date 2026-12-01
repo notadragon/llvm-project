@@ -41,6 +41,13 @@ contract checks while the declarator carries cached contracts
 `ActOnLateParsedFunctionContracts` once they are attached.
 `self-name-in-own-contract.cpp` covers both halves.
 
+`contract_assert` is a keyword in C++26 whether or not contracts are
+enabled, so with them disabled an assertion statement gets one "requires
+'-fcontracts'" error rather than a cascade.  Before C++26, with
+`-fcontracts`, each `pre`, `post` and `contract_assert` draws a
+`-Wc++26-extensions` warning (`-Wpre-c++26-compat` in C++26), as Clang's
+other C++26 features do; the reserved `__` spellings draw nothing.
+
 Re-parsing later means **rebuilding the scopes the contract was written
 in**, which is what `ContractEnterScopeKind` enumerates: the prototype
 scope, the parameter scope, `this`, and the function scope, entered in
@@ -110,7 +117,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
-- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @LateParseAngleBracketedTokens, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractSpecifier, @ParseContractLabelAndRequiresClause, @ParseContractOpenParen, @ParseContractResultName, @ParseContractPredicateAndFinish, @ParseLexedFunctionCont*
+- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @LateParseAngleBracketedTokens, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractSpecifier, @DiagnoseContractKeywordCompat, @ParseContractLabelAndRequiresClause, @ParseContractOpenParen, @ParseContractResultName, @ParseContractPredicateAndFinish, @ParseLexedFunctionCont*
 - clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12
 - clang/lib/Parse/ParseDeclCXX.cpp : #0, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18
 - clang/lib/Parse/ParseStmt.cpp : *
@@ -132,3 +139,6 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
 - clang/test/Contracts/extension-pre-without-contracts.cpp : *
 - clang/test/Contracts/pre-without-parenthesis.cpp : *
+- clang/test/Contracts/contract-assert-keyword-cxx26-no-contracts.cpp : *
+- clang/test/Contracts/contract-assert-keyword-cxx98-fcontracts.cpp : *
+- clang/test/Contracts/contracts-pre-cxx26-extension-warning.cpp : *

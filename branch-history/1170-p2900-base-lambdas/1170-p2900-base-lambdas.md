@@ -134,3 +134,4 @@ None outward.
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
 - clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *
+- clang/test/Contracts/lambda-contract-pre-cxx26-extension-warning.cpp : *

@@ -1771,8 +1771,6 @@ def err_postcondition_captures_on_non_post : Error<
   "captures are only allowed on postconditions, not on '%0'">;
 
 // P4283 requires clause diagnostics
-def err_contract_assert_requires_contracts : Error<
-  "%0 requires '-fcontracts'">;
 def err_contract_requires_clause_require_flag : Error<
   "requires clauses on contract assertions require '-fcontracts-p4283'">;
 
@@ -1786,6 +1784,11 @@ def err_contract_terminating_require_flag : Error<
 def warn_contract_on_parameter_declarator : Warning<
   "contract on a parameter declarator is ignored">,
   InGroup<IgnoredAttributes>;
+
+defm contract_assertions : CXX26Compat<
+  "%select{preconditions|postconditions|assertion statements}0 are">;
+def err_contract_assert_requires_contracts : Error<
+  "%0 requires '-fcontracts'">;
 
 def err_contract_on_non_function : Error<
   "'%0' can only appear on a function declaration">;

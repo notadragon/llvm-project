@@ -1,5 +1,6 @@
 // Without -fcontracts the facility is inactive: __cpp_contracts is undefined and
-// pre/post/contract_assert are ordinary identifiers, not keywords.
+// pre/post are ordinary identifiers.  contract_assert is a keyword in C++26
+// all the same (contract-assert-keyword-cxx26-no-contracts.cpp).
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s
 // expected-no-diagnostics
 
@@ -9,5 +10,4 @@
 
 int pre = 1;
 int post = 2;
-int contract_assert = 3;
-int use() { return pre + post + contract_assert; }
+int use() { return pre + post; }

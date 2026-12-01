@@ -1,5 +1,5 @@
 // RUN: %clangxx -std=c++17 %libcxx_flags -fsyntax-only -Xclang -verify %s
-// RUN: %clangxx -std=c++17 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++17 -Wno-c++26-extensions -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // expected-no-diagnostics
 
 // libc++'s <contracts> is empty below C++20 (its interface names
