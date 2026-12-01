@@ -524,7 +524,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   Record.AddSourceLocation(S->getRParenLoc());
   Record.AddStmt(S->getCond());
   if (S->hasResultName())
-    Record.AddStmt(S->getResultNameDeclStmt());
+    Record.AddStmt(S->getContractResultBindingDeclStmt());
   if (S->hasMessage())
     Record.AddStmt(S->getMessageExpr());
   if (S->hasLabel())

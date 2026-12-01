@@ -144,9 +144,9 @@ TEST_F(RegistryTest, CanConstructNoArgs) {
 
 TEST_F(RegistryTest, ContractMatchers) {
   for (StringRef Name :
-       {"contractStmt", "contractSpecifierDecl", "resultNameDecl",
-        "postconditionCaptureDecl", "hasContractSpecifier", "hasAnyContract", "hasResultName",
-        "forEachContract", "isPrecondition", "isPostcondition",
+       {"contractStmt", "contractSpecifierDecl", "contractResultBindingDecl",
+        "postconditionCaptureDecl", "hasContractSpecifier", "hasAnyContract",
+        "hasResultName", "forEachContract", "isPrecondition", "isPostcondition",
         "isContractAssert", "hasFunctionContracts"})
     EXPECT_TRUE(lookupMatcherCtor(Name).has_value()) << Name.str();
 

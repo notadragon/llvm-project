@@ -50,7 +50,7 @@ Neither compiler enforced it until this branch did.
 ## Compile gap
 Needs `1060-p2900-base-sema-core` for the contract-scope stack
 (`PushContractScope`, `getCurrentContractEntry`, `isContractAssertionContext`)
-and for `ResultNameDecl` attachment; it precedes this commit.
+and for `ContractResultBindingDecl` attachment; it precedes this commit.
 
 **No stubs are owed forward.**  Everything here is a rule applied on an
 existing path -- `BuildDeclarationNameExpr`, `DiagnoseConstAssignment` --

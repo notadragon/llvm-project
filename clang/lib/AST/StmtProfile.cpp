@@ -135,7 +135,7 @@ namespace {
           return;
         }
 
-        if (const auto *RND = dyn_cast<ResultNameDecl>(D)) {
+        if (const auto *RND = dyn_cast<ContractResultBindingDecl>(D)) {
           // Pointer equality cannot be used on result names either, since the
           // result name on different declarations should be considered
           // equivalent.

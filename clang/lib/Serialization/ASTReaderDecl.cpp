@@ -456,7 +456,7 @@ public:
   void VisitOMPRequiresDecl(OMPRequiresDecl *D);
   void VisitOMPCapturedExprDecl(OMPCapturedExprDecl *D);
   void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
-  void VisitResultNameDecl(ResultNameDecl *RND);
+  void VisitContractResultBindingDecl(ContractResultBindingDecl *RND);
   void VisitContractSpecifierDecl(ContractSpecifierDecl *CSD);
 };
 } // namespace clang
@@ -902,7 +902,8 @@ void ASTDeclReader::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
   D->setIsPackExpansion(Record.readInt());
 }
 
-void ASTDeclReader::VisitResultNameDecl(ResultNameDecl *RND) {
+void ASTDeclReader::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *RND) {
   // Must mirror the writer (VisitValueDecl) so the result type is restored.
   VisitValueDecl(RND);
   RND->setFunctionScopeDepth(Record.readInt());
@@ -4321,8 +4322,8 @@ Decl *ASTReader::ReadDeclRecord(GlobalDeclID ID) {
   case DECL_FILE_SCOPE_ASM:
     D = FileScopeAsmDecl::CreateDeserialized(Context, ID);
     break;
-  case DECL_RESULT_NAME:
-    D = ResultNameDecl::CreateDeserialized(Context, ID);
+  case DECL_CONTRACT_RESULT_BINDING:
+    D = ContractResultBindingDecl::CreateDeserialized(Context, ID);
     break;
   case DECL_POSTCONDITION_CAPTURE:
     D = PostconditionCaptureDecl::CreateDeserialized(Context, ID);

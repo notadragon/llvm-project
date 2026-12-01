@@ -532,8 +532,8 @@ static Cl::Kinds ClassifyDecl(ASTContext &Ctx, const Decl *D) {
   else
     islvalue =
         isa<VarDecl, FieldDecl, IndirectFieldDecl, BindingDecl, MSGuidDecl,
-            UnnamedGlobalConstantDecl, TemplateParamObjectDecl, ResultNameDecl>(
-            D) ||
+            UnnamedGlobalConstantDecl, TemplateParamObjectDecl,
+            ContractResultBindingDecl>(D) ||
         (Ctx.getLangOpts().CPlusPlus &&
          (isa<FunctionDecl, MSPropertyDecl, FunctionTemplateDecl>(D)));
 

@@ -2542,7 +2542,7 @@ void Sema::populateContractSemanticState(ContractStmt *CS) {
 }
 
 StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
-                                     Expr *Cond, ResultNameDecl *RND,
+                                     Expr *Cond, ContractResultBindingDecl *RND,
                                      ParsedAttributes &ContractAttrs,
                                      Expr *MessageExpr, Expr *LabelExpr,
                                      DeclStmt *Captures, Expr *RequiresClause,
@@ -2760,11 +2760,10 @@ static bool isOwnParameterScope(Scope *S, const ParmVarDecl *PVD) {
 
 /// ActOnResultNameDeclarator - Called from Parser::ParseFunctionDeclarator()
 /// to introduce parameters into function prototype scope.
-ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
-                                                QualType RetType,
-                                                SourceLocation IDLoc,
-                                                IdentifierInfo *II,
-                                                unsigned FunctionScopeDepth) {
+ContractResultBindingDecl *
+Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType RetType,
+                                SourceLocation IDLoc, IdentifierInfo *II,
+                                unsigned FunctionScopeDepth) {
   assert(II && "ResultName requires an identifier");
 
   bool IsInvalid = false;
@@ -2796,9 +2795,9 @@ ResultNameDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
   if (HasInventedPlaceholderTypes)
     RetType = Context.getAutoType(DeducedKind::DeducedAsDependent, QualType(),
                                   AutoTypeKeyword::Auto);
-  auto *New =
-      ResultNameDecl::Create(Context, CurContext, IDLoc, II, RetType,
-                             HasInventedPlaceholderTypes, FunctionScopeDepth);
+  auto *New = ContractResultBindingDecl::Create(
+      Context, CurContext, IDLoc, II, RetType, HasInventedPlaceholderTypes,
+      FunctionScopeDepth);
 
   if (IsInvalid)
     New->setInvalidDecl();
@@ -2979,7 +2978,7 @@ getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
     if (!V->isLocalVarDeclOrParm())
       return {};
     VD = V->getCanonicalDecl();
-  } else if (!isa<ResultNameDecl>(VD)) {
+  } else if (!isa<ContractResultBindingDecl>(VD)) {
     return {};
   }
   [[maybe_unused]] ValueDecl *OldVD = const_cast<ValueDecl *>(Var);
@@ -4365,7 +4364,9 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
     return false;
   };
 
-  SmallVector<std::pair<ResultNameDecl *, ResultNameDecl *>> Transformed;
+  SmallVector<
+      std::pair<ContractResultBindingDecl *, ContractResultBindingDecl *>>
+      Transformed;
 
   for (auto *RND : FD->getContracts()->result_names()) {
     if (Replacement.isNull()) {
@@ -4586,7 +4587,7 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   // function
   //  call and the unqualified-id is the result name ([dcl.contract.res]) in a
   //  postcondition assertion,
-  if (isa<ResultNameDecl>(VD))
+  if (isa<ContractResultBindingDecl>(VD))
     return CC_ApplyConst;
 
   // -- a structured binding of type T whose corresponding variable is declared

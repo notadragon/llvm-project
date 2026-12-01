@@ -7126,7 +7126,7 @@ bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
 template <class Emitter>
 bool Compiler<Emitter>::visitPostconditions(const FunctionDecl *F) {
   const ContractSpecifierDecl *Contracts = F->getContracts();
-  const ResultNameDecl *RND = Contracts->getCanonicalResultName();
+  const ContractResultBindingDecl *RND = Contracts->getCanonicalResultName();
   std::optional<unsigned> ResultOffset;
   if (RND && ReturnType) {
     ResultOffset = this->allocateLocalPrimitive(RND, *ReturnType,
@@ -8779,7 +8779,8 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
   // A result name that visitPostconditions did not bind to a local denotes
   // the returned object, which the function constructs through its RVO
   // pointer.
-  if (isa<ResultNameDecl>(D) && !Locals.contains(D) && PostconditionLabel) {
+  if (isa<ContractResultBindingDecl>(D) && !Locals.contains(D) &&
+      PostconditionLabel) {
     if (DiscardResult)
       return true;
     return this->emitRVOPtr(E);

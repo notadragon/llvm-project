@@ -1152,8 +1152,8 @@ const internal::VariadicDynCastAllOfMatcher<Decl, CXXDeductionGuideDecl>
     cxxDeductionGuideDecl;
 
 const internal::VariadicDynCastAllOfMatcher<Stmt, ContractStmt> contractStmt;
-const internal::VariadicDynCastAllOfMatcher<Decl, ResultNameDecl>
-    resultNameDecl;
+const internal::VariadicDynCastAllOfMatcher<Decl, ContractResultBindingDecl>
+    contractResultBindingDecl;
 const internal::VariadicDynCastAllOfMatcher<Decl, PostconditionCaptureDecl>
     postconditionCaptureDecl;
 const internal::VariadicDynCastAllOfMatcher<Decl, ContractSpecifierDecl>

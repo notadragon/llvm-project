@@ -1341,7 +1341,7 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
 
       if (auto *BD = R.getAsSingle<BindingDecl>())
         Var = BD;
-      else if (auto *RND = R.getAsSingle<ResultNameDecl>())
+      else if (auto *RND = R.getAsSingle<ContractResultBindingDecl>())
         Var = RND;
       else if (R.getAsSingle<FieldDecl>()) {
         Diag(C->Loc, diag::err_capture_class_member_does_not_name_variable)
@@ -1389,7 +1389,7 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
       continue;
 
     // A result name has no underlying variable and is always local.
-    VarDecl *Underlying = isa<ResultNameDecl>(Var)
+    VarDecl *Underlying = isa<ContractResultBindingDecl>(Var)
                               ? nullptr
                               : Var->getPotentiallyDecomposedVarDecl();
 

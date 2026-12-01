@@ -47,8 +47,8 @@ constant expression, and so a violation too
 
 **Reading a result name needs a hole in `findCompleteObject`.**  A
 postcondition names the return value of a call that, at constant-evaluation
-time, has no object to point at -- so `ResultNameDecl` is resolved against
-the call frame's temporary for it, and `EvalInfo` grows a `ResultSlot` /
+time, has no object to point at -- so `ContractResultBindingDecl` is resolved
+against the call frame's temporary for it, and `EvalInfo` grows a `ResultSlot` /
 `ResultValue` pair to carry it.  The `FIXME` there is honest: the
 validation on that path is thinner than the rest.
 
@@ -152,7 +152,7 @@ captures, which a return must not destroy before the postconditions read
 them.
 
 ## Compile gap
-Needs `1020-p2900-base-ast` for `ContractStmt` and `ResultNameDecl`,
+Needs `1020-p2900-base-ast` for `ContractStmt` and `ContractResultBindingDecl`,
 `1060-p2900-base-sema-core` for the semantic resolution `ensureCESemantic`
 performs, and `1000-p2900-base-basic` for the semantic enumeration; all
 three precede it.

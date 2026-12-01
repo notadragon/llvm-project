@@ -7850,10 +7850,10 @@ static void CheckIfAnyEnclosingLambdasMustCaptureAnyPotentialCaptures(
 
     // A result name has no underlying variable and is never a constant
     // expression.
-    VarDecl *UnderlyingVar = isa<ResultNameDecl>(Var)
+    VarDecl *UnderlyingVar = isa<ContractResultBindingDecl>(Var)
                                  ? nullptr
                                  : Var->getPotentiallyDecomposedVarDecl();
-    if (!UnderlyingVar && !isa<ResultNameDecl>(Var))
+    if (!UnderlyingVar && !isa<ContractResultBindingDecl>(Var))
       return;
 
     // If we have a capture-capable lambda for the variable, go ahead and

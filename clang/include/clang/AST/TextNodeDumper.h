@@ -441,7 +441,7 @@ public:
   void VisitOpenACCRoutineDeclAttr(const OpenACCRoutineDeclAttr *A);
   void VisitOMPCaptureKindAttr(const OMPCaptureKindAttr *A);
   void VisitEmbedExpr(const EmbedExpr *S);
-  void VisitResultNameDecl(const ResultNameDecl *D);
+  void VisitContractResultBindingDecl(const ContractResultBindingDecl *D);
   void VisitPostconditionCaptureDecl(const PostconditionCaptureDecl *D);
   void VisitContractSpecifierDecl(const ContractSpecifierDecl *D);
   void VisitContractStmt(const ContractStmt *S);

@@ -22,7 +22,7 @@ fields `VisitDecl` writes.  Written in the natural order the reader takes
 record layout silently desynchronises from there.  The comment in the
 writer says so; the ordering is load-bearing.
 
-**`ResultNameDecl` is serialized through `VisitValueDecl`, not
+**`ContractResultBindingDecl` is serialized through `VisitValueDecl`, not
 `VisitNamedDecl`.**  It is a `ValueDecl`, and going through the narrower
 base drops its type -- which survives the round trip as a null and then
 crashes template instantiation of the postcondition after a module import,

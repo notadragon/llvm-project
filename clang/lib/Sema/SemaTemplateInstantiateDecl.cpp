@@ -4896,13 +4896,14 @@ Decl *TemplateDeclInstantiator::VisitPostconditionCaptureDecl(
   return NewD;
 }
 
-Decl *TemplateDeclInstantiator::VisitResultNameDecl(ResultNameDecl *D) {
+Decl *TemplateDeclInstantiator::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *D) {
   QualType NewType = SemaRef.SubstType(D->getType(), TemplateArgs,
                                        D->getLocation(), D->getDeclName());
   if (NewType.isNull())
     NewType = D->getType();
 
-  ResultNameDecl *NewRND = SemaRef.ActOnResultNameDeclarator(
+  ContractResultBindingDecl *NewRND = SemaRef.ActOnResultNameDeclarator(
       ContractKind::Post, nullptr, NewType, D->getLocation(),
       D->getIdentifier(), D->getFunctionScopeDepth());
   NewRND->setDeclContext(Owner);
@@ -7451,8 +7452,10 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
   // function-level arguments; but the specifier now has a new result name,
   // and the predicate must name that one, or constant evaluation, which binds
   // the new one, cannot read it.
-  if (isa<ResultNameDecl>(D) && !ParentDependsOnArgs &&
-      !cast<ResultNameDecl>(D)->getType()->isInstantiationDependentType()) {
+  if (isa<ContractResultBindingDecl>(D) && !ParentDependsOnArgs &&
+      !cast<ContractResultBindingDecl>(D)
+           ->getType()
+           ->isInstantiationDependentType()) {
     if (CurrentInstantiationScope)
       if (auto *Found = CurrentInstantiationScope->getInstantiationOfIfExists(D))
         if (auto *Inst = dyn_cast_if_present<NamedDecl>(Found->dyn_cast<Decl *>()))
@@ -7460,7 +7463,7 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
     return D;
   }
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
-      isa<ResultNameDecl>(D) || isa<PostconditionCaptureDecl>(D) ||
+      isa<ContractResultBindingDecl>(D) || isa<PostconditionCaptureDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||
       (ParentDependsOnArgs && (ParentDC->isFunctionOrMethod() ||
                                isa<OMPDeclareReductionDecl>(ParentDC) ||

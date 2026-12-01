@@ -9277,15 +9277,18 @@ private:
   bool isTerminatingSpecifier();
   bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
                               SourceLocation &ExprLoc);
-  bool ParseContractResultName(
-      ContractKind CK, llvm::function_ref<QualType()> ReturnTypeResolver,
-      SourceLocation &ExprLoc, ResultNameDecl *&RND, bool &IsInvalid);
+  bool
+  ParseContractResultName(ContractKind CK,
+                          llvm::function_ref<QualType()> ReturnTypeResolver,
+                          SourceLocation &ExprLoc,
+                          ContractResultBindingDecl *&RND, bool &IsInvalid);
   StmtResult ParseContractPredicateAndFinish(
       ContractKind CK, SourceLocation KeywordLoc,
       ContractScopeOffset ScopeOffset, BalancedDelimiterTracker &T,
-      SourceLocation ExprLoc, ResultNameDecl *RND, ParsedAttributes &CXX11Attrs,
-      ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
-      ExprResult RequiresClauseExpr, bool IsInvalid, bool IsTerminating);
+      SourceLocation ExprLoc, ContractResultBindingDecl *RND,
+      ParsedAttributes &CXX11Attrs, ExprResult LabelExpr,
+      DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr, bool IsInvalid,
+      bool IsTerminating);
 
   /// Parse a postcondition's capture list into \p Captures.  An ill-formed
   /// capture is diagnosed and skipped; false only when the list cannot be

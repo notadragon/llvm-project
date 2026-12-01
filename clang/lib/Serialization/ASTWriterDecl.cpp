@@ -122,7 +122,7 @@ namespace clang {
     void VisitTemplateDecl(TemplateDecl *D);
     void VisitConceptDecl(ConceptDecl *D);
     void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
-    void VisitResultNameDecl(ResultNameDecl *D);
+    void VisitContractResultBindingDecl(ContractResultBindingDecl *D);
     void VisitContractSpecifierDecl(ContractSpecifierDecl *CSD);
     void VisitImplicitConceptSpecializationDecl(
         ImplicitConceptSpecializationDecl *D);
@@ -1933,13 +1933,14 @@ void ASTDeclWriter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
   Code = serialization::DECL_POSTCONDITION_CAPTURE;
 }
 
-void ASTDeclWriter::VisitResultNameDecl(ResultNameDecl *D) {
-  // ResultNameDecl is a ValueDecl: use VisitValueDecl so the result type is
-  // serialized (VisitNamedDecl would drop it, leaving a null type that crashes
-  // template instantiation of the postcondition after a module import).
+void ASTDeclWriter::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *D) {
+  // ContractResultBindingDecl is a ValueDecl: use VisitValueDecl so the result
+  // type is serialized (VisitNamedDecl would drop it, leaving a null type that
+  // crashes template instantiation of the postcondition after a module import).
   VisitValueDecl(D);
   Record.push_back(D->getFunctionScopeDepth());
-  Code = serialization::DECL_RESULT_NAME;
+  Code = serialization::DECL_CONTRACT_RESULT_BINDING;
 }
 
 void ASTDeclWriter::VisitImplicitConceptSpecializationDecl(

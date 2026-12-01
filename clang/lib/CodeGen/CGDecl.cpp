@@ -108,7 +108,7 @@ void CodeGenFunction::EmitDecl(const Decl &D, bool EvaluateConditionDecl) {
   case Decl::UnresolvedUsingIfExists:
   case Decl::HLSLBuffer:
   case Decl::ContractSpecifier:
-  case Decl::ResultName:
+  case Decl::ContractResultBinding:
   case Decl::HLSLRootSignature:
     llvm_unreachable("Declaration should not be in declstmts!");
   case Decl::Record:    // struct/union/class X;

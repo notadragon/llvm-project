@@ -4213,7 +4213,7 @@ LValue CodeGenFunction::EmitDeclRefLValue(const DeclRefExpr *E) {
   assert(E->isNonOdrUse() != NOUR_Unevaluated &&
          "should not emit an unevaluated operand");
 
-  if (const auto *RND = dyn_cast<ResultNameDecl>(ND)) {
+  if (const auto *RND = dyn_cast<ContractResultBindingDecl>(ND)) {
     // In a lambda in the postcondition, the result name is a capture.
     if (E->refersToEnclosingVariableOrCapture())
       if (auto *FD = LambdaCaptureFields.lookup(RND))

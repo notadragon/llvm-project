@@ -15,10 +15,10 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // TEXT-NEXT: DeclStmt
 // TEXT-NEXT: PostconditionCaptureDecl {{.*}} used old 'int' cinit{{$}}
 // TEXT:      PostconditionCaptureDecl {{.*}} x 'int' cinit parameter_capture{{$}}
-// TEXT:      ResultNameDecl {{.*}} r 'int'{{$}}
+// TEXT:      ContractResultBindingDecl {{.*}} r 'int'{{$}}
 // TEXT:      ContractStmt {{.*}} post enforce{{$}}
 // TEXT-NEXT: DeclStmt
-// TEXT-NEXT: ResultNameDecl {{.*}} q 'int'{{$}}
+// TEXT-NEXT: ContractResultBindingDecl {{.*}} q 'int'{{$}}
 
 // JSON:      "kind": "ContractSpecifierDecl",
 // JSON:      "numPreconditions": 1,
@@ -36,13 +36,13 @@ int f(int x) pre(x > 0) post [old = x, x] (r : r > old) post(q : q > 0) { return
 // JSON:      "kind": "PostconditionCaptureDecl",
 // JSON:      "name": "x",
 // JSON:      "isParameterCapture": true,
-// JSON:      "kind": "ResultNameDecl",
+// JSON:      "kind": "ContractResultBindingDecl",
 // JSON:      "name": "r",
 // JSON-NEXT: "type": {
 // JSON-NEXT:   "qualType": "int"
 // JSON-NEXT: }
 // JSON-NEXT: }{{,?$}}
-// JSON:      "kind": "ResultNameDecl",
+// JSON:      "kind": "ContractResultBindingDecl",
 // JSON:      "name": "q",
 // JSON-NEXT: "type": {
 // JSON-NEXT:   "qualType": "int"

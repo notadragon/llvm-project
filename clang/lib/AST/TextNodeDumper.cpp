@@ -2664,7 +2664,8 @@ void TextNodeDumper::VisitBindingDecl(const BindingDecl *D) {
   dumpType(D->getType());
 }
 
-void TextNodeDumper::VisitResultNameDecl(const ResultNameDecl *D) {
+void TextNodeDumper::VisitContractResultBindingDecl(
+    const ContractResultBindingDecl *D) {
   dumpName(D);
   dumpType(D->getType());
 }

@@ -476,7 +476,7 @@ bool serialization::isRedeclarableDeclKind(unsigned Kind) {
   case Decl::OpenACCRoutine:
   case Decl::CXXExpansionStmt:
   case Decl::PostconditionCapture:
-  case Decl::ResultName:
+  case Decl::ContractResultBinding:
     return false;
 
   // These indirectly derive from Redeclarable<T> but are not actually

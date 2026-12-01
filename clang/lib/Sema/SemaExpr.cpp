@@ -2508,7 +2508,7 @@ Sema::BuildDeclRefExpr(ValueDecl *D, QualType Ty, ExprValueKind VK,
                        SourceLocation TemplateKWLoc,
                        const TemplateArgumentListInfo *TemplateArgs) {
   bool RefersToCapturedVariable =
-      isa<VarDecl, BindingDecl, ResultNameDecl>(D) &&
+      isa<VarDecl, BindingDecl, ContractResultBindingDecl>(D) &&
       NeedToCaptureVariable(D, NameInfo.getLoc());
 
   DeclRefExpr *E = DeclRefExpr::Create(
@@ -3601,7 +3601,7 @@ ExprResult Sema::BuildDeclarationNameExpr(
     break;
   }
 
-  case Decl::ResultName: {
+  case Decl::ContractResultBinding: {
     // A result name is an lvalue naming the returned object.  It is a local
     // entity ([basic.pre]), so a lambda in the postcondition captures it.
     valueKind = VK_LValue;
@@ -15766,7 +15766,7 @@ QualType Sema::CheckAddressOfOperand(ExprResult &OrigOp, SourceLocation OpLoc) {
       }
     } else if (!isa<FunctionDecl, TemplateParamObjectDecl,
                     NonTypeTemplateParmDecl, BindingDecl, MSGuidDecl,
-                    UnnamedGlobalConstantDecl, ResultNameDecl>(dcl))
+                    UnnamedGlobalConstantDecl, ContractResultBindingDecl>(dcl))
       llvm_unreachable("Unknown/unexpected decl type");
   }
 
@@ -19996,7 +19996,7 @@ static void
 MarkVarDeclODRUsed(ValueDecl *V, SourceLocation Loc, Sema &SemaRef,
                    const unsigned *const FunctionScopeIndexToStopAt = nullptr) {
   // A result name has no underlying variable: capture it and nothing else.
-  if (isa<ResultNameDecl>(V)) {
+  if (isa<ContractResultBindingDecl>(V)) {
     QualType CaptureType, DeclRefType;
     SemaRef.tryCaptureVariable(V, Loc, TryCaptureKind::Implicit,
                                /*EllipsisLoc*/ SourceLocation(),
@@ -20190,11 +20190,11 @@ static DeclContext *getParentOfCapturingContextOrNull(DeclContext *DC,
     return getLambdaAwareParentOfDeclContext(DC);
 
   // A result name is always local.
-  VarDecl *Underlying = isa<ResultNameDecl>(Var)
+  VarDecl *Underlying = isa<ContractResultBindingDecl>(Var)
                             ? nullptr
                             : Var->getPotentiallyDecomposedVarDecl();
   if ((Underlying && Underlying->hasLocalStorage()) ||
-      isa<ResultNameDecl>(Var)) {
+      isa<ContractResultBindingDecl>(Var)) {
     if (Diagnose)
       diagnoseUncapturableValueReferenceOrBinding(S, Loc, Var);
   }
@@ -20208,7 +20208,7 @@ static bool isVariableCapturable(CapturingScopeInfo *CSI, ValueDecl *Var,
                                  SourceLocation Loc, const bool Diagnose,
                                  Sema &S) {
 
-  assert((isa<VarDecl, BindingDecl, ResultNameDecl>(Var)) &&
+  assert((isa<VarDecl, BindingDecl, ContractResultBindingDecl>(Var)) &&
          "Only variables, structured bindings and result names can be "
          "captured");
 
@@ -20754,7 +20754,7 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   if (VD) {
     if (VD->isInitCapture())
       VarDC = VarDC->getParent();
-  } else if (!isa<ResultNameDecl>(Var)) {
+  } else if (!isa<ContractResultBindingDecl>(Var)) {
     VD = Var->getPotentiallyDecomposedVarDecl();
     assert(VD && "Cannot capture a null variable");
   }
@@ -21550,10 +21550,10 @@ static void DoMarkPotentialCapture(Sema &SemaRef, SourceLocation Loc,
   // then not a function, but a lambda in the contract refers to them in the
   // enclosing function all the same.
   const bool DeclaratorEntityInContract =
-      (isa<ParmVarDecl>(Var) || isa<ResultNameDecl>(Var)) &&
+      (isa<ParmVarDecl>(Var) || isa<ContractResultBindingDecl>(Var)) &&
       !Var->getDeclContext()->isFunctionOrMethod() &&
       SemaRef.getFirstEnclosingContractScopeForContext(SemaRef.CurContext);
-  if (isa<ResultNameDecl>(Var)) {
+  if (isa<ContractResultBindingDecl>(Var)) {
     if (SemaRef.CurContext == Var->getDeclContext() ||
         (!Var->getDeclContext()->isFunctionOrMethod() &&
          !DeclaratorEntityInContract))
@@ -21885,7 +21885,7 @@ MarkExprReferenced(Sema &SemaRef, SourceLocation Loc, Decl *D, Expr *E,
     return;
   }
 
-  if (auto *RND = dyn_cast<ResultNameDecl>(D)) {
+  if (auto *RND = dyn_cast<ContractResultBindingDecl>(D)) {
     DoMarkBindingDeclReferenced(SemaRef, Loc, RND, E);
     return;
   }

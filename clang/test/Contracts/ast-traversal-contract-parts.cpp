@@ -15,7 +15,7 @@ template <class T> int fr(T x) pre requires (sizeof(T) > 1) (x > 0);
 // DUMP: ContractStmt {{.*}} post
 // DUMP-NEXT: DeclStmt
 // DUMP-NEXT: PostconditionCaptureDecl {{.*}} c 'int'
-// DUMP: ResultNameDecl {{.*}} r
+// DUMP: ContractResultBindingDecl {{.*}} r
 // DUMP: BinaryOperator {{.*}} '=='
 // DUMP: StringLiteral {{.*}} "msg"
 // DUMP: CompoundStmt

@@ -73,7 +73,7 @@ class Module;
 class NamespaceDecl;
 class ParmVarDecl;
 class RecordDecl;
-class ResultNameDecl;
+class ContractResultBindingDecl;
 class SemaProxy;
 class Stmt;
 class StringLiteral;

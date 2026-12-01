@@ -975,7 +975,8 @@ void JSONNodeDumper::VisitPostconditionCaptureDecl(
   attributeOnlyIfTrue("isPackExpansion", D->isPackExpansion());
 }
 
-void JSONNodeDumper::VisitResultNameDecl(const ResultNameDecl *D) {
+void JSONNodeDumper::VisitContractResultBindingDecl(
+    const ContractResultBindingDecl *D) {
   VisitNamedDecl(D);
   JOS.attribute("type", createQualType(D->getType()));
 }

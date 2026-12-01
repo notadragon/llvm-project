@@ -1565,8 +1565,8 @@ enum DeclCode {
   /// An ExplicitInstantiationDecl record.
   DECL_EXPLICIT_INSTANTIATION,
 
-  /// A ResultNameDecl record.
-  DECL_RESULT_NAME,
+  /// A ContractResultBindingDecl record.
+  DECL_CONTRACT_RESULT_BINDING,
 
   /// A PostconditionCaptureDecl record.
   DECL_POSTCONDITION_CAPTURE,

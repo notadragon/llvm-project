@@ -3404,7 +3404,7 @@ public:
 
 public:
   StmtResult ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
-                                 Expr *Cond, ResultNameDecl *ResultNameDecl,
+                                 Expr *Cond, ContractResultBindingDecl *RND,
                                  ParsedAttributes &Attrs,
                                  Expr *MessageExpr = nullptr,
                                  Expr *LabelExpr = nullptr,
@@ -3431,10 +3431,10 @@ public:
   QualType deducePostconditionCaptureType(const Expr *Init);
   void ActOnFinishPostconditionCaptures(Scope *S, ArrayRef<Decl *> Captures);
 
-  ResultNameDecl *ActOnResultNameDeclarator(ContractKind CK, Scope *S,
-                                            QualType T, SourceLocation IDLoc,
-                                            IdentifierInfo *II,
-                                            unsigned FunctionScopeDepth);
+  ContractResultBindingDecl *
+  ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
+                            SourceLocation IDLoc, IdentifierInfo *II,
+                            unsigned FunctionScopeDepth);
 
   ExprResult ActOnContractAssertCondition(Expr *Cond);
 

@@ -79,7 +79,7 @@ namespace {
     void VisitDecompositionDecl(DecompositionDecl *D);
     void VisitLabelDecl(LabelDecl *D);
     void VisitParmVarDecl(ParmVarDecl *D);
-    void VisitResultNameDecl(ResultNameDecl *RND);
+    void VisitContractResultBindingDecl(ContractResultBindingDecl *RND);
     void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
     void VisitContractSpecifierDecl(ContractSpecifierDecl *D);
     void printContractSpecifierSeq(const ContractSpecifierDecl *D,
@@ -2064,7 +2064,8 @@ void DeclPrinter::VisitNonTypeTemplateParmDecl(
                                                    /*IncludeType=*/false);
   }
 }
-void DeclPrinter::VisitResultNameDecl(ResultNameDecl *RND) {
+void DeclPrinter::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *RND) {
   StringRef Name = "";
   if (IdentifierInfo *II = RND->getIdentifier()) {
     Name =

@@ -9354,7 +9354,8 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   StmtResult NewResultName;
   if (S->hasResultName()) {
-    NewResultName = getDerived().TransformStmt(S->getResultNameDeclStmt());
+    NewResultName =
+        getDerived().TransformStmt(S->getContractResultBindingDeclStmt());
     if (NewResultName.isInvalid())
       return StmtError();
   }

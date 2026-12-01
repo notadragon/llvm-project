@@ -256,7 +256,7 @@ public:
   void VisitUsingShadowDecl(const UsingShadowDecl *USD);
   void VisitVarDecl(const VarDecl *VD);
   void VisitPostconditionCaptureDecl(const PostconditionCaptureDecl *D);
-  void VisitResultNameDecl(const ResultNameDecl *D);
+  void VisitContractResultBindingDecl(const ContractResultBindingDecl *D);
   void VisitContractSpecifierDecl(const ContractSpecifierDecl *D);
   void VisitFieldDecl(const FieldDecl *FD);
   void VisitFunctionDecl(const FunctionDecl *FD);

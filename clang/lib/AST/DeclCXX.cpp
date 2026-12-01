@@ -4043,22 +4043,20 @@ PostconditionCaptureDecl::CreateDeserialized(ASTContext &C, GlobalDeclID ID) {
                                nullptr, QualType(), nullptr, SC_None);
 }
 
-ResultNameDecl *ResultNameDecl::Create(ASTContext &C, DeclContext *DC,
-                                       SourceLocation IdLoc, IdentifierInfo *Id,
-                                       QualType T,
-                                       bool HasInventedPlaceholderType,
-                                       unsigned FunctionScopeDepth) {
-  return new (C, DC) ResultNameDecl(
+ContractResultBindingDecl *ContractResultBindingDecl::Create(
+    ASTContext &C, DeclContext *DC, SourceLocation IdLoc, IdentifierInfo *Id,
+    QualType T, bool HasInventedPlaceholderType, unsigned FunctionScopeDepth) {
+  return new (C, DC) ContractResultBindingDecl(
       DC, IdLoc, Id, T, HasInventedPlaceholderType, FunctionScopeDepth);
 }
 
-ResultNameDecl *ResultNameDecl::CreateDeserialized(ASTContext &C,
-                                                   GlobalDeclID ID) {
+ContractResultBindingDecl *
+ContractResultBindingDecl::CreateDeserialized(ASTContext &C, GlobalDeclID ID) {
   return new (C, ID)
-      ResultNameDecl(nullptr, SourceLocation(), nullptr, QualType());
+      ContractResultBindingDecl(nullptr, SourceLocation(), nullptr, QualType());
 }
 
-void ResultNameDecl::anchor() {}
+void ContractResultBindingDecl::anchor() {}
 
 bool ContractSpecifierDecl::IsPostconditionPred(const ContractStmt *CS) {
   return CS->getContractKind() == ContractKind::Post;
@@ -4107,7 +4105,7 @@ ContractSpecifierDecl *ContractSpecifierDecl::CreateDeserialized(
   return Result;
 }
 
-ResultNameDecl *
+ContractResultBindingDecl *
 ContractSpecifierDecl::ExtractResultName(const ContractStmt *CS) {
   assert(CS && "Null pointer?");
   if (CS->hasResultName())
@@ -4125,7 +4123,8 @@ ContractSpecifierDecl::ContractSpecifierDecl(DeclContext *DC,
   setContracts(Contracts);
 }
 
-const ResultNameDecl *ContractSpecifierDecl::getCanonicalResultName() const {
+const ContractResultBindingDecl *
+ContractSpecifierDecl::getCanonicalResultName() const {
   for (auto *RN : result_names())
     return RN;
   return nullptr;

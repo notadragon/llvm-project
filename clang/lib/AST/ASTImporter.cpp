@@ -546,7 +546,7 @@ namespace clang {
     ExpectedDecl VisitImplicitParamDecl(ImplicitParamDecl *D);
     ExpectedDecl VisitParmVarDecl(ParmVarDecl *D);
     ExpectedDecl VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
-    ExpectedDecl VisitResultNameDecl(ResultNameDecl *D);
+    ExpectedDecl VisitContractResultBindingDecl(ContractResultBindingDecl *D);
     ExpectedDecl VisitContractSpecifierDecl(ContractSpecifierDecl *D);
     ExpectedDecl VisitObjCMethodDecl(ObjCMethodDecl *D);
     ExpectedDecl VisitObjCTypeParamDecl(ObjCTypeParamDecl *D);
@@ -4978,7 +4978,8 @@ ASTNodeImporter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
   return ToCapture;
 }
 
-ExpectedDecl ASTNodeImporter::VisitResultNameDecl(ResultNameDecl *D) {
+ExpectedDecl
+ASTNodeImporter::VisitContractResultBindingDecl(ContractResultBindingDecl *D) {
   DeclContext *DC, *LexicalDC;
   DeclarationName Name;
   SourceLocation Loc;
@@ -4992,7 +4993,7 @@ ExpectedDecl ASTNodeImporter::VisitResultNameDecl(ResultNameDecl *D) {
   if (!ToTypeOrErr)
     return ToTypeOrErr.takeError();
 
-  ResultNameDecl *ToResultName;
+  ContractResultBindingDecl *ToResultName;
   if (GetImportedOrCreateDecl(ToResultName, D, Importer.getToContext(), DC, Loc,
                               Name.getAsIdentifierInfo(), *ToTypeOrErr,
                               D->hasInventedPlaceholderType(),
@@ -7588,7 +7589,7 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   auto ToKeywordLoc = importChecked(Err, S->getKeywordLoc());
   auto ToRParenLoc = importChecked(Err, S->getRParenLoc());
   auto ToCond = importChecked(Err, S->getCond());
-  auto ToResultName = importChecked(Err, S->getResultNameDeclStmt());
+  auto ToResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
   auto ToMessage = importChecked(Err, S->getMessageExpr());
   auto ToLabel = importChecked(Err, S->getLabelExpr());
   auto ToCaptures = importChecked(Err, S->getCapturesDeclStmt());

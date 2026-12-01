@@ -382,7 +382,7 @@ StmtResult Parser::ParseContractAssertStatement() {
   // A result name is ill-formed here; it is parsed only so that Sema can say
   // so, and is not attached to the assertion.
   bool IsInvalid = false;
-  ResultNameDecl *RND = nullptr;
+  ContractResultBindingDecl *RND = nullptr;
   if (!ParseContractResultName(CK, /*ReturnTypeResolver=*/{}, ExprLoc, RND,
                                IsInvalid))
     return StmtError();
@@ -691,7 +691,7 @@ bool Parser::ParseContractOpenParen(const char *CKStr,
 /// False when no declaration could be made for it.
 bool Parser::ParseContractResultName(
     ContractKind CK, llvm::function_ref<QualType()> ReturnTypeResolver,
-    SourceLocation &ExprLoc, ResultNameDecl *&RND, bool &IsInvalid) {
+    SourceLocation &ExprLoc, ContractResultBindingDecl *&RND, bool &IsInvalid) {
   RND = nullptr;
   // Parse a result-name declarator for EVERY contract kind, not just `post`.
   // On `pre` and `contract_assert` it is ill-formed, but parsing it lets Sema
@@ -725,7 +725,7 @@ bool Parser::ParseContractResultName(
   if (ReturnTypeResolver)
     ReturnType = ReturnTypeResolver();
 
-  ResultNameDecl *Decl = Actions.ActOnResultNameDeclarator(
+  ContractResultBindingDecl *Decl = Actions.ActOnResultNameDeclarator(
       CK, getCurScope(), ReturnType, IdLoc, Id,
       getCurScope()->getFunctionPrototypeDepth());
   if (!Decl)
@@ -762,10 +762,10 @@ bool Parser::ParseContractResultName(
 /// parsed was) or its predicate is.
 StmtResult Parser::ParseContractPredicateAndFinish(
     ContractKind CK, SourceLocation KeywordLoc, ContractScopeOffset ScopeOffset,
-    BalancedDelimiterTracker &T, SourceLocation ExprLoc, ResultNameDecl *RND,
-    ParsedAttributes &CXX11Attrs, ExprResult LabelExpr,
-    DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr, bool IsInvalid,
-    bool IsTerminating) {
+    BalancedDelimiterTracker &T, SourceLocation ExprLoc,
+    ContractResultBindingDecl *RND, ParsedAttributes &CXX11Attrs,
+    ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
+    ExprResult RequiresClauseExpr, bool IsInvalid, bool IsTerminating) {
   ExprResult Cond = [&]() {
     Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
                                               KeywordLoc);
@@ -885,7 +885,7 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   }
 
   bool IsInvalid = false;
-  ResultNameDecl *RND = nullptr;
+  ContractResultBindingDecl *RND = nullptr;
   if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
     return Invalid();
 

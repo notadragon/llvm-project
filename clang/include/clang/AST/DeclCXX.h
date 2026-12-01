@@ -4636,7 +4636,7 @@ public:
 ///   int foo() post(r : r > 0);
 ///
 /// Where `r` refers to the value returned by the function
-class ResultNameDecl : public ValueDecl {
+class ContractResultBindingDecl : public ValueDecl {
   friend class ASTDeclReader;
 
   /// Whether this result name is using a dummy placeholder type to represent
@@ -4652,22 +4652,24 @@ class ResultNameDecl : public ValueDecl {
   /// Needed for checking for structural equivalence.
   unsigned FunctionScopeDepth = InvalidFunctionScopeDepth;
 
-  ResultNameDecl(DeclContext *DC, SourceLocation IdLoc, IdentifierInfo *Id,
-                 QualType T, bool HasInventedPlaceholderType = false,
-                 unsigned FunctionScopeDepth = InvalidFunctionScopeDepth)
-      : ValueDecl(Decl::ResultName, DC, IdLoc, Id, T),
+  ContractResultBindingDecl(
+      DeclContext *DC, SourceLocation IdLoc, IdentifierInfo *Id, QualType T,
+      bool HasInventedPlaceholderType = false,
+      unsigned FunctionScopeDepth = InvalidFunctionScopeDepth)
+      : ValueDecl(Decl::ContractResultBinding, DC, IdLoc, Id, T),
         HasInventedPlaceholderType(HasInventedPlaceholderType),
         FunctionScopeDepth(FunctionScopeDepth) {}
 
   void anchor() override;
 
 public:
-  static ResultNameDecl *
+  static ContractResultBindingDecl *
   Create(ASTContext &C, DeclContext *DC, SourceLocation IdLoc,
          IdentifierInfo *Id, QualType T,
          bool HasInventedPlaceholderType = false,
          unsigned FunctionScopeDepth = InvalidFunctionScopeDepth);
-  static ResultNameDecl *CreateDeserialized(ASTContext &C, GlobalDeclID ID);
+  static ContractResultBindingDecl *CreateDeserialized(ASTContext &C,
+                                                       GlobalDeclID ID);
 
   using ValueDecl::getDeclName;
   using ValueDecl::setType;
@@ -4685,7 +4687,7 @@ public:
   }
 
   static bool classof(const Decl *D) { return classofKind(D->getKind()); }
-  static bool classofKind(Kind K) { return K == Decl::ResultName; }
+  static bool classofKind(Kind K) { return K == Decl::ContractResultBinding; }
 };
 
 /// Represents a series of contracts on a function declaration.
@@ -4709,7 +4711,8 @@ public:
 ///     (TreeTransform::RebuildContractSpecifierDecl). None of that exists for
 ///     a bare array of statements, and all of it would have to be
 ///     reimplemented on FunctionDecl.
-/// \li It owns declarations. A postcondition's result name (ResultNameDecl)
+/// \li It owns declarations. A postcondition's result name
+/// (ContractResultBindingDecl)
 ///     and P3098's postcondition captures (PostconditionCaptureDecl) are
 ///     declared while parsing the specifier and outlive the individual
 ///     statement; the sequence's first result name is the one constant
@@ -4739,7 +4742,7 @@ class ContractSpecifierDecl final
   /// The number of contracts in this sequence.
   unsigned NumContracts;
 
-  static ResultNameDecl *ExtractResultName(const ContractStmt *);
+  static ContractResultBindingDecl *ExtractResultName(const ContractStmt *);
 
   ContractSpecifierDecl(DeclContext *DC, SourceLocation Loc,
                         unsigned NumContracts)
@@ -4797,7 +4800,7 @@ public:
   auto result_names() const {
     return llvm::make_filter_range(
         llvm::map_range(postconditions(), ExtractResultName),
-        [](ResultNameDecl *R) { return R != nullptr; });
+        [](ContractResultBindingDecl *R) { return R != nullptr; });
   }
 
   bool hasCaptures() const;
@@ -4817,7 +4820,7 @@ public:
   /// for all of them where one declaration has to describe the return value
   /// (its type, and whether it is an invented placeholder): every result name
   /// in a sequence denotes the same object.
-  const ResultNameDecl *getCanonicalResultName() const;
+  const ContractResultBindingDecl *getCanonicalResultName() const;
 
   /// Give this contract sequence, and the result names and postcondition
   /// captures it owns, their function \p FD: as for a ParmVarDecl, the

@@ -10642,7 +10642,7 @@ TEST_P(ASTImporterContractsTest, AutoResultName) {
   ContractSpecifierDecl *CSD = To->getContracts();
   ASSERT_TRUE(CSD->hasCanonicalResultName());
   EXPECT_FALSE(CSD->hasInventedPlaceholderTypes());
-  const ResultNameDecl *RND = CSD->getCanonicalResultName();
+  const ContractResultBindingDecl *RND = CSD->getCanonicalResultName();
   EXPECT_TRUE(RND->getType()->isIntegerType());
 }
 
@@ -10684,8 +10684,8 @@ TEST_P(ASTImporterContractsTest, CanonicalResultName) {
   }
   ASSERT_EQ(dyn_cast_or_null<FunctionDecl>(CSD->getDeclContext()), To);
   ASSERT_TRUE(CSD->hasCanonicalResultName());
-  SmallVector<const ResultNameDecl *> ResultNames(CSD->result_names().begin(),
-                                                  CSD->result_names().end());
+  SmallVector<const ContractResultBindingDecl *> ResultNames(
+      CSD->result_names().begin(), CSD->result_names().end());
   ASSERT_EQ(ResultNames.size(), 2ul);
   ASSERT_EQ(CSD->getCanonicalResultName(), ResultNames[0]);
   ASSERT_EQ(ResultNames[0]->getDeclContext(), CSD->getDeclContext());

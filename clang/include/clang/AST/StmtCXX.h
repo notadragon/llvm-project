@@ -24,7 +24,7 @@ namespace clang {
 class VarDecl;
 class FunctionDecl;
 class CXXExpansionStmtDecl;
-class ResultNameDecl;
+class ContractResultBindingDecl;
 class UnnamedGlobalConstantDecl;
 
 /// CXXCatchStmt - This represents a C++ catch block.
@@ -1381,7 +1381,7 @@ private:
 public:
   static ContractStmt *
   Create(const ASTContext &C, ContractKind Kind, SourceLocation KeywordLoc,
-         Expr *Condition, DeclStmt *ResultNameDecl, Expr *Message = nullptr,
+         Expr *Condition, DeclStmt *ResultName, Expr *Message = nullptr,
          Expr *Label = nullptr, DeclStmt *Captures = nullptr,
          ArrayRef<const Attr *> Attrs = {}, Expr *RequiresClause = nullptr);
 
@@ -1392,14 +1392,14 @@ public:
 
   bool hasResultName() const { return ContractStmtBits.HasResultName; }
 
-  DeclStmt *getResultNameDeclStmt() const {
+  DeclStmt *getContractResultBindingDeclStmt() const {
     return hasResultName()
                ? static_cast<DeclStmt *>(
                      getSubStmts()[getSubStmtIndex(SubStmtKind::ResultName)])
                : nullptr;
   }
 
-  ResultNameDecl *getResultName() const;
+  ContractResultBindingDecl *getResultName() const;
 
   Expr *getCond() { return static_cast<Expr *>(getSubStmt(SubStmtKind::Cond)); }
   const Expr *getCond() const {

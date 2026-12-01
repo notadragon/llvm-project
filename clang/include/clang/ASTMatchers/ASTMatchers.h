@@ -2964,8 +2964,8 @@ AST_MATCHER_P(ContractSpecifierDecl, hasAnyContract,
 /// \endcode
 /// contractStmt(hasResultName(hasName("r")))
 ///   matches \code post(r : r) \endcode
-AST_MATCHER_P(ContractStmt, hasResultName, internal::Matcher<ResultNameDecl>,
-              InnerMatcher) {
+AST_MATCHER_P(ContractStmt, hasResultName,
+              internal::Matcher<ContractResultBindingDecl>, InnerMatcher) {
   if (const auto *RetValue = Node.getResultName())
     return InnerMatcher.matches(*RetValue, Finder, Builder);
   return false;
@@ -3051,8 +3051,9 @@ AST_MATCHER(FunctionDecl, hasFunctionContracts) {
 /// \code
 ///   int f(int x) post(r : x);
 /// \endcode
-extern const internal::VariadicDynCastAllOfMatcher<Decl, ResultNameDecl>
-    resultNameDecl;
+extern const internal::VariadicDynCastAllOfMatcher<Decl,
+                                                   ContractResultBindingDecl>
+    contractResultBindingDecl;
 
 /// Matches C++ postcondition capture declarations (P3098).
 ///

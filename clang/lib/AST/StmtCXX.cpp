@@ -296,22 +296,22 @@ SourceLocation CXXExpansionStmtInstantiation::getEndLoc() const {
 
 ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
                                    SourceLocation KeywordLoc, Expr *Condition,
-                                   DeclStmt *ResultNameDecl, Expr *Message,
+                                   DeclStmt *ResultName, Expr *Message,
                                    Expr *Label, DeclStmt *Captures,
                                    ArrayRef<const Attr *> Attrs,
                                    Expr *RequiresClause) {
-  assert((ResultNameDecl == nullptr || Kind == ContractKind::Post) &&
+  assert((ResultName == nullptr || Kind == ContractKind::Post) &&
          "Only a postcondition can have a result name declaration");
   void *Mem =
       C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
-                     1 + (ResultNameDecl != nullptr) + (Message != nullptr) +
+                     1 + (ResultName != nullptr) + (Message != nullptr) +
                          (Label != nullptr) + (Captures != nullptr) +
                          (RequiresClause != nullptr),
                      Attrs.size()),
                  alignof(ContractStmt));
-  auto *CS = new (Mem)
-      ContractStmt(Kind, KeywordLoc, Condition, ResultNameDecl, Message, Label,
-                   Captures, Attrs, RequiresClause != nullptr);
+  auto *CS =
+      new (Mem) ContractStmt(Kind, KeywordLoc, Condition, ResultName, Message,
+                             Label, Captures, Attrs, RequiresClause != nullptr);
   if (RequiresClause)
     CS->setRequiresClause(RequiresClause);
   return CS;
@@ -332,12 +332,12 @@ ContractStmt *ContractStmt::CreateEmpty(const ASTContext &C, ContractKind Kind,
                    HasCaptures, HasRequiresClause, NumAttrs);
 }
 
-ResultNameDecl *ContractStmt::getResultName() const {
+ContractResultBindingDecl *ContractStmt::getResultName() const {
   if (!hasResultName())
     return nullptr;
-  DeclStmt *D = getResultNameDeclStmt();
+  DeclStmt *D = getContractResultBindingDeclStmt();
   assert(D);
-  return cast<ResultNameDecl>(D->getSingleDecl());
+  return cast<ContractResultBindingDecl>(D->getSingleDecl());
 }
 
 std::string ContractStmt::getComment(const ASTContext &Ctx) const {

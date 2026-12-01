@@ -538,7 +538,7 @@ namespace {
     // temporary its postconditions read the result from.  Every result name
     // in them denotes that one object, so which declaration keys it is
     // decided here, for the sequence, and not by the result names.
-    const ResultNameDecl *ResultName = nullptr;
+    const ContractResultBindingDecl *ResultName = nullptr;
 
     // FIXME: Adding this to every 'CallStackFrame' may have a nontrivial impact
     // on the overall stack usage of deeply-recursing constexpr evaluations.
@@ -4988,7 +4988,7 @@ static CompleteObject findCompleteObject(EvalInfo &Info, const Expr *E,
 
     // Allow reading the result of a function call inside a post contract.
     // FIXME: There's more validation that needs to be done here.
-    if (auto *RND = dyn_cast<ResultNameDecl>(D); RND) {
+    if (auto *RND = dyn_cast<ContractResultBindingDecl>(D); RND) {
       APValue *Val = Frame->getTemporary(RND, LVal.Base.getVersion());
 
       if (!Val) {
@@ -7911,11 +7911,12 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   const bool CheckingPotential = Info.checkingPotentialConstantExpression();
 
   BlockScopeRAII Scope(Info);
-  const ResultNameDecl *CanonicalResultName =
+  const ContractResultBindingDecl *CanonicalResultName =
       Contracts->getCanonicalResultName();
 
   // A reference result is the lvalue the call returned, which the result
-  // name denotes directly (VisitResultNameDecl); there is nothing to copy.
+  // name denotes directly (VisitContractResultBindingDecl); there is nothing to
+  // copy.
   bool NeedsResultSlot = !CheckingPotential &&
                          (!ResultSlot || !ResultSlot->getLValueBase()) &&
                          CanonicalResultName &&
@@ -10436,7 +10437,8 @@ public:
 
   bool VisitCallExpr(const CallExpr *E);
   bool VisitDeclRefExpr(const DeclRefExpr *E);
-  bool VisitResultNameDecl(const DeclRefExpr *E, const ResultNameDecl *RND);
+  bool VisitContractResultBindingDecl(const DeclRefExpr *E,
+                                      const ContractResultBindingDecl *RND);
   bool VisitPredefinedExpr(const PredefinedExpr *E) { return Success(E); }
   bool VisitMaterializeTemporaryExpr(const MaterializeTemporaryExpr *E);
   bool VisitCompoundLiteralExpr(const CompoundLiteralExpr *E);
@@ -10578,8 +10580,9 @@ bool LValueExprEvaluator::VisitDeclRefExpr(const DeclRefExpr *E) {
           UnnamedGlobalConstantDecl>(D))
     return Success(cast<ValueDecl>(D));
 
-  if (const ResultNameDecl *RND = dyn_cast<ResultNameDecl>(D)) {
-    return VisitResultNameDecl(E, RND);
+  if (const ContractResultBindingDecl *RND =
+          dyn_cast<ContractResultBindingDecl>(D)) {
+    return VisitContractResultBindingDecl(E, RND);
   }
 
   if (const VarDecl *VD = dyn_cast<VarDecl>(D))
@@ -10645,8 +10648,8 @@ bool LValueExprEvaluator::VisitVarDecl(const Expr *E, const VarDecl *VD) {
   return Success(*V, E);
 }
 
-bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
-                                              const ResultNameDecl *RND) {
+bool LValueExprEvaluator::VisitContractResultBindingDecl(
+    const DeclRefExpr *E, const ContractResultBindingDecl *RND) {
   // Checking whether a function is potentially constant runs it with no
   // return value for the result name to denote.
   if (Info.checkingPotentialConstantExpression())
@@ -10670,7 +10673,8 @@ bool LValueExprEvaluator::VisitResultNameDecl(const DeclRefExpr *E,
     // Outside the evaluation of the postconditions (Sema folding the
     // predicate, say) there is no result; the result name then denotes no
     // temporary, and reading it fails.
-    const ResultNameDecl *Key = Frame->ResultName ? Frame->ResultName : RND;
+    const ContractResultBindingDecl *Key =
+        Frame->ResultName ? Frame->ResultName : RND;
     APValue::LValueBase Base(Key, Frame->Index,
                              Frame->getCurrentTemporaryVersion(Key));
     return Success(Base);
