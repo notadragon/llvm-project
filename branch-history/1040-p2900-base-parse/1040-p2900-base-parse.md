@@ -41,6 +41,16 @@ contract checks while the declarator carries cached contracts
 `ActOnLateParsedFunctionContracts` once they are attached.
 `self-name-in-own-contract.cpp` covers both halves.
 
+**A function declared through a function type alias carries contracts
+too** (`using ft = int(int); ft f post(r : r != 0);`): its declarator has no
+function chunk, but it declares a function all the same
+([dcl.decl.general], [class.mem.general]; P2900R14 says so).
+`declaresFunctionThroughTypedef` recognizes the declarator -- nothing but
+parentheses, a typedef-name, decltype or typeof naming a function type, not
+itself a typedef -- and its specifiers are cached and replayed like any
+other; a member's go to the end of the class.  Such a declaration names no
+parameter, so its predicates can name only the result and other entities.
+
 `contract_assert` is a keyword in C++26 whether or not contracts are
 enabled, so with them disabled an assertion statement gets one "requires
 '-fcontracts'" error rather than a cascade.  Before C++26, with
@@ -142,3 +152,4 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/contract-assert-keyword-cxx26-no-contracts.cpp : *
 - clang/test/Contracts/contract-assert-keyword-cxx98-fcontracts.cpp : *
 - clang/test/Contracts/contracts-pre-cxx26-extension-warning.cpp : *
+- clang/test/Contracts/contract-on-function-type-alias-declaration.cpp : *

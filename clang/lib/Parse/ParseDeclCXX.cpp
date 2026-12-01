@@ -2664,6 +2664,14 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
   // has to be deferred to the end of the class; parsing it here would hide
   // every member declared after it.  ParseFunctionDeclarator left its verdict
   // on the declarator for exactly this.
+  //
+  // A member function declared through a function type alias (`ft m
+  // pre(...);`) has no function chunk, so ParseFunctionDeclarator never saw
+  // it; its contracts are a complete-class context all the same (E228.1).
+  if (isFunctionContractKeyword(Tok) &&
+      DeclaratorInfo.getContext() == DeclaratorContext::Member &&
+      declaresFunctionThroughTypedef(DeclaratorInfo))
+    DeclaratorInfo.setContractsAreLateParsed(true);
   if (DeclaratorInfo.areContractsLateParsed() && isFunctionContractKeyword(Tok))
     LateParseFunctionContractSpecifierSeq(
         DeclaratorInfo.getLateParsedContracts());
@@ -3342,6 +3350,17 @@ Parser::DeclGroupPtrTy Parser::ParseCXXClassMemberDeclaration(
           DeclaratorInfo.getDeclSpec().getStorageClassSpec() !=
               DeclSpec::SCS_typedef)
         HandleMemberFunctionDeclDelays(DeclaratorInfo, ThisDecl);
+    }
+    // A member function declared through a function type alias (E228.1)
+    // names no parameter, so it has no default arguments or
+    // exception-specification to delay, only its contracts.
+    if (ThisDecl && !DeclaratorInfo.isFunctionDeclarator() &&
+        !DeclaratorInfo.getLateParsedContracts().empty() &&
+        ThisDecl->getAsFunction()) {
+      auto *LateMethod = new LateParsedMethodDeclaration(this, ThisDecl);
+      getCurrentClass().LateParsedDeclarations.push_back(LateMethod);
+      LateMethod->ContractTokens =
+          std::move(DeclaratorInfo.getLateParsedContracts());
     }
     // Nothing was produced for the cached contract tokens to be replayed
     // against -- either the declaration failed outright, or it turned out not

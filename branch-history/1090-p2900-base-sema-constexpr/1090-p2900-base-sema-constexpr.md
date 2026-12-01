@@ -229,3 +229,4 @@ the same function runs.
 - clang/test/Contracts/definition-omits-contracts-constexpr.cpp : *
 - clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *
+- clang/test/Contracts/contract-on-function-type-alias-constexpr.cpp : *

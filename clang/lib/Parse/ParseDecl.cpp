@@ -2184,14 +2184,45 @@ void Parser::SkipMalformedDecl() {
 /// contracts (a recursion check), which the eager parse, run before the
 /// declaration exists, cannot see.  A declarator that declares no function
 /// keeps the eager parse, which diagnoses the specifier and discards it.
+///
+/// A function declared through a function type alias (`using ft = int(int);
+/// ft f post(r : r != 0);`) has a declarator with no function chunk, but it
+/// declares a function all the same ([dcl.decl.general]; notadragon_wg21
+/// DECISIONS.md E228.1), so its specifiers are cached as well.
 void Parser::ParseOrCacheDeclaratorContracts(Declarator &D) {
-  if (!getLangOpts().CPlusPlus || !D.isFunctionDeclarator() ||
+  if (!getLangOpts().CPlusPlus ||
+      !(D.isFunctionDeclarator() || declaresFunctionThroughTypedef(D)) ||
       D.getDeclSpec().getStorageClassSpec() == DeclSpec::SCS_typedef ||
       !D.getLateParsedContracts().empty()) {
     ParseContractSpecifierSequenceWithScope(D);
     return;
   }
   LateParseFunctionContractSpecifierSeq(D.getLateParsedContracts());
+}
+
+bool Parser::declaresFunctionThroughTypedef(const Declarator &D) {
+  // A declarator with nothing but parentheses, in a context that declares
+  // functions, and not a typedef (the alias itself cannot carry contracts).
+  if (!getLangOpts().CPlusPlus || !D.isFunctionDeclaratorAFunctionDeclaration())
+    return false;
+  const DeclSpec &DS = D.getDeclSpec();
+  QualType T;
+  switch (DS.getTypeSpecType()) {
+  case DeclSpec::TST_typename:
+  case DeclSpec::TST_typeofType:
+  case DeclSpec::TST_typeof_unqualType:
+    T = Sema::GetTypeFromParser(DS.getRepAsType());
+    break;
+  case DeclSpec::TST_decltype:
+  case DeclSpec::TST_typeofExpr:
+  case DeclSpec::TST_typeof_unqualExpr:
+    if (const Expr *E = DS.getRepAsExpr())
+      T = E->getType();
+    break;
+  default:
+    return false;
+  }
+  return !T.isNull() && T->isFunctionType();
 }
 
 /// Parse the cached contract specifiers of a function declaration that is not
@@ -2218,9 +2249,10 @@ void Parser::ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl) {
   }
   // Nothing to replay the tokens against.  The declarator was cached on the
   // strength of carrying a function chunk, which a typedef of function type
-  // and a pointer-to-function variable both do without declaring a function;
-  // those get told so, while a declaration that simply failed has been
-  // diagnosed already.
+  // and a pointer-to-function variable both do without declaring a function,
+  // or of naming a function type, which a declaration that turns out not to
+  // declare a function can also do; those get told so, while a declaration
+  // that simply failed has been diagnosed already.
   DiagnoseUnattachedLateParsedContracts(
       D, ThisDecl && !ThisDecl->isInvalidDecl()
              ? diag::err_contract_on_non_function

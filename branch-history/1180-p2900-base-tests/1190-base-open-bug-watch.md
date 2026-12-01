@@ -41,10 +41,10 @@ right, an `OpenBugs/` watch where it shares the bug.  The watches use
 file failing and hide the XPASS.
 
 The P2900 defects found by running other implementations' contracts tests
-against this one (CLANG-921..CLANG-952) have watches here as well, one file
-per bug or per independently fixable half, and so does the missing
-`-Wc++26-extensions` warning (CLANG-953).  So do the defects and tasks
-recorded from the user's decisions on them (CLANG-955..CLANG-961).
+against this one (CLANG-921..CLANG-950) that are still open have watches
+here as well, one file per bug or per independently fixable half.  So do
+the defects and tasks recorded from the user's decisions on them
+(CLANG-955..CLANG-961).
 
 They come after `1180-p2900-base-tests` because several exercise the base
 facility end to end and need the same harness.
@@ -134,7 +134,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/constexpr-diagnose-if-speculative.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-predicate-leak-observe.cpp : *
 - clang/test/Contracts/OpenBugs/contract-assert-no-recovery-ast.cpp : *
-- clang/test/Contracts/OpenBugs/contract-on-function-type-alias-declaration.cpp : *
 - clang/test/Contracts/OpenBugs/coroutine-observe-pre-exn-slot.cpp : *
 - clang/test/Contracts/OpenBugs/deduced-post-lambda-local.cpp : *
 - clang/test/Contracts/OpenBugs/deduction-guide-contract.cpp : *

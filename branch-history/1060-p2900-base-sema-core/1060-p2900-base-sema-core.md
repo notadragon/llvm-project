@@ -124,3 +124,4 @@ commits, not stubbed here.
 - clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
 - clang/test/Contracts/block-scope-decl-then-def-contract.cpp : *
 - clang/test/Contracts/noexcept-delete-null.cpp : *
+- clang/test/Contracts/contract-on-function-type-alias-redecl.cpp : *

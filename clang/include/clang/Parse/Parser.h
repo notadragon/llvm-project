@@ -9325,6 +9325,12 @@ private:
   /// no declaration will replay.
   void DiagnoseUnattachedLateParsedContracts(Declarator &D, unsigned DiagID);
 
+  /// Whether \p D declares a function without writing a parameter list:
+  /// `ft f;`, with `ft` a typedef-name, decltype or typeof naming a function
+  /// type.  Its contract specifiers are cached like those of a function
+  /// declarator, and the declaration names no parameters.
+  bool declaresFunctionThroughTypedef(const Declarator &D);
+
   /// Parse the contract specifiers of \p D, or cache them if \p D declares a
   /// function, to be parsed once the declaration exists.
   void ParseOrCacheDeclaratorContracts(Declarator &D);
