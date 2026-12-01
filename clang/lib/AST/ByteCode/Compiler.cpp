@@ -6448,7 +6448,9 @@ bool Compiler<Emitter>::VisitBuiltinCallExpr(const CallExpr *E,
 }
 
 static bool isTrivialMemoryOperation(const CXXMethodDecl *MD) {
-  if (!MD || !MD->isDefaulted())
+  // A union's assignment defaulted on a later declaration may have contracts,
+  // which a call evaluates around the copy (CLANG-930).
+  if (!MD || !MD->isDefaulted() || MD->hasContractsInEffect())
     return false;
   if (!MD->isCopyAssignmentOperator() && !MD->isMoveAssignmentOperator())
     return false;
@@ -8240,36 +8242,37 @@ bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
   if (const auto *MD = dyn_cast<CXXMethodDecl>(F)) {
     const RecordDecl *RD = MD->getParent();
 
-    if (RD->isUnion() &&
-        (MD->isCopyAssignmentOperator() || MD->isMoveAssignmentOperator()))
+    // A defaulted union assignment copies the object representation; with
+    // contracts it does so between them (CLANG-930).
+    bool UnionAssignment =
+        RD->isUnion() &&
+        (MD->isCopyAssignmentOperator() || MD->isMoveAssignmentOperator());
+    if (UnionAssignment && !F->hasContractsInEffect())
       return this->compileUnionAssignmentOperator(MD);
 
     if (MD->isLambdaStaticInvoker())
       return this->emitLambdaStaticInvokerBody(MD);
-  }
 
-  // Regular functions.  With contracts, the function-level scope holds the
-  // postcondition captures and the result name.
-  std::optional<LocalScope<Emitter>> ContractsScope;
-  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
-  if (Contracts) {
-    // The predicates name the parameters of the declaration that introduces
-    // the contracts, which need not be this definition: they denote this
-    // definition's.
-    if (const FunctionDecl *Owner = F->getContractsOwner();
-        Owner && Owner != F)
-      for (const ParmVarDecl *OPD : Owner->parameters())
-        if (const ParmVarDecl *PD = F->getCorrespondingParam(OPD); PD != OPD)
-          if (auto It = this->Params.find(PD); It != this->Params.end())
-            this->Params.insert({OPD, It->second});
-    ContractsScope.emplace(this);
-    if (!visitPreconditions(F))
-      return false;
-    if (!Contracts->postconditions().empty()) {
-      PostconditionLabel = this->getLabel();
-      ContractScope = &*ContractsScope;
+    if (UnionAssignment) {
+      std::optional<LocalScope<Emitter>> ContractsScope;
+      if (!startFunctionContracts(F, ContractsScope))
+        return false;
+      if (!this->emitThis(MD) ||
+          !this->emitGetParam(PT_Ptr, /*ParamIndex=*/0, MD) ||
+          !this->emitMemcpy(MD))
+        return false;
+      if (!PostconditionLabel)
+        return this->emitRet(PT_Ptr, MD);
+      if (!this->jump(*PostconditionLabel, MD))
+        return false;
+      return finishFunctionContracts(F, ContractsScope);
     }
   }
+
+  // Regular functions.
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(F, ContractsScope))
+    return false;
 
   if (const auto *Body = F->getBody())
     if (!visitStmt(Body))

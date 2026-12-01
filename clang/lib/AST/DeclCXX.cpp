@@ -2797,8 +2797,10 @@ bool CXXMethodDecl::isMemcpyEquivalentSpecialMember(
   if (isTrivial() && !Parent->mayInsertExtraPadding())
     return true;
 
-  // We *must* emit a memcpy for a defaulted union copy or move op.
-  if (Parent->isUnion() && isDefaulted())
+  // We *must* emit a memcpy for a defaulted union copy or move op -- unless it
+  // has contracts, which a call evaluates around the copy its body makes
+  // (CLANG-930).
+  if (Parent->isUnion() && isDefaulted() && !hasContractsInEffect())
     return true;
 
   return false;

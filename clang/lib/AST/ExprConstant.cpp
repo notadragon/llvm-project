@@ -8055,6 +8055,10 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
   if (IsTrivialMemoryOperation(MD)) {
     unsigned ExplicitOffset = MD->isExplicitObjectMemberFunction() ? 1 : 0;
     assert(ObjectArg);
+    // A union's assignment defaulted on a later declaration may have
+    // contracts, which are checked around the copy (CLANG-930).
+    if (!EvaluatePreContracts(Info, Callee, &Frame))
+      return false;
     APValue RHSValue;
     if (!handleTrivialCopy(Info, MD->getParamDecl(0), Args[0], RHSValue,
                            MD->getParent()->isUnion()))
@@ -8065,7 +8069,7 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
                           RHSValue))
       return false;
     ObjectArg->moveInto(Result);
-    return true;
+    return EvaluatePostContracts(Info, Callee, Result, ResultSlot);
   } else if (MD && isLambdaCallOperator(MD)) {
     // We're in a lambda; determine the lambda capture field maps unless we're
     // just constexpr checking a lambda's call operator. constexpr checking is
