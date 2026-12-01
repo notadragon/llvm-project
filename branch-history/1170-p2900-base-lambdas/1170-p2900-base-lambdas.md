@@ -16,7 +16,8 @@ contract-specifier-seq after the lambda declarator and attaches it to the
 call operator (`ParseExprCXX.cpp`, `ActOnStartOfLambdaDefinition`), and
 template instantiation carries the specifiers across to the new call
 operator, which `CreateLambdaCallOperator` builds without them
-(`TransformLambdaExpr`).
+(`TransformLambdaExpr`).  A requires-clause written after the specifiers
+gets the ordering error a function's gets, and the body is still parsed.
 
 **A contract can contain a lambda, and what the lambda captures is
 const.**  [expr.prim.lambda.capture] makes an entity captured by reference
@@ -134,4 +135,5 @@ None outward.
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
 - clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *
+- clang/test/Contracts/lambda-requires-after-contract-ordering.cpp : *
 - clang/test/Contracts/lambda-contract-pre-cxx26-extension-warning.cpp : *

@@ -160,7 +160,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/union-defaulted-assign-contract-constexpr.cpp : *
 - clang/test/Contracts/OpenBugs/union-defaulted-copy-contract-run.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-contract-only-capture-constant-default.cpp : *
-- clang/test/Contracts/OpenBugs/lambda-requires-after-contract-ordering.cpp : *
 - clang/test/Contracts/OpenBugs/module-contract-lambda-exposure.cpp : *
 - clang/test/Contracts/OpenBugs/module-partition-lambda-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-deprecated-ignored.cpp : *

@@ -1499,6 +1499,22 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
   if (isFunctionContractKeyword(Tok)) {
     ParseContractSpecifierSequence(D, /*EnterScope=*/false);
     assert(D.getContracts() && "a lambda's contracts are parsed eagerly");
+
+    // [expr.prim.lambda.general]: the requires-clause precedes the contract
+    // specifiers, as for a function (CLANG-957).  Written after them it gets
+    // the ordering diagnostic a function gets rather than "expected body of
+    // lambda expression".  The call operator has been declared already, so
+    // the clause is parsed for its diagnostics and dropped, unevaluated.
+    if (Tok.is(tok::kw_requires) &&
+        DiagnoseSpecifierAfterContract(D, Tok.getLocation(), "requires")) {
+      ConsumeToken();
+      EnterExpressionEvaluationContext Unevaluated(
+          Actions, Sema::ExpressionEvaluationContext::Unevaluated);
+      ExprResult Ignored =
+          ParseConstraintLogicalOrExpression(/*IsTrailingRequiresClause=*/true);
+      if (Ignored.isInvalid())
+        SkipUntil(tok::l_brace, StopAtSemi | StopBeforeMatch);
+    }
   }
   assert(Actions.CurContext->isFunctionOrMethod() &&
          "a lambda's contracts are parsed in its call operator");
