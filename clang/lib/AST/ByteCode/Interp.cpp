@@ -276,6 +276,10 @@ static bool CheckTemporary(InterpState &S, CodePtr OpPC, const Pointer &Ptr,
 
 PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
                               PrimType PT);
+PRESERVE_NONE static bool ContractPredicate(InterpState &S, CodePtr OpPC,
+                                            int32_t Offset,
+                                            const ContractStmt *CS,
+                                            bool NonTerminating);
 
 bool diagnoseShiftFailure(InterpState &S, CodePtr OpPC, ShiftFailure Failure,
                           const APSInt *Value, unsigned Bits) {
@@ -1008,6 +1012,10 @@ bool CheckLoad(InterpState &S, CodePtr OpPC, PtrView Ptr, AccessKinds AK) {
       }
     }
   }
+  // An increment or decrement of an object a contract predicate does not own
+  // is undone after the predicate (PredicateRollback).
+  if (S.Rollback && (AK == AK_Increment || AK == AK_Decrement))
+    S.noteModifiedInPredicate(const_cast<Block *>(Ptr.block()));
   return true;
 }
 
@@ -1114,6 +1122,9 @@ bool CheckStore(InterpState &S, CodePtr OpPC, const Pointer &Ptr,
     return false;
   if (!CheckMutable(S, OpPC, P, AK))
     return false;
+  // A store a contract predicate makes is undone after it (PredicateRollback).
+  if (S.Rollback)
+    S.noteModifiedInPredicate(const_cast<Block *>(B));
   return true;
 }
 
@@ -1137,6 +1148,9 @@ bool CheckInit(InterpState &S, CodePtr OpPC, const Pointer &Ptr) {
     return false;
   if (!Ptr.isBlockPointer())
     return false;
+  // So is an initialization (PredicateRollback).
+  if (S.Rollback)
+    S.noteModifiedInPredicate(const_cast<Block *>(Ptr.block()));
   return true;
 }
 
@@ -1382,28 +1396,6 @@ bool CheckDeclRef(InterpState &S, CodePtr OpPC, const DeclRefExpr *DR) {
   return diagnoseUnknownDecl(S, OpPC, D);
 }
 
-bool ContractFailed(InterpState &S, CodePtr OpPC, const ContractStmt *CS,
-                    bool NonTerminating) {
-  const Expr *E = CS->getCond();
-  std::string UserMsg = CS->getUserMessage(S.getASTContext());
-  bool HasMsg = !UserMsg.empty();
-  if (NonTerminating) {
-    // Outside a manifestly constant-evaluated context nothing is reported: the
-    // evaluation is just not constant, so the check runs at run time.
-    if (!S.inConstantContext()) {
-      S.FFDiag(E, diag::err_constexpr_contract_failure)
-          << HasMsg << UserMsg << E->getSourceRange();
-      return false;
-    }
-    S.report(E->getExprLoc(), diag::warn_constexpr_contract_failure)
-        << HasMsg << UserMsg << E->getSourceRange();
-    return true;
-  }
-  S.CCEDiag(E, diag::err_constexpr_contract_failure)
-      << HasMsg << UserMsg << E->getSourceRange();
-  return false;
-}
-
 bool InvalidDeclRef(InterpState &S, CodePtr OpPC, const DeclRefExpr *DR,
                     bool InitializerFailed) {
   assert(DR);
@@ -1616,6 +1608,11 @@ bool Free(InterpState &S, CodePtr OpPC, bool DeleteIsArrayForm,
   }
   assert(Source);
   assert(BlockToDelete);
+
+  // A contract predicate's deallocation is undone after it
+  // (PredicateRollback).
+  if (S.Rollback)
+    S.noteModifiedInPredicate(const_cast<Block *>(BlockToDelete));
 
   // Invoke destructors before deallocating the memory.
   if (!RunDestructors(S, OpPC, BlockToDelete))
@@ -3904,6 +3901,10 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
   // PC after reading the BCP opcode and both Offset/PT arguments.
   [[maybe_unused]] CodePtr PCBefore = S.PC;
   size_t StackSizeBefore = S.Stk.size();
+  // Contract problems met in a speculation are the speculation's.
+  size_t ContractProblemsBefore = S.ContractProblems.size();
+  auto DropProblems = llvm::scope_exit(
+      [&] { S.ContractProblems.truncate(ContractProblemsBefore); });
 
   // Speculation depth must be at least 1 here, since we must have
   // passed a StartSpeculation op before.
@@ -3969,6 +3970,154 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
   assert(S.SpeculationDepth == DepthBefore - 1);
 
   return true;
+}
+
+/// Records the contract problem of \p CS met in a constant context, once per
+/// assertion, as EvaluateContract in ExprConstant.cpp does: for a
+/// terminating semantic the error is built now, with the call stack it was
+/// met in, followed by \p Why, the notes saying why the predicate was not a
+/// core constant expression.  ContractProblemReport reports it if the
+/// evaluation completes.
+static void recordContractProblem(InterpState &S, const ContractStmt *CS,
+                                  bool NonTerminating,
+                                  ArrayRef<PartialDiagnosticAt> Why) {
+  for (const State::ContractProblem &P : S.ContractProblems)
+    if (P.S == CS)
+      return;
+  State::ContractProblem P{CS, !NonTerminating, {}, SourceLocation()};
+  if (!S.Current->isBottomFrame()) {
+    const InterpFrame *Outermost = S.Current;
+    while (
+        !static_cast<const InterpFrame *>(Outermost->getCaller())->isBottomFrame())
+      Outermost = static_cast<const InterpFrame *>(Outermost->getCaller());
+    P.Call = Outermost->getCallRange().getBegin();
+  }
+  if (P.Terminating) {
+    const Expr *E = CS->getCond();
+    std::string UserMsg = CS->getUserMessage(S.getASTContext());
+    Expr::EvalStatus Outer = S.getEvalStatus();
+    S.getEvalStatus().Diag = &P.Diags;
+    S.CCEDiag(E, diag::err_constexpr_contract_failure)
+        << !UserMsg.empty() << UserMsg << E->getSourceRange();
+    S.getEvalStatus() = Outer;
+    P.Diags.append(Why.begin(), Why.end());
+  }
+  S.ContractProblems.push_back(std::move(P));
+}
+
+/// Evaluates the predicate of the contract assertion \p CS through \p Run,
+/// which evaluates it and sets \p Result, or returns false if it cannot be
+/// evaluated; then \p Skip must make the evaluation continue past it.  This
+/// is EvaluateContract in ExprConstant.cpp, with the same three cases:
+///
+/// - Outside a constant context (a fold), a false or non-constant predicate
+///   makes the evaluation fail: the check then runs at run time.
+/// - When checking whether a function can be constant, a predicate that
+///   cannot be decided fails it under a terminating semantic; under observe
+///   the predicate is not evaluated.
+/// - Otherwise a false predicate, and one that is not a core constant
+///   expression, is a contract problem: it is recorded and the evaluation
+///   continues past the predicate, whose failure is undone -- the stack, the
+///   diagnostics, the evaluation status.
+///
+/// In every case what the predicate modifies is undone (PredicateRollback,
+/// DECISIONS.md E8), and a predicate that leaks a dynamic allocation is not a
+/// core constant expression (E232).
+bool evaluateContractPredicate(InterpState &S, const ContractStmt *CS,
+                               bool NonTerminating,
+                               llvm::function_ref<bool(bool &Result)> Run,
+                               llvm::function_ref<void()> Skip) {
+  const Expr *E = CS->getCond();
+  if (S.checkingPotentialConstantExpression() && NonTerminating) {
+    Skip();
+    return true;
+  }
+
+  bool Result = false;
+  PredicateRollback Rollback(S);
+
+  if (!S.inConstantContext() || S.checkingPotentialConstantExpression()) {
+    if (!Run(Result) || Rollback.discardNewAllocations())
+      return false;
+    if (Result)
+      return true;
+    std::string UserMsg = CS->getUserMessage(S.getASTContext());
+    if (NonTerminating)
+      S.FFDiag(E, diag::err_constexpr_contract_failure)
+          << !UserMsg.empty() << UserMsg << E->getSourceRange();
+    else
+      S.CCEDiag(E, diag::err_constexpr_contract_failure)
+          << !UserMsg.empty() << UserMsg << E->getSourceRange();
+    return false;
+  }
+
+  // A manifestly constant-evaluated context, or a fold asked to run in a
+  // constant context: record the problem and continue.  The predicate's
+  // diagnostics are collected here, and the evaluation status restored if
+  // it fails, together with any contract problems it met.
+  SmallVector<PartialDiagnosticAt, 8> Why;
+  size_t ProblemsBefore = S.ContractProblems.size();
+  Expr::EvalStatus Saved = S.getEvalStatus();
+  S.getEvalStatus().Diag = &Why;
+  bool Evaluated = Run(Result);
+  if (!Evaluated)
+    Skip();
+  const Expr *Leaked = nullptr;
+  if (unsigned Leaks = Rollback.discardNewAllocations(&Leaked)) {
+    if (Evaluated)
+      S.CCEDiag(Leaked, diag::note_constexpr_memory_leak) << (Leaks - 1);
+    Evaluated = false;
+  }
+  bool NonConstant = !Evaluated || !Why.empty();
+  if (NonConstant) {
+    S.getEvalStatus() = Saved;
+    S.ContractProblems.truncate(ProblemsBefore);
+  } else {
+    S.getEvalStatus().Diag = Saved.Diag;
+  }
+  if (NonConstant || !Result)
+    recordContractProblem(S, CS, NonTerminating,
+                          NonConstant ? ArrayRef<PartialDiagnosticAt>(Why)
+                                      : ArrayRef<PartialDiagnosticAt>());
+  return true;
+}
+
+/// The bytecode form of evaluateContractPredicate: the predicate's code
+/// follows, up to the EndSpeculation that ends it, and \p Offset is the jump
+/// past that EndSpeculation.
+PRESERVE_NONE static bool ContractPredicate(InterpState &S, CodePtr OpPC,
+                                            int32_t Offset,
+                                            const ContractStmt *CS,
+                                            bool NonTerminating) {
+  CodePtr End = OpPC + align(sizeof(int32_t)) + Offset;
+  size_t StackSizeBefore = S.Stk.size();
+  size_t InitializingBefore = S.InitializingPtrs.size();
+  auto Run = [&](bool &Result) -> bool {
+#if USE_TAILCALLS
+    auto Op = S.PC.read<Opcode>();
+    auto Fn = InterpFunctions[Op];
+    if (!Fn(S))
+      return false;
+#else
+    while (true) {
+      auto Op = S.PC.read<Opcode>();
+      auto Fn = InterpFunctions[Op];
+      if (!Fn(S))
+        return false;
+      if (OpReturns(Op))
+        break;
+    }
+#endif
+    Result = !S.Stk.pop<Boolean>().isZero();
+    return true;
+  };
+  auto Skip = [&] {
+    S.PC = End;
+    S.Stk.clearTo(StackSizeBefore);
+    S.InitializingPtrs.truncate(InitializingBefore);
+    EndSpeculation(S);
+  };
+  return evaluateContractPredicate(S, CS, NonTerminating, Run, Skip);
 }
 
 } // namespace interp

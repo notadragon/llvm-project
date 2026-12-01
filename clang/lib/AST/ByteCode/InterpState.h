@@ -28,6 +28,7 @@ namespace interp {
 class Context;
 class SourceMapper;
 struct EvalSettings;
+class PredicateRollback;
 
 struct StdAllocatorCaller {
 
@@ -306,6 +307,61 @@ public:
   /// List of blocks we're currently running either constructors or destructors
   /// for.
   llvm::SmallVector<PtrView> InitializingPtrs;
+
+  /// Where the contract problems and SkippedContract go when the evaluation
+  /// ends (EvalSettings::ContractProblems, EvalSettings::SkippedContract).
+  ContractProblemList *ContractProblemSink = nullptr;
+  bool *SkippedContractSink = nullptr;
+
+  /// The innermost contract predicate being evaluated, whose modifications
+  /// are undone once its value is known (PredicateRollback).
+  PredicateRollback *Rollback = nullptr;
+
+  /// Notes that block \p B is about to be modified or deallocated, for every
+  /// predicate being evaluated.
+  void noteModifiedInPredicate(Block *B);
+};
+
+/// Undoes what a contract predicate modifies during constant evaluation, as
+/// PredicateRollback in ExprConstant.cpp does for the tree evaluator
+/// (DECISIONS.md E8): the predicate is evaluated for real, and each block of
+/// the enclosing evaluation is saved the first time the predicate is about
+/// to modify or deallocate it, and restored in place when the predicate's
+/// evaluation ends.  Blocks created during the predicate -- the locals of the
+/// frames it calls, the dynamic allocations it makes -- are not saved; a
+/// dynamic allocation it makes and does not free is discarded
+/// (discardNewAllocations), and one of the enclosing evaluation that it frees
+/// is revived.  Instances nest, and each restores the state at its own start.
+class PredicateRollback final {
+public:
+  explicit PredicateRollback(InterpState &S);
+  PredicateRollback(const PredicateRollback &) = delete;
+  PredicateRollback &operator=(const PredicateRollback &) = delete;
+  ~PredicateRollback();
+
+  PredicateRollback *outer() const { return Outer; }
+
+  /// \p B is about to be modified or deallocated.
+  void save(Block *B);
+
+  /// Deallocates the dynamic allocations made during the predicate that are
+  /// still live, and returns how many there were, with the first one's
+  /// allocating expression in \p First: a predicate that leaks an
+  /// allocation is not a core constant expression (DECISIONS.md E232).
+  unsigned discardNewAllocations(const Expr **First = nullptr);
+
+private:
+  struct SavedBlock;
+  bool createdInPredicate(const Block *B) const;
+  void restore(SavedBlock &SB);
+
+  InterpState &S;
+  PredicateRollback *Outer;
+  /// The frame the predicate is evaluated in.
+  const InterpFrame *Frame;
+  llvm::SmallPtrSet<const Block *, 8> OldAllocations;
+  llvm::SmallPtrSet<const Block *, 8> SavedBlocks;
+  llvm::SmallVector<std::unique_ptr<SavedBlock>, 4> Saved;
 };
 
 class InterpStateCCOverride final {

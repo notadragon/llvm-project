@@ -17,8 +17,10 @@
 #include "clang/AST/ASTDiagnostic.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/OptionalDiagnostic.h"
+#include "clang/AST/SemaProxy.h"
 
 namespace clang {
+class ContractStmt;
 class SemaProxy;
 
 /// Kinds of access we can perform on an object, for diagnostics. Note that
@@ -82,7 +84,8 @@ class SourceInfo;
 class State {
 public:
   State(ASTContext &ASTCtx, SemaProxy *SProxy, Expr::EvalStatus &EvalStatus)
-      : Ctx(ASTCtx), SProxy(SProxy), EvalStatus(EvalStatus) {}
+      : EvaluateContracts(!SProxy || SProxy->evaluateContracts()), Ctx(ASTCtx),
+        SProxy(SProxy), EvalStatus(EvalStatus) {}
   virtual ~State();
 
   virtual const Frame *getCurrentFrame() = 0;
@@ -178,7 +181,9 @@ public:
   /// constant value.
   bool InConstantContext = false;
 
-  // Whether we're allowed to evaluate contracts
+  /// Whether contract assertions are evaluated: false when the evaluation's
+  /// SemaProxy gives them all the ignore semantic (Sema's
+  /// IgnoreContractsInConstantEvaluationRAII).
   bool EvaluateContracts = true;
 
   // Whether the evaluation reached a contract assertion it did not evaluate
@@ -186,6 +191,26 @@ public:
   // EvalStatus, which a speculative evaluation restores, and reported in it
   // when the evaluation finishes (EvalStatus::SkippedContract).
   bool SkippedContract = false;
+
+  /// A contract problem met during a manifestly constant evaluation: the
+  /// assertion, whether its semantic terminates, and for a terminating one
+  /// the diagnostics to report -- the error at the assertion with the call
+  /// stack where it was met, and for a predicate that was not a core
+  /// constant expression the notes saying why.  Call is where the outermost
+  /// call of the evaluation that reached the assertion begins.  Both
+  /// evaluators record them; ContractProblemReport in ExprConstant.cpp
+  /// reports them once the evaluation is known to have completed.
+  struct ContractProblem {
+    const ContractStmt *S;
+    bool Terminating;
+    SmallVector<PartialDiagnosticAt, 2> Diags;
+    SourceLocation Call;
+  };
+  using ContractProblemList = SmallVector<ContractProblem, 2>;
+
+  /// The contract problems of this evaluation, once per assertion, in
+  /// evaluation order.  Reported only if the evaluation completes.
+  ContractProblemList ContractProblems;
 
   /// Whether we're checking that an expression is a potential constant
   /// expression. If so, do not fail on constructs that could become constant

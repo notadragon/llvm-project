@@ -197,9 +197,17 @@ def ShouldEvalContract : Opcode {
   let Args = [ArgBool];
   let NeedsOpPC = 0;
 }
-// [] -> [], the predicate of a contract assertion was false.  The Bool says
-// whether its semantic is non-terminating (observe).
-def ContractFailed : Opcode { let Args = [ArgContractStmt, ArgBool]; }
+// [] -> [], evaluates the predicate of a contract assertion -- the code from
+// here to the EndSpeculation that ends it -- and acts on its value, as
+// EvaluateContract in ExprConstant.cpp does: a problem in a constant context
+// is recorded and the evaluation continues past the predicate, which the
+// Sint32 jumps over when it cannot be evaluated.  What the predicate modifies
+// is undone (PredicateRollback).  The Bool says whether the semantic is
+// non-terminating (observe).
+def ContractPredicate : Opcode {
+  let HasCustomEval = 1;
+  let Args = [ArgSint32, ArgContractStmt, ArgBool];
+}
 
 def PushIgnoreDiags : SuccessOpcode;
 def PopIgnoreDiags : SuccessOpcode;

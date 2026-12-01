@@ -1471,8 +1471,7 @@ public:
 private:
   const APValue *evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
                                    SemaProxy *SProxy,
-                                   bool IsConstantInitialization,
-                                   bool EnableContracts) const;
+                                   bool IsConstantInitialization) const;
 
 public:
   /// Return the already-evaluated value of this variable's
@@ -1515,13 +1514,16 @@ public:
   /// definition of the variable.
   bool
   checkForConstantInitialization(SmallVectorImpl<PartialDiagnosticAt> &Notes,
-                                 SemaProxy &SProxy,
-                                 bool EnableContracts = true) const;
+                                 SemaProxy &SProxy) const;
 
+  /// After checkForConstantInitialization succeeded with every contract
+  /// assertion ignored (Sema::IgnoreContractsInConstantEvaluationRAII):
+  /// evaluate the initializer again with contracts evaluated, and return
+  /// whether it is still a constant initializer.  Nothing is evaluated if
+  /// the first evaluation skipped no contract assertion.
   bool
   recheckForConstantInitialization(SmallVectorImpl<PartialDiagnosticAt> &Notes,
-                                   SemaProxy &SProxy,
-                                   bool EnableContracts = true) const;
+                                   SemaProxy &SProxy) const;
 
   void setInitStyle(InitializationStyle Style) {
     VarDeclBits.InitStyle = Style;

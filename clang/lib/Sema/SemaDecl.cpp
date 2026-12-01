@@ -15476,9 +15476,9 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
       //    semantic.
 
       EvalProxy SProxy(*this);
-      HasConstInit = var->checkForConstantInitialization(
-          Notes, SProxy,
-          /*EnableContracts=*/ConstantInitializerIsRequired);
+      IgnoreContractsInConstantEvaluationRAII IgnoreContracts(
+          *this, /*Ignore=*/!ConstantInitializerIsRequired);
+      HasConstInit = var->checkForConstantInitialization(Notes, SProxy);
     }
 
     // [intro.compliance]/2 (P2900)
@@ -15491,8 +15491,7 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
     if (HasConstInit && getLangOpts().Contracts &&
         !ConstantInitializerIsRequired) {
       EvalProxy SProxy(*this);
-      if (!var->recheckForConstantInitialization(Notes, SProxy,
-                                                 /*EnableContracts=*/true)) {
+      if (!var->recheckForConstantInitialization(Notes, SProxy)) {
         // The variable would silently fall back to dynamic initialization, so
         // say that it was a contract, not the initializer, that failed.
         SourceLocation DiagLoc = var->getLocation();

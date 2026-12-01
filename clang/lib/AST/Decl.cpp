@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "clang/AST/Decl.h"
+#include "ByteCode/Context.h"
 #include "Linkage.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ASTDiagnostic.h"
@@ -2591,15 +2592,13 @@ EvaluatedStmt *VarDecl::getEvaluatedStmt() const {
 
 const APValue *VarDecl::evaluateValue() const {
   return evaluateValueImpl(/*Notes=*/nullptr, /*SProxy=*/nullptr,
-                           hasConstantInitialization(),
-                           /*EnableContracts=*/true);
+                           hasConstantInitialization());
 }
 
 const APValue *
 VarDecl::evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
                            SemaProxy *SProxy,
-                           bool IsConstantInitialization,
-                           bool EnableContracts) const {
+                           bool IsConstantInitialization) const {
   EvaluatedStmt *Eval = ensureEvaluatedStmt();
 
   const auto *Init = getInit();
@@ -2628,11 +2627,10 @@ VarDecl::evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
   // allow AST mutation during the initial check for constant initialization.
   bool Result =
       (SProxy && IsConstantInitialization && Ctx.getLangOpts().CPlusPlus)
-          ? Init->EvaluateAsMandatedConstantInitializer(
-                EStatus, Ctx, *SProxy, this, EnableContracts)
+          ? Init->EvaluateAsMandatedConstantInitializer(EStatus, Ctx, *SProxy,
+                                                        this)
           : Init->EvaluateAsInitializer(Ctx, this, EStatus,
-                                        IsConstantInitialization,
-                                        EnableContracts);
+                                        IsConstantInitialization);
   Eval->Evaluated = std::move(EStatus.Val);
   Eval->SkippedContract = EStatus.SkippedContract;
 
@@ -2705,8 +2703,7 @@ bool VarDecl::hasConstantInitialization() const {
 }
 
 bool VarDecl::checkForConstantInitialization(
-    SmallVectorImpl<PartialDiagnosticAt> &Notes, SemaProxy &SProxy,
-    bool EvaluateContracts) const {
+    SmallVectorImpl<PartialDiagnosticAt> &Notes, SemaProxy &SProxy) const {
   EvaluatedStmt *Eval = ensureEvaluatedStmt();
   // If we ask for the value before we know whether we have a constant
   // initializer, we can compute the wrong value (for example, due to
@@ -2721,9 +2718,7 @@ bool VarDecl::checkForConstantInitialization(
 
   // Evaluate the initializer to check whether it's a constant expression.
   Eval->HasConstantInitialization =
-      evaluateValueImpl(&Notes, &SProxy, true,
-                        /*EnableContracts=*/EvaluateContracts) &&
-      Notes.empty();
+      evaluateValueImpl(&Notes, &SProxy, true) && Notes.empty();
 
   // If evaluation as a constant initializer failed, allow re-evaluation as a
   // non-constant initializer if we later find we want the value.
@@ -2734,8 +2729,7 @@ bool VarDecl::checkForConstantInitialization(
 }
 
 bool VarDecl::recheckForConstantInitialization(
-    SmallVectorImpl<PartialDiagnosticAt> &Notes, SemaProxy &SProxy,
-    bool EnableContracts) const {
+    SmallVectorImpl<PartialDiagnosticAt> &Notes, SemaProxy &SProxy) const {
   EvaluatedStmt *Eval = ensureEvaluatedStmt();
 
   assert((Eval->WasEvaluated && Eval->HasConstantInitialization) &&
@@ -2748,8 +2742,8 @@ bool VarDecl::recheckForConstantInitialization(
   assert(!getInit()->isValueDependent());
 
   // An evaluation that met no contract assertion it skipped is the same with
-  // contracts enabled.
-  if (EnableContracts && !Eval->SkippedContract)
+  // contracts evaluated.
+  if (!Eval->SkippedContract)
     return true;
 
   Eval->WasEvaluated = false;
@@ -2758,9 +2752,10 @@ bool VarDecl::recheckForConstantInitialization(
   // FIXME: We should diagnose when the initializer produces a different
   // value the second time around.
   Eval->Evaluated = APValue();
+  if (getASTContext().getLangOpts().EnableNewConstInterp)
+    getASTContext().getInterpContext().forgetInitializer(this);
 
-  return evaluateValueImpl(&Notes, &SProxy, true, EnableContracts) &&
-         Notes.empty();
+  return evaluateValueImpl(&Notes, &SProxy, true) && Notes.empty();
 }
 
 bool VarDecl::isEscapingByref() const {

@@ -3621,6 +3621,29 @@ public:
   /// The ASTContext's ContractReportContext; see SemaContract.cpp.
   std::unique_ptr<ASTContext::ContractReportContext> ContractReports;
 
+  /// Whether the constant evaluations Sema starts give every contract
+  /// assertion the ignore evaluation semantic (EvalProxy::evaluateContracts);
+  /// see IgnoreContractsInConstantEvaluationRAII.
+  bool IgnoreContractsInConstantEvaluation = false;
+
+  /// Gives every contract assertion the ignore evaluation semantic in the
+  /// constant evaluations started meanwhile, if \p Ignore: [expr.const]
+  /// judges whether a variable is constant-initialized "with all contract
+  /// assertions having the ignore evaluation semantic".
+  class IgnoreContractsInConstantEvaluationRAII {
+    Sema &S;
+    bool Old;
+
+  public:
+    IgnoreContractsInConstantEvaluationRAII(Sema &S, bool Ignore = true)
+        : S(S), Old(S.IgnoreContractsInConstantEvaluation) {
+      S.IgnoreContractsInConstantEvaluation = Ignore;
+    }
+    ~IgnoreContractsInConstantEvaluationRAII() {
+      S.IgnoreContractsInConstantEvaluation = Old;
+    }
+  };
+
   ///@}
 
   //

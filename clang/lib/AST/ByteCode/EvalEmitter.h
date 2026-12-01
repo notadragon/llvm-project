@@ -95,6 +95,8 @@ protected:
   virtual bool visitFunc(const FunctionDecl *F) = 0;
   virtual bool visit(const Expr *E) = 0;
   virtual bool emitBool(bool V, const Expr *E) = 0;
+  /// Evaluates a contract predicate to a Bool, destroying its temporaries.
+  virtual bool visitContractPredicate(const Expr *E) = 0;
 
   /// Emits jumps.
   bool jumpTrue(const LabelTy &Label, SourceInfo SI);
@@ -103,6 +105,9 @@ protected:
   bool fallthrough(const LabelTy &Label);
   /// Speculative execution.
   bool speculate(const CallExpr *E, const LabelTy &EndLabel);
+  /// Evaluates the predicate of a contract assertion (ContractPredicate).
+  bool speculateContract(const ContractStmt *S, bool NonTerminating,
+                         const LabelTy &EndLabel);
 
   /// Since expressions can only jump forward, predicated execution is
   /// used to deal with if-else statements.

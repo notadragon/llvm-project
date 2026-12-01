@@ -791,14 +791,15 @@ public:
   /// can be folded to a constant, and produces any relevant notes. In C++11,
   /// notes will be produced if the expression is not a constant expression.
   bool EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
-                             EvalResult &Result, bool IsConstantInitializer,
-                             bool EvaluateContracts = true) const;
+                             EvalResult &Result,
+                             bool IsConstantInitializer) const;
 
   /// Evaluate an expression that is required by the language to be a constant
   /// expression.
-  bool EvaluateAsMandatedConstantInitializer(
-      EvalResult &Result, const ASTContext &Ctx, SemaProxy &SProxy,
-      const VarDecl *VD, bool EvaluateContracts = true) const;
+  bool EvaluateAsMandatedConstantInitializer(EvalResult &Result,
+                                             const ASTContext &Ctx,
+                                             SemaProxy &SProxy,
+                                             const VarDecl *VD) const;
 
   /// EvaluateWithSubstitution - Evaluate an expression as if from the context
   /// of a call to the given function with the given arguments, inside an

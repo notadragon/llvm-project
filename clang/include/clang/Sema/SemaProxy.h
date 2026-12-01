@@ -31,6 +31,8 @@ public:
   void instantiateFunctionDefinition(SourceLocation PointOfInstantiation,
                                      FunctionDecl *Function) override;
 
+  bool evaluateContracts() const override;
+
 private:
   Sema &SemaRef;
 };

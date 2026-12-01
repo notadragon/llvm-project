@@ -27,9 +27,16 @@ void EvalProxy::instantiateFunctionDefinition(
   // find a node that is understood to be implicitly instantiable.
   Function = Function->getMostRecentDecl();
 
+  // The instantiation's own constant evaluations evaluate its contracts.
+  Sema::IgnoreContractsInConstantEvaluationRAII EvaluateContracts(
+      SemaRef, /*Ignore=*/false);
   SemaRef.InstantiateFunctionDefinition(
       PointOfInstantiation, Function, /*Recursive=*/true,
       /*DefinitionRequired=*/true, /*AtEndOfTU=*/false);
+}
+
+bool EvalProxy::evaluateContracts() const {
+  return !SemaRef.IgnoreContractsInConstantEvaluation;
 }
 
 } // namespace sema

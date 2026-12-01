@@ -24,8 +24,11 @@ struct EvalSettings {
   bool InConstantContext = false;
   bool CheckingPotentialConstantExpression = false;
   bool CheckingForUndefinedBehavior = false;
-  /// Whether contract assertions are evaluated (see State::EvaluateContracts).
-  bool EvaluateContracts = true;
+  /// Where the evaluation hands back the contract problems it recorded and
+  /// whether it skipped a contract assertion (State::ContractProblems,
+  /// State::SkippedContract), for the caller to report; null to discard them.
+  State::ContractProblemList *ContractProblems = nullptr;
+  bool *SkippedContract = nullptr;
 
   EvalSettings(EvaluationMode EvalMode, Expr::EvalStatus &EvalStatus,
                SemaProxy *SProxy,

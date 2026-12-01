@@ -245,6 +245,11 @@ public:
   bool visitDeclStmt(const DeclStmt *DS, bool EvaluateConditionDecl = false);
   bool visitReturnStmt(const ReturnStmt *RS);
   bool visitContractStmt(const ContractStmt *S);
+  bool visitContractPredicate(const Expr *E) override;
+  bool startFunctionContracts(const FunctionDecl *F,
+                              std::optional<LocalScope<Emitter>> &Scope);
+  bool finishFunctionContracts(const FunctionDecl *F,
+                               std::optional<LocalScope<Emitter>> &Scope);
   bool visitIfStmt(const IfStmt *IS);
   bool visitWhileStmt(const WhileStmt *S);
   bool visitDoStmt(const DoStmt *S);

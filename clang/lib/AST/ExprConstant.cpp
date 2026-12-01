@@ -887,25 +887,6 @@ namespace {
     /// depth at which we can mutate state, otherwise 0.
     unsigned SpeculativeEvaluationDepth = 0;
 
-    /// A contract problem met during a manifestly constant evaluation: the
-    /// assertion, whether its semantic terminates, and for a terminating one
-    /// the diagnostics to report -- the error at the assertion with the call
-    /// stack where it was met, and for a predicate that was not a core
-    /// constant expression the notes saying why.  Call is where the
-    /// outermost call of the evaluation that reached the assertion begins;
-    /// see ContractProblemReport.
-    struct ContractProblem {
-      const ContractStmt *S;
-      bool Terminating;
-      SmallVector<PartialDiagnosticAt, 2> Diags;
-      SourceLocation Call;
-    };
-
-    /// The contract problems of this evaluation, once per assertion, in
-    /// evaluation order.  Reported only if the evaluation completes; see
-    /// EvaluateContract and ContractProblemReport.
-    SmallVector<ContractProblem, 2> ContractProblems;
-
     /// The innermost contract predicate being evaluated, whose modifications
     /// are undone once its value is known; see PredicateRollback.
     PredicateRollback *Rollback = nullptr;
@@ -4423,6 +4404,25 @@ public:
     Saved.emplace_back(Obj.Value, *Obj.Value);
   }
 
+  /// Discards the heap allocations made during the predicate that are still
+  /// live, and returns how many there were, with the first one's allocating
+  /// expression in \p First: a predicate that leaks an allocation is not a
+  /// core constant expression (DECISIONS.md E232).
+  unsigned discardNewAllocations(const Expr **First = nullptr) {
+    unsigned N = 0;
+    for (auto It = Info.HeapAllocs.begin(); It != Info.HeapAllocs.end();) {
+      if (It->first.getIndex() < FirstNewHeapAlloc) {
+        ++It;
+        continue;
+      }
+      if (First && !N)
+        *First = It->second.AllocExpr;
+      ++N;
+      It = Info.HeapAllocs.erase(It);
+    }
+    return N;
+  }
+
   /// The heap allocation DA is about to be modified or deallocated.
   void saveHeap(DynamicAllocLValue DA) {
     if (DA.getIndex() >= FirstNewHeapAlloc || SavedHeap.count(DA))
@@ -6283,7 +6283,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // problem makes the evaluation non-constant, so the check is emitted and
   // runs at run time.
   if (!Info.InConstantContext) {
-    if (!EvaluatePredicate())
+    if (!EvaluatePredicate() || Rollback.discardNewAllocations())
       return false;
     if (!Result) {
       std::string UserMsg = S->getUserMessage(Ctx);
@@ -6305,7 +6305,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   if (Info.checkingPotentialConstantExpression()) {
     if (NonTerminating)
       return true;
-    if (!EvaluatePredicate())
+    if (!EvaluatePredicate() || Rollback.discardNewAllocations())
       return false;
     if (!Result) {
       std::string UserMsg = S->getUserMessage(Ctx);
@@ -6342,6 +6342,14 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   Expr::EvalStatus Saved = Info.EvalStatus;
   Info.EvalStatus.Diag = &Why;
   bool Evaluated = EvaluatePredicate();
+  // A predicate that leaks an allocation is not a core constant expression;
+  // the allocation is discarded with the predicate's other effects (E232).
+  const Expr *Leaked = nullptr;
+  if (unsigned Leaks = Rollback.discardNewAllocations(&Leaked)) {
+    if (Evaluated)
+      Info.CCEDiag(Leaked, diag::note_constexpr_memory_leak) << (Leaks - 1);
+    Evaluated = false;
+  }
   bool NonConstant = !Evaluated || !Why.empty();
   if (NonConstant) {
     Info.EvalStatus = Saved;
@@ -6419,15 +6427,38 @@ namespace {
 /// instantiation it was met in too (ContractReportContext): one signature
 /// substituted again reports once, each specialization reports, and a report
 /// made where the template is defined covers every specialization.
+///
+/// The bytecode interpreter records problems the same way, in its own
+/// InterpState; its entry points hand them back through EvalSettings, and
+/// the evaluation is reported by the same class (InterpContractReport).
 class ContractProblemReport {
-  EvalInfo &Info;
+  /// What finish() and report() need of an evaluation, which outlives it
+  /// when the evaluation is the bytecode interpreter's.
+  struct Evaluation {
+    ASTContext &Ctx;
+    Expr::EvalStatus &EvalStatus;
+    interp::State::ContractProblemList &ContractProblems;
+    bool &SkippedContract;
+    DiagnosticBuilder report(SourceLocation Loc, diag::kind DiagId) {
+      return Ctx.getDiagnostics().Report(Loc, DiagId);
+    }
+  } Info;
   SourceRange Outer;
   bool Manifest;
 public:
   ContractProblemReport(EvalInfo &Info, const Expr *Outer, bool Manifest)
-      : Info(Info), Outer(Outer->getSourceRange()), Manifest(Manifest) {}
+      : Info{Info.Ctx, Info.EvalStatus, Info.ContractProblems,
+             Info.SkippedContract},
+        Outer(Outer->getSourceRange()), Manifest(Manifest) {}
   ContractProblemReport(EvalInfo &Info, SourceLocation Where, bool Manifest)
-      : Info(Info), Outer(Where), Manifest(Manifest) {}
+      : Info{Info.Ctx, Info.EvalStatus, Info.ContractProblems,
+             Info.SkippedContract},
+        Outer(Where), Manifest(Manifest) {}
+  ContractProblemReport(ASTContext &Ctx, Expr::EvalStatus &Status,
+                        interp::State::ContractProblemList &Problems,
+                        bool &Skipped, SourceRange Outer, bool Manifest)
+      : Info{Ctx, Status, Problems, Skipped}, Outer(Outer),
+        Manifest(Manifest) {}
   ~ContractProblemReport() { Info.ContractProblems.clear(); }
 
   bool finish(bool Success) {
@@ -6511,7 +6542,7 @@ private:
     unsigned Context = Info.Ctx.ContractReports
                            ? Info.Ctx.ContractReports->getTemplateContextID()
                            : 0;
-    for (EvalInfo::ContractProblem &P : Info.ContractProblems) {
+    for (interp::State::ContractProblem &P : Info.ContractProblems) {
       Terminating |= P.Terminating;
       if (NarrowingDiags
               ? P.Call.isValid() &&
@@ -6552,6 +6583,24 @@ private:
   }
 };
 } // namespace
+
+/// Runs an evaluation of the bytecode interpreter set up in \p Settings and
+/// reports the contract problems it recorded as ContractProblemReport does
+/// for the tree evaluator's, with the same \p Outer and \p Manifest: both
+/// evaluators must report alike (CLANG-617).
+template <typename Fn>
+static bool InterpContractReport(const ASTContext &Ctx,
+                                 interp::EvalSettings &Settings,
+                                 SourceRange Outer, bool Manifest, Fn Run) {
+  interp::State::ContractProblemList Problems;
+  bool Skipped = false;
+  Settings.ContractProblems = &Problems;
+  Settings.SkippedContract = &Skipped;
+  ContractProblemReport Report(const_cast<ASTContext &>(Ctx),
+                               Settings.EvalStatus, Problems, Skipped, Outer,
+                               Manifest);
+  return Report.finish(Run());
+}
 
 // Evaluate a statement.
 static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
@@ -23307,7 +23356,12 @@ static bool doEvaluateAsRValue(const Expr *E, Expr::EvalResult &Result,
     interp::EvalSettings Settings(EvaluationMode::IgnoreSideEffects, Result,
                                   SProxy);
     Settings.InConstantContext = InConstantContext;
-    return Ctx.getInterpContext().evaluateAsRValue(Settings, E, Result.Val);
+    return InterpContractReport(
+        Ctx, Settings, E->getSourceRange(), /*Manifest=*/SProxy != nullptr,
+        [&] {
+          return Ctx.getInterpContext().evaluateAsRValue(Settings, E,
+                                                         Result.Val);
+        });
   }
 
   EvalInfo Info(Ctx, SProxy, Result, EvaluationMode::IgnoreSideEffects);
@@ -23365,7 +23419,11 @@ bool Expr::EvaluateAsInt(EvalResult &Result, const ASTContext &Ctx,
     interp::EvalSettings Settings(EvaluationMode::IgnoreSideEffects, Result,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = InConstantContext;
-    if (!Ctx.getInterpContext().evaluateAsRValue(Settings, this, Result.Val))
+    if (!InterpContractReport(Ctx, Settings, getSourceRange(),
+                              /*Manifest=*/false, [&] {
+                                return Ctx.getInterpContext().evaluateAsRValue(
+                                    Settings, this, Result.Val);
+                              }))
       return false;
 
     if (!Result.Val.isInt() ||
@@ -23397,7 +23455,11 @@ bool Expr::EvaluateAsFixedPoint(EvalResult &Result, const ASTContext &Ctx,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = InConstantContext;
 
-    if (!Ctx.getInterpContext().evaluateAsRValue(Settings, this, Result.Val))
+    if (!InterpContractReport(Ctx, Settings, getSourceRange(),
+                              /*Manifest=*/false, [&] {
+                                return Ctx.getInterpContext().evaluateAsRValue(
+                                    Settings, this, Result.Val);
+                              }))
       return false;
 
     if (!Result.Val.isFixedPoint() ||
@@ -23446,7 +23508,10 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
     interp::EvalSettings Settings(EvaluationMode::ConstantFold, Result,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = InConstantContext;
-    return Ctx.getInterpContext().evaluate(Settings, this, Result.Val);
+    return InterpContractReport(
+        Ctx, Settings, getSourceRange(), /*Manifest=*/false, [&] {
+          return Ctx.getInterpContext().evaluate(Settings, this, Result.Val);
+        });
   }
 
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result, EvaluationMode::ConstantFold);
@@ -23518,8 +23583,13 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
   if (Ctx.getLangOpts().EnableNewConstInterp) {
     interp::EvalSettings Settings(EM, Result, SProxy, Kind);
     Settings.InConstantContext = true;
-    return Ctx.getInterpContext().evaluate(Settings, E, Result.Val) &&
-           !Result.HasSideEffects;
+    return InterpContractReport(Ctx, Settings, E->getSourceRange(),
+                                /*Manifest=*/true,
+                                [&] {
+                                  return Ctx.getInterpContext().evaluate(
+                                             Settings, E, Result.Val) &&
+                                         !Result.HasSideEffects;
+                                });
   }
 
   EvalInfo Info(Ctx, SProxy, Result, EM);
@@ -23592,8 +23662,7 @@ bool Expr::EvaluateAsMandatedConstantExpr(EvalResult &Result,
 static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
                                   const VarDecl *VD, const Expr *E,
                                   Expr::EvalResult &EStatus,
-                                  bool IsConstantInitialization,
-                                  bool EvaluateContracts) {
+                                  bool IsConstantInitialization) {
   assert(!E->isValueDependent() &&
          "Expression evaluator can't be called on a dependent expression.");
   assert(VD && "Need a valid VarDecl");
@@ -23607,12 +23676,18 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   if (Ctx.getLangOpts().EnableNewConstInterp) {
     interp::EvalSettings Settings(EvalMode, EStatus, SProxy);
     Settings.InConstantContext = IsConstantInitialization;
-    Settings.EvaluateContracts = EvaluateContracts;
-    // The interpreter does not say whether it skipped a contract assertion,
-    // so assume it did whenever contracts were disabled.
-    EStatus.SkippedContract = !EvaluateContracts;
-    return Ctx.getInterpContext().evaluateAsInitializer(Settings, VD, E,
-                                                        EStatus.Val);
+    bool Completed = false;
+    if (InterpContractReport(
+            Ctx, Settings, E->getSourceRange(), IsConstantInitialization, [&] {
+              return Completed = Ctx.getInterpContext().evaluateAsInitializer(
+                         Settings, VD, E, EStatus.Val);
+            }))
+      return true;
+    // A completed evaluation that its contract problems make not constant:
+    // the variable is not initialized after all.
+    if (Completed)
+      Ctx.getInterpContext().noteInitializerFailed(VD);
+    return false;
   }
 
   SourceLocation DeclLoc = VD->getLocation();
@@ -23621,7 +23696,6 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   EvalInfo Info(Ctx, SProxy, EStatus, EvalMode);
   Info.setEvaluatingDecl(VD, EStatus.Val);
   Info.InConstantContext = IsConstantInitialization;
-  Info.EvaluateContracts = EvaluateContracts;
   ContractProblemReport Report(Info, E, IsConstantInitialization);
 
   LValue LVal;
@@ -23655,8 +23729,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
 
 bool Expr::EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
                                  Expr::EvalResult &EStatus,
-                                 bool IsConstantInitialization,
-                                 bool EvaluateContracts) const {
+                                 bool IsConstantInitialization) const {
   llvm::TimeTraceScope TimeScope("EvaluateAsInitializer", [&] {
     std::string Name;
     llvm::raw_string_ostream OS(Name);
@@ -23665,14 +23738,13 @@ bool Expr::EvaluateAsInitializer(const ASTContext &Ctx, const VarDecl *VD,
   });
 
   return ::doEvaluateInitializer(Ctx, /*SProxy=*/nullptr, VD, this, EStatus,
-                                 IsConstantInitialization, EvaluateContracts);
+                                 IsConstantInitialization);
 }
 
 bool Expr::EvaluateAsMandatedConstantInitializer(EvalResult &EStatus,
                                                  const ASTContext &Ctx,
                                                  SemaProxy &SProxy,
-                                                 const VarDecl *VD,
-                                                 bool EvaluateContracts) const {
+                                                 const VarDecl *VD) const {
   llvm::TimeTraceScope TimeScope("EvaluateAsMandatedConstantInitializer", [&] {
     std::string Name;
     llvm::raw_string_ostream OS(Name);
@@ -23681,8 +23753,7 @@ bool Expr::EvaluateAsMandatedConstantInitializer(EvalResult &EStatus,
   });
 
   return ::doEvaluateInitializer(Ctx, &SProxy, VD, this, EStatus,
-                                 /*IsConstantInitialization=*/true,
-                                 EvaluateContracts);
+                                 /*IsConstantInitialization=*/true);
 }
 
 static bool doEvaluateDestruction(const VarDecl *VD, SemaProxy *SProxy,
@@ -23721,8 +23792,13 @@ static bool doEvaluateDestruction(const VarDecl *VD, SemaProxy *SProxy,
                                       : EvaluationMode::ConstantFold,
                                   EStatus, SProxy);
     Settings.InConstantContext = IsConstantDestruction;
-    if (!Ctx.getInterpContext().evaluateDestruction(Settings, VD,
-                                                    std::move(DestroyedValue)))
+    if (!InterpContractReport(Ctx, Settings, VD->getLocation(),
+                              /*Manifest=*/VD->isConstexpr(), [&] {
+                                return Ctx.getInterpContext()
+                                    .evaluateDestruction(
+                                        Settings, VD,
+                                        std::move(DestroyedValue));
+                              }))
       return false;
     VD->ensureEvaluatedStmt()->HasConstantDestruction = true;
     return true;
@@ -23924,7 +24000,12 @@ static ICEDiag CheckEvalInICE(const Expr* E, const ASTContext &Ctx) {
     interp::EvalSettings Settings(EvaluationMode::ConstantExpression, EVResult,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = true;
-    if (!Ctx.getInterpContext().evaluateAsRValue(Settings, E, EVResult.Val) ||
+    if (!InterpContractReport(Ctx, Settings, E->getSourceRange(),
+                              /*Manifest=*/true,
+                              [&] {
+                                return Ctx.getInterpContext().evaluateAsRValue(
+                                    Settings, E, EVResult.Val);
+                              }) ||
         EVResult.HasSideEffects || !EVResult.Val.isInt())
       return ICEDiag(IK_NotICE, E->getBeginLoc());
     return NoDiag();
@@ -24446,8 +24527,11 @@ Expr::getIntegerConstantExpr(const ASTContext &Ctx,
     interp::EvalSettings Settings(EvaluationMode::IgnoreSideEffects, ExprResult,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = true;
-    if (!Ctx.getInterpContext().evaluateAsRValue(Settings, this,
-                                                 ExprResult.Val))
+    if (!InterpContractReport(Ctx, Settings, getSourceRange(),
+                              /*Manifest=*/true, [&] {
+                                return Ctx.getInterpContext().evaluateAsRValue(
+                                    Settings, this, ExprResult.Val);
+                              }))
       llvm_unreachable("ICE cannot be evaluated!");
     return ExprResult.Val.getInt();
   }
@@ -24513,14 +24597,29 @@ bool Expr::EvaluateNarrowingSourceWithContracts(
     SmallVectorImpl<PartialDiagnosticAt> &ContractDiags) const {
   assert(!isValueDependent() &&
          "Expression evaluator can't be called on a dependent expression.");
-  // The bytecode interpreter does not record contract problems (CLANG-617).
   const LangOptions &LO = Ctx.getLangOpts();
-  if (!LO.Contracts || !LO.CPlusPlus11 || LO.EnableNewConstInterp)
+  if (!LO.Contracts || !LO.CPlusPlus11)
     return false;
 
   // As isCXX11ConstantExpr, but in a constant context, where a contract
   // problem is recorded and the evaluation continues past it.
   Expr::EvalStatus Status;
+  if (LO.EnableNewConstInterp) {
+    interp::EvalSettings Settings(EvaluationMode::ConstantExpression, Status,
+                                  /*SProxy=*/nullptr);
+    Settings.InConstantContext = true;
+    interp::State::ContractProblemList Problems;
+    bool Skipped = false;
+    Settings.ContractProblems = &Problems;
+    Settings.SkippedContract = &Skipped;
+    ContractProblemReport Report(const_cast<ASTContext &>(Ctx), Status,
+                                 Problems, Skipped, getSourceRange(),
+                                 /*Manifest=*/true);
+    bool Completed =
+        Ctx.getInterpContext().evaluateAsRValue(Settings, this, Result) &&
+        !Status.HasSideEffects && !Status.DiagEmitted;
+    return Report.finishNarrowing(Completed, ContractDiags);
+  }
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
                 EvaluationMode::ConstantExpression);
   Info.InConstantContext = true;
@@ -24900,8 +24999,12 @@ static bool EvaluateCharRangeAsStringImpl(const Expr *, T &Result,
     interp::EvalSettings Settings(EvaluationMode::ConstantExpression, Status,
                                   &SProxy);
     Settings.InConstantContext = true;
-    return Ctx.getInterpContext().evaluateCharRange(Settings, SizeExpression,
-                                                    PtrExpression, Result);
+    return InterpContractReport(
+        Ctx, Settings, SizeExpression->getSourceRange(), /*Manifest=*/true,
+        [&] {
+          return Ctx.getInterpContext().evaluateCharRange(
+              Settings, SizeExpression, PtrExpression, Result);
+        });
   }
 
   EvalInfo Info(Ctx, &SProxy, Status, EvaluationMode::ConstantExpression);

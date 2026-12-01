@@ -7080,19 +7080,28 @@ bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
     return false;
   if (!this->jumpFalse(EndLabel, S))
     return false;
-  {
-    LocalScope<Emitter> CondScope(this, ScopeKind::FullExpression);
-    if (!this->visitBool(S->getCond()))
-      return false;
-    if (!CondScope.destroyLocals())
-      return false;
-  }
-  if (!this->jumpTrue(EndLabel, S))
+  // The predicate runs like a speculation: ContractPredicate recovers from a
+  // predicate that cannot be evaluated, jumping past its EndSpeculation.
+  LabelTy PredicateEnd = this->getLabel();
+  if (!this->emitStartSpeculation(S))
     return false;
-  if (!this->emitContractFailed(S, NonTerminating, S))
+  if (!this->speculateContract(S, NonTerminating, PredicateEnd))
     return false;
-  this->emitLabel(EndLabel);
+  if (!this->emitEndSpeculation(S))
+    return false;
+  this->fallthrough(PredicateEnd);
+  this->fallthrough(EndLabel);
   return true;
+}
+
+template <class Emitter>
+bool Compiler<Emitter>::visitContractPredicate(const Expr *E) {
+  // The predicate's temporaries are destroyed at its end, inside the
+  // speculation, so that their destructors are undone too.
+  LocalScope<Emitter> CondScope(this, ScopeKind::FullExpression);
+  if (!this->visitBool(E))
+    return false;
+  return CondScope.destroyLocals();
 }
 
 /// Checks the preconditions of \p F and binds its postcondition captures, at
@@ -7129,8 +7138,11 @@ bool Compiler<Emitter>::visitPostconditions(const FunctionDecl *F) {
   const ContractResultBindingDecl *RND = Contracts->getCanonicalResultName();
   std::optional<unsigned> ResultOffset;
   if (RND && ReturnType) {
+    // Not a const object: the result name has no storage of its own, and a
+    // predicate may modify it through const_cast as the tree evaluator lets
+    // it, the modification being undone (E8).  Sema makes the name const.
     ResultOffset = this->allocateLocalPrimitive(RND, *ReturnType,
-                                                /*IsConst=*/true);
+                                                /*IsConst=*/false);
     Scope::Local Local = Locals.find(RND)->second;
     for (const ContractStmt *S : Contracts->postconditions())
       if (S->hasResultName())
@@ -7144,6 +7156,47 @@ bool Compiler<Emitter>::visitPostconditions(const FunctionDecl *F) {
   if (ResultOffset)
     return this->emitGetLocal(*ReturnType, *ResultOffset, F);
   return true;
+}
+
+/// Opens \p F's contracts in a function-level scope, which holds the
+/// postcondition captures and the result name: maps the parameters the
+/// predicates name, checks the preconditions, and sets PostconditionLabel if
+/// there are postconditions, for every return to jump to.
+template <class Emitter>
+bool Compiler<Emitter>::startFunctionContracts(
+    const FunctionDecl *F, std::optional<LocalScope<Emitter>> &ContractsScope) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  // The predicates name the parameters of the declaration that introduces
+  // the contracts, which need not be this definition: they denote this
+  // definition's.
+  if (const FunctionDecl *Owner = F->getContractsOwner(); Owner && Owner != F)
+    for (const ParmVarDecl *OPD : Owner->parameters())
+      if (const ParmVarDecl *PD = F->getCorrespondingParam(OPD); PD != OPD)
+        if (auto It = this->Params.find(PD); It != this->Params.end())
+          this->Params.insert({OPD, It->second});
+  ContractsScope.emplace(this);
+  if (!visitPreconditions(F))
+    return false;
+  if (!Contracts->postconditions().empty()) {
+    PostconditionLabel = this->getLabel();
+    ContractScope = &*ContractsScope;
+  }
+  return true;
+}
+
+/// Checks \p F's postconditions at PostconditionLabel, closes the scope
+/// startFunctionContracts opened, and returns.
+template <class Emitter>
+bool Compiler<Emitter>::finishFunctionContracts(
+    const FunctionDecl *F, std::optional<LocalScope<Emitter>> &ContractsScope) {
+  this->emitLabel(*PostconditionLabel);
+  if (!visitPostconditions(F) || !ContractsScope->destroyLocals())
+    return false;
+  if (ReturnType)
+    return this->emitRet(*ReturnType, SourceInfo{});
+  return this->emitRetVoid(SourceInfo{});
 }
 
 template <class Emitter> bool Compiler<Emitter>::visitIfStmt(const IfStmt *IS) {
@@ -7868,6 +7921,17 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
     return false;
   bool IsUnion = R->isUnion();
 
+  // The preconditions are checked before the object is initialized, and the
+  // postconditions after the body (finishFunctionContracts).
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(Ctor, ContractsScope))
+    return false;
+  auto Finish = [&] {
+    if (PostconditionLabel)
+      return finishFunctionContracts(Ctor, ContractsScope);
+    return this->emitRetVoid(SourceInfo{});
+  };
+
   // Default union copy and move ctors are special.
   if (IsUnion && Ctor->isCopyOrMoveConstructor() && Ctor->isDefaulted()) {
     LocOverrideScope<Emitter> LOS(this, SourceInfo{});
@@ -7882,8 +7946,7 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
     if (!this->emitGetParam(PT_Ptr, /*ParamIndex=*/0, Ctor))
       return false;
 
-    return this->emitMemcpy(Ctor) && this->emitPopPtr(Ctor) &&
-           this->emitRetVoid(Ctor);
+    return this->emitMemcpy(Ctor) && this->emitPopPtr(Ctor) && Finish();
   }
 
   unsigned FieldInits = 0;
@@ -8039,7 +8102,7 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
       return false;
   }
 
-  return this->emitRetVoid(SourceInfo{});
+  return Finish();
 }
 
 template <class Emitter>
@@ -8048,6 +8111,19 @@ bool Compiler<Emitter>::compileDestructor(const CXXDestructorDecl *Dtor) {
   const Record *R = this->getRecord(RD);
   if (!R)
     return false;
+
+  // The preconditions are checked before the body, and the postconditions
+  // once the members and bases are destroyed; a return in the body jumps to
+  // their destruction.
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(Dtor, ContractsScope))
+    return false;
+  OptLabelTy PostLabel = PostconditionLabel;
+  OptLabelTy BodyEnd = std::nullopt;
+  if (PostLabel) {
+    BodyEnd = this->getLabel();
+    PostconditionLabel = BodyEnd;
+  }
 
   if (!Dtor->isTrivial() && Dtor->getBody()) {
     // If we return somewhere in the destructor body, we still need to destroy
@@ -8060,6 +8136,10 @@ bool Compiler<Emitter>::compileDestructor(const CXXDestructorDecl *Dtor) {
     }
     this->fallthrough(EpilogLabel);
     this->emitLabel(EpilogLabel);
+  }
+  if (BodyEnd) {
+    this->fallthrough(*BodyEnd);
+    PostconditionLabel = PostLabel;
   }
 
   if (!this->emitThis(Dtor))
@@ -8118,7 +8198,15 @@ bool Compiler<Emitter>::compileDestructor(const CXXDestructorDecl *Dtor) {
   if (!this->emitMarkDestroyed(Dtor))
     return false;
 
-  return this->emitPopPtr(Dtor) && this->emitRetVoid(Dtor);
+  if (!this->emitPopPtr(Dtor))
+    return false;
+  if (PostconditionLabel) {
+    this->fallthrough(*PostconditionLabel);
+    PostconditionLabel = std::nullopt;
+    if (!visitPostconditions(Dtor) || !ContractsScope->destroyLocals())
+      return false;
+  }
+  return this->emitRetVoid(Dtor);
 }
 
 template <class Emitter>
@@ -8192,12 +8280,7 @@ bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
     // function flows into its postconditions.
     if (!F->getReturnType()->isVoidType() && !this->emitNoRet(SourceInfo{}))
       return false;
-    this->emitLabel(*PostconditionLabel);
-    if (!visitPostconditions(F) || !ContractsScope->destroyLocals())
-      return false;
-    if (ReturnType)
-      return this->emitRet(*ReturnType, SourceInfo{});
-    return this->emitRetVoid(SourceInfo{});
+    return finishFunctionContracts(F, ContractsScope);
   }
 
   // Emit a guard return to protect against a code path missing one.

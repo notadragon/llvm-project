@@ -193,6 +193,7 @@ private:
   friend class DeadBlock;
   friend class InterpState;
   friend class DynamicAllocator;
+  friend class PredicateRollback;
   friend class Program;
 
   /// To be called by DynamicAllocator.

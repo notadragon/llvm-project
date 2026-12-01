@@ -141,3 +141,22 @@ bool DynamicAllocator::deallocate(const Expr *Source,
 
   return true;
 }
+
+bool DynamicAllocator::revive(const Expr *Source, Form F, Block *B) {
+  auto *It = llvm::find_if(DeadAllocations, [&](const Allocation &A) {
+    return A.block() == B;
+  });
+  if (It == DeadAllocations.end())
+    return false;
+  Allocation Alloc = std::move(*It);
+  DeadAllocations.erase(It);
+  B->Flags = BlockFlags::empty();
+  B->invokeCtor();
+  if (auto SiteIt = AllocationSites.find(Source);
+      SiteIt != AllocationSites.end())
+    SiteIt->second.Allocations.push_back(std::move(Alloc));
+  else
+    AllocationSites.insert(
+        {Source, AllocationSite(std::move(Alloc.Memory), F)});
+  return true;
+}

@@ -259,16 +259,21 @@ bool CheckDeclRef(InterpState &S, CodePtr OpPC, const DeclRefExpr *DR);
 bool InvalidDeclRef(InterpState &S, CodePtr OpPC, const DeclRefExpr *DR,
                     bool InitializerFailed);
 
+/// Evaluates the predicate of a contract assertion and acts on its value, as
+/// EvaluateContract in ExprConstant.cpp does; see Interp.cpp.
+bool evaluateContractPredicate(InterpState &S, const ContractStmt *CS,
+                               bool NonTerminating,
+                               llvm::function_ref<bool(bool &Result)> Run,
+                               llvm::function_ref<void()> Skip);
+
 inline bool ShouldEvalContract(InterpState &S, bool HasResultName) {
+  if (!S.EvaluateContracts)
+    S.SkippedContract = true;
   S.Stk.push<Boolean>(S.EvaluateContracts &&
                       !(HasResultName &&
                         S.checkingPotentialConstantExpression()));
   return true;
 }
-
-/// Reports a contract violation, as EvaluateContract in ExprConstant.cpp does.
-bool ContractFailed(InterpState &S, CodePtr OpPC, const ContractStmt *CS,
-                    bool NonTerminating);
 
 /// DerivedToBaseMemberPointer
 bool CastMemberPtrBasePop(InterpState &S, int32_t Off,

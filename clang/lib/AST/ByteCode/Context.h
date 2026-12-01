@@ -71,6 +71,15 @@ public:
   /// Evaluates a toplevel initializer.
   bool evaluateAsInitializer(const EvalSettings &Settings, const VarDecl *VD,
                              const Expr *Init, APValue &Result);
+  /// Marks the initializer of \p VD, which evaluateAsInitializer completed,
+  /// as failed after all: its contract problems make it not constant
+  /// (ContractProblemReport in ExprConstant.cpp).
+  void noteInitializerFailed(const VarDecl *VD);
+  /// Forgets the value of \p VD, so that the next evaluateAsInitializer
+  /// evaluates its initializer again rather than reading the global (a
+  /// constant initializer evaluated again with contracts evaluated,
+  /// VarDecl::recheckForConstantInitialization).
+  void forgetInitializer(const VarDecl *VD);
   void registerRedecl(const VarDecl *VD, const APValue &V);
 
   /// Evaluates the destruction of a variable.

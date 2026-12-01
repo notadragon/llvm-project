@@ -7,7 +7,46 @@ the P2900 upstream-stack program.
 **Affects:** measured 2026-09-30 on the branch install at `58e651a5964d`, with
 `-fexperimental-new-constant-interpreter`.  The tree evaluator (the default)
 is correct since CLANG-611/614.
-**Watch test:** `clang/test/Contracts/OpenBugs/bytecode-constexpr-contract-problems.cpp`.
+**Run:** `bin/clang/test.sh --bytecode` (notadragon_wg21), the lit parameter
+`contracts-bytecode` of `clang/test/Contracts/lit.local.cfg`.
+
+## State after M2d-Clang (2026-12-01)
+
+Fixed: the interpreter records contract problems in `State::ContractProblems`
+and its entry points report them through the tree evaluator's
+`ContractProblemReport` (`InterpContractReport`, ExprConstant.cpp), so
+M7-M9, E225 (narrowing) and E226 hold for both; a predicate runs as a
+speculation (`ContractPredicate` opcode) that recovers from a not-constant
+predicate; `PredicateRollback` (InterpState) undoes what a predicate
+modifies, revives what it frees and discards what it leaks (E8, E232);
+constructors, destructors and union assignments check their contracts;
+the result name is not a const object.  The M7-M9 tests and
+`contract-constexpr-side-effect-rollback.cpp` run under the interpreter in
+`bytecode-constexpr-contract-reporting.cpp`.  The whole directory under the
+interpreter: 126 failures before, 76 after.
+
+Left, by cause (run 2026-12-01 at the M2d head):
+
+- P4405's in-call analysis fold (`evaluateInContractCall`) gives every
+  parameter an unknown value under the interpreter, so it proves less:
+  the `p4405-*` analysis/fold/prove tests (about 35).
+- P3097: the interface contracts of a virtual call are not evaluated:
+  `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`,
+  `p4451-callerside-virtual-constexpr.cpp`.
+- An observe warning repeats when a const local is evaluated again with
+  contracts (`constexpr-contract-observe-not-constant-init.cpp`, three
+  `matrix-notional-*observe-warnings.cpp`).
+- `p2900-constexpr-potential-postcondition.cpp` (potential-constant check).
+- P3100 fold checks (CLANG-753 shapes): `p3100-null-unaccessed-indirection-*`,
+  `p3100-mptr-null-*-constexpr`, `p3100-pure-virtual-direct-constexpr`,
+  `p3100-remainder-overflow-comment`.
+- About 13 UB-shaped `constexpr-*` tests (null indirection, dynamic_cast,
+  pointers to members, object lifetime, double destroy, heap after
+  destructor, modifying a const new) whose notes differ: untriaged, likely
+  upstream interpreter diagnostics.
+- Not ours: the Runnable P3099/P3400/P3290/P3097 message tests,
+  `lambda-test.cpp` and `contract-result-binding-mutation.cpp` abort through
+  upstream CLANG-962 (`bug-reports/`).
 
 ## What is wrong
 

@@ -164,6 +164,29 @@ bool Context::evaluateAsInitializer(const EvalSettings &Settings,
   return true;
 }
 
+void Context::noteInitializerFailed(const VarDecl *VD) {
+  if (!shouldBeGloballyIndexed(VD))
+    return;
+  UnsignedOrNone GlobalIndex = P->getGlobal(VD);
+  if (!GlobalIndex)
+    return;
+  Block *GlobalBlock = P->getGlobal(*GlobalIndex);
+  auto &GD = GlobalBlock->getBlockDesc<GlobalInlineDescriptor>();
+  if (GD.InitState != GlobalInitState::Initialized)
+    return;
+  GD.InitState = GlobalInitState::InitializerFailed;
+  if (GlobalBlock->isInitialized())
+    GlobalBlock->invokeDtor();
+}
+
+void Context::forgetInitializer(const VarDecl *VD) {
+  if (!shouldBeGloballyIndexed(VD))
+    return;
+  if (UnsignedOrNone GlobalIndex = P->getGlobal(VD))
+    P->getGlobal(*GlobalIndex)->getBlockDesc<GlobalInlineDescriptor>().InitState =
+        GlobalInitState::InitializerFailed;
+}
+
 bool Context::evaluateDestruction(const EvalSettings &Settings,
                                   const VarDecl *VD, APValue Value) {
   size_t StackSizeBefore = Stk.size();
