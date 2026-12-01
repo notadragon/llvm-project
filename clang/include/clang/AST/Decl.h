@@ -794,6 +794,8 @@ class DeclaratorDecl : public ValueDecl {
   struct ExtInfo : public QualifierInfo {
     TypeSourceInfo *TInfo = nullptr;
     AssociatedConstraint TrailingRequiresClause;
+    /// The function contract specifiers (pre/post) of a FunctionDecl, if any.
+    ContractSpecifierDecl *Contracts = nullptr;
   };
 
   llvm::PointerUnion<TypeSourceInfo *, ExtInfo *> DeclInfo;
@@ -811,6 +813,14 @@ protected:
                  DeclarationName N, QualType T, TypeSourceInfo *TInfo,
                  SourceLocation StartL)
       : ValueDecl(DK, DC, L, N, T), DeclInfo(TInfo), InnerLocStart(StartL) {}
+
+  /// Function contract specifiers are kept in the (rarely allocated) ExtInfo
+  /// so that a function without them does not pay for them.  Only
+  /// FunctionDecl exposes them.
+  ContractSpecifierDecl *getContractsImpl() const {
+    return hasExtInfo() ? getExtInfo()->Contracts : nullptr;
+  }
+  void setContractsImpl(ContractSpecifierDecl *CSD);
 
 public:
   friend class ASTDeclReader;
@@ -2242,10 +2252,6 @@ private:
   /// no formals.
   ParmVarDecl **ParamInfo = nullptr;
 
-  /// The contract sequence specified on this function declaration if there is
-  /// any, otherwise nullptr
-  ContractSpecifierDecl *Contracts = nullptr;
-
   /// The active member of this union is determined by
   /// FunctionDeclBits.HasDefaultedOrDeletedInfo.
   union {
@@ -3367,9 +3373,9 @@ public:
   /// decl and it's children to have this declaration as a declaration context.
   void setContracts(ContractSpecifierDecl *CSD);
 
-  bool hasContracts() const { return Contracts != nullptr; }
+  bool hasContracts() const { return getContractsImpl() != nullptr; }
 
-  ContractSpecifierDecl *getContracts() const { return Contracts; }
+  ContractSpecifierDecl *getContracts() const { return getContractsImpl(); }
 
   using ContractRange = llvm::iterator_range<llvm::filter_iterator<
       ArrayRef<ContractStmt *>::iterator, bool (*)(const ContractStmt *)>>;

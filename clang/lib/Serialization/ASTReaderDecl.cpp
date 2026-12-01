@@ -1172,7 +1172,7 @@ void ASTDeclReader::VisitFunctionDecl(FunctionDecl *FD) {
   // read may be the specifier's own DeclContext, loaded while the specifier is
   // still being read and its contract statements are not yet filled in.
   if (HasContracts)
-    FD->Contracts = readDeclAs<ContractSpecifierDecl>();
+    FD->setContractsImpl(readDeclAs<ContractSpecifierDecl>());
 
   // If the declaration is a SYCL kernel entry point function as indicated by
   // the presence of a sycl_kernel_entry_point attribute, register it so that

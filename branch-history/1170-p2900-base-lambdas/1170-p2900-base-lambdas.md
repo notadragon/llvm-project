@@ -49,7 +49,7 @@ type that only this commit's `*this`-capture path reads.
 None outward.
 
 ## Contents
-- clang/include/clang/AST/Decl.h : #16, #17, #18
+- clang/include/clang/AST/Decl.h : #17, #18, #19
 - clang/include/clang/AST/LambdaCapture.h : *
 - clang/include/clang/Sema/ScopeInfo.h : #2, #3, #4, #5, #6, #7, #8, #9
 - clang/include/clang/Sema/Sema.h : #5, #6, #7

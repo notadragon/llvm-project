@@ -2060,6 +2060,18 @@ void DeclaratorDecl::setTrailingRequiresClause(const AssociatedConstraint &AC) {
   getExtInfo()->TrailingRequiresClause = AC;
 }
 
+void DeclaratorDecl::setContractsImpl(ContractSpecifierDecl *CSD) {
+  if (!hasExtInfo()) {
+    // Clearing absent contracts allocates nothing.
+    if (!CSD)
+      return;
+    auto *SavedTInfo = cast<TypeSourceInfo *>(DeclInfo);
+    DeclInfo = new (getASTContext()) ExtInfo;
+    getExtInfo()->TInfo = SavedTInfo;
+  }
+  getExtInfo()->Contracts = CSD;
+}
+
 void DeclaratorDecl::setTemplateParameterListsInfo(
     ASTContext &Context, ArrayRef<TemplateParameterList *> TPLists) {
   assert(!TPLists.empty());
@@ -3885,13 +3897,13 @@ FunctionDecl::setPreviousDeclaration(FunctionDecl *PrevDecl) {
 FunctionDecl *FunctionDecl::getCanonicalDecl() { return getFirstDecl(); }
 
 void FunctionDecl::setContracts(ContractSpecifierDecl *CSD) {
-  Contracts = CSD;
+  setContractsImpl(CSD);
   if (CSD)
     CSD->setOwningFunction(this);
 }
 
 ArrayRef<ContractStmt *> FunctionDecl::contracts() const {
-  if (auto *CSD = Contracts)
+  if (auto *CSD = getContracts())
     return CSD->contracts();
   return {};
 }
