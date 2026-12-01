@@ -121,6 +121,6 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CodeGenModule.cpp : #5, #6
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/codegen-debug-info.cpp : *
-- clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *
 - clang/test/Contracts/contract-check-unlikely-codegen.cpp : *
 - clang/test/Contracts/post-noreturn-body.cpp : #0:0, #0:2, @int_loop, @void_loop, @named_loop, @int_throw, @int_noreturn_call, @int_unreachable, @ref_throw, @a, @small_throw, @Big, @big_throw, @complex_throw, @flow_off, @small_die, @big_die, @pre_post, @assert_loop, @one_path:0, @call_lambda
+- clang/test/Contracts/pure-virtual-dependent-predicate-codegen.cpp : *

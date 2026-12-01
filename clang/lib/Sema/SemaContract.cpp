@@ -70,41 +70,6 @@ public:
   }
 };
 
-namespace {
-template <class T> struct ValueRAII {
-  ValueRAII(T &XDest, T const &Value, bool Enter = true) : Dest(&XDest) {
-    if (Enter)
-      push(Value);
-  }
-
-  ~ValueRAII() { pop(); }
-
-  ValueRAII(ValueRAII const &) = delete;
-  ValueRAII &operator=(ValueRAII const &) = delete;
-
-  void push(T const &Value) {
-    assert(!Entered && "a ValueRAII sets its value once");
-    OldValue = *Dest;
-    *Dest = Value;
-    Entered = true;
-  }
-
-  void pop() {
-    if (Entered)
-      *Dest = OldValue;
-    Entered = false;
-  }
-
-private:
-  bool Entered = false;
-  T *Dest;
-  T OldValue;
-};
-
-template <class T> ValueRAII(T &, T const &) -> ValueRAII<T>;
-
-} // namespace
-
 ExprResult Sema::ActOnContractAssertCondition(Expr *Cond) {
   assert(currentEvaluationContext().isContractAssertionContext() &&
          "Wrong context for statement");
@@ -344,6 +309,7 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 7;
 }
 
+// P3400 label facets.
 namespace {
 /// The members of an assertion-control object that P3400's label concepts
 /// name.  The first five are member functions, called with arguments the
@@ -1209,6 +1175,7 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   return Mask;
 }
 
+// P3400 identification: a label's group names.
 namespace {
 /// A label's group_names, read as a range-based for walks it
 /// ([support.contract.control.ident], [stmt.ranged]): the iterator from
@@ -3365,7 +3332,41 @@ static bool isOwnValueParmOdrUse(const FunctionDecl *FD, const ParmVarDecl *PVD,
   return !PVD->getType()->isReferenceType() && !Usage->isNonOdrUse();
 }
 
+// The odr-uses of a function's parameters in its postconditions
+// ([dcl.contract.func]).
 namespace {
+template <class T> struct ValueRAII {
+  ValueRAII(T &XDest, T const &Value, bool Enter = true) : Dest(&XDest) {
+    if (Enter)
+      push(Value);
+  }
+
+  ~ValueRAII() { pop(); }
+
+  ValueRAII(ValueRAII const &) = delete;
+  ValueRAII &operator=(ValueRAII const &) = delete;
+
+  void push(T const &Value) {
+    assert(!Entered && "a ValueRAII sets its value once");
+    OldValue = *Dest;
+    *Dest = Value;
+    Entered = true;
+  }
+
+  void pop() {
+    if (Entered)
+      *Dest = OldValue;
+    Entered = false;
+  }
+
+private:
+  bool Entered = false;
+  T *Dest;
+  T OldValue;
+};
+
+template <class T> ValueRAII(T &, T const &) -> ValueRAII<T>;
+
 /// A visitor of a postcondition that does not visit the potential results of
 /// a discarded-value expression in it, which are not odr-used: the visitors
 /// that look for the odr-uses of a function's parameters there derive from
@@ -3694,6 +3695,7 @@ static void diagnoseParamTypes(Sema &S, FunctionDecl *FD,
   diagnoseRedeclParamConst(S, FD, Checker.OdrUsedParms);
 }
 
+// The parameters a redeclaration's postconditions odr-use.
 namespace {
 /// Collects the parameters of a function -- by index, with the first odr-use
 /// and the parameter it names -- that its postconditions odr-use:
@@ -3750,6 +3752,7 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
   }
 }
 
+// The parameters a coroutine's postconditions odr-use.
 namespace {
 /// Finds an odr-use of a non-reference parameter of FD in a postcondition.
 class CoroutineParamUseFinder
@@ -3833,6 +3836,7 @@ void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
     }
   }
 
+  // [dcl.contract.func]: the parameters the postconditions odr-use.
   diagnoseParamTypes(*this, FD, FD->getContracts());
 }
 
@@ -4241,6 +4245,7 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   }
 }
 
+// Rebuilding contracts once a placeholder return type is deduced.
 namespace {
 
 /// Rebuilds a contract specifier once the return type it names as a
@@ -4366,22 +4371,8 @@ DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
   return NewCSD;
 }
 
-/// ActOnContractsOnFinishFunctionBody
-///
-/// This function ensures there is a usable version of the
-/// function contracts attached to the definition declaration.
-///
-/// This is already the case if the definition declaration was spelled with
-/// contracts.
-///
-/// Otherwise, we might have contracts on the first declaration.
-/// If we do,
-///
-/// (1) attach them to the defining declaration.
-/// (2) rebind any references to parameters contained within the contracts.
-///
-/// This is important because the definition's parameters are the ones
-/// evaluated by ExprConstant/CodeGen.
+/// P3595: warn for each dynamic selector name the configuration gives that
+/// names a declaration of the wrong type.
 void Sema::DiagnoseMistypedDynamicContractSelectors() {
   for (StringRef Name :
        getLangOpts().ContractOpts.getCXXDynamicSelectorNames())
@@ -4396,6 +4387,9 @@ void Sema::DiagnoseMistypedDynamicContractSelectors() {
         });
 }
 
+/// Once a definition's body is complete, a placeholder return type its
+/// contracts name (a result name's type) is deduced, so the contracts are
+/// rebuilt with the deduced type (RebuildContractsWithPlaceholderReturnType).
 void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
   assert(Def && "the function has a definition");
   // If we had a deduced return type on a non-template function, we can now
@@ -4665,7 +4659,6 @@ QualType Sema::adjustCXXThisTypeForContracts(QualType QT) {
 }
 
 namespace {
-
 struct CaptureUsage {
   clang::LambdaCapture Capture;
   const ContractStmt *UsedInContract = nullptr;
@@ -5368,6 +5361,7 @@ void Sema::CheckContractAddressTaken(Expr *FullExpr) {
   }
 }
 
+// Contract problems found where an evaluation keeps its value (E226).
 namespace {
 /// Sema's ASTContext::ContractReportContext (E226).
 class SemaContractReportContext final

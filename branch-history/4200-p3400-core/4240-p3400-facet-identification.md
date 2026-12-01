@@ -71,7 +71,7 @@ configured as if unlabelled and nothing says so.
 
 ## Contents
 
-- clang/lib/Sema/SemaContract.cpp : @extractGroupNames, @GroupNamesReader, /^  static constexpr uint64_t MaxNames = 4096;$/
+- clang/lib/Sema/SemaContract.cpp : @extractGroupNames, @GroupNamesReader, /^  static constexpr uint64_t MaxNames = 4096;$/, /^\/\/ P3400 identification: a label's group names\.$/
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_group_names_too_many\b/
 - clang/test/Contracts/p3400-group-names-not-constant.cpp : *
 - clang/test/Contracts/p3400-group-names-steps-limit.cpp : *

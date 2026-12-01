@@ -106,7 +106,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 
 ## Contents
 - clang/include/clang/Basic/DiagnosticParseKinds.td : #0:4
-- clang/include/clang/Parse/Parser.h : *
+- clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #10, #11, #12, #13, #14
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *

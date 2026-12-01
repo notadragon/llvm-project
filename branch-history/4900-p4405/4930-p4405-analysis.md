@@ -194,8 +194,10 @@ Most of the change teaches existing machinery, and those lines sit in the
 commits that wrote it: the configuration's parsing, matching and
 resolution, `ContractResolution`, the configuration errors and the no-flag
 warning are `2400-p3595`'s, as are `resolveContractConfig` and
-`precomputeDynamicTable`; the split-set helpers and the other semantic
-helpers in `ContractOptions.h` are `1000-p2900-base-basic`'s, with the
+`precomputeDynamicTable`; the split-set helpers in `ContractOptions.h`
+(`contractAnalysisStronger`, `contractAnalysisAllowedMask`,
+`contractRuntimeAllowedMask`, `contractConstantEvaluationSemantic`) are this
+commit's, and the other semantic helpers `1000-p2900-base-basic`'s, with the
 enumerators; the `ContractStmt` fields and their serialization are
 `1020-p2900-base-ast`'s and `1120-p2900-base-serialization`'s; the constant
 evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
@@ -320,6 +322,6 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p4405-std-labels*.cpp : *
 - clang/test/Contracts/Runnable/p4405-std-labels-*.cpp : *
 - clang/test/Contracts/std-module-contracts-p4405-labels.cpp : *
-- clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1
+- clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1, /^contractAnalysisStronger\(ContractEvaluationSemantic A,$/, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask, /^contractConstantEvaluationSemantic\(ContractEvaluationSemantic S\) \{$/
 - clang/test/Contracts/p4451-prove.cpp : *
 - clang/test/Contracts/Runnable/p4451-prove-run.cpp : *

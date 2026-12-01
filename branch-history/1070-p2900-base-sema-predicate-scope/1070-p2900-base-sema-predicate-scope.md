@@ -16,10 +16,11 @@ This is split out from `1060-p2900-base-sema-core` because it is a
 different question.  That commit answers "is this contract-specifier
 well-formed and does it agree with the other declarations of its
 function"; this one answers "inside the predicate, what does an identifier
-denote".  Almost none of it is in `SemaContract.cpp` -- it is in
-`SemaExpr.cpp`, `SemaLookup.cpp` and `Scope.h`, because
-the rules are modifications to how ordinary name handling behaves in one
-context.
+denote".  Its `SemaContract.cpp` side -- `getContractConstification`,
+`isUsageAcrossContract` and the scope walk behind them -- is
+`1065-p2900-base-sema-checks`'s; what is here is in `SemaExpr.cpp` and
+`Scope.h`, because the rules are modifications to how ordinary name handling
+behaves in one context.
 
 **Constification is the centre of it.**  [basic.contract.general] makes an
 id-expression naming a variable, a parameter or `this` behave as
@@ -50,7 +51,9 @@ Neither compiler enforced it until this branch did.
 ## Compile gap
 Needs `1060-p2900-base-sema-core` for the contract-scope stack
 (`PushContractScope`, `getCurrentContractEntry`, `isContractAssertionContext`)
-and for `ContractResultBindingDecl` attachment; it precedes this commit.
+and for `ContractResultBindingDecl` attachment, and
+`1065-p2900-base-sema-checks` for `getContractConstification`; both precede
+this commit.
 
 **No stubs are owed forward.**  Everything here is a rule applied on an
 existing path -- `BuildDeclarationNameExpr`, `DiagnoseConstAssignment` --
@@ -67,15 +70,13 @@ why its 16 test files are nearly all `-verify` tests asserting that
 specific things are *rejected*.
 
 ## Contents
-- clang/include/clang/Sema/Scope.h : *
+- clang/include/clang/Sema/Scope.h : #0, #1, #2, #3, #4, #6, #7, #8, #9, #10, #13
 - clang/include/clang/Sema/ScopeInfo.h : #0, #1
 - clang/include/clang/Sema/Sema.h : #2, #3, #4, #9
-- clang/lib/Sema/SemaContract.cpp : @isUsingDirectiveInEffect
-- clang/lib/Sema/Scope.cpp : *
+- clang/lib/Sema/Scope.cpp : #0, #1, #3, #4, #5
 - clang/lib/Sema/SemaCoroutine.cpp : *
 - clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #16, #17, #18, #19
 - clang/lib/Sema/SemaExprCXX.cpp : #2
-- clang/lib/Sema/SemaLookup.cpp : *
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *
 - clang/test/Contracts/Sema/deducing-this-postcondition-param.cpp : *

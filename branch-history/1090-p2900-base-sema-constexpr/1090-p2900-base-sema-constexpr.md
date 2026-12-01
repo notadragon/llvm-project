@@ -212,7 +212,7 @@ the same function runs.
 - clang/include/clang/Sema/Sema.h : #8
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
-- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics
+- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract problems found where an evaluation keeps its value \(E226\)\.$/
 - clang/lib/Sema/SemaExpr.cpp : #15
 - clang/lib/Sema/SemaType.cpp : *
 - clang/test/Contracts/sfinae-contract-report.cpp : *

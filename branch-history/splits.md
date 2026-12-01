@@ -297,7 +297,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^#include "clang\/AST\/ContractFold\.h"$/
 - +/^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/
 
-## clang/lib/Sema/SemaContract.cpp#0.47
+## clang/lib/Sema/SemaContract.cpp#0.44
 
 `ActOnContractAssert` rejects a syntactic message together with
 `[[clang::contract_message]]`, a check that belongs with the attribute in
@@ -306,7 +306,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^  if \(MessageExpr\) \{$/
 - +/^  StmtResult Res =$/
 
-## clang/lib/Sema/SemaContract.cpp#0.59
+## clang/lib/Sema/SemaContract.cpp#0.56
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is
@@ -314,6 +314,48 @@ Two declarations' contracts differ in their message when one has
 
 - +/^        if \(C->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^        return C->hasMessage\(\);$/
+
+## clang/lib/Sema/SemaContract.cpp#0.42
+
+`BuildContractStmt` is the base facility's, but it is also the shared hook
+two later papers hang their per-statement state on.  P4451's terminating
+contract assertion takes `std::contracts::controls::enforced`'s allowed set
+(`1500-p4451`), and P3400's label facets and P3595's dynamic descriptor are
+populated there for every non-dependent contract (`4200-p3400-core`, the
+comment and the call).  Without those pieces the base facility builds the
+statement and computes whether its predicate can throw.
+
+- +/^  \/\/ P4451: a terminating contract assertion may use exactly the semantics$/
+- +/^  \/\/ Populate the dynamic descriptor \+ label facets here, on the shared hook$/
+- +/^  if \(auto \*CS = Res\.getAs<ContractStmt>\(\)\) \{$/
+- +/^    if \(!CurContext->isDependentContext\(\) &&$/
+- +/^  \}$/
+
+## clang/lib/Sema/SemaContract.cpp#0.79
+
+`CheckFunctionContracts` attaches-time checks are the base core's; the check
+of the parameters a postcondition odr-uses ([dcl.contract.func]) is
+`1065-p2900-base-sema-checks`'s.
+
+- +/^  \/\/ \[dcl\.contract\.func\]: the parameters the postconditions odr-use\.$/
+- +/^\}$/
+
+## clang/lib/Sema/SemaContract.cpp#0.87
+
+A late-parsed redeclaration's postcondition parameters are checked by
+`1065-p2900-base-sema-checks`.
+
+- +/^  if \(!IsDefinition && Prev && !FD->isInvalidDecl\(\)\)$/
+- +/^\}$/
+
+## clang/lib/Sema/SemaContract.cpp#0.89
+
+A definition that omits its function's contracts still has its parameters
+checked against what the postconditions odr-use; that check is
+`1065-p2900-base-sema-checks`'s.
+
+- +/^      diagnoseParamTypes\(\*this, FD, First->getContracts\(\)\);$/
+- +/^      markParamsNamedInContractsReferenced\(First, FD\);$/
 
 ## clang/lib/CodeGen/CGCall.cpp#3
 

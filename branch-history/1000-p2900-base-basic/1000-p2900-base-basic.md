@@ -24,7 +24,9 @@ are masks over the base enumeration, and the comment says explicitly that
 the gates are applied elsewhere.  `isProvingContractSemantic` names the
 P4405 pair for the places that must treat them as `ignore`, and
 `InvalidContractEvaluationSemantic` is what the best fit yields when no
-semantic is valid.
+semantic is valid.  D4405's helpers that split an allowed set into its
+runtime and analysis parts are `4930-p4405-analysis`'s, and the
+`__builtin_contract_control` builtin is `4200-p3400-core`'s.
 
 ## Compile gap
 `LANGOPT(Contracts, ...)` defaults to 0, and must: the driver gates on the
@@ -36,8 +38,7 @@ suddenly needing `-fno-contracts` on its RUN line.  What turns the option on
 is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
-- clang/include/clang/Basic/Builtins.td : *
-- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, @ContractEvaluationSema*, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions, @InvalidContractEvaluationSemantic, @ProvingContractSemanticsMask, @isProvingContractSemantic, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask
+- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, /^enum class ContractEvaluationSemantic \{$/, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions, @InvalidContractEvaluationSemantic, @ProvingContractSemanticsMask, @isProvingContractSemantic
 - clang/include/clang/Basic/DiagnosticGroups.td : #0:0
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.def : *

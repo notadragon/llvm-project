@@ -69,7 +69,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
 - clang/lib/AST/ODRHash.cpp : *
 - clang/lib/Serialization/ASTCommon.cpp : *
-- clang/lib/Serialization/ASTReaderDecl.cpp : #0, #1, #2, #3, #4, #6, #8, #9, #11
+- clang/lib/Serialization/ASTReaderDecl.cpp : #0, #1, #2, #3, #4, #8, #9, #11
 - clang/lib/Serialization/ASTReaderStmt.cpp : *
-- clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #6, #7
+- clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #7
 - clang/lib/Serialization/ASTWriterStmt.cpp : *

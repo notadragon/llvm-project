@@ -80,7 +80,6 @@ a stub and returns.  Every `-fsyntax-only` test still passes, every
 program silently does not.
 
 ## Contents
-- clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *
 - clang/test/Contracts/default-handler-noexcept.cpp : *
 - libcxx/include/CMakeLists.txt : *
 - libcxx/include/assert.h : *
@@ -107,3 +106,4 @@ program silently does not.
 - libcxx/test/std/header_inclusions.gen.py : *
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
+- clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *
