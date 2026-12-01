@@ -125,3 +125,4 @@ commits, not stubbed here.
 - clang/test/Contracts/block-scope-decl-then-def-contract.cpp : *
 - clang/test/Contracts/noexcept-delete-null.cpp : *
 - clang/test/Contracts/contract-on-function-type-alias-redecl.cpp : *
+- clang/test/Contracts/nomerge-attribute-contract-assert.cpp : *

@@ -147,7 +147,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/OpenBugs/musttail-postcondition.cpp : *
 - clang/test/Contracts/OpenBugs/naked-function-contract.cpp : *
-- clang/test/Contracts/OpenBugs/nomerge-attribute-contract-assert.cpp : *
 - clang/test/Contracts/OpenBugs/post-callee-destroyed-param.cpp : *
 - clang/test/Contracts/OpenBugs/post-param-const-intermediate-redecl.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-block-capture.cpp : *

@@ -55,17 +55,21 @@ class clang::SemaContractHelper {
 public:
   static SmallVector<const Attr *>
   buildAttributesWithDummyNode(Sema &S, ParsedAttributes &Attrs,
-                               SourceLocation Loc) {
-    // We shouldn't end up actually emitting any diagnostics pointing an the
-    // dummy node, but we need to have a valid source location for any
-    // diagnostics. (Pray they don't call getEndLoc()), which will attempt to
-    // read past the end of the buffer.
-
-    ContractStmt Dummy(Stmt::EmptyShell(), ContractKind::Pre, false, false,
-                       false, 0);
-    Dummy.KeywordLoc = Loc;
+                               ContractKind CK, SourceLocation Loc,
+                               Expr *Cond) {
+    // The attributes are checked against a stand-in for the assertion, since
+    // the real one is built with them.  The stand-in is a whole statement
+    // holding the predicate, so an attribute that looks inside the statement
+    // -- [[clang::nomerge]] looks for calls -- sees what the assertion will
+    // hold.  An on-stack shell with no storage for its children was walked
+    // past its end there (CLANG-937).
+    Expr *StandIn = Cond ? Cond : S.BuildInvalidContractCondition(Loc, Loc);
+    ContractStmt *Dummy = ContractStmt::Create(
+        S.Context, CK, Loc, StandIn, /*ResultName=*/nullptr,
+        /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,
+        /*Attrs=*/{}, /*RequiresClause=*/nullptr);
     SmallVector<const Attr *> Result;
-    S.ProcessStmtAttributes(&Dummy, Attrs, Result);
+    S.ProcessStmtAttributes(Dummy, Attrs, Result);
     return Result;
   }
 };
@@ -2537,7 +2541,7 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   }
 
   auto BuiltAttrs = SemaContractHelper::buildAttributesWithDummyNode(
-      *this, ContractAttrs, KeywordLoc);
+      *this, ContractAttrs, CK, KeywordLoc, Cond);
 
   if (MessageExpr) {
     for (auto *A : BuiltAttrs) {
