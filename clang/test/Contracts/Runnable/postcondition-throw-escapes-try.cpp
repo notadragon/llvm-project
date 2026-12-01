@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
 // A throwing violation handler on a FUNCTION contract assertion escapes every
 // try/catch inside the function.

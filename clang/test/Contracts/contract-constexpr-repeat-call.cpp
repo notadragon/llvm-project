@@ -1,4 +1,5 @@
-// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts -fcontracts-p3400 %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
+// RUN: %clangxx -fcontract-evaluation-semantic=observe -std=c++26 %s -fcontracts %libcxx_flags -Werror -o %t && %t
 
 // A contract condition that calls a constexpr function already called earlier
 // in the same constant evaluation must still be constant.
@@ -15,29 +16,13 @@
 //   error: contract condition is not constant
 //
 // Clang does not reproduce it -- it has no such tracker -- so this is carried
-// over as a guard.  Nothing here is about labels; the labelled case is only
-// the shape the bug was reported from.
+// over as a guard, under enforce and under observe (which produced a spurious
+// warning rather than an error under GCC).
 //
 // Found by the BDE contracts integration, where a formatter's parse loop tests
 // spec.empty() and then calls a helper asserting !spec.empty().
 
 #include <contracts>
-
-using std::contracts::evaluation_semantic;
-
-struct label_enforce {
-  using assertion_control_object = label_enforce;
-  constexpr evaluation_semantic compute_semantic(evaluation_semantic) const {
-    return evaluation_semantic::enforce;
-  }
-};
-
-struct label_observe {
-  using assertion_control_object = label_observe;
-  constexpr evaluation_semantic compute_semantic(evaluation_semantic) const {
-    return evaluation_semantic::observe;
-  }
-};
 
 struct view {
   const char *p;
@@ -72,22 +57,6 @@ constexpr unsigned step_post(view *const v)
   return c;
 }
 
-// Labelled forms.  The observe one produced a spurious warning rather than an
-// error under GCC, so it is worth its own case.
-constexpr unsigned step_labelled(view *v) {
-  contract_assert<label_enforce{}>(!v->empty());
-  unsigned c = v->front() == 'x' ? 1u : 0u;
-  v->advance();
-  return c;
-}
-
-constexpr unsigned step_labelled_observe(view *v) {
-  contract_assert<label_observe{}>(!v->empty());
-  unsigned c = v->front() == 'x' ? 1u : 0u;
-  v->advance();
-  return c;
-}
-
 // The driver: empty() is called in the loop condition, so by the time the
 // contract's condition calls it the callee's result is already known to the
 // evaluation.
@@ -103,8 +72,6 @@ constexpr unsigned count(const char *s, unsigned n) {
 static_assert(count<step_assert>("xyx", 3) == 2);
 static_assert(count<step_pre>("xyx", 3) == 2);
 static_assert(count<step_post>("xyx", 3) == 2);
-static_assert(count<step_labelled>("xyx", 3) == 2);
-static_assert(count<step_labelled_observe>("xyx", 3) == 2);
 
 // A nested call one level deeper, so the reused result belongs to a frame
 // further out than the condition's own caller.
@@ -130,8 +97,6 @@ int main() {
   // The same functions at run time, to confirm ordinary code generation is
   // undisturbed.
   if (count<step_assert>("xyx", 3) != 2)
-    __builtin_abort();
-  if (count<step_labelled>("xyx", 3) != 2)
     __builtin_abort();
   if (count_nested("xyx", 3) != 3)
     __builtin_abort();

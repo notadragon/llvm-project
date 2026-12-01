@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t 2>&1 | FileCheck %s
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t 2>&1 | FileCheck %s
 
 // The other half of [basic.contract.eval]/17's note: "If the function has a
 // non-throwing exception specification, the function std::terminate is

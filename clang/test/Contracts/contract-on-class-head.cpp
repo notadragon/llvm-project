@@ -2,8 +2,8 @@
 
 // A contract specifier between a class's name and its body is not part of
 // any function declaration.  It is diagnosed as such, in every form a
-// specifier takes -- a plain predicate, an attribute before the predicate,
-// a label -- with no special lookahead for it in the class head (CLANG-291).
+// specifier takes -- a plain predicate, an attribute before the predicate --
+// with no special lookahead for it in the class head (CLANG-291).
 //
 // No GCC mirror: the recovery is Clang's.
 
@@ -11,5 +11,3 @@
 struct S1 final pre(true) { };
 // CHECK: :[[@LINE+1]]:17: error: 'pre' can only appear on a function declaration
 struct S2 final pre [[maybe_unused]] (true) { };
-// CHECK: :[[@LINE+1]]:17: error: 'pre' can only appear on a function declaration
-struct S3 final pre<0>(true) { };

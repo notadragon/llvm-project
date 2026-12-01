@@ -9,7 +9,7 @@
 // UNSUPPORTED: c++03, c++11, c++14, c++17, c++20, c++23
 // REQUIRES: contracts
 
-// ADDITIONAL_COMPILE_FLAGS: -fcontracts -fcontracts-p3290
+// ADDITIONAL_COMPILE_FLAGS: -fcontracts
 
 // <contracts>
 //
@@ -26,8 +26,6 @@ using namespace std::contracts;
 static_assert(static_cast<int>(assertion_kind::pre) == 1);
 static_assert(static_cast<int>(assertion_kind::post) == 2);
 static_assert(static_cast<int>(assertion_kind::assert) == 3);
-static_assert(static_cast<int>(assertion_kind::manual) == 4);
-static_assert(static_cast<int>(assertion_kind::cassert) == 5);
 
 static_assert(static_cast<int>(evaluation_semantic::ignore) == 1);
 static_assert(static_cast<int>(evaluation_semantic::observe) == 2);
@@ -43,19 +41,3 @@ static_assert(static_cast<int>(detection_mode::evaluation_exception) == 2);
 static_assert(sizeof(std::underlying_type_t<evaluation_semantic>) == 2);
 static_assert(sizeof(std::underlying_type_t<assertion_kind>) == 1);
 static_assert(sizeof(std::underlying_type_t<detection_mode>) == 1);
-
-// evaluation_semantic_set is pure library, so it is fully constexpr-testable.
-constexpr evaluation_semantic_set empty_set{};
-static_assert(empty_set.empty());
-static_assert(!empty_set.contains(evaluation_semantic::enforce));
-
-constexpr evaluation_semantic_set one{evaluation_semantic::observe};
-static_assert(!one.empty());
-static_assert(one.contains(evaluation_semantic::observe));
-static_assert(!one.contains(evaluation_semantic::enforce));
-
-constexpr evaluation_semantic_set two{evaluation_semantic::observe,
-                                      evaluation_semantic::enforce};
-static_assert(two.contains(evaluation_semantic::observe));
-static_assert(two.contains(evaluation_semantic::enforce));
-static_assert(!two.contains(evaluation_semantic::ignore));

@@ -217,3 +217,15 @@ the same function runs.
 - clang/lib/Sema/SemaType.cpp : *
 - clang/test/Contracts/sfinae-contract-report.cpp : *
 - clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *
+- clang/test/Contracts/constexpr-ctor-contracts.cpp : *
+- clang/test/Contracts/constexpr-dtor-contracts.cpp : *
+- clang/test/Contracts/constexpr-observe-nonconstant-predicate.cpp : *
+- clang/test/Contracts/constexpr-post-reference-result.cpp : *
+- clang/test/Contracts/constexpr-result-name-subobject.cpp : *
+- clang/test/Contracts/contract-classtemplate-pack-member-fold-constexpr.cpp : *
+- clang/test/Contracts/contract-repeated-location-constexpr.cpp : *
+- clang/test/Contracts/constexpr-object-lifetime.cpp : *
+- clang/test/Contracts/constexpr-postcondition-param-address.cpp : *
+- clang/test/Contracts/definition-omits-contracts-constexpr.cpp : *
+- clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
+- clang/test/Contracts/Sema/basic.contract.eval.cpp : *

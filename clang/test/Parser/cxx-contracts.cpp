@@ -1,10 +1,10 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3097 %s -verify
+// RUN: %clang_cc1 -std=c++26 -fcontracts %s -verify=expected,base -verify-ignore-unexpected=note
 
 // pre and post, with and without a result name, parse on a free function, a
 // constructor, a member function and a lambda; several of each in any order;
-// after a trailing return type, a virt-specifier (P3097 allows contracts on
-// virtual functions) and a requires-clause; and contract_assert as a
-// statement.  Then the positions where a contract specifier or assertion
+// after a trailing return type, a virt-specifier (where the contract is then
+// diagnosed as one on a virtual function) and a requires-clause; and
+// contract_assert as a statement.  Then the positions where a contract specifier or assertion
 // cannot appear.  The semantics are tested under test/Contracts.
 
 int f(const int x) pre(x != 0)
@@ -32,7 +32,7 @@ struct Base {
   virtual int v(int x) const;
 };
 struct Derived : Base {
-  int v(int x) const override pre(x > 0);
+  int v(int x) const override pre(x > 0); // base-error {{virtual function 'v' cannot have a function-contract-specifier}}
 };
 template <class T> int c(T x) requires(sizeof(T) > 1) pre(x > 0);
 

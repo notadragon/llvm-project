@@ -124,3 +124,13 @@ None outward.
 - clang/test/Contracts/stmt-expr-local-lambda-deduced-post.cpp : #0
 - clang/test/Contracts/template-decl-contract-lambda.cpp : #0
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_result_name_shadows_capture\b/, /\bdef\s+err_contract_lambda_implicit_capture_only\b/, /\bdef\s+note_contract_lambda_implicit_capture_usage\b/, /\bdef\s+note_contract_lambda_implicit_capture_explicit\b/, /\bdef\s+err_contract_lambda_decl_ref_not_modifiable_lvalue\b/
+- clang/test/Contracts/contract-array-ref-capture-constify.cpp : *
+- clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
+- clang/test/Contracts/contract-copy-capture-constify.cpp : *
+- clang/test/Contracts/contract-enclosing-lambda-capture-constify.cpp : *
+- clang/test/Contracts/contract-explicit-copy-capture.cpp : *
+- clang/test/Contracts/contract-ref-capture-constify.cpp : *
+- clang/test/Contracts/result-name-explicit-capture.cpp : *
+- clang/test/Contracts/result-name-init-capture.cpp : *
+- clang/test/Contracts/typeid-polymorphic-capture.cpp : *
+- clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *

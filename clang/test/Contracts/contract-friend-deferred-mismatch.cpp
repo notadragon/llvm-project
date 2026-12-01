@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3850 -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // Two friend declarations of the same function whose contracts disagree are
 // diagnosed, as every other redeclaration is (CLANG-12: they were accepted

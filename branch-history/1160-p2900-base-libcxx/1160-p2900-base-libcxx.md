@@ -106,4 +106,3 @@ program silently does not.
 - libcxx/test/std/header_inclusions.gen.py : *
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
-- clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *

@@ -17,7 +17,9 @@ carries its own tests, and those are almost all `-fsyntax-only` and
 can tell whether a precondition was *evaluated*.  These can, and they are a
 separate commit because they need the whole facility -- a parser, Sema,
 CodeGen and a runtime to call -- so there is no earlier commit they could
-travel with.
+travel with.  A test whose subject is one component -- a diagnostic, a
+constant evaluation, a PCH round trip, the IR emitted -- is that
+component's commit's, so each step of the series carries its own.
 
 They are also the only tests that can catch a whole class of failure: a
 contract that is silently not evaluated.  A predicate in a template that
@@ -143,87 +145,3 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/post-empty-class-member-call.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind-coro.cpp : *
 - clang/test/Contracts/Runnable/post-result-address-register-returned.cpp : *
-- clang/test/Contracts/Sema/postcondition-result-name-return-type.cpp : *
-- clang/test/Contracts/postcondition-undeduced-result.cpp : *
-- clang/test/Contracts/ast-print-contract-assert-layout.cpp : *
-- clang/test/Contracts/astimporter-contracts.cpp : *
-- clang/test/Contracts/block-scope-decl-then-def-contract.cpp : *
-- clang/test/Contracts/clang-cl-std-latest.cpp : *
-- clang/test/Contracts/constexpr-ctor-contracts.cpp : *
-- clang/test/Contracts/constexpr-dtor-contracts.cpp : *
-- clang/test/Contracts/constexpr-observe-nonconstant-predicate.cpp : *
-- clang/test/Contracts/constexpr-post-reference-result.cpp : *
-- clang/test/Contracts/constexpr-result-name-subobject.cpp : *
-- clang/test/Contracts/constify-ref-nttp.cpp : *
-- clang/test/Contracts/constify-structured-binding.cpp : *
-- clang/test/Contracts/contract-assert-cxx98.cpp : *
-- clang/test/Contracts/contract-array-ref-capture-constify.cpp : *
-- clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
-- clang/test/Contracts/contract-classtemplate-pack-member-fold-constexpr.cpp : *
-- clang/test/Contracts/contract-copy-capture-constify.cpp : *
-- clang/test/Contracts/contract-enclosing-lambda-capture-constify.cpp : *
-- clang/test/Contracts/contract-explicit-copy-capture.cpp : *
-- clang/test/Contracts/contract-on-deleted-or-defaulted.cpp : *
-- clang/test/Contracts/contract-ref-capture-constify.cpp : *
-- clang/test/Contracts/contract-repeated-location-constexpr.cpp : *
-- clang/test/Contracts/ctor-pre-qualified-member-rejected.cpp : *
-- clang/test/Contracts/ctor-pre-static-overload.cpp : *
-- clang/test/Contracts/ctor-pre-unevaluated-member.cpp : *
-- clang/test/Contracts/default-outofline-contract.cpp : *
-- clang/test/Contracts/deleted-violation-handler.cpp : *
-- clang/test/Contracts/dtor-contracts-base-alias.cpp : *
-- clang/test/Contracts/dtor-redecl-contracts-not-compared.cpp : *
-- clang/test/Contracts/explicit-spec-contract-mismatch.cpp : *
-- clang/test/Contracts/explicit-spec-member-template-contracts.cpp : *
-- clang/test/Contracts/friend-contract-class-scope.cpp : *
-- clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
-- clang/test/Contracts/extension-pre-without-contracts.cpp : *
-- clang/test/Contracts/fno-contracts-driver-link.cpp : *
-- clang/test/Contracts/noexcept-violation-handler.cpp : *
-- clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
-- clang/test/Contracts/odr-hash-contracts.cpp : *
-- clang/test/Contracts/pch-checked-contract.cpp : *
-- clang/test/Contracts/pch-contract-bits.cpp : *
-- clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
-- clang/test/Contracts/pch-contract-semantic.cpp : *
-- clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
-- clang/test/Contracts/post-odr-use-template-shapes.cpp : *
-- clang/test/Contracts/postcondition-const-function-pointer-param.cpp : *
-- clang/test/Contracts/postcondition-function-param-reason.cpp : *
-- clang/test/Contracts/postcondition-outer-local.cpp : *
-- clang/test/Contracts/noexcept-delete-null.cpp : *
-- clang/test/Contracts/redecl-condition-folded.cpp : *
-- clang/test/Contracts/redecl-post-param-const-class-template.cpp : *
-- clang/test/Contracts/redecl-post-param-const.cpp : *
-- clang/test/Contracts/redecl-result-name-presence.cpp : *
-- clang/test/Contracts/result-name-attributes.cpp : *
-- clang/test/Contracts/result-name-decl-printed-twice.cpp : *
-- clang/test/Contracts/result-name-explicit-capture.cpp : *
-- clang/test/Contracts/result-name-shadows-parameter.cpp : *
-- clang/test/Contracts/stmt-expr-local-constified.cpp : *
-- clang/test/Contracts/violation-handler-cv-param.cpp : *
-- clang/test/Contracts/contract-quick-enforce-throwing-predicate-uninit.cpp : *
-- clang/test/Contracts/constexpr-object-lifetime.cpp : *
-- clang/test/Contracts/constexpr-postcondition-param-address.cpp : *
-- clang/test/Contracts/pch-contracts-constexpr.cpp : *
-- clang/test/Contracts/postcondition-params-template-redecl.cpp : *
-- clang/test/Contracts/postcondition-typeid-polymorphic-param.cpp : *
-- clang/test/Contracts/predicate-await-forms.cpp : *
-- clang/test/Contracts/result-name-deduced.cpp : *
-- clang/test/Contracts/result-name-void-instantiation-not-sfinae.cpp : *
-- clang/test/Contracts/definition-omits-contracts-constexpr.cpp : *
-- clang/test/Contracts/definition-omits-contracts-diagnostics.cpp : *
-- clang/test/Contracts/ast-dump-definition-omits-contracts.cpp : *
-- clang/test/Contracts/result-name-init-capture.cpp : *
-- clang/test/Contracts/typeid-polymorphic-capture.cpp : *
-- clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *
-- clang/test/Contracts/result-name-underscore.cpp : *
-- clang/test/Contracts/contract-unexpanded-pack.cpp : *
-- clang/test/Contracts/pre-without-parenthesis.cpp : *
-- clang/test/Contracts/postcondition-discarded-member-access.cpp : *
-- clang/test/Contracts/postcondition-discarded-member-template.cpp : *
-- clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
-- clang/test/Contracts/postcondition-unnamed-param-definition.cpp : *
-- clang/test/Contracts/qualified-friend-member-contract-mismatch.cpp : *
-- clang/test/Contracts/violation-handler-signature-wording.cpp : *
-- clang/test/Contracts/violation-handler-constexpr.cpp : *

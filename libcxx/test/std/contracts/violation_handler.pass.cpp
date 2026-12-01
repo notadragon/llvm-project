@@ -9,7 +9,7 @@
 // UNSUPPORTED: c++03, c++11, c++14, c++17, c++20, c++23
 // REQUIRES: contracts
 
-// ADDITIONAL_COMPILE_FLAGS: -fcontracts -fcontracts-p3290 -fcontract-evaluation-semantic=observe
+// ADDITIONAL_COMPILE_FLAGS: -fcontracts -fcontract-evaluation-semantic=observe
 
 // <contracts>
 //

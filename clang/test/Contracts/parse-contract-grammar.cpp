@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify=expected %s -fcontracts -fcontracts-p3097
+// RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify=expected,base -verify-ignore-unexpected=note %s -fcontracts
 
 // Parsing the contract grammar, one namespace per shape: the basic form,
 // trailing return types, virtual and defaulted/deleted/pure functions,
@@ -26,19 +26,21 @@ namespace parsing_trailing_return_type_test {
   };
 }
 
+// A contract on a virtual function parses, and is then ill-formed
+// ([dcl.contract.func]).
 namespace parsing_virtual_test {
   struct A {
-    virtual void f(int i)
+    virtual void f(int i) // base-error {{virtual function 'f' cannot have a function-contract-specifier}}
       pre(i >= 0);
   };
 
   struct B : A {
-    void f(int i) override final
+    void f(int i) override final // base-error {{virtual function 'f' cannot have a function-contract-specifier}}
       pre(i >= 0);
   };
 
   struct C : A {
-    void f(int i) override
+    void f(int i) override // base-error {{virtual function 'f' cannot have a function-contract-specifier}}
       pre(i >= 0) = 0;
   };
 }
@@ -50,7 +52,7 @@ namespace parsing_default_delete_pure_test {
     // Parsed, and then ill-formed ([dcl.contract.func]).
     X() pre(a) = default; // expected-error {{defaulted on its first declaration cannot have a function-contract-specifier}}
     X(const X&) pre(b) = delete; // expected-error {{deleted function 'X' cannot have a function-contract-specifier}}
-    virtual void f() pre(c) = 0;
+    virtual void f() pre(c) = 0; // base-error {{virtual function 'f' cannot have a function-contract-specifier}}
   };
 }
 

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3850 -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A contract specifier written on something that is not a function
 // declaration must be diagnosed rather than crash the compiler.  If

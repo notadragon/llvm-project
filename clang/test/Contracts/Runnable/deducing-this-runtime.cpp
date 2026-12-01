@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
+// RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 
 // What an explicit object parameter DENOTES inside a contract assertion.
 //
@@ -24,7 +24,6 @@ enum { PRE = 0, BODY = 1, POST = 2, NSLOT = 3 };
 
 static const void *addr[NSLOT];
 static int val[NSLOT];
-static int captured_old;
 
 // Recording passes an INDEX rather than the address of the destination: a
 // predicate const-qualifies the variables it names, so `&slot` is a pointer
@@ -32,11 +31,6 @@ static int captured_old;
 static bool note(int slot, const void *p, int v) {
   addr[slot] = p;
   val[slot] = v;
-  return true;
-}
-
-static bool note_old(int v) {
-  captured_old = v;
   return true;
 }
 
@@ -62,18 +56,6 @@ struct ByVal {
       pre(note(PRE, &self, self.x))
       post(note(POST, &self, self.x)) {
     note(BODY, &self, self.x);
-  }
-};
-
-// A postcondition capture whose initializer names a non-const by-value
-// explicit object parameter: [dcl.contract.func]/7 constrains what the
-// PREDICATE odr-uses, and this predicate names only `old`.
-struct Captured {
-  int x = 5;
-
-  int take(this Captured self) post[old = self.x](note_old(old)) {
-    self.x = 77;
-    return self.x;
   }
 };
 
@@ -122,16 +104,6 @@ int main() {
     if (addr[PRE] != addr[BODY] || addr[BODY] != addr[POST])
       __builtin_abort();
     if (val[PRE] != 1 || val[POST] != 1)
-      __builtin_abort();
-  }
-
-  {
-    Captured o;
-    if (o.take() != 77)
-      __builtin_abort();
-    if (captured_old != 5)
-      __builtin_abort();
-    if (o.x != 5) // the body mutated the parameter, not the caller's object
       __builtin_abort();
   }
 

@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3850 \
+// RUN: %clangxx -std=c++26 %s -fcontracts \
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -fsyntax-only \
 // RUN:   2>&1 | FileCheck %s
 

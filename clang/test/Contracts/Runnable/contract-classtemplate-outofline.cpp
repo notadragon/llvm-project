@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3097 \
+// RUN: %clangxx -std=c++26 %s -fcontracts \
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
@@ -104,18 +104,6 @@ template <int N> struct Both {
 };
 template <int N> int Both<N>::f(const int rhs) { return rhs; }
 
-// A virtual member: its interface contract is instantiated on odr-use rather
-// than with the definition (P3097), through the second copy of the same
-// broken comparison.
-struct Base {
-  virtual ~Base() {}
-  virtual int vf(int x) { return x; }
-};
-template <int N> struct Virt : Base {
-  int vf(int x) override pre(x >= 0);
-};
-template <int N> int Virt<N>::vf(int x) { return x; }
-
 // ---------------------------------------------------------------------------
 // Controls: these always worked and must keep working.  A fix that stopped
 // distinguishing "placeholder" from "already substituted" would either
@@ -188,15 +176,6 @@ int main() {
   expect(0, "Both good");
   bo.f(-3); // pre fires; post then compares -3 == -3 and holds
   expect(1, "Both bad");
-
-  // Call the virtual member polymorphically, so the interface contract is
-  // reached through the dispatch wrapper.
-  Virt<1> v;
-  Base &b = v;
-  b.vf(1);
-  expect(0, "Virt good");
-  b.vf(-1);
-  expect(1, "Virt bad");
 
   InlineDef<1> id;
   id.f(-1);

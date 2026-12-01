@@ -43,3 +43,4 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 - clang/test/Contracts/overload-resolution-ignores-contracts.cpp : *
 - clang/test/Contracts/template-contract-diagnostics.cpp : *
 - clang/test/Contracts/variadic-contracts.cpp : *
+- clang/test/Contracts/result-name-void-instantiation-not-sfinae.cpp : *

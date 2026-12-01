@@ -51,7 +51,7 @@ struct NoBool {
 };
 
 void test_attributes(int x) {
-  contract_assert [[clang::contract_group("bar")]] (x != 0);
+  contract_assert [[vendor::attr]] (x != 0); // an attribute-specifier-seq parses
 }
 
 namespace TestConv {

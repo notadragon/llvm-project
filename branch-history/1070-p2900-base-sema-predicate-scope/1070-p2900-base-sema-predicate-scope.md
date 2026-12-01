@@ -66,7 +66,7 @@ it, every path still compiles and every predicate still evaluates.  What is
 lost is silent -- a predicate may assign to the variable it is testing, and
 the coroutine parameter rule is not applied.  The failure mode of omitting this commit is
 a program that builds and runs and quietly means something else, which is
-why its 16 test files are nearly all `-verify` tests asserting that
+why its 22 test files are nearly all `-verify` tests asserting that
 specific things are *rejected*.
 
 ## Contents
@@ -94,3 +94,8 @@ specific things are *rejected*.
 - clang/test/Contracts/result-name-and-assertion-scope.cpp : *
 - clang/test/Contracts/this-in-out-of-line-member-contract.cpp : *
 - clang/test/Contracts/unused-param-in-contract.cpp : *
+- clang/test/Contracts/constify-ref-nttp.cpp : *
+- clang/test/Contracts/constify-structured-binding.cpp : *
+- clang/test/Contracts/stmt-expr-local-constified.cpp : *
+- clang/test/Contracts/predicate-await-forms.cpp : *
+- clang/test/Contracts/postcondition-outer-local.cpp : *

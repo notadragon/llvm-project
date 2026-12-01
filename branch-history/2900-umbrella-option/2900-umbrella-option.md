@@ -58,3 +58,5 @@ papers its own help text names.
 ## Contents
 - clang/include/clang/Options/Options.td : @p3850
 - clang/lib/Frontend/CompilerInvocation.cpp : #10:1, #12:1
+- clang/test/Contracts/p3850-implies.cpp : *
+- clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *

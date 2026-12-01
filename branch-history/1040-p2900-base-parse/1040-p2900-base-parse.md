@@ -128,3 +128,7 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Parser/cxx-contracts.cpp : *
 - clang/test/Contracts/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/contract-on-class-head.cpp : *
+- clang/test/Contracts/contract-assert-cxx98.cpp : *
+- clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *
+- clang/test/Contracts/extension-pre-without-contracts.cpp : *
+- clang/test/Contracts/pre-without-parenthesis.cpp : *

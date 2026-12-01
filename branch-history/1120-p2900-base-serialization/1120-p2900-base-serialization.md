@@ -73,3 +73,8 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/Serialization/ASTReaderStmt.cpp : *
 - clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #7
 - clang/lib/Serialization/ASTWriterStmt.cpp : *
+- clang/test/Contracts/odr-hash-contracts.cpp : *
+- clang/test/Contracts/pch-contract-bits.cpp : *
+- clang/test/Contracts/pch-contract-semantic.cpp : *
+- clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
+- clang/test/Contracts/pch-contracts-constexpr.cpp : *

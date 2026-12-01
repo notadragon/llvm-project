@@ -64,5 +64,6 @@ without contracts rather than failing.
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : *
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *
-- clang/test/Contracts/ftm-value.cpp : *
-- clang/test/Contracts/p3850-implies.cpp : *
+- clang/test/Contracts/ftm-base.cpp : *
+- clang/test/Contracts/clang-cl-std-latest.cpp : *
+- clang/test/Contracts/fno-contracts-driver-link.cpp : *

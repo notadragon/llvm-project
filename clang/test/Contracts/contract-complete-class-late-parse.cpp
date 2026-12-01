@@ -1,5 +1,5 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontracts-p3850 -fsyntax-only -verify %s
-// expected-no-diagnostics
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=base -verify-ignore-unexpected=note %s
+// allowed-no-diagnostics
 
 // [class.mem.general]p7: a contract assertion on a member function is a
 // complete-class context, so its predicate may name members declared later in
@@ -15,10 +15,16 @@
 //
 // The tests are therefore organised around WHAT SEPARATES THE DECLARATOR FROM
 // THE CONTRACT, not around virtualness: `Virtual` below is a virtual function
-// whose contract was always accepted, and `Override` is the same function with
-// `override` written on it.  Each case names a member declared after the
-// contract, since that is the whole point; a case that named an earlier member
-// would pass whether the contract was deferred or not.
+// with a contract, and `Override` is the same function with `override` written
+// on it.  Each case names a member declared after the contract, since that is
+// the whole point; a case that named an earlier member would pass whether the
+// contract was deferred or not.
+//
+// A contract on a virtual function is ill-formed ([dcl.contract.func]), but it
+// is diagnosed only once the contract has been parsed, so those cases still
+// test the deferral: a contract parsed eagerly reports the later member as
+// undeclared as well.  Where the contracts are allowed, the file has no
+// diagnostic at all (-verify=allowed).
 
 struct Base {
   virtual ~Base();
@@ -43,7 +49,7 @@ struct PlainDtor {
 };
 
 struct Virtual : Base {
-  virtual int vf() const pre(g() >= 0);
+  virtual int vf() const pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
@@ -52,48 +58,48 @@ struct Virtual : Base {
 // ---------------------------------------------------------------------------
 
 struct Override : Base {
-  int vf() const override pre(g() >= 0);
+  int vf() const override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct Final : Base {
-  int vf() const final pre(g() >= 0);
+  int vf() const final pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct OverrideDtor : Base {
-  ~OverrideDtor() override pre(g() >= 0);
+  ~OverrideDtor() override pre(g() >= 0); // base-error {{virtual function '~OverrideDtor' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct OverridePost : Base {
-  int vf() const override post(r : r >= h());
+  int vf() const override post(r : r >= h()); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int h() const;
 };
 
 struct OverrideBoth : Base {
-  int vf() const override pre(g() >= 0) post(r : r <= h());
+  int vf() const override pre(g() >= 0) post(r : r <= h()); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
   int h() const;
 };
 
 struct OverrideNoexcept : Base {
-  int vf() const noexcept override pre(g() >= 0);
+  int vf() const noexcept override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct OverrideTrailingReturn : Base {
-  auto vf() const -> int override pre(g() >= 0);
+  auto vf() const -> int override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct OverrideDefinition : Base {
-  int vf() const override pre(g() >= 0) { return g(); }
+  int vf() const override pre(g() >= 0) { return g(); } // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 struct OverridePure : Base {
-  int vf() const override pre(g() >= 0) = 0;
+  int vf() const override pre(g() >= 0) = 0; // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
@@ -101,13 +107,13 @@ struct OverridePure : Base {
 // for the second and later declarators, whose Declarator is recycled.
 struct OverrideAfterOtherMembers : Base {
   int a, b;
-  int vf() const override pre(g() >= 0);
+  int vf() const override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
 template <class X>
 struct OverrideInClassTemplate : Base {
-  int vf() const override pre(g() >= 0);
+  int vf() const override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
   int g() const;
 };
 
@@ -116,8 +122,8 @@ template struct OverrideInClassTemplate<int>;
 // Two overriders in one class, so the second is parsed with the first already
 // cached.
 struct TwoOverriders : Base {
-  int vf() const override pre(g() >= 0);
-  int wf() const override post(r : r <= h());
+  int vf() const override pre(g() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
+  int wf() const override post(r : r <= h()); // base-error {{virtual function 'wf' cannot have a function-contract-specifier}}
   int g() const;
   int h() const;
 };
@@ -148,5 +154,5 @@ struct RequiresPost {
 
 struct MemberDeclaredFirst : Base {
   int k() const;
-  int vf() const override pre(k() >= 0);
+  int vf() const override pre(k() >= 0); // base-error {{virtual function 'vf' cannot have a function-contract-specifier}}
 };
