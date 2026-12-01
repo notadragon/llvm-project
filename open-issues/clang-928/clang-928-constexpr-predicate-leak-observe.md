@@ -13,11 +13,11 @@ release build with assertions)
 
 ```c++
 constexpr int g(int x) pre(*new int(x) == x) { return x; }
-constexpr int b = g(1);   // -fcontract-evaluation-semantic=observe
+constexpr int b = g(1);
 ```
 
-"allocation performed here was not deallocated": `b` is not a constant expression, with no contract warning.
+"allocation performed here was not deallocated": `b` is not a constant expression, with no contract diagnostic, under observe, enforce and quick_enforce alike.
 
 ## Expected
 
-A predicate that is not a core constant expression is a contract violation in constant evaluation: under observe a warning, and `b` is a constant (notadragon_wg21 DECISIONS.md E8/E225's model).  Arguable on the standard text (the leak is detected at the end of the full evaluation, not of the predicate).
+A violation (notadragon_wg21 DECISIONS.md E232 a, consistent with E225 and with the EDG front end): the predicate is not a core constant expression, so under observe it warns and the evaluation continues (`b` is a constant), and under enforce and quick_enforce it is an error ("contract failed during execution of constexpr function").  The leaked allocation is discarded with the rest of the predicate's effects (E8).

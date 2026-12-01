@@ -20,4 +20,4 @@ auto g() post(r: [r] { return r > 0; }()) { return 1; }
 
 ## Expected
 
-No crash.  Whether the program is accepted (take2 accepts; the postcondition is rebuilt after deduction, notadragon_wg21 DECISIONS.md E228.3) or diagnosed (our GCC: "capture by copy of incomplete type 'auto'") is a user decision; the watch test only asks that it not crash.
+Accepted (notadragon_wg21 DECISIONS.md E231 a): the postcondition is rebuilt after return-type deduction (E228.3), so when the copy capture is formed the result name's type is the deduced return type.  Nothing in [dcl.contract.res] or [expr.prim.lambda.capture] forbids the capture; take2 accepts.  The watch test expects all three functions (and a use of each) to be accepted with no diagnostic.

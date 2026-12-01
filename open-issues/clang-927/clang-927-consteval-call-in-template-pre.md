@@ -17,8 +17,8 @@ template <class T> constexpr int in_pre(T x) pre(ce(x) > 0) { return x; }
 int rt(int v) { return in_pre(v); }
 ```
 
-Accepted by Sema; CodeGen asserts "trying to emit a call to an immediate function".
+Accepted by Sema; CodeGen asserts "trying to emit a call to an immediate function".  The same in a postcondition (`post(r : ce(r) > 0)`).  In a non-template `constexpr int nt(int x) pre(ce(x) > 0)` the call is already diagnosed ("call to consteval function 'ce' is not a constant expression").
 
 ## Expected
 
-The specialization escalates to an immediate function (and `rt`'s call is an error) or the precondition is rejected; either way a clean diagnostic, no crash.
+Ill-formed, diagnosed at the precondition (notadragon_wg21 DECISIONS.md E243 item 1a): a function's preconditions and postconditions are not its function-body, so an immediate invocation in them does not make the function immediate-escalating, and a consteval call with a non-constant argument there is ill-formed in a template specialization exactly as in a non-template function.  The EDG front end agrees.  The related rule that a contract violation never escalates is CLANG-960.

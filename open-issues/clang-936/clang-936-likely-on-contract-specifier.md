@@ -19,4 +19,4 @@ Accepted silently (also `post [[unlikely]]`).  `pre [[maybe_unused]]` is rejecte
 
 ## Expected
 
-Ill-formed: the likelihood attributes apply only to labels and statements ([dcl.attr.likelihood]).
+Ill-formed: the likelihood attributes apply only to labels and statements ([dcl.attr.likelihood]).  Diagnosed with a warning that the attribute is ignored, in the `-Wignored-attributes` family (notadragon_wg21 DECISIONS.md E236 a), as our GCC and the EDG front end do.  (Clang errors for `[[likely]]` on a declaration, "'likely' attribute cannot be applied to a declaration"; E236 chose a warning here.)

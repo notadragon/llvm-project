@@ -173,6 +173,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/pch-contract-bits.cpp : *
 - clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
+- clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
 - clang/test/Contracts/post-odr-use-template-shapes.cpp : *
 - clang/test/Contracts/postcondition-const-function-pointer-param.cpp : *
 - clang/test/Contracts/postcondition-function-param-reason.cpp : *
@@ -205,6 +206,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/postcondition-typeid-polymorphic-param.cpp : *
 - clang/test/Contracts/predicate-await-forms.cpp : *
 - clang/test/Contracts/result-name-deduced.cpp : *
+- clang/test/Contracts/result-name-void-instantiation-not-sfinae.cpp : *
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
 - clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *

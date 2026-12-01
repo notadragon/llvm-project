@@ -1,7 +1,7 @@
 # CLANG-935: a statement-expression local captured by reference in a predicate is const-ified
 
 **Status:** open
-**Kind:** defect
+**Kind:** deferred (by the user 2026-12-01, notadragon_wg21 DECISIONS.md E234)
 **Upstream:** `--` (contracts are not upstream in Clang; branch-only)
 **Measured:** 2026-12-01, this branch at `cfef07ce0d97` (the install,
 release build with assertions)
@@ -19,4 +19,4 @@ void f() { contract_assert(({ int z = 0; [&] { ++z; return true; }(); })); }
 
 ## Expected
 
-Valid: `z` is a local of the statement expression inside the predicate, not an outer entity, so it is not const-ified.  GNU statement expressions are low priority (memory `feedback_stmt_expr_low_priority`): a candidate for deferral, which is the user's call.
+Valid: `z` is a local of the statement expression inside the predicate, not an outer entity, so it is not const-ified.  GNU statement expressions are low priority; the user deferred this on 2026-12-01 (E234) rather than fix it in S3.
