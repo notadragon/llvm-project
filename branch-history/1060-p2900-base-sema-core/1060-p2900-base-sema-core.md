@@ -29,8 +29,11 @@ that read it -- what a predicate's names denote and which parameters a
 postcondition odr-uses -- are `1065-p2900-base-sema-checks`.
 
 [dcl.contract.func] also makes a contract-specifier ill-formed on a deleted
-function and on a function defaulted on its first declaration; both are
-diagnosed here (`DiagnoseContractOnDeletedOrDefaulted`).  The replaceable violation handler's signature
+function, on a function defaulted on its first declaration, and on a
+virtual function.  All three are diagnosed here
+(`DiagnoseContractOnDeletedOrDefaulted`,
+`diagnoseContractOnVirtualFunction`); `3000-p3097` lifts the third under
+`-fcontracts-p3097`.  The replaceable violation handler's signature
 ([basic.contract.handler]) is checked when it is declared, and its deletion
 rejected.
 
@@ -76,11 +79,11 @@ specifier are in the base signatures.  Those call sites are in the later
 commits, not stubbed here.
 
 ## Contents
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : /cannot appear more than once on a %select/, /\bdef\s+err_contract_on_deleted_or_defaulted\b/, /\bdef\s+select_contract_kind\b/, /\bdef\s+err_contract_violation_handler_invalid\b/, /\bdef\s+err_contract_result_name_shadows_param\b/, /\bdef\s+err_contract_result_name_void_return\b/, /\bdef\s+err_contract_result_name_not_allowed\b/, /\bdef\s+err_constexpr_contract_failure\b/, /\bdef\s+warn_constexpr_contract_failure\b/, /\bdef\s+err_contract_constant_initialization_failed\b/, /\bdef\s+note_initialization_changed_contract_semantic\b/, /\bdef\s+err_function_different_contract_seq\b/, /\bdef\s+note_contract_spec_seq_arity_mismatch\b/, /\bdef\s+note_mismatched_contract\b/, /\bdef\s+note_previous_contracts\b/, /\bdef\s+err_contract_result_name_deduced_non_definition\b/, /\bdef\s+note_contract_function_return_type\b/, /\bdef\s+note_contract_context\b/, /\bdef\s+err_keyword_not_allowed_in_contract\b/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /cannot appear more than once on a %select/, /\bdef\s+err_contract_on_deleted_or_defaulted\b/, /\bdef\s+err_contract_on_virtual_function\b/, /\bdef\s+select_contract_kind\b/, /\bdef\s+err_contract_violation_handler_invalid\b/, /\bdef\s+err_contract_result_name_shadows_param\b/, /\bdef\s+err_contract_result_name_void_return\b/, /\bdef\s+err_contract_result_name_not_allowed\b/, /\bdef\s+err_constexpr_contract_failure\b/, /\bdef\s+warn_constexpr_contract_failure\b/, /\bdef\s+err_contract_constant_initialization_failed\b/, /\bdef\s+note_initialization_changed_contract_semantic\b/, /\bdef\s+err_function_different_contract_seq\b/, /\bdef\s+note_contract_spec_seq_arity_mismatch\b/, /\bdef\s+note_mismatched_contract\b/, /\bdef\s+note_previous_contracts\b/, /\bdef\s+err_contract_result_name_deduced_non_definition\b/, /\bdef\s+note_contract_function_return_type\b/, /\bdef\s+note_contract_context\b/, /\bdef\s+err_keyword_not_allowed_in_contract\b/
 - clang/include/clang/Sema/Sema.h : #0
 - clang/lib/Sema/CMakeLists.txt : *
 - clang/lib/Sema/ScopeInfo.cpp : *
-- clang/lib/Sema/SemaContract.cpp : /SemaContract\.cpp - Semantic Analysis/, /^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/, @clang, @SemaContractHelper, @ActOnContractAssertCondition, @getStdContractsTagType, @getContractViolationType, @CheckContractViolationHandler, @hasNonTemplateRequiresClause, @BuildContractStmt:0, @BuildContractStmt:3, @BuildContractStmt:5, @ActOnContractAssert:0, @ActOnContractAssert:2, @isOwnParameterScope, @ContractResultBindingDecl, /^using ContractScopeRecord = Sema::ContractScopeRecord;$/, @isMemberTemplateSpecialization, @CheckEquivalentContractSequence:0, @CheckEquivalentContractSequence:2, @DiagnoseContractOnDeletedOrDefaulted, @CheckFunctionContracts:0, @CheckFunctionContracts:2, @ContractSpecifierDecl, @BuildInvalidContractStmt, @ActOnLateParsedFunctionContracts:0, @ActOnLateParsedFunctionContracts:2, @markParamsNamedInContractsReferenced, @ActOnContractsOnFinishFunctionDecl:0, @ActOnContractsOnFinishFunctionDecl:2, /^walkUpDeclContextToFunction\(/, /^Sema::ContractScopeRecord::getFunctionContext\(/, @getContractScopes, @getCurrentContractEntry, @ContractScopeRAII, @PushContractScope, @PopContractScope, /^Sema::getFirstEnclosingContractScopeForContext\(/, /^Sema::getLastEnclosingContractScopeForContext\(/, /^Sema::getFirstEnclosedContractScopeForContext\(/
+- clang/lib/Sema/SemaContract.cpp : /SemaContract\.cpp - Semantic Analysis/, /^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/, @clang, @SemaContractHelper, @ActOnContractAssertCondition, @getStdContractsTagType, @getContractViolationType, @CheckContractViolationHandler, @hasNonTemplateRequiresClause, @BuildContractStmt:0, @BuildContractStmt:3, @BuildContractStmt:5, @ActOnContractAssert:0, @ActOnContractAssert:2, @isOwnParameterScope, @ContractResultBindingDecl, /^using ContractScopeRecord = Sema::ContractScopeRecord;$/, @isMemberTemplateSpecialization, @CheckEquivalentContractSequence:0, @CheckEquivalentContractSequence:2, @DiagnoseContractOnDeletedOrDefaulted, @diagnoseContractOnVirtualFunction:0, @diagnoseContractOnVirtualFunction:2, @diagnoseContractOnVirtualFunction:4, @CheckFunctionContracts:0, @CheckFunctionContracts:2, @ContractSpecifierDecl, @BuildInvalidContractStmt, @ActOnLateParsedFunctionContracts:0, @ActOnLateParsedFunctionContracts:2, @markParamsNamedInContractsReferenced, @ActOnContractsOnFinishFunctionDecl:0, @ActOnContractsOnFinishFunctionDecl:2, /^walkUpDeclContextToFunction\(/, /^Sema::ContractScopeRecord::getFunctionContext\(/, @getContractScopes, @getCurrentContractEntry, @ContractScopeRAII, @PushContractScope, @PopContractScope, /^Sema::getFirstEnclosingContractScopeForContext\(/, /^Sema::getLastEnclosingContractScopeForContext\(/, /^Sema::getFirstEnclosedContractScopeForContext\(/
 - clang/lib/Sema/SemaDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #15, #16, #17, #18
 - clang/lib/Sema/SemaDeclAttr.cpp : *
 - clang/lib/Sema/SemaHLSL.cpp : *
@@ -98,4 +101,5 @@ commits, not stubbed here.
 - clang/test/Contracts/predicate-instantiation-in-initializers.cpp : *
 - clang/test/Contracts/member-function-contracts.cpp : *
 - clang/test/Contracts/nested-class-contracts.cpp : *
+- clang/test/Contracts/Sema/contract-on-virtual-function.cpp : *
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *

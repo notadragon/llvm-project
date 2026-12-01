@@ -3818,23 +3818,36 @@ void Sema::DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD) {
       << !Deleted << FD;
 }
 
+/// [dcl.contract.func]: a virtual function shall not have a
+/// function-contract-specifier-seq.  True if \p FD is one, which is then
+/// diagnosed -- once, where a member of a class template is virtual already
+/// in its pattern.
+static bool diagnoseContractOnVirtualFunction(Sema &S, FunctionDecl *FD,
+                                              bool IsInstantiation) {
+  const auto *MD = dyn_cast<CXXMethodDecl>(FD);
+  if (!MD || !MD->isVirtual())
+    return false;
+  // P3097 allows contracts on a virtual function.
+  if (S.getLangOpts().ContractsP3097)
+    return false;
+  const auto *Pattern = dyn_cast_if_present<CXXMethodDecl>(
+      IsInstantiation ? FD->getTemplateInstantiationPattern() : nullptr);
+  if (Pattern && Pattern->isVirtual())
+    return true;
+  S.Diag(FD->getLocation(), diag::err_contract_on_virtual_function) << FD;
+  // P3097: name the flag that allows it.
+  S.Diag(FD->getLocation(), diag::note_contract_on_virtual_function_p3097);
+  return true;
+}
+
 void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
                                   bool IsInstantiation) {
   assert(FD && FD->hasContracts() &&
          "only functions with contracts are checked");
 
   DiagnoseContractOnDeletedOrDefaulted(FD);
-
-  if (auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
-    if (MD->isVirtual() && !getLangOpts().ContractsP3097) {
-      // A member already virtual in its pattern was diagnosed there.
-      const auto *Pattern = dyn_cast_if_present<CXXMethodDecl>(
-          IsInstantiation ? FD->getTemplateInstantiationPattern() : nullptr);
-      if (!Pattern || !Pattern->isVirtual())
-        Diag(FD->getLocation(), diag::err_contracts_on_virtual_require_flag);
-      return;
-    }
-  }
+  if (diagnoseContractOnVirtualFunction(*this, FD, IsInstantiation))
+    return;
 
   // [dcl.contract.func]: the parameters the postconditions odr-use.
   diagnoseParamTypes(*this, FD, FD->getContracts());

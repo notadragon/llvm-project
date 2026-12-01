@@ -13340,6 +13340,8 @@ let CategoryName = "Contract Issue" in {
 def err_contract_on_deleted_or_defaulted : Error<
   "%select{deleted function %1|function %1 defaulted on its first "
   "declaration}0 cannot have a function-contract-specifier">;
+def err_contract_on_virtual_function : Error<
+  "virtual function %0 cannot have a function-contract-specifier">;
 def err_contract_label_no_semantics : Error<
   "assertion-control label of type %0 allows no evaluation semantics">;
 def err_contract_no_valid_semantic : Error<
@@ -13502,8 +13504,8 @@ def err_contract_requires_clause_non_template : Error<
   "requires clause on contract assertion is only allowed on templated functions">;
 
 // P3097 virtual function contracts diagnostics
-def err_contracts_on_virtual_require_flag : Error<
-  "contracts on virtual functions require '-fcontracts-p3097'">;
+def note_contract_on_virtual_function_p3097 : Note<
+  "'-fcontracts-p3097' allows contracts on virtual functions">;
 
 // [over.call.func]/p3.1, [expr.prim.id.general]: an unqualified reference to a
 // non-static member (requiring an implied 'this') in a constructor precondition

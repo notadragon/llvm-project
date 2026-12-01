@@ -46,6 +46,6 @@
 #endif
 
 struct Base {
-  virtual void f(int x) pre(x > 0); // off-error {{contracts on virtual functions require '-fcontracts-p3097'}}
+  virtual void f(int x) pre(x > 0); // off-error {{virtual function 'f' cannot have a function-contract-specifier}} off-note {{'-fcontracts-p3097' allows contracts on virtual functions}}
 };
 #endif

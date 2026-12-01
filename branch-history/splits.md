@@ -333,6 +333,17 @@ statement and computes whether its predicate can throw.
 
 ## clang/lib/Sema/SemaContract.cpp#0.79
 
+[dcl.contract.func] makes a contract on a virtual function ill-formed; the
+base facility diagnoses it.  P3097 lifts the rule under `-fcontracts-p3097`
+and names that flag in a note (`3000-p3097`).
+
+- +/^  \/\/ P3097 allows contracts on a virtual function\.$/
+- +/^  const auto \*Pattern = dyn_cast_if_present<CXXMethodDecl>\($/
+- +/^  \/\/ P3097: name the flag that allows it\.$/
+- +/^  return true;$/
+
+## clang/lib/Sema/SemaContract.cpp#0.80
+
 `CheckFunctionContracts` attaches-time checks are the base core's; the check
 of the parameters a postcondition odr-uses ([dcl.contract.func]) is
 `1065-p2900-base-sema-checks`'s.
@@ -340,7 +351,7 @@ of the parameters a postcondition odr-uses ([dcl.contract.func]) is
 - +/^  \/\/ \[dcl\.contract\.func\]: the parameters the postconditions odr-use\.$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.87
+## clang/lib/Sema/SemaContract.cpp#0.88
 
 A late-parsed redeclaration's postcondition parameters are checked by
 `1065-p2900-base-sema-checks`.
@@ -348,7 +359,7 @@ A late-parsed redeclaration's postcondition parameters are checked by
 - +/^  if \(!IsDefinition && Prev && !FD->isInvalidDecl\(\)\)$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.89
+## clang/lib/Sema/SemaContract.cpp#0.90
 
 A definition that omits its function's contracts still has its parameters
 checked against what the postconditions odr-use; that check is

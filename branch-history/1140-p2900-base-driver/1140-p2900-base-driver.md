@@ -66,4 +66,3 @@ without contracts rather than failing.
 - clang/test/Contracts/contracts-std-versions.cpp : *
 - clang/test/Contracts/ftm-value.cpp : *
 - clang/test/Contracts/p3850-implies.cpp : *
-- clang/test/Contracts/virtual-contracts-require-p3097.cpp : *

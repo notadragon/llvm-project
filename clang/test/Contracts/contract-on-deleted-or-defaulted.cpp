@@ -2,8 +2,8 @@
 
 // [dcl.contract.func]: a deleted function, and a function defaulted on its
 // first declaration, shall not have a function-contract-specifier-seq; both
-// are diagnosed.  (The paragraph's virtual-function case is lifted by P3097,
-// which this branch implements, so it is not tested here.)
+// are diagnosed.  (The paragraph's virtual-function case is
+// Sema/contract-on-virtual-function.cpp.)
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-on-deleted-or-defaulted.C
 

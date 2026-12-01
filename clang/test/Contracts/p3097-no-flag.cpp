@@ -4,9 +4,9 @@
 // an override's -- is an error.
 
 struct Base {
-  virtual void f() pre(true); // expected-error {{contracts on virtual functions require '-fcontracts-p3097'}}
+  virtual void f() pre(true); // expected-error {{virtual function 'f' cannot have a function-contract-specifier}} expected-note {{'-fcontracts-p3097' allows contracts on virtual functions}}
 };
 
 struct Child : Base {
-  void f() override pre(true); // expected-error {{contracts on virtual functions require '-fcontracts-p3097'}}
+  void f() override pre(true); // expected-error {{virtual function 'f' cannot have a function-contract-specifier}} expected-note {{'-fcontracts-p3097' allows contracts on virtual functions}}
 };
