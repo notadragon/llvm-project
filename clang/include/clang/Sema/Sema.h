@@ -3520,6 +3520,13 @@ public:
   ContractStmt *BuildInvalidContractStmt(ContractKind CK,
                                          SourceLocation KeywordLoc);
 
+  /// Build the condition of a contract assertion whose predicate could not
+  /// be built, spanning \p Begin to \p End: a RecoveryExpr, or, where there
+  /// is none (-fno-recovery-ast), a placeholder `true`.  Never null; the
+  /// assertion it goes into is marked invalid.
+  Expr *BuildInvalidContractCondition(SourceLocation Begin,
+                                      SourceLocation End);
+
   /// Build one element of the expansion of the postcondition capture pack
   /// \p Pattern: a capture of type \p Type, copy-initialized from \p Init
   /// when it has one, as a single capture is instantiated.  Null after a

@@ -351,7 +351,7 @@ of the parameters a postcondition odr-uses ([dcl.contract.func]) is
 - +/^  \/\/ \[dcl\.contract\.func\]: the parameters the postconditions odr-use\.$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.88
+## clang/lib/Sema/SemaContract.cpp#0.89
 
 A late-parsed redeclaration's postcondition parameters are checked by
 `1065-p2900-base-sema-checks`.
@@ -359,7 +359,7 @@ A late-parsed redeclaration's postcondition parameters are checked by
 - +/^  if \(!IsDefinition && Prev && !FD->isInvalidDecl\(\)\)$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.90
+## clang/lib/Sema/SemaContract.cpp#0.91
 
 A definition that omits its function's contracts still has its parameters
 checked against what the postconditions odr-use; that check is

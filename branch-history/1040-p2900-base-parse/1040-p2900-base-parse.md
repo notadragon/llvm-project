@@ -56,7 +56,9 @@ enabled, so with them disabled an assertion statement gets one "requires
 '-fcontracts'" error rather than a cascade.  Before C++26, with
 `-fcontracts`, each `pre`, `post` and `contract_assert` draws a
 `-Wc++26-extensions` warning (`-Wpre-c++26-compat` in C++26), as Clang's
-other C++26 features do; the reserved `__` spellings draw nothing.
+other C++26 features do; the reserved `__` spellings draw nothing.  An
+attribute-specifier-seq before `contract_assert` appertains to the
+statement ([stmt.pre]); the assertion's own follows the keyword.
 
 Re-parsing later means **rebuilding the scopes the contract was written
 in**, which is what `ContractEnterScopeKind` enumerates: the prototype
@@ -153,3 +155,5 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/contract-assert-keyword-cxx98-fcontracts.cpp : *
 - clang/test/Contracts/contracts-pre-cxx26-extension-warning.cpp : *
 - clang/test/Contracts/contract-on-function-type-alias-declaration.cpp : *
+- clang/test/Contracts/likely-attribute-before-contract-assert.cpp : *
+- clang/test/Contracts/contract-assert-no-recovery-ast.cpp : *

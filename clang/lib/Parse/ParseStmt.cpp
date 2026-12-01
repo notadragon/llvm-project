@@ -348,8 +348,10 @@ Retry:
 
   case tok::kw_contract_assert: // C++26 contract-assert-statement
   case tok::kw__ContractAssert: // C (P4299) contract-assert-statement
-    ProhibitAttributes(CXX11Attrs);
-    ProhibitAttributes(GNUAttrs); // The attributes go after the keyword
+    // An attribute-specifier-seq before the keyword appertains to the
+    // statement, as before any statement ([stmt.pre]); the caller attaches it
+    // (CLANG-938).  The assertion's own attributes go after the keyword.
+    ProhibitAttributes(GNUAttrs);
     SemiError =
         Tok.is(tok::kw_contract_assert) ? "contract_assert" : "_ContractAssert";
     Res = ParseContractAssertStatement();

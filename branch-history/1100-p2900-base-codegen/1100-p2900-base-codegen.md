@@ -127,3 +127,4 @@ configuration, rather than failing to build.
 - clang/test/Contracts/contract-quick-enforce-throwing-predicate-uninit.cpp : *
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
+- clang/test/Contracts/likely-attribute-before-contract-assert-eval.cpp : *

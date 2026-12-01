@@ -133,7 +133,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/consteval-call-in-template-pre.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-diagnose-if-speculative.cpp : *
 - clang/test/Contracts/OpenBugs/constexpr-predicate-leak-observe.cpp : *
-- clang/test/Contracts/OpenBugs/contract-assert-no-recovery-ast.cpp : *
 - clang/test/Contracts/OpenBugs/coroutine-observe-pre-exn-slot.cpp : *
 - clang/test/Contracts/OpenBugs/deduced-post-lambda-local.cpp : *
 - clang/test/Contracts/OpenBugs/deduction-guide-contract.cpp : *
@@ -143,7 +142,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/handler-throw-structor-subobjects.cpp : *
 - clang/test/Contracts/OpenBugs/header-unit-lambda-predicate-renamed.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-this-unevaluated-contract-capture.cpp : *
-- clang/test/Contracts/OpenBugs/likely-attribute-before-contract-assert.cpp : *
 - clang/test/Contracts/OpenBugs/likely-attribute-on-contract-specifier.cpp : *
 - clang/test/Contracts/OpenBugs/module-pcm-codegen-semantic.cpp : *
 - clang/test/Contracts/OpenBugs/module-predicate-text-source-deleted.cpp : *

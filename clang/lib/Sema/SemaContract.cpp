@@ -4109,10 +4109,19 @@ Sema::BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
   return Cap;
 }
 
+Expr *Sema::BuildInvalidContractCondition(SourceLocation Begin,
+                                          SourceLocation End) {
+  // ContractStmt requires a condition, and CreateRecoveryExpr makes none
+  // under -fno-recovery-ast (CLANG-942: the assertion in setCondition).
+  ExprResult Recovery = CreateRecoveryExpr(Begin, End, {}, Context.BoolTy);
+  if (Recovery.isUsable())
+    return Recovery.get();
+  return CXXBoolLiteralExpr::Create(Context, true, Context.BoolTy, Begin);
+}
+
 ContractStmt *Sema::BuildInvalidContractStmt(ContractKind CK,
                                              SourceLocation KeywordLoc) {
-  Expr *Cond =
-      CreateRecoveryExpr(KeywordLoc, KeywordLoc, {}, Context.BoolTy).get();
+  Expr *Cond = BuildInvalidContractCondition(KeywordLoc, KeywordLoc);
   ContractStmt *CS = ContractStmt::Create(
       Context, CK, KeywordLoc, Cond, /*ResultName=*/nullptr,
       /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,

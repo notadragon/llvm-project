@@ -834,10 +834,9 @@ StmtResult Parser::ParseContractPredicateAndFinish(
 
   T.consumeClose();
 
-  if (Cond.isInvalid()) {
+  if (!Cond.isUsable()) {
     IsInvalid = true;
-    Cond =
-        Actions.CreateRecoveryExpr(ExprLoc, EndLoc, {}, Actions.Context.BoolTy);
+    Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
   }
 
   StmtResult Res = Actions.ActOnContractAssert(
@@ -1148,8 +1147,8 @@ void Parser::ParseLexedFunctionContracts(
   while (isFunctionContractKeyword(Tok)) {
     assert(Actions.CurContext == FunctionToPush &&
            "contracts are parsed in the function's context");
-    DiagnoseContractKeywordCompat(Tok, CK);
     ContractKind CK = *getContractKeyword(Tok);
+    DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
     Contracts.push_back(
         ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
