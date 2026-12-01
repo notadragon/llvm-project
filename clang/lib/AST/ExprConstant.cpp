@@ -24715,13 +24715,14 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr, This,
                        Call);
   // The condition of an enable_if or diagnose_if attribute decides overload
-  // resolution or a diagnostic: a contract problem does not decide it (E226).
-  Info.EvalStatus.ContractProblemKeepsValue = true;
-  ContractProblemReport Report(Info, this, /*Manifest=*/true);
+  // resolution or a diagnostic, evaluated speculatively with the call's
+  // arguments: a contract problem neither decides it (E226) nor is reported
+  // (CLANG-929).  EvaluateContract records the problem and continues, and the
+  // value stands; the problems are dropped with Info.
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);
-  return Report.finish(Evaluate(Value, Info, this) && Scope.destroy() &&
-                       !Info.EvalStatus.HasSideEffects);
+  return Evaluate(Value, Info, this) && Scope.destroy() &&
+         !Info.EvalStatus.HasSideEffects;
 }
 
 bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,

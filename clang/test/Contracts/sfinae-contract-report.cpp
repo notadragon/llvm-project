@@ -25,8 +25,9 @@
 // also gives the construct's own error, as outside templates.  The last
 // cases are Clang's own: a template argument whose conversion narrows only
 // if its value does not fit (judged on the value, E225), and the enable_if
-// attribute.  Runnable/sfinae-contract-report-run.cpp runs the chosen
-// candidates.
+// attribute, whose condition is evaluated speculatively with the call's
+// arguments and so reports nothing, keeping its value (CLANG-929).
+// Runnable/sfinae-contract-report-run.cpp runs the chosen candidates.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/sfinae-contract-report.C (and
 // its -quick-enforce, -observe and -ignore siblings)
@@ -76,7 +77,6 @@ constexpr int f_enable_if_attr(int v) pre(v < 5) { return v; }  // #f_enable_if_
 // term-error@#f_if_constexpr 2 {{contract failed during execution of constexpr function}}
 // term-error@#f_targ_fits {{contract failed during execution of constexpr function}}
 // term-error@#f_targ_nofit {{contract failed during execution of constexpr function}}
-// term-error@#f_enable_if_attr {{contract failed during execution of constexpr function}}
 
 // obs-warning@#f_brace {{contract failed during execution of constexpr function}}
 // obs-warning@#f_brace_def {{contract failed during execution of constexpr function}}
@@ -98,7 +98,6 @@ constexpr int f_enable_if_attr(int v) pre(v < 5) { return v; }  // #f_enable_if_
 // obs-warning@#f_if_constexpr 2 {{contract failed during execution of constexpr function}}
 // obs-warning@#f_targ_fits {{contract failed during execution of constexpr function}}
 // obs-warning@#f_targ_nofit {{contract failed during execution of constexpr function}}
-// obs-warning@#f_enable_if_attr {{contract failed during execution of constexpr function}}
 
 // Which candidate was chosen: the first returns a P, the fallback an F.
 struct P { char c[1]; };
@@ -216,7 +215,8 @@ template <class T> P targ_nofit(XC<f_targ_nofit(sizeof(T) + 1003)> *);
 template <class T> F targ_nofit(...);
 static_assert(sizeof(targ_nofit<char>(nullptr)) == sizeof(F));
 
-// The enable_if attribute decides overload resolution: the contract does not.
+// The enable_if attribute decides overload resolution: the contract does not,
+// and is not reported (CLANG-929).
 constexpr int enable_if_attr(int x) __attribute__((enable_if(f_enable_if_attr(x) > 0, ""))) { return 1; }
 constexpr int enable_if_attr(long) { return 2; }
 static_assert(enable_if_attr(5) == 1);
