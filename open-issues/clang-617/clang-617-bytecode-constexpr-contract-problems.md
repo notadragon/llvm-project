@@ -1,7 +1,9 @@
 # CLANG-617: the bytecode constant interpreter does not report contract problems as M7-M9 require
 
-**Status:** Open; deferred by the user 2026-09-30 (do not address it now).
-**Kind:** deferred.
+**Status:** Open.  Deferred by the user 2026-09-30; un-deferred by the user
+2026-12-01 (notadragon_wg21 DECISIONS.md E228.8): fix before stack PR S4 of
+the P2900 upstream-stack program.
+**Kind:** defect.
 **Affects:** measured 2026-09-30 on the branch install at `58e651a5964d`, with
 `-fexperimental-new-constant-interpreter`.  The tree evaluator (the default)
 is correct since CLANG-611/614.

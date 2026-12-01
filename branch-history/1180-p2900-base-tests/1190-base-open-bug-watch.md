@@ -40,6 +40,11 @@ right, an `OpenBugs/` watch where it shares the bug.  The watches use
 `-verify-ignore-unexpected=note`, so that the fix's notes do not keep the
 file failing and hide the XPASS.
 
+The P2900 defects found by running other implementations' contracts tests
+against this one (CLANG-921..CLANG-952) have watches here as well, one file
+per bug or per independently fixable half, and so does the missing
+`-Wc++26-extensions` warning (CLANG-953).
+
 They come after `1180-p2900-base-tests` because several exercise the base
 facility end to end and need the same harness.
 
@@ -122,3 +127,39 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/Runnable/init-list-backing-array-contract-run.cpp : *
 - clang/test/Contracts/non-mce-false-precondition.cpp : *
 - clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
+- clang/test/Contracts/OpenBugs/ast-print-ctor-contract-mem-init.cpp : *
+- clang/test/Contracts/OpenBugs/ast-print-lambda-contract.cpp : *
+- clang/test/Contracts/OpenBugs/consteval-call-in-template-pre.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-diagnose-if-speculative.cpp : *
+- clang/test/Contracts/OpenBugs/constexpr-predicate-leak-observe.cpp : *
+- clang/test/Contracts/OpenBugs/contract-assert-keyword-cxx26-no-contracts.cpp : *
+- clang/test/Contracts/OpenBugs/contract-assert-keyword-cxx98-fcontracts.cpp : *
+- clang/test/Contracts/OpenBugs/contract-assert-no-recovery-ast.cpp : *
+- clang/test/Contracts/OpenBugs/contract-on-function-type-alias-declaration.cpp : *
+- clang/test/Contracts/OpenBugs/contracts-pre-cxx26-extension-warning.cpp : *
+- clang/test/Contracts/OpenBugs/coroutine-observe-pre-exn-slot.cpp : *
+- clang/test/Contracts/OpenBugs/deduced-post-lambda-local.cpp : *
+- clang/test/Contracts/OpenBugs/deduction-guide-contract.cpp : *
+- clang/test/Contracts/OpenBugs/definition-omits-lambda-predicate.cpp : *
+- clang/test/Contracts/OpenBugs/dtor-post-after-virtual-base.cpp : *
+- clang/test/Contracts/OpenBugs/dtor-pre-virtual-call-vptr.cpp : *
+- clang/test/Contracts/OpenBugs/generic-lambda-result-capture-in-lambda-post.cpp : *
+- clang/test/Contracts/OpenBugs/handler-throw-structor-subobjects.cpp : *
+- clang/test/Contracts/OpenBugs/header-unit-lambda-predicate-renamed.cpp : *
+- clang/test/Contracts/OpenBugs/lambda-this-unevaluated-contract-capture.cpp : *
+- clang/test/Contracts/OpenBugs/likely-attribute-before-contract-assert.cpp : *
+- clang/test/Contracts/OpenBugs/likely-attribute-on-contract-specifier.cpp : *
+- clang/test/Contracts/OpenBugs/module-pcm-codegen-semantic.cpp : *
+- clang/test/Contracts/OpenBugs/module-predicate-text-source-deleted.cpp : *
+- clang/test/Contracts/OpenBugs/musttail-postcondition.cpp : *
+- clang/test/Contracts/OpenBugs/naked-function-contract.cpp : *
+- clang/test/Contracts/OpenBugs/nomerge-attribute-contract-assert.cpp : *
+- clang/test/Contracts/OpenBugs/post-callee-destroyed-param.cpp : *
+- clang/test/Contracts/OpenBugs/post-param-const-intermediate-redecl.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-block-capture.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-copy-capture-decltype.cpp : *
+- clang/test/Contracts/OpenBugs/result-name-copy-capture-deduced.cpp : *
+- clang/test/Contracts/OpenBugs/static-member-contract-this.cpp : *
+- clang/test/Contracts/OpenBugs/stmt-expr-local-ref-capture-contract.cpp : *
+- clang/test/Contracts/OpenBugs/union-defaulted-assign-contract-constexpr.cpp : *
+- clang/test/Contracts/OpenBugs/union-defaulted-copy-contract-run.cpp : *

@@ -1,0 +1,24 @@
+# CLANG-927: a consteval call in a constexpr template's precondition reaches CodeGen
+
+**Status:** open
+**Kind:** defect
+**Upstream:** `--` (contracts are not upstream in Clang; branch-only)
+**Measured:** 2026-12-01, this branch at `cfef07ce0d97` (the install,
+release build with assertions)
+**Watch test:** `clang/test/Contracts/OpenBugs/consteval-call-in-template-pre.cpp`
+**Found by:** P2900 upstream-stack M1 test-gap sweep, TG-BUG-7; the case comes from EricWF's efcs `contracts-review-20261009` branch (`constexpr-immediate-escalating.cpp`)
+**Stack PR:** S3 (notadragon_wg21 `src/projects/p3850impl/p2900-upstream/`)
+
+## Symptom
+
+```c++
+consteval int ce(int x) { return x; }
+template <class T> constexpr int in_pre(T x) pre(ce(x) > 0) { return x; }
+int rt(int v) { return in_pre(v); }
+```
+
+Accepted by Sema; CodeGen asserts "trying to emit a call to an immediate function".
+
+## Expected
+
+The specialization escalates to an immediate function (and `rt`'s call is an error) or the precondition is rejected; either way a clean diagnostic, no crash.
