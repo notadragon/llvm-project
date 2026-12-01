@@ -108,6 +108,8 @@ every contract at its default semantic and silently ignores any
 configuration, rather than failing to build.
 
 ## Contents
+- clang/test/Contracts/module-pcm-codegen-semantic.cpp : *
+- clang/test/Contracts/Runnable/union-defaulted-copy-contract-run.cpp : *
 - clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2
 - clang/lib/CodeGen/CGCXX.cpp : #1:0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2, #3:4

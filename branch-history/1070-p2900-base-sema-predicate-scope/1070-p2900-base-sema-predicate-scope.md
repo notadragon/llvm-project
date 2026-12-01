@@ -75,7 +75,7 @@ specific things are *rejected*.
 - clang/include/clang/Sema/Sema.h : #2, #3, #4, #9
 - clang/lib/Sema/Scope.cpp : #0, #1, #3, #4, #5
 - clang/lib/Sema/SemaCoroutine.cpp : *
-- clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #16, #17, #18, #19
+- clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #17, #18, #19, #20
 - clang/lib/Sema/SemaExprCXX.cpp : #2
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *

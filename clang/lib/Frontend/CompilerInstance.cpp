@@ -1042,7 +1042,12 @@ bool CompilerInstance::ExecuteAction(FrontendAction &Act) {
   // Reading it here goes through the VFS (sandbox-exempt and overlay-aware);
   // reading during CompilerInvocation parsing would trip the IO sandbox that
   // guards the argument round-trip.
-  if (getLangOpts().Contracts || getLangOpts().ContractsP4299)
+  // An AST input's language options come from the file, which may enable
+  // contracts; its evaluation semantic is this command's (CLANG-948).
+  if (getLangOpts().Contracts || getLangOpts().ContractsP4299 ||
+      llvm::any_of(getFrontendOpts().Inputs, [](const FrontendInputFile &F) {
+        return F.getKind().getFormat() == InputKind::Precompiled;
+      }))
     getLangOpts().ContractOpts.initConfig(getDiagnostics(),
                                           getVirtualFileSystem());
 

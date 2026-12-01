@@ -22,4 +22,3 @@ void g2() { d2(5); } // expected-warning {{five}}
 constexpr int e(int x) __attribute__((enable_if(f(x) == 0, ""))) { return 1; }
 constexpr int e(long) { return 2; }
 static_assert(e(0) == 1);
-

@@ -55,7 +55,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 
 ## Contents
 - clang/test/Contracts/OpenBugs/address-before-ctor-member.cpp : *
-- clang/test/Contracts/OpenBugs/bytecode-constexpr-contract-problems.cpp : *
 - clang/test/Contracts/contract-redecl-mismatch-namespace-control.cpp : *
 - clang/test/Contracts/OpenBugs/retval-throwing-cleanup.cpp : *
 - clang/test/Contracts/OpenBugs/this-in-xobj-noexcept-specifier.cpp : *
@@ -130,9 +129,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
 - clang/test/Contracts/OpenBugs/ast-print-ctor-contract-mem-init.cpp : *
 - clang/test/Contracts/OpenBugs/ast-print-lambda-contract.cpp : *
-- clang/test/Contracts/OpenBugs/consteval-call-in-template-pre.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-diagnose-if-speculative.cpp : *
-- clang/test/Contracts/OpenBugs/constexpr-predicate-leak-observe.cpp : *
 - clang/test/Contracts/OpenBugs/coroutine-observe-pre-exn-slot.cpp : *
 - clang/test/Contracts/OpenBugs/deduced-post-lambda-local.cpp : *
 - clang/test/Contracts/OpenBugs/deduction-guide-contract.cpp : *
@@ -143,7 +139,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/header-unit-lambda-predicate-renamed.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-this-unevaluated-contract-capture.cpp : *
 - clang/test/Contracts/OpenBugs/likely-attribute-on-contract-specifier.cpp : *
-- clang/test/Contracts/OpenBugs/module-pcm-codegen-semantic.cpp : *
 - clang/test/Contracts/OpenBugs/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/OpenBugs/musttail-postcondition.cpp : *
 - clang/test/Contracts/OpenBugs/naked-function-contract.cpp : *
@@ -154,12 +149,9 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/result-name-copy-capture-deduced.cpp : *
 - clang/test/Contracts/OpenBugs/static-member-contract-this.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-ref-capture-contract.cpp : *
-- clang/test/Contracts/OpenBugs/union-defaulted-assign-contract-constexpr.cpp : *
-- clang/test/Contracts/OpenBugs/union-defaulted-copy-contract-run.cpp : *
 - clang/test/Contracts/OpenBugs/lambda-contract-only-capture-constant-default.cpp : *
 - clang/test/Contracts/OpenBugs/module-contract-lambda-exposure.cpp : *
 - clang/test/Contracts/OpenBugs/module-partition-lambda-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-deprecated-ignored.cpp : *
 - clang/test/Contracts/OpenBugs/result-name-unused-shadow-warnings.cpp : *
 - clang/test/Contracts/OpenBugs/violation-handler-unrelated-overloads.cpp : *
-- clang/test/Contracts/OpenBugs/violation-never-immediate-escalates.cpp : *

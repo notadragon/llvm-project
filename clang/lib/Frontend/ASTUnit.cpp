@@ -517,7 +517,13 @@ public:
   bool ReadLanguageOptions(const LangOptions &NewLangOpts,
                            StringRef ModuleFilename, bool Complain,
                            bool AllowCompatibleDifferences) override {
+    // The contract evaluation semantics stay those of the command reading
+    // the file: they are a property of the translation unit that evaluates
+    // the assertions -- one compiling a module file to code, say -- not of
+    // the file (CLANG-948).
+    ContractOptions ContractOpts = std::move(LangOpts.ContractOpts);
     LangOpts = NewLangOpts;
+    LangOpts.ContractOpts = std::move(ContractOpts);
     return false;
   }
 

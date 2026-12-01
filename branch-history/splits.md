@@ -204,7 +204,7 @@ and `6995-contract-violation-information`'s.
 - +/^  \/\/ P4299's keywords need no header/
 - +/^  \/\/ -fcontract-violation-information=none: <cassert>'s contract path, the$/
 
-## clang/lib/Frontend/CompilerInvocation.cpp#10
+## clang/lib/Frontend/CompilerInvocation.cpp#11
 
 `GenerateLangArgs`' contracts block, `2400-p3595`'s, except the records of
 an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
@@ -219,7 +219,7 @@ C++29 needs (piece 4) is `3000-p3097`'s.
 - +/^  \/\/ C\+\+29 with contracts on enables P3097 likewise \(recorded once when$/
 - +/^  \/\/ -fcontracts-p4405 enables each P4405 proving strategy from its proof$/
 
-## clang/lib/Frontend/CompilerInvocation.cpp#12
+## clang/lib/Frontend/CompilerInvocation.cpp#14
 
 `ParseLangArgs`' contracts block, `2400-p3595`'s, except what implies
 `-fcontracts-p4451`: `-fcontracts-p3850` (piece 1, `2900-umbrella-option`),
@@ -236,7 +236,7 @@ implication of `-fcontracts-p3097` (piece 6, `3000-p3097`).
 - +/^  \/\/ C\+\+29 adds P3097: with contracts on, -std=c\+\+2d and every later standard$/
 - +/^  \/\/ -fcontracts-p4405 \(so also -fcontracts-p3850\) implies the P4405 proving$/
 
-## clang/lib/AST/ExprConstant.cpp#21
+## clang/lib/AST/ExprConstant.cpp#23
 
 `HandleFunctionCall`'s prologue runs the preconditions and then opens the
 P3098 capture scope.  The two are adjacent and in one segment, but only the
@@ -249,7 +249,7 @@ and `1090-p2900-base-sema-constexpr` keeps only the precondition call.
 
 - +/^  \/\/ P3098: postcondition captures must be destroyed/
 
-## clang/lib/AST/ExprConstant.cpp#24
+## clang/lib/AST/ExprConstant.cpp#26
 
 The same division at the other end of the function: tearing the capture
 scope down is P3098's, returning the contract result is the base's.

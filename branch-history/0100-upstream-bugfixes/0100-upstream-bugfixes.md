@@ -106,4 +106,4 @@ adds; so do the sanitizer prefix-map tests, the runnable ones with
 - clang/test/Preprocessor/prefix-map-precedence.c : *
 - clang/test/CXX/dcl.decl/dcl.decl.general/requires-declarator-effect.cpp : *
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #0, #1, #2
-- clang/lib/AST/ByteCode/State.h : #0
+- clang/lib/AST/ByteCode/State.h : #2

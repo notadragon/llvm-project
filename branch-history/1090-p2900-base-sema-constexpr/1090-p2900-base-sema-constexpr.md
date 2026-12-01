@@ -135,21 +135,33 @@ segments, and `Sema.cpp`'s installation in 2400's.
 `sfinae-contract-report.cpp` and its run test.
 
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
-evaluation opt out entirely -- used where evaluating a predicate would
-change the answer to the question being asked, such as rechecking whether
-an initializer is constant.  `ByteCode/EvalSettings.h` carries the
-same flag into the bytecode interpreter's `InterpState`.
+evaluation give every contract assertion the ignore semantic, as
+[expr.const] asks when judging whether a variable is constant-initialized.
+It is set when the evaluation starts, from its `SemaProxy`
+(`evaluateContracts`), which Sema answers from a RAII it holds around that
+check (`Sema::IgnoreContractsInConstantEvaluationRAII`) -- no parameter is
+threaded through `Expr`, `VarDecl` or `EvalInfo` (cor3ntin's review).  An
+instantiation done during the evaluation evaluates its own contracts.
 
-The bytecode interpreter (`-fexperimental-new-constant-interpreter`) gets
-the same behaviour in `ByteCode/Compiler.cpp`: a `ContractStmt` compiles to
-a predicate test and a `ContractFailed` op that reports as
-`EvaluateContract` does, preconditions and postcondition captures are
-emitted at function entry, and when a function has postconditions every
-return jumps to one epilogue that checks them.  A scalar or reference result
-is kept in a local the result name denotes; a class result is the object
+The bytecode interpreter (`-fexperimental-new-constant-interpreter`) must
+agree with the tree evaluator on every case.  Contract problems live in
+`State`, shared by both; the interpreter's entry points hand theirs back
+through `EvalSettings` and ExprConstant.cpp reports them with the same
+`ContractProblemReport` (`InterpContractReport`).  In `ByteCode/Compiler.cpp`
+a `ContractStmt` compiles to a speculation (`ContractPredicate`, which
+recovers from a predicate that cannot be evaluated); preconditions and
+postcondition captures are emitted at function entry, constructors and
+destructors included, and when a function has postconditions every return
+jumps to one epilogue that checks them.  A scalar or reference result is
+kept in a local the result name denotes; a class result is the object
 behind the RVO pointer.  `emitCleanup` stops at the scope holding the
 captures, which a return must not destroy before the postconditions read
-them.
+them.  `PredicateRollback` (InterpState) is the interpreter's undo of a
+predicate's modifications: it saves a block the first time a predicate
+writes or frees it and restores it in place, reviving a freed allocation
+and discarding one the predicate leaked (a violation, E232).
+`clang/test/Contracts/lit.local.cfg`'s `contracts-bytecode` parameter runs
+the directory under the interpreter.
 
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and `ContractResultBindingDecl`,
@@ -173,14 +185,37 @@ the same function runs.
 
 ## Contents
 - clang/lib/AST/ByteCode/Compiler.cpp : *
+- clang/lib/AST/ByteCode/Block.h : *
+- clang/lib/AST/ByteCode/ByteCodeEmitter.cpp : *
+- clang/lib/AST/ByteCode/ByteCodeEmitter.h : *
+- clang/lib/AST/ByteCode/Context.cpp : *
+- clang/lib/AST/ByteCode/Context.h : *
+- clang/lib/AST/ByteCode/DynamicAllocator.cpp : *
+- clang/lib/AST/ByteCode/DynamicAllocator.h : *
+- clang/lib/AST/ByteCode/EvalEmitter.cpp : *
+- clang/lib/AST/ByteCode/EvalEmitter.h : *
+- clang/lib/AST/ByteCode/InitMap.h : *
+- clang/lib/AST/ByteCode/InterpBuiltin.cpp : *
+- clang/lib/AST/ByteCode/InterpState.h : *
+- clang/include/clang/AST/SemaProxy.h : *
+- clang/include/clang/Sema/SemaProxy.h : *
+- clang/lib/Sema/SemaProxy.cpp : *
+- clang/lib/Frontend/ASTUnit.cpp : *
+- clang/lib/Frontend/CompilerInvocation.cpp : #10, #13
+- clang/test/Contracts/bytecode-constexpr-contract-reporting.cpp : *
+- clang/test/Contracts/constexpr-predicate-leak.cpp : *
+- clang/test/Contracts/consteval-call-in-template-pre.cpp : *
+- clang/test/Contracts/violation-never-immediate-escalates.cpp : *
+- clang/test/Contracts/constexpr-diagnose-if-speculative.cpp : *
+- clang/test/Contracts/union-defaulted-assign-contract-constexpr.cpp : *
 - clang/lib/AST/ByteCode/Compiler.h : *
 - clang/lib/AST/ByteCode/EvalSettings.h : *
 - clang/lib/AST/ByteCode/Interp.cpp : *
 - clang/lib/AST/ByteCode/Interp.h : *
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
-- clang/lib/AST/ByteCode/State.h : #1, #2
-- clang/lib/AST/ExprConstant.cpp : @namespace, #34, #43, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #21:0, #24:1, @EvaluateAsInitializer, @doEvaluateInitializer, @EvaluateAsMandatedConstantInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/
+- clang/lib/AST/ByteCode/State.h : #0, #1, #3, #4, #5
+- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #86
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -213,7 +248,7 @@ the same function runs.
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
 - clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract problems found where an evaluation keeps its value \(E226\)\.$/
-- clang/lib/Sema/SemaExpr.cpp : #15
+- clang/lib/Sema/SemaExpr.cpp : #15, #16
 - clang/lib/Sema/SemaType.cpp : *
 - clang/test/Contracts/sfinae-contract-report.cpp : *
 - clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *
