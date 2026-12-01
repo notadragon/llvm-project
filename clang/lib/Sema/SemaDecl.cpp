@@ -2233,20 +2233,23 @@ void Sema::DiagnoseUnusedDecl(const NamedDecl *D, DiagReceiverTy DiagReceiver) {
 }
 
 /// Whether \p PVD is named in its function's contract assertions: in a
-/// predicate, or in a P3098 capture's initializer.
+/// predicate, or in a P3098 capture's initializer.  Those may be another
+/// declaration's, naming that declaration's parameters.
 static bool isParamNamedInContracts(const ParmVarDecl *PVD) {
   const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
   if (!FD)
     return false;
   struct Finder : ConstDynamicRecursiveASTVisitor {
+    const FunctionDecl *FD;
     const ParmVarDecl *PVD;
     bool Found = false;
-    explicit Finder(const ParmVarDecl *PVD) : PVD(PVD) {}
+    Finder(const FunctionDecl *FD, const ParmVarDecl *PVD) : FD(FD), PVD(PVD) {}
     bool VisitDeclRefExpr(const DeclRefExpr *E) override {
-      Found = E->getDecl() == PVD;
+      const auto *Named = dyn_cast<ParmVarDecl>(E->getDecl());
+      Found = Named && FD->getCorrespondingParam(Named) == PVD;
       return !Found;
     }
-  } F(PVD);
+  } F(FD, PVD);
   for (const ContractStmt *CS : FD->contracts())
     if (!F.TraverseStmt(CS))
       return true;
@@ -11579,7 +11582,7 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
     OpenACC().ActOnFunctionDeclarator(NewFD);
 
   // A redeclaration that is not a definition: a definition's parameters are
-  // checked with the contracts rebuilt for it, and a declaration whose
+  // checked by ActOnContractsOnFinishFunctionDecl, and a declaration whose
   // contracts are still to be parsed, with them.
   if (getLangOpts().Contracts && !D.isFunctionDefinition() &&
       !NewFD->isInvalidDecl() && !FunctionContractsPending)

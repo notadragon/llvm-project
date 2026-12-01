@@ -6487,7 +6487,7 @@ void Sema::InstantiateFunctionDefinition(SourceLocation PointOfInstantiation,
 
       if (Body.isInvalid())
         Function->setInvalidDecl();
-      if (PatternDecl->hasContracts())
+      if (PatternDecl->hasContractsInEffect())
         InstantiateContractSpecifier(PointOfInstantiation, Function,
                                      PatternDecl, TemplateArgs);
     }

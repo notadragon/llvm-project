@@ -5158,6 +5158,11 @@ public:
   /// the virtual-call wrapper and EmitCallWithCallSiteContracts.
   void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
 
+  /// The predicates of \p FD's contract assertions name the parameters of
+  /// the declaration that introduces them (FunctionDecl::getContractsOwner),
+  /// which need not be \p FD: make those denote \p FD's, already emitted.
+  void MapContractParameters(const FunctionDecl *FD);
+
   /// P3097: emit a virtual call to MD, a C-variadic member function, with
   /// MD's contracts checked at the call site (DECISIONS.md K12): a wrapper
   /// cannot pass the variadic arguments on.  ARGS are the evaluated call

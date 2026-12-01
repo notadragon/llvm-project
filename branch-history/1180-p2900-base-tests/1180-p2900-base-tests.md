@@ -84,6 +84,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/breathing-test.cpp : *
 - clang/test/Contracts/Runnable/contract-assert-handler-throw-catchable.cpp : *
 - clang/test/Contracts/Runnable/contract-classtemplate-outofline.cpp : *
+- clang/test/Contracts/Runnable/definition-omits-contracts-run.cpp : *
 - clang/test/Contracts/Runnable/contract-declarator-positions.cpp : *
 - clang/test/Contracts/Runnable/contract-dependent-predicate-temporary.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-identity.cpp : *
@@ -207,6 +208,9 @@ waiting one commit for its runtime.
 - clang/test/Contracts/predicate-await-forms.cpp : *
 - clang/test/Contracts/result-name-deduced.cpp : *
 - clang/test/Contracts/result-name-void-instantiation-not-sfinae.cpp : *
+- clang/test/Contracts/definition-omits-contracts-constexpr.cpp : *
+- clang/test/Contracts/definition-omits-contracts-diagnostics.cpp : *
+- clang/test/Contracts/ast-dump-definition-omits-contracts.cpp : *
 - clang/test/Contracts/result-name-init-capture.cpp : *
 - clang/test/Contracts/typeid-polymorphic-capture.cpp : *
 - clang/test/Contracts/nested-copy-capture-in-predicate.cpp : *

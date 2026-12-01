@@ -426,7 +426,7 @@ void CodeGenFunction::FinishFunction(SourceLocation EndLoc) {
       !CurFuncIsThunk && !structorVariantDelegates() &&
       !isa_and_nonnull<CoroutineBodyStmt>(FD->getBody())) {
     if (!PostContractsHandledByPrologueCleanup && !CurFnInfo->isNoReturn() &&
-        FD->hasContracts() && !FD->postconditions().empty())
+        !FD->postconditions().empty())
       P3100NoreturnCheckAfterPosts = true;
     else
       EmitImplicitNoreturnCheck();
@@ -1451,8 +1451,8 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
       !CurCodeDecl->isImplicit()) {
     const auto *ContractFD = dyn_cast<FunctionDecl>(CurCodeDecl);
     bool HasPostcondition = false;
-    if (ContractFD && ContractFD->hasContracts())
-      for (const auto *CS : ContractFD->getContracts()->contracts())
+    if (ContractFD)
+      for (const auto *CS : ContractFD->contracts())
         if (CS->getContractKind() == ContractKind::Post)
           HasPostcondition = true;
 
@@ -1480,6 +1480,11 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
   }
 
   EmitFunctionProlog(*CurFnInfo, CurFn, Args);
+
+  // The function's contract assertions may name another declaration's
+  // parameters.
+  if (FD)
+    MapContractParameters(FD);
 
   if (const CXXMethodDecl *MD = dyn_cast_if_present<CXXMethodDecl>(D);
       MD && !MD->isStatic()) {
@@ -1785,9 +1790,9 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   // lexical order (P3098: captures are initialized at function entry).  A
   // constructor or destructor variant that delegates to another evaluates
   // none of them: the variant running the body does.
-  if (FD->hasContracts() && !structorVariantDelegates()) {
+  if (FD->hasContractsInEffect() && !structorVariantDelegates()) {
     bool EmittedAnyCapture = false;
-    for (auto *CS : FD->getContracts()->contracts()) {
+    for (auto *CS : FD->contracts()) {
       if (CS->getContractKind() == ContractKind::Pre) {
         EmitStmt(CS);
       } else if (CS->getContractKind() == ContractKind::Post &&

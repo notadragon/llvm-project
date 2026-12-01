@@ -112,6 +112,7 @@ None outward.
 - clang/test/Contracts/predicate-lambda-pack-capture.cpp : #0
 - clang/test/Contracts/redecl-contract-lambda-template.cpp : #0
 - clang/test/Contracts/redecl-omit-contract-lambda.cpp : #0
+- clang/test/Contracts/definition-omits-lambda-predicate.cpp : *
 - clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : #0

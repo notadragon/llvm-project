@@ -7099,7 +7099,7 @@ bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
 /// entry to the function.
 template <class Emitter>
 bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
-  const ContractSpecifierDecl *Contracts = F->getContracts();
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
   if (!Contracts)
     return true;
   for (const ContractStmt *S : Contracts->preconditions())
@@ -7125,7 +7125,7 @@ bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
 /// value, or the object an RVO pointer designates (see visitDeclRef).
 template <class Emitter>
 bool Compiler<Emitter>::visitPostconditions(const FunctionDecl *F) {
-  const ContractSpecifierDecl *Contracts = F->getContracts();
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
   const ContractResultBindingDecl *RND = Contracts->getCanonicalResultName();
   std::optional<unsigned> ResultOffset;
   if (RND && ReturnType) {
@@ -8163,8 +8163,17 @@ bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
   // Regular functions.  With contracts, the function-level scope holds the
   // postcondition captures and the result name.
   std::optional<LocalScope<Emitter>> ContractsScope;
-  const ContractSpecifierDecl *Contracts = F->getContracts();
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
   if (Contracts) {
+    // The predicates name the parameters of the declaration that introduces
+    // the contracts, which need not be this definition: they denote this
+    // definition's.
+    if (const FunctionDecl *Owner = F->getContractsOwner();
+        Owner && Owner != F)
+      for (const ParmVarDecl *OPD : Owner->parameters())
+        if (const ParmVarDecl *PD = F->getCorrespondingParam(OPD); PD != OPD)
+          if (auto It = this->Params.find(PD); It != this->Params.end())
+            this->Params.insert({OPD, It->second});
     ContractsScope.emplace(this);
     if (!visitPreconditions(F))
       return false;

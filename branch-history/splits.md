@@ -325,7 +325,7 @@ way out, makes the obligations of a virtual function's override pairs
 (`4940-p4405-override`).
 
 - +/^  \/\/ D4405: then the obligations of a virtual function's override pairs\.$/
-- +/^  if \(!FD \|\| !FD->hasContracts\(\) \|\| structorVariantDelegates\(\)\)$/
+- +/^  ContractSpecifierDecl \*CSD = FD \? FD->getContractsInEffect\(\) : nullptr;$/
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
@@ -411,7 +411,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.122
+## clang/lib/CodeGen/CGContracts.cpp#0.123
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an
@@ -490,7 +490,7 @@ shadow's state after it, `4920-p4405-shadow`'s.
 
 - +/^  \/\/\/ P4405: the proof shadow strategy's state\.$/
 
-## clang/lib/CodeGen/CodeGenFunction.cpp#8
+## clang/lib/CodeGen/CodeGenFunction.cpp#9
 
 `GenerateCode`'s evaluation of the preconditions and postcondition
 captures after the prologue is the base facility's; the hook ahead of it

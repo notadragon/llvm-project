@@ -3373,14 +3373,40 @@ public:
   /// decl and it's children to have this declaration as a declaration context.
   void setContracts(ContractSpecifierDecl *CSD);
 
+  /// Whether this declaration itself is written with a
+  /// function-contract-specifier-seq.  Use hasContractsInEffect() to ask
+  /// whether the function has contract assertions.
   bool hasContracts() const { return getContractsImpl() != nullptr; }
 
+  /// The contract specifiers written on this declaration, if any.
   ContractSpecifierDecl *getContracts() const { return getContractsImpl(); }
+
+  /// The function contract assertions of the function, as this declaration
+  /// sees them: its own if it is written with them, otherwise those of the
+  /// declaration that introduces them ([dcl.contract.func]: the first
+  /// declaration, or for an explicit specialization the first declaration of
+  /// that specialization).  The specifier is not copied onto the declarations
+  /// that omit it: its predicates name the parameters of the declaration that
+  /// owns it (getContractsOwner()), which constant evaluation and code
+  /// generation map to the parameters of the declaration being evaluated by
+  /// position.
+  ContractSpecifierDecl *getContractsInEffect() const;
+  bool hasContractsInEffect() const { return getContractsInEffect(); }
+
+  /// The declaration whose parameters the predicates of
+  /// getContractsInEffect() name, or null if there are none.
+  const FunctionDecl *getContractsOwner() const;
+
+  /// The parameter of this declaration that corresponds to \p PVD, a
+  /// parameter of another declaration of the same function (such as the
+  /// owner of the contracts in effect), or \p PVD itself otherwise.
+  const ParmVarDecl *getCorrespondingParam(const ParmVarDecl *PVD) const;
 
   using ContractRange = llvm::iterator_range<llvm::filter_iterator<
       ArrayRef<ContractStmt *>::iterator, bool (*)(const ContractStmt *)>>;
 
-  // Convenience functions to get the preconditions and postconditions.
+  // Convenience functions to get the preconditions and postconditions in
+  // effect (getContractsInEffect()).
   ArrayRef<ContractStmt *> contracts() const;
   ContractRange preconditions() const;
   ContractRange postconditions() const;

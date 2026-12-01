@@ -3127,7 +3127,7 @@ RethrowOutcome RethrowAnalysis::callOutcome(const CallExpr *Call,
   // Calling a function with contracts evaluates them too; a weak definition
   // may be replaced at link time; and a virtual call runs the dynamic
   // overrider, not the method named, unless the call is qualified.
-  if (FD->hasContracts() || FD->isWeak())
+  if (FD->hasContractsInEffect() || FD->isWeak())
     return RO_Fail;
   if (const auto *MC = dyn_cast<CXXMemberCallExpr>(Call))
     if (const CXXMethodDecl *MD = MC->getMethodDecl(); MD && MD->isVirtual()) {
@@ -3799,15 +3799,26 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     Builder.CreateBr(ContinueBlock);
 }
 
+void CodeGenFunction::MapContractParameters(const FunctionDecl *FD) {
+  const FunctionDecl *Owner = FD->getContractsOwner();
+  if (!Owner || Owner == FD)
+    return;
+  for (const ParmVarDecl *OPD : Owner->parameters()) {
+    const ParmVarDecl *PD = FD->getCorrespondingParam(OPD);
+    if (PD == OPD || LocalDeclMap.count(OPD))
+      continue;
+    if (auto It = LocalDeclMap.find(PD); It != LocalDeclMap.end())
+      setAddrOfLocalVar(OPD, It->second);
+  }
+}
+
 //===----------------------------------------------------------------------===//
 // P3097: Virtual Function Contract Wrappers
 //===----------------------------------------------------------------------===//
 
 void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
     const CXXMethodDecl *MD) {
-  if (!MD->hasContracts())
-    return;
-  for (auto *CS : MD->getContracts()->contracts()) {
+  for (auto *CS : MD->contracts()) {
     if (CS->getContractKind() == ContractKind::Pre) {
       EmitStmt(CS);
     } else if (CS->getContractKind() == ContractKind::Post &&
@@ -3866,8 +3877,8 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
     const CXXDestructorDecl *Dtor, llvm::Value *This,
     llvm::function_ref<void()> EmitCall) {
   bool AnyActive = false;
-  if (getLangOpts().ContractsP3097 && Dtor->hasContracts())
-    for (auto *CS : Dtor->getContracts()->contracts())
+  if (getLangOpts().ContractsP3097)
+    for (auto *CS : Dtor->contracts())
       // As for EmitCXXMemberOrOperatorMemberCallExpr's wrapper: the P4405
       // analysis evaluations need no wrapper.
       if (CS->ensureRuntimeSemantic(getContext(), Dtor->getDeclContext()) !=
@@ -4015,6 +4026,14 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     }
     LocalDeclMap.insert({PD, Addr});
   }
+  // The contracts in effect may be another declaration's, naming its
+  // parameters (MapContractParameters).
+  if (const FunctionDecl *Owner = MD->getContractsOwner(); Owner && Owner != MD)
+    for (const ParmVarDecl *OPD : Owner->parameters())
+      if (const ParmVarDecl *PD = MD->getCorrespondingParam(OPD); PD != OPD) {
+        Unbind(OPD);
+        LocalDeclMap.insert({OPD, LocalDeclMap.find(PD)->second});
+      }
 
   // Every call site makes its own captures, and its own capture-failure
   // flags.
@@ -4179,6 +4198,7 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   CXXThisValue = CXXABIThisValue;
   CurCodeDecl = MD;
   CurFuncDecl = MD;
+  MapContractParameters(MD);
   // D4405: the wrapper evaluates MD's contracts, but not their analysis
   // evaluations, which are at the call (preconditions) and in MD's body.
   InContractInterfaceEvaluation = true;

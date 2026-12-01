@@ -4702,11 +4702,9 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
     ~OverridePosts() { CGF.emitContractOverridePosts(RV); }
   } OverridePostsAtExit{*this, RV};
 
-  if (!FD || !FD->hasContracts() || structorVariantDelegates())
+  ContractSpecifierDecl *CSD = FD ? FD->getContractsInEffect() : nullptr;
+  if (!CSD || structorVariantDelegates())
     return RV;
-
-  ContractSpecifierDecl *CSD = FD->getContracts();
-  assert(CSD && "hasContracts() without a contract specifier");
 
   std::optional<OpaqueValueExpr> OVEStore;
   std::optional<OpaqueValueMapping> OVEBind;

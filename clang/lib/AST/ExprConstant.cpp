@@ -7838,7 +7838,7 @@ static void TryInstantiateFunctionBeforeCall(const FunctionDecl *FD,
 
 static bool EvaluatePreContracts(EvalInfo &Info, const FunctionDecl *Callee,
                                  CallStackFrame *Frame) {
-  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
   if (!Contracts)
     return true;
   for (auto *S : Contracts->preconditions()) {
@@ -7864,7 +7864,7 @@ static bool EvaluatePreContracts(EvalInfo &Info, const FunctionDecl *Callee,
 // gone the instant HandleFunctionCall returns.
 static bool EvaluatePostconditionCaptures(EvalInfo &Info,
                                           const FunctionDecl *Callee) {
-  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
   if (!Contracts)
     return true;
   for (auto *CS : Contracts->postconditions()) {
@@ -7895,7 +7895,7 @@ static bool EvaluatePostconditionCaptures(EvalInfo &Info,
 static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
                                   APValue &ResultValue,
                                   const LValue *ResultSlot) {
-  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
   if (!Contracts)
     return true;
 
@@ -7961,7 +7961,7 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
 
 /// Whether any postcondition of \p Callee has P3098 captures to bind.
 static bool hasPostconditionCaptures(const FunctionDecl *Callee) {
-  ContractSpecifierDecl *Contracts = Callee->getContracts();
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
   if (!Contracts)
     return false;
   for (auto *CS : Contracts->postconditions())
@@ -9968,7 +9968,7 @@ public:
           return false;
         if (Info.getLangOpts().ContractsP3097 &&
             FD->getCanonicalDecl() != NamedMember->getCanonicalDecl() &&
-            NamedMember->hasContracts())
+            NamedMember->hasContractsInEffect())
           Interface = NamedMember;
       } else if (NamedMember && NamedMember->isImplicitObjectMemberFunction()) {
         // Check that the 'this' pointer points to an object of the right type.
@@ -10595,6 +10595,12 @@ bool LValueExprEvaluator::VisitDeclRefExpr(const DeclRefExpr *E) {
 bool LValueExprEvaluator::VisitVarDecl(const Expr *E, const VarDecl *VD) {
   CallStackFrame *Frame = nullptr;
   unsigned Version = 0;
+  // The predicates of a function's contract assertions name the parameters of
+  // the declaration that introduces them ([dcl.contract.func]), which need not
+  // be the definition being evaluated: they denote the definition's.
+  if (const auto *PVD = dyn_cast<ParmVarDecl>(VD);
+      PVD && Info.CurrentCall->Callee)
+    VD = Info.CurrentCall->Callee->getCorrespondingParam(PVD);
   if (VD->hasLocalStorage()) {
     // Only if a local variable was declared in the function currently being
     // evaluated, do we expect to be able to find its value in the current
@@ -24685,7 +24691,8 @@ bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
     // return value) nor a capture (none was bound).  If the body did reach
     // them, this repeats a check that found nothing.
     if (Diags.empty() && !isa<CXXDestructorDecl>(FD))
-      if (const ContractSpecifierDecl *Contracts = FD->getContracts()) {
+      if (const ContractSpecifierDecl *Contracts =
+              FD->getContractsInEffect()) {
         CallStackFrame Frame(Info, FD->getSourceRange(), FD, ObjectArg, &VIE,
                              CallRef());
         for (const ContractStmt *S : Contracts->postconditions())

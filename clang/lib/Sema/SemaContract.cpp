@@ -3466,8 +3466,11 @@ public:
   ContractSpecifierDecl *CSD = nullptr;
 
 public:
-  ParamReferenceChecker(Sema &S, const FunctionDecl *FD)
-      : Actions(S), FD(FD), CSD(FD->getContracts()) {
+  /// \p CSD is \p FD's own specifier, or that of the declaration that
+  /// introduces the contracts \p FD omits, whose parameters stand for \p FD's.
+  ParamReferenceChecker(Sema &S, const FunctionDecl *FD,
+                        ContractSpecifierDecl *CSD)
+      : Actions(S), FD(FD), CSD(CSD) {
     assert(CSD && "only functions with contracts are checked");
   }
 
@@ -3531,6 +3534,8 @@ public:
     //   have array or function type. [ Note: This requirement applies even to
     //   declarations that do not specify the postcondition-specifier.]
     auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
+    if (PVD)
+      PVD = const_cast<ParmVarDecl *>(FD->getCorrespondingParam(PVD));
     if (!PVD || PVD->getType()->isDependentType() || DiagnosedDecls.count(PVD))
       return true;
 
@@ -3544,7 +3549,10 @@ public:
     if (DiagSelector DiagSelect = classifyDiagnosableParmVar(PVD);
         DiagSelect != DS_None) {
       DiagnosedDecls.insert(PVD);
-      CSD->setInvalidDecl(true);
+      // Another declaration's contracts are not invalid for this one's
+      // parameter.
+      if (CSD->getDeclContext() == FD)
+        CSD->setInvalidDecl(true);
 
       Actions.Diag(E->getLocation(),
                    diag::err_contract_postcondition_parameter_type_invalid)
@@ -3679,7 +3687,7 @@ static void diagnoseParamTypes(Sema &S, FunctionDecl *FD,
   // Diagnose postconditions that odr-use a non-reference parameter of
   // non-const, array, or function type ([dcl.contract.func]).  The checker
   // emits the diagnostics as it traverses each postcondition predicate.
-  ParamReferenceChecker Checker(S, FD);
+  ParamReferenceChecker Checker(S, FD, CSD);
   for (auto *CS : CSD->postconditions())
     Checker.TraverseContractStmt(CS);
 
@@ -3767,7 +3775,7 @@ public:
 } // namespace
 
 void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
-  const ContractSpecifierDecl *CSD = FD->getContracts();
+  const ContractSpecifierDecl *CSD = FD->getContractsInEffect();
   if (!CSD)
     return;
 
@@ -3782,11 +3790,14 @@ void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
   // So the non-const spelling is rejected by the const rule and the const
   // spelling by this one; there is no third.  A precondition is unaffected,
   // being outside the const rule.
-  CoroutineParamUseFinder Finder(FD);
+  // The predicates name the parameters of the declaration that owns them,
+  // which a definition omitting the contracts is not; diagnose this one's.
+  CoroutineParamUseFinder Finder(FD->getContractsOwner());
   for (auto *CS : CSD->postconditions())
     Finder.TraverseStmt(CS);
 
-  for (const ParmVarDecl *PVD : Finder.Found) {
+  for (const ParmVarDecl *OwnerPVD : Finder.Found) {
+    const ParmVarDecl *PVD = FD->getCorrespondingParam(OwnerPVD);
     Diag(PVD->getLocation(), diag::err_contract_coroutine_postcondition_param)
         << getParamNameForDiag(FD, PVD->getFunctionScopeIndex());
     Diag(PVD->getLocation(), diag::note_contract_coroutine_postcondition_param);
@@ -3850,7 +3861,7 @@ void Sema::InstantiateFunctionContractsOnUse(
   // declaration-only function template, which is the [dcl.contract.func]/9
   // case above.
   const FunctionDecl *PatternDecl = Function->getTemplateInstantiationPattern();
-  if (!PatternDecl || !PatternDecl->hasContracts())
+  if (!PatternDecl || !PatternDecl->hasContractsInEffect())
     return;
   if (Function->getContracts() &&
       !holdsPatternContractSpecifier(Function, PatternDecl))
@@ -3958,7 +3969,12 @@ void Sema::InstantiateContractSpecifier(
     const FunctionDecl *Pattern,
     const MultiLevelTemplateArgumentList &TemplateArgs) {
 
-  ContractSpecifierDecl *PatternCSD = Pattern->getContracts();
+  // The pattern's contracts may be those of another declaration of the
+  // template, which the pattern (its definition, say) omits.  Their
+  // predicates name that declaration's parameters, which the enclosing
+  // LocalInstantiationScope maps as it maps Pattern's: it keys a parameter by
+  // the corresponding one of the first declaration.
+  ContractSpecifierDecl *PatternCSD = Pattern->getContractsInEffect();
   if (!PatternCSD)
     return;
 
@@ -3972,11 +3988,11 @@ void Sema::InstantiateContractSpecifier(
   // when the function's definition is later instantiated.
   //
   // Ask the whole chain, not just PatternCSD: for a member declared in-class
-  // and defined out-of-line the placeholder comes from the declaration while
-  // PatternCSD is the definition's own re-pointed copy, so comparing against
-  // PatternCSD alone reads the placeholder as already-substituted and leaves
-  // the instantiation holding a predicate that references the *pattern's*
-  // parameters -- which CodeGen then trips over.
+  // and defined out-of-line repeating the contracts, the placeholder comes
+  // from the declaration while PatternCSD is the definition's own, so
+  // comparing against PatternCSD alone reads the placeholder as
+  // already-substituted and leaves the instantiation holding a predicate that
+  // references the *pattern's* parameters -- which CodeGen then trips over.
   if (Instantiation->getContracts() &&
       !holdsPatternContractSpecifier(Instantiation, Pattern))
     return;
@@ -4103,6 +4119,26 @@ void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
     CheckPostconditionParamsOnRedecl(Prev, FD);
 }
 
+/// A definition that omits its function's contracts does not name its own
+/// parameters in them, but the contracts read those parameters whenever it is
+/// called, so a parameter they name is used (no -Wunused-parameter).
+static void markParamsNamedInContractsReferenced(const FunctionDecl *Owner,
+                                                 const FunctionDecl *FD) {
+  struct Finder : RecursiveASTVisitor<Finder> {
+    const FunctionDecl *Owner, *FD;
+    Finder(const FunctionDecl *Owner, const FunctionDecl *FD)
+        : Owner(Owner), FD(FD) {}
+    bool VisitDeclRefExpr(DeclRefExpr *E) {
+      if (auto *PVD = dyn_cast<ParmVarDecl>(E->getDecl());
+          PVD && PVD->getDeclContext() == Owner)
+        const_cast<ParmVarDecl *>(FD->getCorrespondingParam(PVD))
+            ->setReferenced();
+      return true;
+    }
+  } F(Owner, FD);
+  F.TraverseDecl(Owner->getContracts());
+}
+
 void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
                                               bool IsDefinition) {
   // Checked with the contracts, once the parser attaches them.
@@ -4155,27 +4191,22 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
     return;
   }
 
-  // If the definition has omitted the contracts, but the first declaration has
-  // them, we need to rebuild the contracts to refer to the parameters of the
-  // definition.
-  //
-  // For function templates, we'll create a copy when we instantiate the
-  // definition.
-  if (First->hasContracts() && !FD->hasContracts() && IsDefinition &&
-      !FD->isTemplateInstantiation()) {
-    // Note: This case is mutually exclusive with the NonDependentPlaceholders
-    // case, since we can't have a placeholder return type on a declaration that
-    // isn't a definition.
-
-    // For an explicit specialization, First is its own earliest declaration
-    // (see above).
-
-    // Null when every contract was discarded by an unsatisfied P4283
-    // requires-clause; RebuildContractSpecifierForDecl has already cleared the
-    // definition's specifier in that case.
-    if (ContractSpecifierDecl *NewCSD =
-            RebuildContractSpecifierForDecl(First, FD))
-      FD->setContracts(NewCSD);
+  // A definition that omits the contracts of the declaration introducing them
+  // gets no copy of its own: they stay with that declaration, whose
+  // parameters constant evaluation and code generation map to the
+  // definition's (FunctionDecl::getContractsInEffect).  An instantiation gets
+  // its own, substituted from the pattern that owns them.  The definition's
+  // parameters are still subject to the rules the contracts impose on every
+  // declaration, and are used by them.
+  if (First->hasContracts() && !FD->hasContracts()) {
+    assert(First->getContracts() == FD->getContractsInEffect() &&
+           "the contracts in effect are those of the introducing declaration");
+    if (IsDefinition && !FD->isTemplateInstantiation() &&
+        !FD->isInvalidDecl()) {
+      diagnoseParamTypes(*this, FD, First->getContracts());
+      markParamsNamedInContractsReferenced(First, FD);
+    }
+    return;
   }
 
   if (!FD->hasContracts())
@@ -4212,9 +4243,10 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
 
 namespace {
 
-/// Rebuilds a contract specifier against another declaration of its function
-/// (RebuildContractSpecifierForDecl); AlwaysRebuild forces a fresh copy of
-/// every node rather than reusing unchanged ones.
+/// Rebuilds a contract specifier once the return type it names as a
+/// placeholder is deduced (RebuildContractsWithPlaceholderReturnType);
+/// AlwaysRebuild forces a fresh copy of every node rather than reusing
+/// unchanged ones.
 struct RebuildFunctionContracts
     : public TreeTransform<RebuildFunctionContracts> {
   bool IsAlwaysRebuild = false;
@@ -4269,67 +4301,6 @@ struct RebuildFunctionContracts
 };
 
 } // namespace
-
-/// Rebuild the contract specifier written on one declaration in the context of
-/// the definition. This rebinds parameters and result names as needed.
-ContractSpecifierDecl *
-Sema::RebuildContractSpecifierForDecl(FunctionDecl *First, FunctionDecl *Def) {
-
-  assert(
-      (Def->getContracts() == First->getContracts() || !Def->hasContracts()) &&
-      "the definition shares or lacks the first declaration's contracts");
-  Def->setContracts(nullptr);
-  Sema::ContextRAII SavedContext(*this, Def);
-  assert(FunctionScopes.empty() && "no function is being parsed");
-
-  FunctionScopeRAII SavedFunctionContext(*this);
-  PushFunctionScope();
-
-  std::optional<Sema::CXXThisScopeRAII> ThisScope;
-  if (auto *CXXMethod = dyn_cast<CXXMethodDecl>(Def)) {
-    Qualifiers MethodQuals = CXXMethod->getMethodQualifiers();
-    MethodQuals.addConst();
-    ThisScope.emplace(*this, CXXMethod->getParent(), MethodQuals,
-                      /*IsLambda*/ false);
-  }
-  RebuildFunctionContracts Rebuilder(*this, true);
-  for (unsigned I = 0; I < First->getNumParams(); ++I) {
-    Rebuilder.transformedLocalDecl(First->getParamDecl(I),
-                                   Def->getParamDecl(I));
-  }
-  for (auto *RND : First->getContracts()->result_names()) {
-    QualType Replacement = Def->getReturnType();
-    auto *NewRND = ActOnResultNameDeclarator(
-        ContractKind::Post, nullptr, Replacement, RND->getLocation(),
-        RND->getIdentifier(), RND->getFunctionScopeDepth());
-    Rebuilder.transformedLocalDecl(RND, NewRND);
-  }
-  for (auto *CS : First->getContracts()->contracts()) {
-    if (!CS->hasCaptures())
-      continue;
-    for (auto *D : CS->getCapturesDeclStmt()->decls()) {
-      auto *OldCap = cast<PostconditionCaptureDecl>(D);
-      auto *NewCap = PostconditionCaptureDecl::CreateClone(
-          Context, Def, OldCap, OldCap->getType(), OldCap->getTypeSourceInfo());
-      // Carry over the capture's initializer, rebuilt against the definition's
-      // parameters (a plain capture [p] copy-initializes from parameter p; an
-      // init-capture [old = e] snapshots e).  Without this the definition's
-      // capture is left uninitialized and reads garbage at run time.
-      if (Expr *OldInit = OldCap->getInit()) {
-        ExprResult NewInit = Rebuilder.TransformExpr(OldInit);
-        if (!NewInit.isInvalid())
-          NewCap->setInit(NewInit.get());
-      }
-      Rebuilder.transformedLocalDecl(OldCap, NewCap);
-    }
-  }
-  ContractSpecifierDecl *CSD = SetTransformedContracts(
-      Def, First->contracts(), First->getContracts()->getLocation(),
-      [&](ContractStmt *CS) { return Rebuilder.TransformContractStmt(CS); });
-  if (CSD && CSD->isInvalidDecl())
-    Def->setInvalidDecl();
-  return CSD;
-}
 
 DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
 
@@ -4494,8 +4465,7 @@ bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
   // A function's contracts are late-parsed (ParseContracts.cpp, CES_Function),
   // which pushes a FunctionScopeInfo, so this is only a contract parsed where
   // it appears on a declarator that declares no function, which is diagnosed
-  // and discarded.  RebuildContractSpecifierForDecl asserts the same emptiness
-  // and pushes a scope of its own before it does any work.
+  // and discarded.
   //
   // Reaching here at all requires an unevaluated operand in the predicate: the
   // isDirectlyInContractPredicate() fast path above answers every use that is

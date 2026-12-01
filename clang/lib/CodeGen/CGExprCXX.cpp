@@ -560,7 +560,8 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
   CGCallee Callee;
   bool CallSiteChecks = false;
   llvm::Function *ContractWrapper = nullptr;
-  if (UseVirtualCall && getLangOpts().ContractsP3097 && MD->hasContracts()) {
+  if (UseVirtualCall && getLangOpts().ContractsP3097 &&
+      MD->hasContractsInEffect()) {
     // P3097: a virtual call with an active (non-ignore) interface contract
     // goes through the contract wrapper, which evaluates the interface
     // contracts around the vtable dispatch.  A wrapper cannot pass variadic
@@ -569,7 +570,7 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     // The P4405 analysis evaluations need no wrapper: they are at the call
     // (preconditions) and in MD's body.
     bool AnyActive =
-        llvm::any_of(MD->getContracts()->contracts(), [&](ContractStmt *CS) {
+        llvm::any_of(MD->contracts(), [&](ContractStmt *CS) {
           return CS->ensureRuntimeSemantic(getContext(),
                                            MD->getDeclContext()) !=
                  ContractEvaluationSemantic::Ignore;

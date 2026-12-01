@@ -3546,12 +3546,6 @@ public:
   /// `std::contracts::evaluation_semantic ()`.
   void DiagnoseMistypedDynamicContractSelectors();
 
-  /// Rebuild the contract specifier against another declaration of the function
-  /// (using the new functions parameters)
-  ContractSpecifierDecl *
-  RebuildContractSpecifierForDecl(FunctionDecl *FirstDecl,
-                                  FunctionDecl *Definition);
-
   ///
   DeclResult
   RebuildContractsWithPlaceholderReturnType(FunctionDecl *Definition);

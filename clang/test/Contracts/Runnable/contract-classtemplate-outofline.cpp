@@ -5,14 +5,17 @@
 // A contract declared in-class on a member of a CLASS TEMPLATE, where that
 // member is DEFINED OUT-OF-LINE.
 //
-// Two contract specifiers exist on the pattern's redeclaration chain: the
-// in-class declaration's, which class-template instantiation installs on the
-// instantiated member as a placeholder, and the out-of-line definition's own
-// re-pointed copy, which is what InstantiateFunctionDefinition substitutes
-// from.  InstantiateContractSpecifier's idempotence guard must consider both:
-// comparing the placeholder against only the latter concludes it has already
-// been substituted and returns, leaving the instantiation holding a dependent
-// predicate that references the *pattern's* ParmVarDecls.  CodeGen then hits
+// The in-class declaration's contract specifier is the one class-template
+// instantiation installs on the instantiated member as a placeholder; the
+// out-of-line definition omits the contracts, so InstantiateFunctionDefinition
+// substitutes from the declaration's specifier, with the declaration's
+// parameters mapped to the instantiation's.  (A definition repeating them has
+// a specifier of its own, so there are two on the pattern's chain.)
+// InstantiateContractSpecifier's idempotence guard must consider every
+// declaration: comparing the placeholder against only the definition's
+// concludes it has already been substituted and returns, leaving the
+// instantiation holding a dependent predicate that references the
+// *pattern's* ParmVarDecls.  CodeGen then hits
 // whichever assertion the predicate's contents reach first -- a parameter
 // reference gives EmitDeclRefLValue's "Should not use decl without marking it
 // used", `sizeof(T)` gives CodeGenTypes' placeholder-type unreachable, a

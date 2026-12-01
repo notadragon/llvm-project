@@ -141,7 +141,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/coroutine-observe-pre-exn-slot.cpp : *
 - clang/test/Contracts/OpenBugs/deduced-post-lambda-local.cpp : *
 - clang/test/Contracts/OpenBugs/deduction-guide-contract.cpp : *
-- clang/test/Contracts/OpenBugs/definition-omits-lambda-predicate.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-post-after-virtual-base.cpp : *
 - clang/test/Contracts/OpenBugs/dtor-pre-virtual-call-vptr.cpp : *
 - clang/test/Contracts/OpenBugs/generic-lambda-result-capture-in-lambda-post.cpp : *
