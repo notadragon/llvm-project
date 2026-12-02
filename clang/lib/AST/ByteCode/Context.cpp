@@ -54,7 +54,24 @@ bool Context::isPotentialConstantExpr(const EvalSettings &Settings,
 
   ++EvalID;
   // And run it.
-  return Run(Settings, Func);
+  bool Result = Run(Settings, Func);
+
+  // A precondition is evaluated before the body and so is always reached,
+  // but a postcondition only if the body evaluates, which with unknown
+  // arguments it usually does not.  Check the postconditions on their own, as
+  // Expr::isPotentialConstantExpr does for the tree evaluator.  If the body
+  // did reach them, this repeats a check that found nothing.
+  if (Settings.EvalStatus.Diag && Settings.EvalStatus.Diag->empty() &&
+      !isa<CXXConstructorDecl, CXXDestructorDecl>(FD) &&
+      FD->getContractsInEffect()) {
+    ++EvalID;
+    size_t StackSizeBefore = Stk.size();
+    Compiler<EvalEmitter> C(*this, *P, Settings, Stk, FrameAlloc);
+    C.visitPostconditionsAlone(FD);
+    C.cleanup();
+    Stk.clearTo(StackSizeBefore);
+  }
+  return Result;
 }
 
 void Context::isPotentialConstantExprUnevaluated(const EvalSettings &Settings,

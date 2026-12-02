@@ -1,8 +1,9 @@
 # CLANG-617: the bytecode constant interpreter does not report contract violations as M7-M9 require
 
-**Status:** Open.  Deferred by the user 2026-09-30; un-deferred by the user
-2026-12-01 (notadragon_wg21 DECISIONS.md E228.8): fix before stack PR S4 of
-the P2900 upstream-stack program.
+**Status:** Open, for later papers only.  Deferred by the user 2026-09-30;
+un-deferred 2026-12-01 (notadragon_wg21 DECISIONS.md E228.8); scoped by E252
+(a), 2026-12-02: every P2900 divergence closed for stack PR S4 (done in
+M2h-Clang); P3097's before S8; P3100's and P4405's with their papers.
 **Kind:** defect.
 **Affects:** measured 2026-09-30 on the branch install at `58e651a5964d`, with
 `-fexperimental-new-constant-interpreter`.  The tree evaluator (the default)
@@ -25,28 +26,37 @@ the result name is not a const object.  The M7-M9 tests and
 `bytecode-constexpr-contract-reporting.cpp`.  The whole directory under the
 interpreter: 126 failures before, 76 after.
 
-Left, by cause (run 2026-12-01 at the M2d head):
+## State after M2h-Clang (2026-12-02)
 
-- P4405's in-call analysis fold (`evaluateInContractCall`) gives every
-  parameter an unknown value under the interpreter, so it proves less:
-  the `p4405-*` analysis/fold/prove tests (about 35).
-- P3097: the interface contracts of a virtual call are not evaluated:
-  `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`,
-  `p4451-callerside-virtual-constexpr.cpp`.
-- An observe warning repeats when a const local is evaluated again with
-  contracts (`constexpr-contract-observe-not-constant-init.cpp`, three
-  `matrix-notional-*observe-warnings.cpp`).
-- `p2900-constexpr-potential-postcondition.cpp` (potential-constant check).
-- P3100 fold checks (CLANG-753 shapes): `p3100-null-unaccessed-indirection-*`,
-  `p3100-mptr-null-*-constexpr`, `p3100-pure-virtual-direct-constexpr`,
-  `p3100-remainder-overflow-comment`.
-- About 13 UB-shaped `constexpr-*` tests (null indirection, dynamic_cast,
-  pointers to members, object lifetime, double destroy, heap after
-  destructor, modifying a const new) whose notes differ: untriaged, likely
-  upstream interpreter diagnostics.
-- Not ours: the Runnable P3099/P3400/P3290/P3097 message tests,
-  `lambda-test.cpp` and `contract-result-binding-mutation.cpp` abort through
-  upstream CLANG-962 (`bug-reports/`).
+Fixed for P2900 (E252): a const local whose initializer met a contract
+violation under observe warned again each time a later evaluation read it,
+because the interpreter evaluates the initializer again inline after
+`VarDecl::evaluateValue()` has already reported it (`Compiler::visitDeclRef`
+now drops the violations that re-evaluation records); and
+`Context::isPotentialConstantExpr` checks on their own the postconditions
+the body does not reach, as the tree evaluator does
+(`Compiler::visitPostconditionsAlone`; one naming `this` is skipped, there
+being no object).  `bytecode-constexpr-contract-reporting.cpp` runs
+`constexpr-contract-observe-not-constant-init.cpp`,
+`matrix-notional-observe-warnings.cpp` and
+`p2900-constexpr-potential-postcondition.cpp` under the interpreter.  The
+whole directory under the interpreter: 76 failures before, 71 after.
+
+Left, triaged (run 2026-12-02 at the M2h head); none is P2900:
+
+| cause | scope | tests |
+|---|---|---|
+| the in-call analysis fold (`evaluateInContractCall`) gives every parameter an unknown value under the interpreter, so it proves less | P4405 | 27: the `p4405-*` analysis/fold/prove/nested/unreachable tests and `Runnable/p4405-fold-not-evaluated.cpp` |
+| the interface contracts of a virtual call are not evaluated | P3097 (before S8) | 3: `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`, `p4451-callerside-virtual-constexpr.cpp` |
+| fold checks (CLANG-753 shapes) | P3100 | 6: `p3100-null-unaccessed-indirection-codegen.cpp`, `Runnable/p3100-null-unaccessed-indirection-fold.cpp`, `p3100-mptr-null-{data,fn}-constexpr.cpp`, `p3100-pure-virtual-direct-constexpr.cpp`, `p3100-remainder-overflow-comment.cpp` |
+| core-language undefined behaviour the interpreter accepts or diagnoses differently; no `-fcontracts` in any of them (upstream interpreter, or this branch's CLANG-1 fix, which is tree-evaluator only) | other, not contracts | 13: `constexpr-double-destroy`, `-dynamic-cast-past-end-downcast`, `-dynamic-cast-typeid-outside-lifetime`, `-heap-after-dtor`, `-modify-new-const`, `-null-data-member-pointer-address`, `-null-indirection-no-read`, `-object-lifetime`, `-ptrmem-cast-unrelated-base`, `-ptrmem-object-lacks-member`, `-pure-virtual-direct-call`, `-vbase-conversion-destroyed-named`, `-virtual-call-base-mem-init` |
+| the program aborts at run time (exit -6) through upstream CLANG-962 (`bug-reports/`), not ours | other, upstream | 22: the Runnable P3099/P3400/P3290 message tests, `p3097-capture-message.cpp`, `lambda-test.cpp`, `contract-result-binding-mutation.cpp`, and `p3400-label-{late-parsed,prvalue-template,stateful-facet}.cpp` (same signature) |
+
+Three `OpenBugs/` watch tests pass under the interpreter
+(`constexpr-dynamic-cast-vbase-construction.cpp`,
+`constexpr-empty-copy-past-end.cpp`,
+`p3098-union-defaulted-assign-capture-constexpr.cpp`): their bugs are the
+tree evaluator's.
 
 ## What is wrong
 

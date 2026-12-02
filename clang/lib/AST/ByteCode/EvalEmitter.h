@@ -119,6 +119,16 @@ protected:
   /// Callback for registering a local.
   Local createLocal(const Descriptor *D, bool IsConstexprUnknown = false);
 
+  /// The number of contract violations this evaluation has recorded
+  /// (State::ContractViolations), and forgetting those recorded after the
+  /// first \p N.
+  size_t getNumContractViolations() const {
+    return S.ContractViolations.size();
+  }
+  void dropContractViolationsAfter(size_t N) {
+    S.ContractViolations.truncate(N);
+  }
+
   /// Parameter indices.
   llvm::DenseMap<const ParmVarDecl *, FuncParam> Params;
   /// Local descriptors.

@@ -7104,6 +7104,42 @@ bool Compiler<Emitter>::visitContractPredicate(const Expr *E) {
   return CondScope.destroyLocals();
 }
 
+/// Whether \p S is or contains a use of `this`, implicit or explicit.
+static bool containsThis(const Stmt *S) {
+  if (!S)
+    return false;
+  if (isa<CXXThisExpr>(S))
+    return true;
+  return llvm::any_of(S->children(), containsThis);
+}
+
+/// For Context::isPotentialConstantExpr: checks on their own the
+/// postconditions of \p F that name neither the result (there is no return
+/// value) nor a capture (none was bound), with \p F's parameters of unknown
+/// value, as Expr::isPotentialConstantExpr does for the tree evaluator.  One
+/// that names the implicit object is not checked either: there is no object
+/// here, where the tree evaluator has one of unknown value.
+template <class Emitter>
+bool Compiler<Emitter>::visitPostconditionsAlone(const FunctionDecl *F) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  // As EvalEmitter::interpretCall: reading a parameter fails, silently.  The
+  // predicates name the parameters of the declaration that introduces the
+  // contracts, which need not be F.
+  for (const ParmVarDecl *PD : F->parameters())
+    this->Params.insert({PD, {0, false}});
+  if (const FunctionDecl *Owner = F->getContractsOwner(); Owner && Owner != F)
+    for (const ParmVarDecl *PD : Owner->parameters())
+      this->Params.insert({PD, {0, false}});
+  this->CompilingFunction = F;
+  for (const ContractStmt *S : Contracts->postconditions())
+    if (!S->hasResultName() && !S->hasCaptures() &&
+        !containsThis(S->getCond()) && !visitContractStmt(S))
+      return false;
+  return true;
+}
+
 /// Checks the preconditions of \p F and binds its postcondition captures, at
 /// entry to the function.
 template <class Emitter>
@@ -9005,6 +9041,16 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
       // Revisit the variable declaration, but make sure it's associated with a
       // different evaluation, so e.g. mutable reads don't work on it.
       EvalIDScope _(Ctx);
+      // evaluateValue() evaluated the initializer and reported its contract
+      // violations, which did not stop it being constant; evaluating it again
+      // here meets the same ones, which are not this evaluation's (an observe
+      // warning would repeat, CLANG-617).
+      if constexpr (std::is_same_v<Emitter, EvalEmitter>) {
+        size_t ViolationsBefore = this->getNumContractViolations();
+        bool Revisited = revisit(VD, IsConstexprUnknown);
+        this->dropContractViolationsAfter(ViolationsBefore);
+        return Revisited;
+      }
       return revisit(VD, IsConstexprUnknown);
     } else if (Ctx.getLangOpts().CPlusPlus23 && IsReference)
       return revisit(VD, /*IsConstexprUnknown=*/true);

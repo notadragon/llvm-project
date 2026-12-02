@@ -246,6 +246,7 @@ public:
   bool visitReturnStmt(const ReturnStmt *RS);
   bool visitContractStmt(const ContractStmt *S);
   bool visitContractPredicate(const Expr *E) override;
+  bool visitPostconditionsAlone(const FunctionDecl *F);
   bool startFunctionContracts(const FunctionDecl *F,
                               std::optional<LocalScope<Emitter>> &Scope);
   bool finishFunctionContracts(const FunctionDecl *F,
