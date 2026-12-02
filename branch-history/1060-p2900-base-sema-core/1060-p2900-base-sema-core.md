@@ -50,7 +50,7 @@ reaches them, and the HLSL one is reached by an ordinary repeated
 
 ## Compile gap
 Depends on the AST nodes of `1020-p2900-base-ast` and the parser of
-`1040-p2900-base-parse`, both of which precede it.
+`1015-p2900-base-parse`, both of which precede it.
 
 `Sema.h`'s contracts block is one segment and travels here whole, so it
 also declares the functions `1065-p2900-base-sema-checks` defines

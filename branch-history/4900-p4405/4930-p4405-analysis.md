@@ -199,7 +199,7 @@ warning are `2400-p3595`'s, as are `resolveContractConfig` and
 `contractRuntimeAllowedMask`, `contractConstantEvaluationSemantic`) are this
 commit's, and the other semantic helpers `1000-p2900-base-basic`'s, with the
 enumerators; the `ContractStmt` fields and their serialization are
-`1020-p2900-base-ast`'s and `1120-p2900-base-serialization`'s; the constant
+`1020-p2900-base-ast`'s and `1062-p2900-base-serialization`'s; the constant
 evaluators' comments `1090`'s and `4000-p3098`'s; `applyLabelFacets`'s
 steps, the libc++ concept and its variable template, the combined label's
 member and the `enforced` and `symbolic` sets `4200-p3400-core`'s; the `std` module

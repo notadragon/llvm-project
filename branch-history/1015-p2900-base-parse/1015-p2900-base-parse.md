@@ -1,5 +1,5 @@
 ---
-id: 1040-p2900-base-parse
+id: 1015-p2900-base-parse
 subject: '[clang][contracts][P2900] parse contract specifiers and assertions'
 depends: []
 regenerates: []
@@ -89,13 +89,16 @@ Windows the flag is truncated on the way in and every
 commit's, so this is where that is fixed.
 
 ## Compile gap
-Needs `1020-p2900-base-ast` for `ContractStmt` and `ContractSpecifierDecl`,
-and `1000-p2900-base-basic` for `ContractKind`; both precede it.
+Needs `1000-p2900-base-basic` for `ContractKind`, which precedes it, and
+`1020-p2900-base-ast` for `ContractStmt` and `ContractSpecifierDecl`, which
+follows it: the upstream stack puts the parser in its first pull
+request and the AST in its second, so standing alone this commit lacks the
+nodes it builds until the S1/S2 boundary is settled.
 
 **`Scope::ContractAssertScope` does not exist yet.**
 `ParseContractAssertStatement` opens a `ParseScope` with it, and both the
 enumerator and the `uint64_t` widening of `ScopeFlags` that makes bit 32
-representable are `1070-p2900-base-sema-predicate-scope`'s, two commits
+representable are `1070-p2900-base-sema-predicate-scope`'s, several commits
 later.  Standing alone this needs the enumerator and the widened underlying
 type added to `Scope.h`; `1070-p2900-base-sema-predicate-scope` then
 supplies them for real, with the `static_assert`s and the non-nesting

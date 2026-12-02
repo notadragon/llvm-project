@@ -1,5 +1,5 @@
 ---
-id: 1120-p2900-base-serialization
+id: 1062-p2900-base-serialization
 subject: '[clang][contracts][P2900] serialize contracts for modules and PCH'
 depends: []
 regenerates: []
@@ -35,7 +35,7 @@ form was still convenient.
 
 The contract state Sema puts on a lambda's captures (a `FieldDecl`
 constified capture, a `LambdaCapture` made across a contract) is
-serialized by `1170-p2900-base-lambdas`, with the rest of that state.
+serialized by `1085-p2900-base-lambdas`, with the rest of that state.
 
 **Contracts are part of a definition's ODR hash.**  `ODRHash` hashes each
 contract's kind and predicate, and the ODR diagnostic names "function

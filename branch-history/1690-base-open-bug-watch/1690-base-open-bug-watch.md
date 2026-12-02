@@ -1,5 +1,5 @@
 ---
-id: 1190-base-open-bug-watch
+id: 1690-base-open-bug-watch
 subject: '[clang][contracts][P2900] watch tests for the bugs still open here'
 depends: [1180-p2900-base-tests]
 regenerates: []

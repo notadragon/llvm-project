@@ -9,7 +9,7 @@ global-module-fragment shape does not.
 **Watch test:** `clang/test/Contracts/OpenBugs/module-contract-lambda-not-exposure.cpp`
 **Found by:** notadragon_wg21 DECISIONS.md E255 (the user's answer,
 2026-12-02), which reverses E235 for lambdas
-**Band:** `1120-p2900-base-serialization` (the exposure check of contracts,
+**Band:** `1062-p2900-base-serialization` (the exposure check of contracts,
 `ExposureChecker::checkContractExposure` in `SemaModule.cpp`)
 
 No implementation change for now, per the user (E255).

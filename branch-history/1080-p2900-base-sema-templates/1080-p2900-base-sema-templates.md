@@ -13,7 +13,7 @@ Instantiating a contract into a template specialization.
 `TransformContractStmt` is the bulk of it: substituting the predicate, the
 result name, the captures, the label and the attributes, and rebuilding the
 statement.  Carrying a lambda's contracts onto the call operator that
-`TransformLambdaExpr` builds afresh is `1170-p2900-base-lambdas`.
+`TransformLambdaExpr` builds afresh is `1085-p2900-base-lambdas`.
 
 ## Compile gap
 `TransformContractStmt` is claimed here in two pieces with P4283's

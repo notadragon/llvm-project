@@ -46,7 +46,7 @@ whose answer is not obvious from the code:
   handler, the escaping postcondition, the destroyed return value on
   unwind, the function-try-block with no catch, `noexcept` termination.
 * **templates**, which is where the base facility's instantiation paths
-  were thinnest.  (The lambda tests are `1170-p2900-base-lambdas`'s.)
+  were thinnest.  (The lambda tests are `1085-p2900-base-lambdas`'s.)
 
 `contract-declarator-positions.cpp` is the fourth, and the clearest example
 of why these tests run rather than compile.  A

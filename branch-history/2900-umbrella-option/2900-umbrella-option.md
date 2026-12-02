@@ -26,7 +26,7 @@ where every paper's flag is named at once.
 
 **It sits immediately before the first paper, and not earlier.**  It is not
 inside the base facility: `-fcontracts` -- the standard feature's own flag
--- belongs to `1140-p2900-base-driver`, and the two are different things.
+-- belongs to `1010-p2900-base-driver`, and the two are different things.
 One enables C++26 contracts; this one enables our extensions to them, so it
 belongs after the facility it extends rather than in front of it.
 

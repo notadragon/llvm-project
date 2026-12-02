@@ -10,7 +10,7 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ## Rationale
 What a contract predicate may name, and what naming it means:
 constification and the odr-use rules.  What a lambda in a predicate
-captures, and how, is `1170-p2900-base-lambdas`.
+captures, and how, is `1085-p2900-base-lambdas`.
 
 This is split out from `1060-p2900-base-sema-core` because it is a
 different question.  That commit answers "is this contract-specifier
@@ -58,7 +58,7 @@ this commit.
 **No stubs are owed forward.**  Everything here is a rule applied on an
 existing path -- `BuildDeclarationNameExpr`, `DiagnoseConstAssignment` --
 rather than a new entry point somebody else calls.  `getCurrentThisType`
-keeps the uncontracted `this` type for `1170-p2900-base-lambdas`'s
+keeps the uncontracted `this` type for `1085-p2900-base-lambdas`'s
 `*this`-capture path, which is its only reader.
 
 **Behaviour trap, and it is the important one for this commit:** without

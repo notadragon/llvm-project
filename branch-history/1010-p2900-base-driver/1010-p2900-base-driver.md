@@ -1,5 +1,5 @@
 ---
-id: 1140-p2900-base-driver
+id: 1010-p2900-base-driver
 subject: '[clang][contracts][P2900] driver and frontend plumbing for -fcontracts'
 depends: []
 regenerates: []
@@ -57,6 +57,14 @@ compiles and answers `false` for every paper flag that has not landed.  So
 between here and each paper's commit, `-fcontracts-pNNNN` does not imply
 `-fcontracts`, and a test relying on that implication silently compiles
 without contracts rather than failing.
+
+**More than the first pull request needs.**  The upstream stack's first
+PR wants only the cc1 `-fcontracts` (the `Options.td` definition) and the
+standard-version gate; this commit also carries `wantsCContracts` (P4299),
+`hasContractsPaperFlag` and the per-paper implication, and
+`needsContractsRuntime` (the libcontracts link, P3100's sanitizer routing).
+Those belong with the bands that introduce their options; dividing this
+entry is left to the stack's buildability work (p2900-upstream M4).
 
 ## Contents
 - clang/include/clang/Driver/CommonArgs.h : *
