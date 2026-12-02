@@ -3128,6 +3128,29 @@ public:
   /// contracts are evaluated there and must not be evaluated here as well.
   bool structorVariantDelegates() const;
 
+  /// Whether the complete-object variant of \p Dtor runs the body itself
+  /// instead of calling the base-object variant: for a function-try-block,
+  /// and for a postcondition of a class with virtual bases, which is
+  /// evaluated after the virtual bases are destroyed ([expr.call]) and so
+  /// cannot be evaluated by the base-object variant.
+  static bool completeDestructorRunsBody(const CXXDestructorDecl *Dtor);
+
+  /// Emit the preconditions of the destructor being generated, once its
+  /// vtable pointers name its own class ([class.cdtor]) and the cleanups
+  /// destroying its subobjects are in place ([except.ctor]).
+  void EmitDestructorPreconditions(const CXXDestructorDecl *Dtor);
+
+  /// Push EH-only cleanups destroying the subobjects of the object being
+  /// constructed or destroyed (its virtual bases too if \p ForCompleteObject),
+  /// for a violation handler exiting via an exception ([except.ctor]).
+  void pushSubobjectEHCleanups(const CXXRecordDecl *RD, bool ForCompleteObject);
+
+  /// The same for the postconditions of the constructor \p Ctor (variant
+  /// \p Type): its subobjects, or, for a delegating constructor, the whole
+  /// object through its destructor.
+  void pushConstructorPostconditionEHCleanups(const CXXConstructorDecl *Ctor,
+                                              CXXCtorType Type);
+
   /// As EmitPostContracts, but with a cleanup that destroys the returned
   /// object if a violation handler throws out of the checks.  By then the
   /// object has been initialized ([stmt.return]/5 sequences postcondition

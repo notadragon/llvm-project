@@ -1794,7 +1794,9 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
     bool EmittedAnyCapture = false;
     for (auto *CS : FD->contracts()) {
       if (CS->getContractKind() == ContractKind::Pre) {
-        EmitStmt(CS);
+        // A destructor's come later (EmitDestructorPreconditions).
+        if (!isa<CXXDestructorDecl>(FD))
+          EmitStmt(CS);
       } else if (CS->getContractKind() == ContractKind::Post &&
                  CS->hasCaptures()) {
         if (EmitPostconditionCaptures(

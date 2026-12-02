@@ -4742,6 +4742,13 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
   // back on.
   bool SavedDisableDebugInfo = DisableDebugInfo;
   disableDebugInfo();
+  // Contracts: a violation handler exiting via an exception from a
+  // constructor's postcondition destroys the constructed subobjects
+  // ([except.ctor]), whose own cleanups are gone by now.
+  RunCleanupsScope SubobjectCleanups(*this);
+  if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(FD);
+      Ctor && CurCodeDecl == CurGD.getDecl())
+    pushConstructorPostconditionEHCleanups(Ctor, CurGD.getCtorType());
   for (auto *CA : FD->postconditions()) {
     // P3098: a postcondition whose capture construction threw under
     // 'observe' must have its predicate skipped entirely, not evaluated
@@ -4761,6 +4768,7 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
       Builder.CreateBr(SkipBB);
     EmitBlock(SkipBB);
   }
+  SubobjectCleanups.ForceCleanup();
   DisableDebugInfo = SavedDisableDebugInfo;
 
   // The result binding names the return slot -- OVEBind above bound it to
