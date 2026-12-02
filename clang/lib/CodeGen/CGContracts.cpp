@@ -2683,7 +2683,11 @@ bool CodeGenModule::checkContractCodeGenABI(const ContractStmt &S) {
   // DECISIONS.md E228.7: the evaluation of contract assertions is laid out
   // for the Itanium C++ ABI -- its constructor and destructor variants and
   // its caller-destroyed parameters -- and not yet for the Microsoft one,
-  // where every class-type parameter is destroyed in the callee.
+  // where every class-type parameter is destroyed in the callee.  The error
+  // is given for every assertion that reaches code generation, whatever its
+  // semantic, ignore included, although an ignored one generates no check:
+  // the scope of the initial implementation is deliberately conservative,
+  // and easy to relax once the Microsoft ABI is supported (E254).
   if (getTarget().getCXXABI().isItaniumFamily())
     return true;
   if (ContractsDiagnosedForABI.insert(&S).second)

@@ -9,7 +9,9 @@
 // and destructor variants and its caller-destroyed parameters are what the
 // evaluation of contract assertions is laid out for.  Under the Microsoft
 // ABI, an assertion that reaches code generation is an error, whatever its
-// semantic, once per assertion.  Checking a program (-fsyntax-only) and
+// semantic, once per assertion -- under ignore too (the second RUN line),
+// although an ignored assertion generates no check: the initial
+// implementation's scope is deliberately conservative (E254).  Checking a program (-fsyntax-only) and
 // constant evaluation are unaffected.  (An error stops the emission of later
 // top-level declarations, so the constructor and destructor are checked in
 // runs of their own.)
