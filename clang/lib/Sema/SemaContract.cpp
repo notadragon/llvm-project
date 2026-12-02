@@ -3046,6 +3046,44 @@ static bool containsLambdaExpr(const Stmt *S) {
   return llvm::any_of(S->children(), containsLambdaExpr);
 }
 
+/// Whether two locations name the same offset in the same source file, both
+/// where they are spelled and where they are expanded.
+static bool isSameSourcePosition(const SourceManager &SM, SourceLocation A,
+                                 SourceLocation B) {
+  if (A.isInvalid() || B.isInvalid())
+    return false;
+  auto Same = [&](SourceLocation X, SourceLocation Y) {
+    FileIDAndOffset DX = SM.getDecomposedLoc(X);
+    FileIDAndOffset DY = SM.getDecomposedLoc(Y);
+    OptionalFileEntryRef FX = SM.getFileEntryRefForID(DX.first);
+    OptionalFileEntryRef FY = SM.getFileEntryRefForID(DY.first);
+    return FX && FY && &FX->getFileEntry() == &FY->getFileEntry() &&
+           DX.second == DY.second;
+  };
+  return Same(SM.getExpansionLoc(A), SM.getExpansionLoc(B)) &&
+         Same(SM.getSpellingLoc(A), SM.getSpellingLoc(B));
+}
+
+/// Whether \p OC and \p NC, contract assertions of declarations of one
+/// function read from different module files, are the same tokens of one
+/// source file: a textual header declaring the function, included in the
+/// global module fragments of two module units or in two header units.  Such
+/// declarations satisfy the one-definition rule even when a predicate
+/// contains a lambda-expression, whose closure types then correspond
+/// ([basic.def.odr]; notadragon_wg21 DECISIONS.md E253).
+static bool isSameAssertionFromModuleFiles(const ASTContext &Ctx,
+                                           const FunctionDecl *OrigDecl,
+                                           const FunctionDecl *NewDecl,
+                                           const ContractStmt *OC,
+                                           const ContractStmt *NC) {
+  if (!OrigDecl->isFromASTFile() || !NewDecl->isFromASTFile() ||
+      OrigDecl->getOwningModule() == NewDecl->getOwningModule())
+    return false;
+  const SourceManager &SM = Ctx.getSourceManager();
+  return isSameSourcePosition(SM, OC->getBeginLoc(), NC->getBeginLoc()) &&
+         isSameSourcePosition(SM, OC->getEndLoc(), NC->getEndLoc());
+}
+
 void Sema::CheckMergedFunctionContracts(FunctionDecl *FD) {
   // [dcl.contract.func]: a declaration that is not a first declaration has
   // no function-contract-specifier-seq or the same as a first declaration
@@ -3200,15 +3238,19 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         return DK_Kind;
       if (OC->hasResultName() != NC->hasResultName())
         return DK_ResultName;
-      // Each lambda-expression has a closure type of its own, so a repeated
-      // predicate containing one is never the same ([dcl.contract.func];
-      // notadragon_wg21 DECISIONS.md E228.4).  In one translation unit the
-      // closure types already differ; declarations merged from different
-      // module files may share them (CLANG-949, E233).
-      if (OC != NC && (containsLambdaExpr(OC->getCond()) ||
-                       containsLambdaExpr(NC->getCond())))
+      // Each lambda-expression has a closure type of its own, so a predicate
+      // containing one that is written again is never the same
+      // ([dcl.contract.func]; notadragon_wg21 DECISIONS.md E228.4).  In one
+      // translation unit the closure types already differ; declarations
+      // merged from different module files may share them (CLANG-949, E233).
+      // But the same tokens of one header, read from two module files, are
+      // one predicate under the ODR, not a lambda written again (E253).
+      bool HasLambda = containsLambdaExpr(OC->getCond()) ||
+                       containsLambdaExpr(NC->getCond());
+      if (HasLambda && OC != NC &&
+          !isSameAssertionFromModuleFiles(Context, OrigDecl, NewDecl, OC, NC))
         return DK_Cond;
-      if (!Context.hasSameExpr(OC->getCond(), NC->getCond()))
+      if (!HasLambda && !Context.hasSameExpr(OC->getCond(), NC->getCond()))
         return DK_Cond;
       if (OC->hasCaptures() != NC->hasCaptures())
         return DK_Captures;

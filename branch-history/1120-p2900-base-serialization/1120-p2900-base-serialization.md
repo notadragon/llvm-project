@@ -79,6 +79,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/test/Contracts/pch-contracts-constexpr.cpp : *
 - clang/test/Contracts/header-unit-lambda-predicate-renamed.cpp : *
 - clang/test/Contracts/module-partition-lambda-predicate.cpp : *
+- clang/test/Contracts/module-gmf-header-lambda-predicate.cpp : *
 - clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/module-contract-lambda-exposure.cpp : *
 - clang/lib/Serialization/ASTWriterStmt.cpp : #0:0, #0:5, #0:12

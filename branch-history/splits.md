@@ -300,7 +300,7 @@ function is `4600-p4283`'s.
 - +/^  \/\/ P4283: Diagnose requires clause on non-templated function\.$/
 - +/^  if \(RND && RND->getType\(\)->isUndeducedAutoType\(\)\) \{$/
 
-## clang/lib/Sema/SemaContract.cpp#0.59
+## clang/lib/Sema/SemaContract.cpp#0.61
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is
@@ -325,7 +325,7 @@ statement and computes whether its predicate can throw.
 - +/^    if \(!CurContext->isDependentContext\(\) &&$/
 - +/^  \}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.82
+## clang/lib/Sema/SemaContract.cpp#0.84
 
 [dcl.contract.func] makes a contract on a virtual function ill-formed; the
 base facility diagnoses it.  P3097 lifts the rule under `-fcontracts-p3097`
@@ -336,7 +336,7 @@ and names that flag in a note (`3000-p3097`).
 - +/^  \/\/ P3097: name the flag that allows it\.$/
 - +/^  return true;$/
 
-## clang/lib/Sema/SemaContract.cpp#0.83
+## clang/lib/Sema/SemaContract.cpp#0.85
 
 `CheckFunctionContracts` attaches-time checks are the base core's; the check
 of the parameters a postcondition odr-uses ([dcl.contract.func]) is
@@ -345,7 +345,7 @@ of the parameters a postcondition odr-uses ([dcl.contract.func]) is
 - +/^  \/\/ \[dcl\.contract\.func\]: the parameters the postconditions odr-use\.$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.92
+## clang/lib/Sema/SemaContract.cpp#0.94
 
 A late-parsed redeclaration's postcondition parameters are checked by
 `1065-p2900-base-sema-checks`.
@@ -353,7 +353,7 @@ A late-parsed redeclaration's postcondition parameters are checked by
 - +/^  if \(!IsDefinition && Prev && !FD->isInvalidDecl\(\)\)$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.94
+## clang/lib/Sema/SemaContract.cpp#0.96
 
 A definition that omits its function's contracts still has its parameters
 checked against what the postconditions odr-use; that check is
