@@ -1,7 +1,7 @@
 ---
 id: 4650-cross-feature-matrix
 subject: '[clang][contracts][P3097][P3098][P3099][P3400][P4283] cross-product matrices and reentrancy tests'
-depends: [3000-p3097, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283]
+depends: [1600-p3097, 3600-p3099, 4000-p3098, 4200-p3400-core, 4600-p4283]
 regenerates: []
 fixes: []
 ---
@@ -47,7 +47,7 @@ commit where the other papers it exercises do not yet exist, and would fail
 there.
 
 ## Compile gap
-Depends on `3000-p3097`, `4000-p3098`, `4200-p3400-core` and
+Depends on `1600-p3097`, `4000-p3098`, `4200-p3400-core` and
 `4600-p4283` -- the last of which is why it sits at 4650.
 
 Nothing to stub: every file is a test.

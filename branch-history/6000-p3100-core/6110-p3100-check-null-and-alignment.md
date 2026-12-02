@@ -196,7 +196,9 @@ null check (`P3100SubscriptBaseArith`, `P3100ElementBase`).
 `6340-p3100-check-pointer-arithmetic` claims (beside `P3100KnownArith`),
 and the member-call and pointer-to-member paths in `CGExprCXX.cpp` set
 that commit's `P3100IndirectedArith`; both are used here before that
-commit declares them.
+commit declares them.  The member call's type check of its object is
+made under `ContractsP3100` as well as under the sanitizer (the gate in
+`EmitCXXMemberOrOperatorMemberCallExpr`).
 
 None outward.
 
@@ -214,7 +216,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGStmt.cpp : #1
 - clang/lib/CodeGen/CGCXXABI.h : *
 - clang/lib/CodeGen/ItaniumCXXABI.cpp : *
-- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #8, #13, #14
+- clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #7:1, #8, #13, #14
 - clang/lib/CodeGen/CGExprComplex.cpp : #0
 - clang/lib/CodeGen/CGBuiltin.cpp : #0
 - clang/lib/AST/ExprConstant.cpp : #11, #41, #42, #43, #44, #49, #50, #51, #52, #53

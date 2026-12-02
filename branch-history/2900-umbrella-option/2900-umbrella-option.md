@@ -45,9 +45,13 @@ in either form, even with `-fno-contracts-p3400`, and `GenerateLangArgs`
 records an explicit `-fno-contracts-p4451` for the round trip.
 
 ## Compile gap
-None.  `LangOpts<"ContractsP3850">` is declared by
-`1000-p2900-base-basic`'s `LangOptions.def`, which now precedes this
-commit, and nothing else here is forward-referenced.
+None.  `ContractsP3850` is declared here (`LangOptions.def`), and nothing
+here is forward-referenced.
+
+**Drops `1600-p3097`'s scaffold `no-umbrella-option`:** with the option
+declared, P3097's C++29 rule in `GenerateLangArgs` takes back its
+`!Opts.ContractsP3850` operand, so an explicit `-fno-contracts-p3097` is
+recorded once when `-fcontracts-p3850` is on too.
 
 **Behaviour trap:** the flag compiles, parses and sets its option, and does
 nothing whatsoever.  Nothing reads `ContractsP3850` until the driver block

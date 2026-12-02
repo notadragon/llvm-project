@@ -2,8 +2,8 @@
 id: 6900-cross-paper-options
 subject: '[clang][contracts] option-registry residue'
 depends:
+  - 1600-p3097
   - 2900-umbrella-option
-  - 3000-p3097
   - 3300-p3290
   - 3600-p3099
   - 4000-p3098

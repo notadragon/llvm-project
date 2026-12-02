@@ -209,7 +209,7 @@ export, of the concept, its variable template and the standard labels,
 analysis evaluation sits in `EmitContractStmtAsFullStmt`
 (`1100-p2900-base-codegen`), the
 call's in `DiagnoseCallerSideProvingContracts` and the constructor hook
-(`4900-p4405`), the wrappers' flag in P3097's functions (`3000-p3097`),
+(`4900-p4405`), the wrappers' flag in P3097's functions (`1600-p3097`),
 the shadow's substitution and the members and declarations beside its own
 (`4920-p4405-shadow`), folding's (`4910-p4405-fold`, with
 `p4405-fold-static-operator.cpp`), the caller-side analysis cache
@@ -270,7 +270,7 @@ this commit's `Options.td` record declares.
 destructor hook in `EmitCXXDestructorCall` is here, but `1100`'s
 `EmitContractStmtAsFullStmt` calls `isContractAnalyzedHere`, `4900`'s `DiagnoseCallerSideProvingContracts`
 reads `ContractCallObject` and `ensureCallerAnalysisSemantic`, declared with
-`4920`'s and `1020`'s blocks, and `3000`'s wrappers set
+`4920`'s and `1020`'s blocks, and `1600`'s wrappers set
 `InContractInterfaceEvaluation`.  **Behaviour gap:** from `4900-p4405` to
 this commit a callee-side `prove` or `diagnose` is not diagnosed in the
 function (the early exit that did is gone, replaced here by the analysis

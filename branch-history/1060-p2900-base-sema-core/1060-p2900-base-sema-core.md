@@ -32,7 +32,7 @@ postcondition odr-uses -- are `1065-p2900-base-sema-checks`.
 function, on a function defaulted on its first declaration, and on a
 virtual function.  All three are diagnosed here
 (`DiagnoseContractOnDeletedOrDefaulted`,
-`diagnoseContractOnVirtualFunction`); `3000-p3097` lifts the third under
+`diagnoseContractOnVirtualFunction`); `1600-p3097` lifts the third under
 `-fcontracts-p3097`.  The replaceable violation handler's signature
 ([basic.contract.handler]) is checked when it is declared, and its deletion
 rejected.

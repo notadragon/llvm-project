@@ -170,7 +170,7 @@ that paper, so this is cut once per macro.
 `__cpp_contracts` is defined by one block that takes the greatest
 applicable value, raising it to P3097's 202612L when P3097 is on and to
 P4451R2's 202611L when P4451 is.  Piece 0 is the base facility's; the
-P3097 bump (piece 1) is `3000-p3097`'s, and P4451's (pieces 2 and 3)
+P3097 bump (piece 1) is `1600-p3097`'s, and P4451's (pieces 2 and 3)
 `1500-p4451`'s, which follows the base facility directly.
 
 The last piece is P3100's: `__clang_contracts_allow_assume` reflects
@@ -211,7 +211,7 @@ an explicit `-fno-contracts-p4451`: the one `-fcontracts-p3850` needs
 (piece 1) is `2900-umbrella-option`'s, the one `-fcontracts-p3400` needs
 (piece 2) `4200-p3400-core`'s, the one C++26 needs (piece 3)
 `1500-p4451`'s; and the record of an explicit `-fno-contracts-p3097` that
-C++29 needs (piece 4) is `3000-p3097`'s.
+C++29 needs (piece 4) is `1600-p3097`'s.
 
 - +/^  \/\/ -fcontracts-p3850 enables P4451 unless explicitly disabled; record an$/
 - +/^  \/\/ So does -fcontracts-p3400 \(recorded once when -fcontracts-p3850 is on$/
@@ -226,7 +226,7 @@ C++29 needs (piece 4) is `3000-p3097`'s.
 `-fcontracts-p3400` (piece 2, `4200-p3400-core`), the error for
 `-fno-contracts-p4451` with P3400 on (piece 3, `6900-cross-paper-options`,
 whose diagnostic it is), and C++26 (piece 5, `1500-p4451`); and C++29's
-implication of `-fcontracts-p3097` (piece 6, `3000-p3097`).
+implication of `-fcontracts-p3097` (piece 6, `1600-p3097`).
 
 - +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order$/
 - +/^  \/\/ P3400 subsumes P4451: -fcontracts-p3400 implies -fcontracts-p4451,$/
@@ -329,7 +329,7 @@ statement and computes whether its predicate can throw.
 
 [dcl.contract.func] makes a contract on a virtual function ill-formed; the
 base facility diagnoses it.  P3097 lifts the rule under `-fcontracts-p3097`
-and names that flag in a note (`3000-p3097`).
+and names that flag in a note (`1600-p3097`).
 
 - +/^  \/\/ P3097 allows contracts on a virtual function\.$/
 - +/^  const auto \*Pattern = dyn_cast_if_present<CXXMethodDecl>\($/
@@ -438,15 +438,24 @@ The member call's type check in `EmitCXXMemberOrOperatorMemberCallExpr`:
 the P3100 null check of an object converted to a base class, made by the
 conversion, drops the null check that follows
 (`6110-p3100-check-null-and-alignment`), right before the check's gate
-widened for P3100 (`3000-p3097`).
+widened for P3100 (also `6110`'s).
 
 - +/^  if \(sanitizePerformTypeCheck\(\) \|\| getLangOpts\(\)\.ContractsP3100\)$/ -/^  if \(sanitizePerformTypeCheck\(\)\)$/
+
+## clang/lib/CodeGen/CodeGenModule.h#1
+
+`CodeGenModule`'s public contract members: the virtual contract wrapper's
+accessor is `1600-p3097`'s; the pure-virtual terminus that follows it is
+P3100's, `6300-p3100-check-pure-virtual`'s.  `#5`'s pieces are claimed as
+`#5:P`, since `@public:P` would name these too.
+
+- +/^  \/\/\/ P3100: for a pure virtual MD, return the name of the __cxa_pure_virtual$/
 
 ## clang/lib/CodeGen/CGExprCXX.cpp#22
 
 The virtual destructor call of a delete-expression goes through P3097's
 contract wrapper when the destructor's interface contracts are evaluated
-there (`3000-p3097`); ahead of it, the analysis evaluations of the
+there (`1600-p3097`); ahead of it, the analysis evaluations of the
 preconditions of the destructor named are placed at the call
 (`4930-p4405-analysis`).  The removed lines, the plain call the wrapper
 replaces, stay with the first piece.
@@ -1439,7 +1448,7 @@ The RUN lines under `-fcontracts-p3400` alone and with both options
 
 ## clang/test/Contracts/post-noreturn-body.cpp#0.0
 
-The RUN lines under `-fcontracts-p3097` (piece 1) are `3000-p3097`'s; the
+The RUN lines under `-fcontracts-p3097` (piece 1) are `1600-p3097`'s; the
 rest is the test's owner's.
 
 - +/^\/\/ RUN: %clang_cc1 -std=c\+\+26 -fcontracts -fcontracts-p3097 -DP3097 \\$/#1
@@ -1448,7 +1457,7 @@ rest is the test's owner's.
 ## clang/test/Contracts/post-noreturn-body.cpp#0.18
 
 The virtual function's `#ifdef P3097` and its comment (piece 1) are
-`3000-p3097`'s, with the block they open.
+`1600-p3097`'s, with the block they open.
 
 - +/^\/\/ A virtual function's own postcondition, under P3097\.$/
 

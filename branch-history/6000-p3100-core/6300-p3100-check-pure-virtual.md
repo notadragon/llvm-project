@@ -54,6 +54,7 @@ like a working program.  What is lost is the configurability, silently.
 
 - clang/lib/CodeGen/CGContracts.cpp : @StringRef
 - clang/lib/CodeGen/CGVTables.cpp : *
+- clang/lib/CodeGen/CodeGenModule.h : #1:1
 - clang/test/Contracts/Runnable/p3100-function-route-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-function-route-observe.cpp : *
 - clang/test/Contracts/Runnable/p3100-function-route-quick.cpp : *

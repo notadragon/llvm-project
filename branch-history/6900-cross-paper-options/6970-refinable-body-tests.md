@@ -1,7 +1,7 @@
 ---
 id: 6970-refinable-body-tests
 subject: '[clang][contracts] refinable bodies: tests across semantics, labels, P3097, P3100 and C'
-depends: [1100-p2900-base-codegen, 2400-p3595, 3000-p3097, 4200-p3400-core, 4230-p3400-facet-allowed-semantics, 4800-p4298, 5000-p4299, 6000-p3100-core]
+depends: [1100-p2900-base-codegen, 1600-p3097, 2400-p3595, 4200-p3400-core, 4230-p3400-facet-allowed-semantics, 4800-p4298, 5000-p4299, 6000-p3100-core]
 regenerates: []
 fixes: []
 ---
@@ -15,7 +15,7 @@ callers that may run another copy.  The code is `1100-p2900-base-codegen`'s
 guard in `GenerateCode` (no `TryMarkNoThrow` for a function whose
 definition is not exact and which holds an unsettled contract evaluation),
 `4230-p3400-facet-allowed-semantics`'s settledness from a label, and
-`3000-p3097`'s marking of a caller whose P3097 evaluations live in its own
+`1600-p3097`'s marking of a caller whose P3097 evaluations live in its own
 TU.  The tests name the semantics a configuration chooses (`2400-p3595`),
 P4298's semantics, labels, P3097, P3100 and C, so they come after the last
 of them, as gnu_gcc's `6970-refinable-body-fork-tests`.

@@ -43,3 +43,7 @@ To write one: reconstruct the file as the declaring commit has it (the
 commit on the generated branch, or `apply_segments` over the mapping), edit
 a copy, and `diff -U3 --label a/PATH --label b/PATH old new`.  Hunks need
 context lines; `\ No newline at end of file` and deletions are refused.
+Keep the context to what places the hunk: a commit between the scaffold and
+its owner that inserts next to it breaks a wide context, and `check` then
+reports the scaffold as not applying at that commit
+(`1600-p3097/no-umbrella-option.patch` is `-U1` for that reason).

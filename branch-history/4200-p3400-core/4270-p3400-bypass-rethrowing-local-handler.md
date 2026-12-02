@@ -44,6 +44,10 @@ It defaults on, and its help text states the invariant that makes the
 optimisation safe: a predicate that is merely false reaches the handler
 either way.
 
+`p3400-rethrow-bypass-virtual-callee.cpp` pins that the bypass does not
+follow a virtual call to its static callee: the dynamic overrider may do
+more than rethrow, so the `try` around the predicate stays.
+
 ## Compile gap
 Needs `4260-p3400-facet-local-violation-handler` for the handler facet
 itself and `1100-p2900-base-codegen` for `BuildContractCatchAllTry`; both
@@ -76,3 +80,4 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-switch-codegen.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-call-arguments.cpp : *
 - clang/include/clang/Basic/LangOptions.def : #0:13
+- clang/test/Contracts/p3400-rethrow-bypass-virtual-callee.cpp : *
