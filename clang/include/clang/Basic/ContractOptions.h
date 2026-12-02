@@ -543,23 +543,53 @@ struct ContractResolution {
   bool Dynamic = false;
 };
 
-/// The contract options for a translation unit: the default evaluation
-/// semantic, the P3100 assume gate, and the P3595 configuration sources that
-/// together decide which evaluation semantic each contract assertion gets.
-///
-/// A contract group is a string of identifiers joined by '.', e.g. "a.b.c" is
-/// a group with three subgroups.  A group's semantic is set with
-///   -fcontract-group-evaluation-semantic=<group>:<semantic>
-/// and the entries are tried in order, the first match winning (P3595), so
-///   -fcontract-group-evaluation-semantic=std.hardening:enforce,std:ignore
-/// enforces 'std.hardening.foo' while ignoring 'std.baz'.  Richer selection
-/// (by kind, namespace, source location, caller) comes from the P3595 JSON
-/// configuration supplied via -fcontract-configuration= or
-/// -fcontract-configuration-file=; see resolveContractSemantic.
+/// The contract options for a translation unit: the evaluation semantic
+/// -fcontract-evaluation-semantic names, where the resolution of each
+/// contract assertion's semantic starts (ContractStmt::resolveSemantic), and
+/// what later papers add to it.
 class ContractOptions {
 public:
   ContractOptions() = default;
 
+  /// The evaluation semantic of the translation unit: set by
+  /// -fcontract-evaluation-semantic= (marshalled).  Only a resolver reads
+  /// it: an assertion's semantic is resolved from it once and stored.
+  ContractEvaluationSemantic DefaultSemantic =
+      ContractEvaluationSemantic::Enforce;
+
+  /// P3100: whether the "assume" evaluation semantic may actually be used.
+  /// Set by -fcontracts-allow-assume.  When false, the query builders omit
+  /// the assume bit from a contract's allowed set, so a resolved "assume" is
+  /// adjusted to "ignore" (see resolveContractSemantic).
+  bool AllowAssume = false;
+
+  /// P4298: whether the noexcept semantics are available (-fcontracts-p4298);
+  /// without it they are downgraded, and a configuration naming one says so.
+  /// Set by ParseLangArgs.
+  bool NoexceptSemanticsAvailable = true;
+
+  /// P4405: whether the prove and diagnose semantics are available
+  /// (-fcontracts-p4405); without it they resolve as ignore, and a
+  /// configuration naming one says so.  Set by ParseLangArgs.
+  bool ProvingSemanticsAvailable = true;
+
+  /// D4405: -fcontract-analysis-semantic=, the semantic of the analysis
+  /// evaluation of every contract assertion: an entry
+  /// {"match": {"analysis": true}, "output": {"semantic": S}} after those of
+  /// the configuration sources (initConfig).  Ignore, the default, adds
+  /// none, which is the same: no analysis entry matching is ignore.
+  ContractEvaluationSemantic AnalysisSemantic =
+      ContractEvaluationSemantic::Ignore;
+
+  /// P3595: a contract group is a string of identifiers joined by '.', e.g.
+  /// "a.b.c" is a group with three subgroups.  A group's semantic is set with
+  ///   -fcontract-group-evaluation-semantic=<group>:<semantic>
+  /// and the entries are tried in order, the first match winning, so
+  ///   -fcontract-group-evaluation-semantic=std.hardening:enforce,std:ignore
+  /// enforces 'std.hardening.foo' while ignoring 'std.baz'.  Richer selection
+  /// (by kind, namespace, source location, caller) comes from the JSON
+  /// configuration supplied via -fcontract-configuration= or
+  /// -fcontract-configuration-file=; see resolveContractSemantic.
   using DiagnoseGroupFunc =
       std::function<void(ContractGroupDiagnostic, StringRef, StringRef)>;
 
@@ -576,36 +606,6 @@ public:
   /// separately.
   void addUnparsedContractGroup(StringRef GroupAndValue,
                                 const DiagnoseGroupFunc &Diagnoser);
-
-  /// The default semantics for contracts (the catch-all used by initConfig).
-  /// Set by -fcontract-evaluation-semantic= (marshalled) or a bare
-  /// -fcontract-group-evaluation-semantic=<semantic>.
-  /// Whether the P4298 noexcept semantics are available (-fcontracts-p4298);
-  /// without it they are downgraded, and a configuration naming one says so.
-  /// Set by ParseLangArgs.
-  bool NoexceptSemanticsAvailable = true;
-
-  /// Whether the P4405 prove and diagnose semantics are available
-  /// (-fcontracts-p4405); without it they resolve as ignore, and a
-  /// configuration naming one says so.  Set by ParseLangArgs.
-  bool ProvingSemanticsAvailable = true;
-
-  ContractEvaluationSemantic DefaultSemantic =
-      ContractEvaluationSemantic::Enforce;
-
-  /// P3100: whether the "assume" evaluation semantic may actually be used.
-  /// Set by -fcontracts-allow-assume.  When false, the query builders omit
-  /// the assume bit from a contract's allowed set, so a resolved "assume" is
-  /// adjusted to "ignore" (see resolveContractSemantic).
-  bool AllowAssume = false;
-
-  /// D4405: -fcontract-analysis-semantic=, the semantic of the analysis
-  /// evaluation of every contract assertion: an entry
-  /// {"match": {"analysis": true}, "output": {"semantic": S}} after those of
-  /// the configuration sources (initConfig).  Ignore, the default, adds
-  /// none, which is the same: no analysis entry matching is ignore.
-  ContractEvaluationSemantic AnalysisSemantic =
-      ContractEvaluationSemantic::Ignore;
 
   /// P3595 configuration, D4405 resolution: the semantics of the runtime
   /// evaluation \p Query describes and of the analysis evaluation, steps 1 to

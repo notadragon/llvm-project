@@ -454,33 +454,127 @@ void ContractStmt::lookupDynamicSelector(
       Fn(D, M);
 }
 
-// P3100: apply the -fcontracts-allow-assume gate to a contract's
-// (flag-independent) allowed-semantics restriction by intersecting it with the
-// gated base set.  When the flag is off, "assume" is not in the gated base, so
-// it cannot be present in the result -- a label cannot re-add it.  This runs at
-// query construction, so it applies uniformly to every contract, including
-// template instantiations.
-static unsigned applyAssumeGate(unsigned Mask, const ASTContext &Ctx) {
-  return Mask & gatedContractSemanticsMask(Ctx.getLangOpts());
-}
-
 ContractEvaluationSemantic
 ContractStmt::getSemantic(const ASTContext &Ctx) const {
+  // A dump shows the stored semantic, and otherwise what resolution would
+  // give, without storing it: dumping an assertion decides nothing for it.
   if (hasTransformedSemantic())
     return getTransformedSemantic();
+  // As resolveSemantic: the translation unit's semantic, which a later
+  // paper's resolution replaces.
+  ContractEvaluationSemantic Sem =
+      Ctx.getLangOpts().ContractOpts.DefaultSemantic;
+  // P3595: the configuration's semantic for the assertion, within the
+  // semantics it may use.
   ContractQuery Q;
   Q.Kind = getContractKind();
   Q.CallerSide = false;
-  Q.AllowedMask = applyAssumeGate(getAllowedMask(), Ctx);
+  Q.AllowedMask =
+      getAllowedMask() & gatedContractSemanticsMask(Ctx.getLangOpts());
   Q.LabelAnalysis = getLabelAnalysisSemantic();
-  ContractEvaluationSemantic Sem =
-      Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
   // No valid semantic: the allowed set is empty.  Only a label's
   // allowed_semantics narrows it that far, and Sema diagnoses that
   // (applyLabelFacets); after the error, behave as ignore.
-  return Sem == InvalidContractEvaluationSemantic
-             ? ContractEvaluationSemantic::Ignore
-             : Sem;
+  if (Sem == InvalidContractEvaluationSemantic)
+    Sem = ContractEvaluationSemantic::Ignore;
+  return Sem;
+}
+
+ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
+    const ASTContext &Ctx, const DeclContext *FnCtx, EvaluationPoint Point,
+    uint8_t &Cache) const {
+  if (Cache != 0)
+    return static_cast<ContractEvaluationSemantic>(Cache);
+  ContractEvaluationSemantic Sem = resolveSemantic(Ctx, FnCtx, Point);
+  Cache = static_cast<uint8_t>(Sem);
+  return Sem;
+}
+
+ContractEvaluationSemantic
+ContractStmt::resolveSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
+                              EvaluationPoint Point) const {
+  // The one place the semantic of an assertion is decided from the
+  // translation unit's configuration, and only here, once per evaluation
+  // (resolveCachedSemantic stores it): that configuration is where
+  // resolution starts, not the semantic of every assertion.  P2900 gives
+  // every assertion the semantic -fcontract-evaluation-semantic names.
+  ContractEvaluationSemantic Sem =
+      Ctx.getLangOpts().ContractOpts.DefaultSemantic;
+  // P3595: the configuration decides per assertion instead -- by its kind,
+  // groups, location and function, and for a caller-side evaluation
+  // separately -- within the semantics the assertion may use; its catch-all
+  // entry is the semantic above.
+  bool CallerSide = Point == EvaluationPoint::CallerSide;
+  bool InConstantEvaluation = Point == EvaluationPoint::ConstantEvaluation;
+  llvm::SmallVector<std::string, 1> GroupsStorage;
+  ContractQuery Q = buildConfigQuery(
+      Ctx, FnCtx,
+      getAllowedMask() & gatedContractSemanticsMask(Ctx.getLangOpts()),
+      getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
+  ContractResolution Res = Ctx.getLangOpts().ContractOpts.resolveContract(Q);
+  Sem = Res.Semantic;
+  // As in getSemantic: no valid semantic has been diagnosed in Sema.
+  if (Sem == InvalidContractEvaluationSemantic)
+    Sem = ContractEvaluationSemantic::Ignore;
+  // D4405: the resolution also gives the analysis evaluation's (callee side)
+  // or what moves into it (caller side).
+  auto Analysis = static_cast<uint8_t>(
+      Res.Analysis == InvalidContractEvaluationSemantic
+          ? ContractEvaluationSemantic::Ignore
+          : Res.Analysis);
+  if (!InConstantEvaluation && !CallerSide && !hasAnalysisSemantic())
+    CachedAnalysisSemantic = Analysis;
+  if (!InConstantEvaluation && CallerSide && !hasCallerAnalysisSemantic())
+    CachedCallerAnalysis = Analysis;
+  return Sem;
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
+                                    const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::Runtime,
+                               CachedRuntimeSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCESemantic(const ASTContext &Ctx,
+                               const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::ConstantEvaluation,
+                               CachedCESemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureAnalysisSemantic(const ASTContext &Ctx,
+                                     const DeclContext *FnCtx) const {
+  if (!hasAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::Runtime,
+                          CachedRuntimeSemantic);
+  // A runtime semantic set without one (setTransformedSemantic alone) had no
+  // analysis evaluation to resolve.
+  if (!hasAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCallerAnalysisSemantic(const ASTContext &Ctx,
+                                           const DeclContext *FnCtx) const {
+  if (!hasCallerAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::CallerSide,
+                          CachedCallerSemantic);
+  // A caller-side semantic set without one (setCallerSemantic alone) had
+  // nothing to move.
+  if (!hasCallerAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCallerSemantic(const ASTContext &Ctx,
+                                   const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::CallerSide,
+                               CachedCallerSemantic);
 }
 
 ArrayRef<std::string>
@@ -511,85 +605,4 @@ ContractQuery ContractStmt::buildConfigQuery(const ASTContext &Ctx,
   Q.Loc = getKeywordLoc();
   Q.SM = &Ctx.getSourceManager();
   return Q;
-}
-
-ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
-    const ASTContext &Ctx, const DeclContext *FnCtx, bool CallerSide,
-    bool InConstantEvaluation, uint8_t &Cache) const {
-  if (Cache != 0)
-    return static_cast<ContractEvaluationSemantic>(Cache);
-
-  llvm::SmallVector<std::string, 1> GroupsStorage;
-  ContractQuery Q = buildConfigQuery(
-      Ctx, FnCtx, applyAssumeGate(getAllowedMask(), Ctx),
-      getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
-  ContractResolution Res = Ctx.getLangOpts().ContractOpts.resolveContract(Q);
-  auto Sem = Res.Semantic;
-  // As in getSemantic: no valid semantic has been diagnosed in Sema.
-  if (Sem == InvalidContractEvaluationSemantic)
-    Sem = ContractEvaluationSemantic::Ignore;
-  Cache = static_cast<uint8_t>(Sem);
-  // D4405: the resolution also gives the analysis evaluation's (callee side)
-  // or what moves into it (caller side).
-  auto Analysis = static_cast<uint8_t>(
-      Res.Analysis == InvalidContractEvaluationSemantic
-          ? ContractEvaluationSemantic::Ignore
-          : Res.Analysis);
-  if (!InConstantEvaluation && !CallerSide && !hasAnalysisSemantic())
-    CachedAnalysisSemantic = Analysis;
-  if (!InConstantEvaluation && CallerSide && !hasCallerAnalysisSemantic())
-    CachedCallerAnalysis = Analysis;
-  return Sem;
-}
-
-ContractEvaluationSemantic
-ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
-                                    const DeclContext *FnCtx) const {
-  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
-                               /*InConstantEvaluation=*/false,
-                               CachedRuntimeSemantic);
-}
-
-ContractEvaluationSemantic
-ContractStmt::ensureAnalysisSemantic(const ASTContext &Ctx,
-                                     const DeclContext *FnCtx) const {
-  if (!hasAnalysisSemantic())
-    resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
-                          /*InConstantEvaluation=*/false,
-                          CachedRuntimeSemantic);
-  // A runtime semantic set without one (setTransformedSemantic alone) had no
-  // analysis evaluation to resolve.
-  if (!hasAnalysisSemantic())
-    return ContractEvaluationSemantic::Ignore;
-  return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
-}
-
-ContractEvaluationSemantic
-ContractStmt::ensureCallerAnalysisSemantic(const ASTContext &Ctx,
-                                           const DeclContext *FnCtx) const {
-  if (!hasCallerAnalysisSemantic())
-    resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/true,
-                          /*InConstantEvaluation=*/false,
-                          CachedCallerSemantic);
-  // A caller-side semantic set without one (setCallerSemantic alone) had
-  // nothing to move.
-  if (!hasCallerAnalysisSemantic())
-    return ContractEvaluationSemantic::Ignore;
-  return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
-}
-
-ContractEvaluationSemantic
-ContractStmt::ensureCESemantic(const ASTContext &Ctx,
-                               const DeclContext *FnCtx) const {
-  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/false,
-                               /*InConstantEvaluation=*/true,
-                               CachedCESemantic);
-}
-
-ContractEvaluationSemantic
-ContractStmt::ensureCallerSemantic(const ASTContext &Ctx,
-                                   const DeclContext *FnCtx) const {
-  return resolveCachedSemantic(Ctx, FnCtx, /*CallerSide=*/true,
-                               /*InConstantEvaluation=*/false,
-                               CachedCallerSemantic);
 }

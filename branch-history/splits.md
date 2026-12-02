@@ -271,15 +271,6 @@ the fallback is too; the base facility's message is the syntactic one.
 - +/^  if \(auto \*A = getAttr<ContractMessageAttr>\(\)\)$/
 - +/^  return \{\};$/
 
-## clang/lib/AST/StmtCXX.cpp#1.14
-
-`getConfigGroups` falls back to a `[[clang::contract_group]]` group for
-the configuration query.  The attribute is `2400-p3595`'s; without it the
-query has no groups.
-
-- +/^  if \(auto \*A = getAttr<ContractGroupAttr>\(\)\)$/
-- +/^  return Storage;$/
-
 ## clang/lib/AST/ASTContext.cpp#1.2
 
 The violation object of a contract carries a message when the assertion
@@ -680,7 +671,7 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 ## clang/include/clang/AST/StmtCXX.h#2.7
 
-`ContractStmt`'s public interface.  The base facility's accessors come first; each later paper's follow as blocks of their own, owned as in `#2.4`.
+`ContractStmt`'s public interface.  The base facility's accessors come first; each later paper's follow as blocks of their own, owned as in `#2.4`.  The resolution interface is the base facility's (`getSemantic`, `ensureRuntimeSemantic`, `ensureCESemantic`; DECISIONS.md E248), with D4405's analysis semantics `4930-p4405-analysis`'s and P3595's caller-side semantic and configuration query `2400-p3595`'s.
 
 - +/^  \/\/\/ P3400: the label\.$/
 - +/^  \/\/\/ P3098: the captures\.$/
@@ -690,6 +681,8 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 - +/^  \/\/\/ P3400: whether the label has the local_violation_label facet\.$/
 - +/^  \/\/\/ P3595: the caller\-side semantic, once resolved \(see$/
 - +/^  \/\/\/ The keyword spelling of a contract kind: pre, post, contract_assert, or$/
+- +/^  \/\/\/ D4405: lazily resolve and cache the semantic of the analysis evaluation$/
+- +/^  \/\/\/ P3595: lazily resolve and cache the caller\-side semantic\.$/
 
 ## clang/include/clang/AST/Stmt.h#1
 
@@ -801,6 +794,43 @@ Hashing a function's contracts: whether an assertion is terminating is `1500-p44
 
 - +/^      AddBoolean\(CS\->isTerminating\(\)\);$/
 - +/^      AddStmt\(CS\->getCond\(\)\);$/
+
+## clang/lib/AST/StmtCXX.cpp#1.12
+
+`ContractStmt::getSemantic`, the semantic an AST dump shows, is the base facility's: the stored semantic, or else the translation unit's.  P3595's configuration query, which decides it per assertion, is `2400-p3595`'s (DECISIONS.md E248).
+
+- +/^  \/\/ P3595: the configuration's semantic for the assertion, within the$/
+- +/^  return Sem;$/
+
+## clang/lib/AST/StmtCXX.cpp#1.14
+
+`ContractStmt::resolveSemantic`, the resolver, is the base facility's: P2900 gives every assertion the translation unit's semantic.  P3595's configuration query, which decides it per assertion instead behind the same interface, is `2400-p3595`'s, and the analysis semantics the same resolution gives `4930-p4405-analysis`'s (DECISIONS.md E248).  The base line the P3595 piece supersedes stays in the working tree as the translation unit's semantic, which the configuration's catch-all entry repeats.
+
+- +/^  \/\/ P3595: the configuration decides per assertion instead \-\- by its kind,$/
+- +/^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/
+- +/^  return Sem;$/
+
+
+
+
+
+
+## clang/include/clang/AST/StmtCXX.h#2.8
+
+`ContractStmt`'s private resolution machinery is the base facility's: resolve once, store, use (DECISIONS.md E248).  P3595's caller-side evaluation point is `2400-p3595`'s.
+
+- +/^    \/\/ P3595: a caller\-side evaluation\.$/
+- +/^  \};$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.45
+
+The `ContractOptions` class: the translation unit's evaluation semantic, where each assertion's resolution starts, is the base facility's (DECISIONS.md E248); each later paper's option is a block of its own -- P3100's `AllowAssume` `6000-p3100-core`'s, P4298's and P4405's availability `4800-p4298`'s and `4900-p4405`'s, D4405's analysis semantic `4930-p4405-analysis`'s, and P3595's groups, configuration sources and resolution `2400-p3595`'s.
+
+- +/^  \/\/\/ P3100: whether the "assume" evaluation semantic may actually be used\.$/
+- +/^  \/\/\/ P4298: whether the noexcept semantics are available \(\-fcontracts\-p4298\);$/
+- +/^  \/\/\/ P4405: whether the prove and diagnose semantics are available$/
+- +/^  \/\/\/ D4405: \-fcontract\-analysis\-semantic=, the semantic of the analysis$/
+- +/^  \/\/\/ P3595: a contract group is a string of identifiers joined by '\.', e\.g\.$/
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
 

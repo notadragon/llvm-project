@@ -1768,11 +1768,17 @@ static SmallVector<std::string> extractGroupNames(Sema &S, Expr *LabelExpr,
 /// Resolve the contract config of CS, in groups Groups, via the P3595 ordered
 /// config system and D4405's steps 1 to 5 (ContractOptions::resolveContract),
 /// recording the runtime evaluation's semantic and the analysis evaluation's,
-/// callee-side and caller-side, and returning the callee-side runtime and analysis
-/// semantics in \p Runtime and \p Analysis for step 6, and in \p Dynamic
-/// whether the runtime evaluation is selected dynamically.  Returns false,
-/// having diagnosed it, when the best fit finds no semantic in AllowedMask,
-/// which only an empty mask gives; the contract is then recorded as ignore.
+/// callee-side and caller-side, and returning the callee-side runtime and
+/// analysis semantics in \p Runtime and \p Analysis for step 6, and in \p
+/// Dynamic whether the runtime evaluation is selected dynamically.  Returns
+/// false, having diagnosed it, when the best fit finds no semantic in
+/// AllowedMask, which only an empty mask gives; the contract is then recorded
+/// as ignore.
+///
+/// A resolution point (DECISIONS.md E248): a labeled assertion's semantics
+/// are decided here, in Sema, because its label's facets can only be
+/// evaluated here; they are stored on the assertion, and every consumer
+/// reads them from there, never the configuration again.
 static bool resolveContractConfig(Sema &S, ContractStmt *CS,
                                   unsigned AllowedMask,
                                   ArrayRef<std::string> Groups,
@@ -2085,7 +2091,9 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   precomputeDynamicTable(S, CS, AllowedMask, LabelGroups, LabelExpr, LabelTy,
                          RD, ComputeResult.has_value(), Loc);
 
-  // Also eagerly resolve CE semantic for labeled contracts.
+  // Also eagerly resolve CE semantic for labeled contracts: a resolution
+  // point for the same reason as resolveContractConfig, and stored the same
+  // way (setCESemantic).
   {
     const auto &Opts = S.Context.getLangOpts().ContractOpts;
     ContractEvaluationSemantic CESem =

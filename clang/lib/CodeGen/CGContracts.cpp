@@ -976,6 +976,11 @@ static llvm::Constant *BuildContractViolationInfo(CodeGenFunction &CGF,
 // supplies its own ALLOWEDMASK.  Never the P4405 prove and diagnose: no
 // implicit allowed set holds them, so a configuration naming one is adjusted
 // to ignore.
+//
+// A resolution point (DECISIONS.md E248): an implicit contract assertion has
+// no ContractStmt to resolve its semantic once and store it on, so it is
+// resolved here, where its check is emitted, from the same configuration a
+// ContractStmt's resolver consults.
 static ContractEvaluationSemantic resolveImplicitContractSemantic(
     CodeGenModule &CGM, StringRef Group, const DeclContext *FnContext,
     SourceLocation Loc, std::optional<unsigned> AllowedMask = {}) {

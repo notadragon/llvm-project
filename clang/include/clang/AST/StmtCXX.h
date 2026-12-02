@@ -1780,35 +1780,42 @@ public:
     return ContractStmt::ContractKindAsString(getContractKind());
   }
 
-  /// Calculate the evaluation semantic for a specific contract.
-  ///
-  /// This takes into account the default evaluation semantic for all contracts,
-  /// as well as any attributes on the specific contract itself.
+  /// The semantic of the runtime evaluation, for an AST dump: the stored one
+  /// once it has been resolved, and otherwise what resolution would give,
+  /// without storing it.
   ContractEvaluationSemantic getSemantic(const ASTContext &Ctx) const;
 
-  /// Lazily resolve and cache the runtime callee-side semantic: D4405, never
-  /// prove or diagnose, which apply to the analysis evaluation only.
+  // A contract assertion's evaluation semantic is resolved once for each
+  // kind of evaluation, when it is first needed, stored on the assertion,
+  // and read from there by every consumer (constant evaluation, code
+  // generation).  Nothing branches on the translation unit's semantic as if
+  // it applied to every assertion: that is only where resolution starts
+  // (resolveSemantic), and later papers decide the semantic per assertion.
+
+  /// The semantic of the runtime evaluation, resolved and stored on first
+  /// use.
   ContractEvaluationSemantic
   ensureRuntimeSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// The semantic of a constant evaluation, resolved and stored on first
+  /// use.
+  ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
+                                              const DeclContext *FnCtx) const;
 
   /// D4405: lazily resolve and cache the semantic of the analysis evaluation
   /// (ignore, diagnose or prove), with the runtime callee-side semantic.
   ContractEvaluationSemantic
   ensureAnalysisSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
-  /// Lazily resolve and cache the constexpr callee-side semantic.
-  ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
-                                              const DeclContext *FnCtx) const;
-
-  /// Lazily resolve and cache the caller-side semantic.
-  ContractEvaluationSemantic
-  ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
-
   /// D4405: lazily resolve and cache what the caller-side resolution moves
   /// into the analysis evaluation at a call (ignore, diagnose or prove).
   ContractEvaluationSemantic
   ensureCallerAnalysisSemantic(const ASTContext &Ctx,
                                const DeclContext *FnCtx) const;
+
+  /// P3595: lazily resolve and cache the caller-side semantic.
+  ContractEvaluationSemantic
+  ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
 
   /// The groups a P3595 configuration query for this contract names: \p Groups
   /// when there are any (a label's group_names), else the
@@ -1828,16 +1835,30 @@ public:
                                  bool InConstantEvaluation = false) const;
 
 private:
-  /// Resolve the semantic for one side of this contract -- callee or caller,
-  /// at run time or in constant evaluation -- unless \p Cache holds it, and
-  /// cache it there.
-  ContractEvaluationSemantic
-  resolveCachedSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
-                        bool CallerSide, bool InConstantEvaluation,
-                        uint8_t &Cache) const;
+  /// The evaluation of the assertion a semantic is resolved for.
+  enum class EvaluationPoint {
+    Runtime,
+    ConstantEvaluation,
+    // P3595: a caller-side evaluation.
+    CallerSide
+  };
+
+  /// The semantic of the evaluation \p Point of this assertion in function
+  /// context \p FnCtx: the one \p Cache holds, or else the one
+  /// resolveSemantic decides, stored in \p Cache.
+  ContractEvaluationSemantic resolveCachedSemantic(const ASTContext &Ctx,
+                                                   const DeclContext *FnCtx,
+                                                   EvaluationPoint Point,
+                                                   uint8_t &Cache) const;
+
+  /// The resolver: decide the semantic of the evaluation \p Point of this
+  /// assertion in function context \p FnCtx.  Called only by
+  /// resolveCachedSemantic, which stores what it decides.
+  ContractEvaluationSemantic resolveSemantic(const ASTContext &Ctx,
+                                             const DeclContext *FnCtx,
+                                             EvaluationPoint Point) const;
 
 public:
-
   ArrayRef<const Attr *> getAttrs() const {
     return llvm::ArrayRef(getTrailingObjects<const Attr *>(), NumAttrs);
   }

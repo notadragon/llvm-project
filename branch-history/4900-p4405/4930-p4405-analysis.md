@@ -322,10 +322,11 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/test/Contracts/p4405-std-labels*.cpp : *
 - clang/test/Contracts/Runnable/p4405-std-labels-*.cpp : *
 - clang/test/Contracts/std-module-contracts-p4405-labels.cpp : *
-- clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1, /^contractAnalysisStronger\(ContractEvaluationSemantic A,$/, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask, /^contractConstantEvaluationSemantic\(ContractEvaluationSemantic S\) \{$/
+- clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1, /^contractAnalysisStronger\(ContractEvaluationSemantic A,$/, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask, /^contractConstantEvaluationSemantic\(ContractEvaluationSemantic S\) \{$/, @ContractOptions:4
 - clang/test/Contracts/p4451-prove.cpp : *
 - clang/test/Contracts/Runnable/p4451-prove-run.cpp : *
-- clang/include/clang/AST/StmtCXX.h : /^  \/\/ analysis_semantic facet gives it \(step 3\), which is the label's and so,$/, /^  bool hasCallerAnalysisSemantic\(\) const \{ return CachedCallerAnalysis != 0; \}$/
+- clang/include/clang/AST/StmtCXX.h : /^  \/\/ analysis_semantic facet gives it \(step 3\), which is the label's and so,$/, /^  bool hasCallerAnalysisSemantic\(\) const \{ return CachedCallerAnalysis != 0; \}$/, /^  ensureAnalysisSemantic\(const ASTContext \&Ctx, const DeclContext \*FnCtx\) const;$/
 - clang/lib/AST/ASTImporter.cpp : #11:8
 - clang/lib/Serialization/ASTWriterStmt.cpp : #0:10
 - clang/lib/Serialization/ASTReaderStmt.cpp : #1:5
+- clang/lib/AST/StmtCXX.cpp : /^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/, /^  \/\/ A runtime semantic set without one \(setTransformedSemantic alone\) had no$/, /^  \/\/ A caller\-side semantic set without one \(setCallerSemantic alone\) had$/
