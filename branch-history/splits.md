@@ -119,7 +119,7 @@ contract in a place no feature makes legal.
 - +/^def err_contract_terminating_require_flag : Error<$/
 - +/^def warn_contract_on_parameter_declarator : Warning</
 
-## clang/include/clang/Basic/ContractOptions.h#0.19
+## clang/include/clang/Basic/ContractOptions.h#0.20
 
 P4451's `TerminatingContractSemanticsMask`, `1500-p4451`'s, with the bit
 for D4405's prove (piece 1, with its comment) `4930-p4405-analysis`'s.  The
@@ -511,7 +511,7 @@ evaluation a P3400 label settles is `4230-p3400-facet-allowed-semantics`'s.
 - +/^  \/\/ P3400: a settled evaluation leaves the same choice in every copy\.$/
 - +/^  CurFnHoldsUnsettledContract = true;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.10
+## clang/include/clang/Basic/ContractOptions.h#0.11
 
 The evaluation-semantic enumeration: the four standard semantics and the
 `End` sentinel are the base facility's (DECISIONS.md E246); each later
@@ -524,7 +524,7 @@ paper appends its own enumerators, with their values spelled out --
 - +/^  \/\/ P4405: no run-time effect; an evaluation is diagnosed at compile time$/
 - +/^  \/\/\/ Not a semantic: one past the last one\.$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.17
+## clang/include/clang/Basic/ContractOptions.h#0.18
 
 `allValidContractSemanticsMask`, every semantic there is: the base
 facility's four, and one statement per later paper adding its bits.
@@ -534,7 +534,7 @@ facility's four, and one statement per later paper adding its bits.
 - +/^  \/\/ P4405: prove and diagnose\.$/
 - +/^  return Mask;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.24
+## clang/include/clang/Basic/ContractOptions.h#0.25
 
 `isNonCheckingContractSemantic`: ignore is the base facility's; P3100's
 `assume` and P4405's `prove` and `diagnose` each add a statement.
@@ -543,7 +543,7 @@ facility's four, and one statement per later paper adding its bits.
 - +/^  \/\/ P4405: prove and diagnose apply to the analysis evaluation alone\.$/
 - +/^  return false;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.25
+## clang/include/clang/Basic/ContractOptions.h#0.26
 
 `isObservingContractSemantic`: observe is the base facility's;
 `noexcept_observe` is `4800-p4298`'s.
@@ -551,7 +551,7 @@ facility's four, and one statement per later paper adding its bits.
 - +/^  \/\/ P4298: noexcept_observe, through a noexcept entry point\.$/
 - +/^  return false;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.26
+## clang/include/clang/Basic/ContractOptions.h#0.27
 
 `isEnforcingContractSemantic`: enforce is the base facility's;
 `noexcept_enforce` is `4800-p4298`'s.
@@ -559,7 +559,7 @@ facility's four, and one statement per later paper adding its bits.
 - +/^  \/\/ P4298: noexcept_enforce, through a noexcept entry point\.$/
 - +/^  return false;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.27
+## clang/include/clang/Basic/ContractOptions.h#0.28
 
 `isNoexceptContractSemantic`: no standard semantic is one, so the base
 facility's body only says no; `4800-p4298` adds its two.
@@ -567,7 +567,7 @@ facility's body only says no; `4800-p4298` adds its two.
 - +/^  \/\/ P4298: noexcept_enforce and noexcept_observe\.$/
 - +/^  return false;$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.32
+## clang/include/clang/Basic/ContractOptions.h#0.33
 
 `contractSemanticFromName`: the four standard spellings are the base
 facility's; each later paper adds its own.
@@ -577,7 +577,7 @@ facility's; each later paper adds its own.
 - +/^  else if \(Name == "prove"\)$/
 - +/^  else$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.33
+## clang/include/clang/Basic/ContractOptions.h#0.34
 
 `contractSemanticName`: as `contractSemanticFromName`, with the base
 facility's `End` case closing the switch.
@@ -599,9 +599,10 @@ facility's; each later paper adds its semantics under its own flag.
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.29
 
-`GetCxaEntryPointName` is the base facility's; the names of P4298's
-noexcept semantics are `4800-p4298`'s.
+`GetCxaEntryPointName` is the base facility's; P3100's implicit kind is `6000-p3100-core`'s, and the names of P4298's noexcept semantics are `4800-p4298`'s.
 
+- +/^    case ContractKind::Implicit:$/
+- +/^    \}$/
 - +/^  case NoexceptEnforce:$/
 - +/^  default:$/
 
@@ -822,7 +823,7 @@ Hashing a function's contracts: whether an assertion is terminating is `1500-p44
 - +/^    \/\/ P3595: a caller\-side evaluation\.$/
 - +/^  \};$/
 
-## clang/include/clang/Basic/ContractOptions.h#0.45
+## clang/include/clang/Basic/ContractOptions.h#0.46
 
 The `ContractOptions` class: the translation unit's evaluation semantic, where each assertion's resolution starts, is the base facility's (DECISIONS.md E248); each later paper's option is a block of its own -- P3100's `AllowAssume` `6000-p3100-core`'s, P4298's and P4405's availability `4800-p4298`'s and `4900-p4405`'s, D4405's analysis semantic `4930-p4405-analysis`'s, and P3595's groups, configuration sources and resolution `2400-p3595`'s.
 
@@ -831,6 +832,163 @@ The `ContractOptions` class: the translation unit's evaluation semantic, where e
 - +/^  \/\/\/ P4405: whether the prove and diagnose semantics are available$/
 - +/^  \/\/\/ D4405: \-fcontract\-analysis\-semantic=, the semantic of the analysis$/
 - +/^  \/\/\/ P3595: a contract group is a string of identifiers joined by '\.', e\.g\.$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.6
+
+`ContractKind`: the three kinds P2900 has are the base facility's; P3100's implicit assertion is `6000-p3100-core`'s (DECISIONS.md E249).
+
+- +/^  \/\/\/ P3100 implicit contract assertion guarding core\-language UB$/
+- +/^\};$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.9
+
+`ContractAssertionKind`, `std::contracts::assertion_kind`: P2900's three are the base facility's; P3290's manual and `<cassert>` kinds are `3300-p3290`'s, P3098's capture initialization `4000-p3098`'s, P3100's implicit assertion `6000-p3100-core`'s.
+
+- +/^  \/\/ P3290: the manual trigger and <cassert>'s assert\.$/
+- +/^  \/\/ P3098: the initialization of a postcondition's captures\.$/
+- +/^  \/\/ P3100: an implicit contract assertion\.$/
+- +/^\};$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.7
+
+Parsing a P4451 assertion-control-specifier (with P3400, a label) is `1500-p4451`'s, the label branches `4200-p3400-core`'s (DECISIONS.md E249).
+
+- +/^  \/\/ P3400: a label is kept\.$/
+- +/^  \/\/ P4451: so is the specifier under \-fcontracts\-p4451; without it, one$/
+- +/^  \/\/ P3400: any other is diagnosed as a label\.$/
+- +/^  if \(!LateParseAngleBracketedTokens\(Toks\)\)$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.15
+
+Parsing a P4451 assertion-control-specifier (with P3400, a label) is `1500-p4451`'s, the label branches `4200-p3400-core`'s (DECISIONS.md E249).
+
+- +/^  \/\/ P3400: the label, an assertion\-control expression\.$/
+- +/^  \/\/ P4451: without P3400, `< id\-expression >' under \-fcontracts\-p4451 marks a$/
+- +/^  \/\/ P3400: a label without \-fcontracts\-p3400\.$/
+- +/^  return true;$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.8
+
+Caching a pre or post specifier for late parsing is the base facility's; caching its assertion-control-specifier is `1500-p4451`'s, its requires-clause `4600-p4283`'s, its captures `4000-p3098`'s (DECISIONS.md E249).
+
+- +/^  \/\/ P4451: cache an assertion\-control\-specifier \(P3400: a label\)\.$/
+- +/^  \/\/ P4283: cache an optional requires\-clause before the$/
+- +/^  \/\/ Cache attribute tokens \[\[\.\.\.\]\] and capture tokens \[\.\.\.\]\.  An unterminated$/
+- +/^  if \(Tok\.is\(tok::l_square\)\) \{$/
+- +/^  if \(!Tok\.is\(tok::l_paren\)\) \{$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.10
+
+Parsing a `contract_assert` is the base facility's; the calls parsing its assertion-control-specifier and requires-clause are `1500-p4451`'s and `4600-p4283`'s, and rejecting captures on it `4000-p3098`'s.
+
+- +/^  \/\/ P4451: the assertion\-control\-specifier \(P3400: the label\)\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  ParsedAttributes CXX11Attrs\(AttrFactory\);$/
+- +/^  \/\/ Captures belong to a postcondition alone\.$/
+- +/^  BalancedDelimiterTracker T\(\*this, tok::l_paren\);$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.20
+
+Parsing a pre or post specifier is the base facility's; the calls parsing its assertion-control-specifier and requires-clause are `1500-p4451`'s and `4600-p4283`'s, and parsing its captures `4000-p3098`'s.
+
+- +/^  \/\/ P4451: the assertion\-control\-specifier \(P3400: the label\)\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  ParsedAttributes CXX11Attrs\(AttrFactory\);$/
+- +/^  SmallVector<Decl \*, 4> CaptureDecls;$/
+- +/^  BalancedDelimiterTracker T\(\*this, tok::l_paren\);$/
+- +/^  if \(!CaptureDecls\.empty\(\)\) \{$/
+- +/^  bool IsInvalid = false;$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.3
+
+`DiagnoseContractKeywordCompat`: P3100's implicit kind is `6000-p3100-core`'s.
+
+- +/^  case ContractKind::Implicit:$/
+- +/^  \}$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.5
+
+`getContractKeywordStr`: as `#0.3`.
+
+- +/^  case ContractKind::Implicit:$/
+- +/^  \}$/
+
+## clang/include/clang/Parse/Parser.h#14.1
+
+The parser's contract declarations are the base facility's; P4451's assertion-control-specifier, P4283's requires-clause and P3098's captures are declared in lines of their own, in those papers' commits (DECISIONS.md E249).
+
+- +/^  \/\/\/ P4451: the assertion\-control\-specifier \(P3400: the label\)\.$/
+- +/^  \/\/\/ P4283: the requires\-clause\.$/
+- +/^  bool ParseContractOpenParen\(const char \*CKStr, BalancedDelimiterTracker \&T,$/
+- +/^  \/\/\/ Parse a postcondition's capture list into \\p Captures\.  An ill\-formed$/
+- +/^  \/\/\/ Cache the tokens of a function\-contract\-specifier\-seq in \\p Toks,$/
+- +/^  \/\/\/ Cache the tokens of a contract's requires\-clause in \\p Toks; false on$/
+- +/^  \/\/\/ Cache a '<'\-delimited list through its matching '>' in \\p Toks; false$/
+- +/^  \/\/\/ Parse the cached contract specifiers \\p ContractToks of \\p FD, having$/
+
+## clang/include/clang/Sema/Sema.h#5
+
+Sema's contract-scope state is the base facility's; P3098's capture-initializer flag is `4000-p3098`'s, and P3400's assertion-control state (`InAssertionControlExpression`, `contract_control`, the near-miss and trampoline caches) `4200-p3400-core`'s (DECISIONS.md E249).
+
+- +/^  \/\/\/ True while the initializer of a postcondition capture \(P3098\) is being$/
+- +/^  struct ContractScopeRecord \{$/
+- +/^  \/\/\/ True while an assertion\-control expression \(P3400: a contract label\) is$/
+- +/^  const ContractScopeRecord \*$/#1
+
+## clang/lib/AST/StmtCXX.cpp#1.8
+
+`ContractKindAsString`: P3100's implicit kind is `6000-p3100-core`'s.
+
+- +/^  case ContractKind::Implicit:$/
+- +/^  \}$/
+
+## libcxx/modules/std/contracts.inc#0.0
+
+The `std` module's `<contracts>` exports: one line group per paper (DECISIONS.md E249) -- P2900's names the base facility's, P3400's classifications and labels `4200-p3400-core`'s, P4298's `is_nonthrowing` `4800-p4298`'s, D4405's labels `4930-p4405-analysis`'s, and P4451's `enforced` without P3400 `1500-p4451`'s.
+
+- +/^  \/\/ P3400: the semantic classifications\.$/
+- +/^  \/\/ P4298: and whether a semantic lets an exception leave the check\.$/
+- +/^\#if defined\(__cpp_lib_contracts_api\)$/
+- +/^\/\/ The P3400 labels, under the condition <contracts> declares them\.$/
+
+## libcxx/modules/std/contracts.inc#0.1
+
+As `#0.0`.
+
+- +/^\#  if defined\(__cpp_contracts_prove\)$/
+- +/^\} \/\/ namespace std::contracts::controls$/
+
+## libcxx/modules/std/contracts.inc#0.2
+
+As `#0.0`.
+
+- +/^\/\/ P4451 without P3400: the enforced label alone, under the condition$/
+
+
+## clang/include/clang/Basic/LangOptions.def#0
+
+The contract language options: the base facility's `Contracts`, and each later paper's option a line of its own in that paper's commit.  P3099's and P4299's stay here for now, because base lines still read them (the message, and C's spelling in `Parser.cpp`).
+
+- +/^LANGOPT\(ContractsP3290    , 1, 0, NotCompatible, "P3290 contract violation trigger API and assert integration"\)$/
+- +/^LANGOPT\(ContractsP3097    , 1, 0, NotCompatible, "P3097 contract assertions on virtual functions"\)$/
+- +/^LANGOPT\(ContractsP3098    , 1, 0, NotCompatible, "P3098 postcondition captures on contract assertions"\)$/
+- +/^LANGOPT\(ContractsP3400    , 1, 0, NotCompatible, "P3400 assertion\-control labels on contract assertions"\)$/
+- +/^LANGOPT\(ContractsP4283    , 1, 0, NotCompatible, "P4283 requires clauses on contract assertions"\)$/
+- +/^LANGOPT\(ContractsP4451    , 1, 0, NotCompatible, "P4451 terminating contract assertions"\)$/
+- +/^LANGOPT\(ContractsP3100    , 1, 0, NotCompatible, "P3100 implicit contract assertions and the assume evaluation semantic"\)$/
+- +/^LANGOPT\(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C\+\+29"\)$/
+- +/^LANGOPT\(ContractsP4299    , 1, 0, NotCompatible, "P4299 contract assertions for C"\)$/
+- +/^LANGOPT\(ContractsP4298    , 1, 0, NotCompatible, "P4298 noexcept_enforce and noexcept_observe evaluation semantics"\)$/
+- +/^LANGOPT\(ContractsP4405    , 1, 0, NotCompatible, "P4405 prove and diagnose evaluation semantics"\)$/
+- +/^LANGOPT\(ContractsP4301    , 1, 0, NotCompatible, "P4301 contract_violation::report\(\) ASan\/UBSan diagnostic accessor"\)$/
+- +/^LANGOPT\(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing"\)$/
+- +/^LANGOPT\(ContractViolationInformationNone, 1, 0, NotCompatible, "\-fcontract\-violation\-information=none: contract\-violation records carry no location, comment or message"\)$/
+
+## clang/lib/CodeGen/CodeGenFunction.h#8.2
+
+`CodeGenFunction`'s contract members: the violation entry-point call is the base facility's; the block of P3100 implicit-assertion guards after it is `6000-p3100-core`'s.
+
+- +/^  \/\/\/ P3100: emit the implicit contract\-assertion reaction for a value\-returning$/
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
 

@@ -187,6 +187,43 @@ bool Parser::LateParseAngleBracketedTokens(CachedTokens &Toks) {
   return true;
 }
 
+/// P4451: cache the assertion-control-specifier (P3400: the label) at '<'
+/// in \p Toks for the re-parse, which checks it where a label would be
+/// resolved.  Without the flag that gives it a meaning, diagnose it here
+/// instead, before anything wrong inside it (CLANG-648: a label with no '>'
+/// reported only the missing '>'), and drop its tokens once consumed, so the
+/// re-parse neither sees nor diagnoses it again.  It must still be consumed:
+/// leaving the cached token stream starting at '<' is what the re-parse
+/// cannot make sense of -- a late-parsed (member function) contract then
+/// produces the same cascade of unrelated errors this diagnostic exists to
+/// replace ("expected '(' after 'pre'", "expected ';' at end of declaration
+/// list").  False after a diagnostic.
+bool Parser::LateParseContractAssertionControlSpecifier(CachedTokens &Toks) {
+  const size_t LabelStart = Toks.size();
+  bool Keep = false, Diagnosed = false;
+  // P3400: a label is kept.
+  if (getLangOpts().ContractsP3400)
+    Keep = true;
+  // P4451: so is the specifier under -fcontracts-p4451; without it, one
+  // naming `enforced' points at -fcontracts-p4451.
+  if (getLangOpts().ContractsP4451)
+    Keep = true;
+  if (!Keep && isTerminatingSpecifier()) {
+    Diag(Tok, diag::err_contract_terminating_require_flag);
+    Diagnosed = true;
+  }
+  // P3400: any other is diagnosed as a label.
+  if (!Keep && !isTerminatingSpecifier()) {
+    Diag(Tok, diag::err_contract_label_require_flag);
+    Diagnosed = true;
+  }
+  if (!LateParseAngleBracketedTokens(Toks))
+    return false;
+  if (Diagnosed)
+    Toks.truncate(LabelStart);
+  return true;
+}
+
 bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   assert(isFunctionContractKeyword(Tok) && "Not in a contract");
   ContractKind CK = getContractKeyword(Tok).value();
@@ -204,32 +241,9 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   Toks.push_back(Tok); // contract keyword
   ConsumeToken();
 
-  // P3400: cache a label.  When P3400 is off, diagnose it here instead, before
-  // anything wrong inside it (CLANG-648: a label with no '>' reported only
-  // the missing '>'), and drop its tokens once consumed, so the re-parse
-  // neither sees nor diagnoses it again.  The label must still be consumed:
-  // leaving the cached token stream starting at '<' is what the re-parse
-  // cannot make sense of -- a late-parsed (member function) contract then
-  // produces the same cascade of unrelated errors this diagnostic exists to
-  // replace ("expected '(' after 'pre'", "expected ';' at end of declaration
-  // list").
-  //
-  // P4451: without P3400, the assertion-control-specifier under
-  // -fcontracts-p4451 is kept for the re-parse, which checks it where a label
-  // would be resolved.  With neither, it is diagnosed as for P3400, one
-  // naming `enforced' pointing at -fcontracts-p4451.
-  if (Tok.is(tok::less)) {
-    const size_t LabelStart = Toks.size();
-    bool Keep = getLangOpts().ContractsP3400 || getLangOpts().ContractsP4451;
-    if (!Keep)
-      Diag(Tok, isTerminatingSpecifier()
-                    ? diag::err_contract_terminating_require_flag
-                    : diag::err_contract_label_require_flag);
-    if (!LateParseAngleBracketedTokens(Toks))
-      return Fail();
-    if (!Keep)
-      Toks.truncate(LabelStart);
-  }
+  // P4451: cache an assertion-control-specifier (P3400: a label).
+  if (Tok.is(tok::less) && !LateParseContractAssertionControlSpecifier(Toks))
+    return Fail();
 
   // P4283: cache an optional requires-clause before the
   // attributes/captures/predicate.
@@ -391,10 +405,12 @@ StmtResult Parser::ParseContractAssertStatement() {
   DiagnoseContractKeywordCompat(Tok, CK);
   SourceLocation KeywordLoc = ConsumeToken();
 
-  ExprResult LabelExpr, RequiresClauseExpr;
-  bool IsTerminating = false;
-  if (!ParseContractLabelAndRequiresClause(LabelExpr, RequiresClauseExpr,
-                                           IsTerminating))
+  ContractStmtParts Parts;
+  // P4451: the assertion-control-specifier (P3400: the label).
+  if (!ParseContractAssertionControlSpecifier(Parts))
+    return StmtError();
+  // P4283: the requires-clause.
+  if (!ParseContractRequiresClause(Parts))
     return StmtError();
 
   ParsedAttributes CXX11Attrs(AttrFactory);
@@ -426,8 +442,7 @@ StmtResult Parser::ParseContractAssertStatement() {
 
   return ParseContractPredicateAndFinish(
       CK, KeywordLoc, ContractScopeOffset::FunctionContext, T, ExprLoc,
-      /*RND=*/nullptr, CXX11Attrs, LabelExpr, /*CapturesDeclStmt=*/nullptr,
-      RequiresClauseExpr, IsInvalid, IsTerminating);
+      /*RND=*/nullptr, CXX11Attrs, Parts, IsInvalid);
 }
 
 /// ParseContractSpecifierSequence - Parse a series of pre/post contracts on
@@ -630,13 +645,20 @@ static bool splitTerminatingSpecifier(ArrayRef<Token> Toks, bool &Global,
   }
 }
 
-/// Parse a contract assertion's optional P3400 label (or P4451
-/// assertion-control-specifier, which sets \p IsTerminating) and P4283
-/// requires-clause.  Returns false after a diagnostic the caller cannot
-/// recover from.
-bool Parser::ParseContractLabelAndRequiresClause(
-    ExprResult &LabelExpr, ExprResult &RequiresClauseExpr,
-    bool &IsTerminating) {
+/// P4451: parse a contract assertion's optional assertion-control-specifier
+/// (P3400: its label) into \p Parts.  Returns false after a diagnostic the
+/// caller cannot recover from.
+bool Parser::ParseContractAssertionControlSpecifier(ContractStmtParts &Parts) {
+  if (Tok.isNot(tok::less))
+    return true;
+  // P3400: the label, an assertion-control expression.
+  if (getLangOpts().ContractsP3400) {
+    ConsumeToken();
+    llvm::SaveAndRestore OldGreater(GreaterThanIsOperator, false);
+    llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
+    Parts.Label = ParseConstantExpression().get();
+    return !ExpectAndConsume(tok::greater);
+  }
   // P4451: without P3400, `< id-expression >' under -fcontracts-p4451 marks a
   // terminating contract assertion.  The id-expression is not evaluated; it
   // must not be dependent and name lookup for it must find the standard
@@ -645,8 +667,7 @@ bool Parser::ParseContractLabelAndRequiresClause(
   // and a function's parameters are in scope.  Its tokens are taken as a
   // P3400 label's are, so anything that is not a name is reported once, by
   // that check, and not also as whatever it fails to be as an expression.
-  if (Tok.is(tok::less) && !getLangOpts().ContractsP3400 &&
-      getLangOpts().ContractsP4451) {
+  if (getLangOpts().ContractsP4451) {
     SourceLocation Loc = Tok.getLocation();
     CachedTokens Spec;
     if (!LateParseAngleBracketedTokens(Spec))
@@ -654,56 +675,60 @@ bool Parser::ParseContractLabelAndRequiresClause(
     bool Global = false;
     SmallVector<IdentifierLoc, 4> Names;
     bool IsName = splitTerminatingSpecifier(Spec, Global, Names);
-    IsTerminating = true;
+    Parts.IsTerminating = true;
     Actions.CheckTerminatingSpecifier(Loc, IsName, Global, Names,
                                       getCurScope());
-  } else if (Tok.is(tok::less) && !getLangOpts().ContractsP3400) {
-    // Recognise the label syntax even when P3400 is off, so we can diagnose
-    // the missing flag and still recover to the predicate.  Bailing out on
-    // the '<' instead would derail the whole declaration and bury the real
-    // problem under unrelated parse errors.  Mirrors the P4283
-    // requires-clause handling below and GCC's "assertion-control labels
-    // require %<-fcontracts-p3400%>".  The missing flag is diagnosed before
-    // anything wrong inside the label (CLANG-648).  Not parsed as an
-    // expression, which would report the names in it as undeclared on top
-    // of the missing flag; skipped as the late-parse cache skips it.
-    Diag(Tok, isTerminatingSpecifier()
-                  ? diag::err_contract_terminating_require_flag
-                  : diag::err_contract_label_require_flag);
-    CachedTokens Discarded;
-    if (!LateParseAngleBracketedTokens(Discarded))
-      return false;
-  } else if (Tok.is(tok::less)) {
-    ConsumeToken();
-    llvm::SaveAndRestore OldGreater(GreaterThanIsOperator, false);
-    llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
-    LabelExpr = ParseConstantExpression();
-    if (ExpectAndConsume(tok::greater))
-      return false;
+    return true;
   }
+  // Recognise the syntax even when the flag that gives it a meaning is off,
+  // so we can diagnose the missing flag and still recover to the predicate.
+  // Bailing out on the '<' instead would derail the whole declaration and
+  // bury the real problem under unrelated parse errors.  Mirrors the P4283
+  // requires-clause handling and GCC's "assertion-control labels require
+  // %<-fcontracts-p3400%>".  The missing flag is diagnosed before anything
+  // wrong inside it (CLANG-648).  Not parsed as an expression, which would
+  // report the names in it as undeclared on top of the missing flag;
+  // skipped as the late-parse cache skips it.
+  if (isTerminatingSpecifier()) {
+    Diag(Tok, diag::err_contract_terminating_require_flag);
+    CachedTokens Discarded;
+    return LateParseAngleBracketedTokens(Discarded);
+  }
+  // P3400: a label without -fcontracts-p3400.
+  {
+    Diag(Tok, diag::err_contract_label_require_flag);
+    CachedTokens Discarded;
+    return LateParseAngleBracketedTokens(Discarded);
+  }
+  return true;
+}
 
-  // Parse optional requires clause (P4283): pre <label> requires C ...
+/// P4283: parse a contract assertion's optional requires-clause into
+/// \p Parts.  Returns false after a diagnostic the caller cannot recover
+/// from.
+bool Parser::ParseContractRequiresClause(ContractStmtParts &Parts) {
   // P4283 uses the standard requires-clause grammar,
   //   requires constraint-logical-or-expression
   // with no mandatory parentheses: the constraint's atoms are primary-
   // expressions, so parsing stops before the contract predicate's '('.  This
   // matches the paper's `pre requires std::integral<T> (x > 0)` form and GCC.
-  if (Tok.is(tok::kw_requires)) {
-    SourceLocation RequiresLoc = ConsumeToken(); // consume 'requires'
-    if (!getLangOpts().ContractsP4283) {
-      Diag(RequiresLoc, diag::err_contract_requires_clause_require_flag);
-      // Parse and discard the constraint so we recover to the predicate.
-      (void)ParseConstraintLogicalOrExpression(
-          /*IsTrailingRequiresClause=*/false,
-          /*IsContractRequiresClause=*/true);
-    } else {
-      RequiresClauseExpr = ParseConstraintLogicalOrExpression(
-          /*IsTrailingRequiresClause=*/false,
-          /*IsContractRequiresClause=*/true);
-      if (RequiresClauseExpr.isInvalid())
-        return false;
-    }
+  if (Tok.isNot(tok::kw_requires))
+    return true;
+  SourceLocation RequiresLoc = ConsumeToken(); // consume 'requires'
+  if (!getLangOpts().ContractsP4283) {
+    Diag(RequiresLoc, diag::err_contract_requires_clause_require_flag);
+    // Parse and discard the constraint so we recover to the predicate.
+    (void)ParseConstraintLogicalOrExpression(
+        /*IsTrailingRequiresClause=*/false,
+        /*IsContractRequiresClause=*/true);
+    return true;
   }
+  ExprResult RequiresClauseExpr = ParseConstraintLogicalOrExpression(
+      /*IsTrailingRequiresClause=*/false,
+      /*IsContractRequiresClause=*/true);
+  if (RequiresClauseExpr.isInvalid())
+    return false;
+  Parts.RequiresClause = RequiresClauseExpr.get();
   return true;
 }
 
@@ -805,8 +830,7 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     ContractKind CK, SourceLocation KeywordLoc, ContractScopeOffset ScopeOffset,
     BalancedDelimiterTracker &T, SourceLocation ExprLoc,
     ContractResultBindingDecl *RND, ParsedAttributes &CXX11Attrs,
-    ExprResult LabelExpr, DeclStmt *CapturesDeclStmt,
-    ExprResult RequiresClauseExpr, bool IsInvalid, bool IsTerminating) {
+    ContractStmtParts Parts, bool IsInvalid) {
   ExprResult Cond = [&]() {
     Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
                                               KeywordLoc);
@@ -846,16 +870,7 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
   }
 
-  ContractStmtParts Parts;
   Parts.Message = MessageExpr.get();
-  // P3400: the label.
-  Parts.Label = LabelExpr.get();
-  // P3098: the captures.
-  Parts.Captures = CapturesDeclStmt;
-  // P4283: the requires-clause.
-  Parts.RequiresClause = RequiresClauseExpr.get();
-  // P4451: terminating.
-  Parts.IsTerminating = IsTerminating;
   StmtResult Res = Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
                                                CXX11Attrs, Parts);
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {
@@ -883,10 +898,12 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
 
   const char *CKStr = getContractKeywordStr(CK);
 
-  ExprResult LabelExpr, RequiresClauseExpr;
-  bool IsTerminating = false;
-  if (!ParseContractLabelAndRequiresClause(LabelExpr, RequiresClauseExpr,
-                                           IsTerminating))
+  ContractStmtParts Parts;
+  // P4451: the assertion-control-specifier (P3400: the label).
+  if (!ParseContractAssertionControlSpecifier(Parts))
+    return Invalid();
+  // P4283: the requires-clause.
+  if (!ParseContractRequiresClause(Parts))
     return Invalid();
 
   ParsedAttributes CXX11Attrs(AttrFactory);
@@ -925,11 +942,10 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   Actions.currentEvaluationContext().InImmediateEscalatingFunctionContext =
       false;
 
-  DeclStmt *CapturesDeclStmt = nullptr;
   if (!CaptureDecls.empty()) {
     Actions.ActOnFinishPostconditionCaptures(getCurScope(), CaptureDecls);
     SmallVector<Decl *, 4> CaptureVec(CaptureDecls);
-    CapturesDeclStmt = new (Actions.Context)
+    Parts.Captures = new (Actions.Context)
         DeclStmt(DeclGroupRef::Create(Actions.Context, CaptureVec.data(),
                                       CaptureVec.size()),
                  CaptureDecls.front()->getLocation(),
@@ -941,9 +957,9 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
     return Invalid();
 
-  StmtResult Res = ParseContractPredicateAndFinish(
-      CK, KeywordLoc, ScopeOffset, T, ExprLoc, RND, CXX11Attrs, LabelExpr,
-      CapturesDeclStmt, RequiresClauseExpr, IsInvalid, IsTerminating);
+  StmtResult Res =
+      ParseContractPredicateAndFinish(CK, KeywordLoc, ScopeOffset, T, ExprLoc,
+                                      RND, CXX11Attrs, Parts, IsInvalid);
   // dyn_cast, not ActionResult::getAs -- that is a static_cast, so anything
   // other than a ContractStmt would be stored as a bogus ContractStmt rather
   // than caught.  Nothing should produce one; treat it as invalid if it does

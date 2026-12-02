@@ -72,3 +72,4 @@ None.
 - clang/test/Contracts/Runnable/p3100-violation-information-*.cpp : *
 - clang/test/Contracts/Runnable/p3290-api-violation-information-*.cpp : *
 - clang/test/Contracts/C/c-violation-information-*.c : *
+- clang/include/clang/Basic/LangOptions.def : #0:14

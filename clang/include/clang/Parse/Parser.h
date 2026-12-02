@@ -9274,12 +9274,12 @@ private:
       llvm::function_ref<QualType()> ReturnTypeResolver,
       ContractScopeOffset ScopeOffset);
 
-  /// The parts of a contract assertion that a contract_assert and a pre or
-  /// post have in common, in the order they are written.
-  bool ParseContractLabelAndRequiresClause(ExprResult &LabelExpr,
-                                           ExprResult &RequiresClauseExpr,
-                                           bool &IsTerminating);
+  /// P4451: the assertion-control-specifier (P3400: the label).
+  bool ParseContractAssertionControlSpecifier(ContractStmtParts &Parts);
+  bool LateParseContractAssertionControlSpecifier(CachedTokens &Toks);
   bool isTerminatingSpecifier();
+  /// P4283: the requires-clause.
+  bool ParseContractRequiresClause(ContractStmtParts &Parts);
   bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
                               SourceLocation &ExprLoc);
   bool
@@ -9291,9 +9291,7 @@ private:
       ContractKind CK, SourceLocation KeywordLoc,
       ContractScopeOffset ScopeOffset, BalancedDelimiterTracker &T,
       SourceLocation ExprLoc, ContractResultBindingDecl *RND,
-      ParsedAttributes &CXX11Attrs, ExprResult LabelExpr,
-      DeclStmt *CapturesDeclStmt, ExprResult RequiresClauseExpr, bool IsInvalid,
-      bool IsTerminating);
+      ParsedAttributes &CXX11Attrs, ContractStmtParts Parts, bool IsInvalid);
 
   /// Parse a postcondition's capture list into \p Captures.  An ill-formed
   /// capture is diagnosed and skipped; false only when the list cannot be

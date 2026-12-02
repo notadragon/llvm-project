@@ -70,14 +70,14 @@ parameter here rather than in Sema.
 
 Two smaller things worth a reviewer's attention:
 
-**The token cacher knows about `<...>` labels even though P3400 is nine
-commits away.**  Caching has to reproduce the token stream exactly, and a
-cache that started at `<` would give the re-parse something it cannot make
-sense of -- producing a cascade of unrelated errors instead of the
-"requires `-fcontracts-p3400`" diagnostic the feature gate exists to emit.
-So the label tokens are cached whether or not the flag is on, including
-the `>>` split and the balanced-group handling a label expression needs.
-Only the *caching* is here; parsing a label is `4200-p3400-core`'s.
+**Nothing here knows about `<...>` or `requires` after a contract keyword**
+(DECISIONS.md E249).  P4451's assertion-control-specifier -- with P3400, a
+label -- is parsed and cached by `ParseContractAssertionControlSpecifier`
+and `LateParseContractAssertionControlSpecifier`, which `1500-p4451` adds
+with their calls and `4200-p3400-core` extends with the label; P4283's
+requires-clause by `ParseContractRequiresClause` and
+`LateParseContractRequiresClause`, `4600-p4283`'s.  Each fills its field of
+the `ContractStmtParts` the parser hands to Sema.
 
 **`Scope::ScopeFlags` is carried through the Parser as `unsigned long`,
 and it should be `uint64_t`.**  `1070-p2900-base-sema-predicate-scope`
@@ -109,12 +109,11 @@ alone, that is what this needs stubbed: each as a declaration in `Sema.h`
 plus a definition returning `ExprError()` / `StmtError()` / nothing, all of
 which `1060-p2900-base-sema-core` then replaces with the real thing.
 
-`ParseContracts.cpp` is claimed here except for two functions that sit in
-the same file and belong to later papers:
-`ParsePostconditionCaptureList` (`4000-p3098`) and
-`LateParseContractRequiresClause` (`4600-p4283`).  Neither is called from
-the base paths, so this commit needs no stub for them -- the file is simply
-shorter here than its final text.
+`ParseContracts.cpp` is claimed here except for the functions and lines
+that belong to later papers: the captures (`4000-p3098`), the
+assertion-control-specifier (`1500-p4451`, `4200-p3400-core`), the
+requires-clause (`4600-p4283`) and P3100's implicit kind
+(`6000-p3100-core`).  None is called from the base paths.
 
 **Behaviour trap:** with Sema stubbed, contract syntax parses and is
 silently discarded.  Nothing attaches to a declaration and nothing is
@@ -125,11 +124,11 @@ end-to-end ones are `1180-p2900-base-tests`.
 
 ## Contents
 - clang/include/clang/Basic/DiagnosticParseKinds.td : #0:4
-- clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #10, #11, #12, #13, #14
+- clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #10, #11, #12, #13, #14, #14:0, #14:3, #14:5, #14:8
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
-- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @LateParseFunctionContr*, @LateParseAngleBracketedTokens, @getContractKeywordStr, @ParseContractAssertSta*, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseFunctionContractSpecifier, @DiagnoseContractKeywordCompat, @ParseContractLabelAndRequiresClause, @ParseContractOpenParen, @ParseContractResultName, @ParseContractPredicateAndFinish, @ParseLexedFunctionCont*
+- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseContractOpenParen, @ParseContractResultName, @ParseContractPredicateAndFinish, @ParseLexedFunctionCont*, @LateParseFunctionContractSpecifier:0, @LateParseFunctionContractSpecifier:3, @LateParseFunctionContractSpecifierSeq, @ParseContractAssertStatement:0, @ParseContractAssertStatement:3, @ParseFunctionContractSpecifier:0, @ParseFunctionContractSpecifier:3, @DiagnoseContractKeywordCompat:0, @DiagnoseContractKeywordCompat:2, @getContractKeywordStr:0, @getContractKeywordStr:2, @LateParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:7, @ParseContractAssertStatement:5
 - clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12
 - clang/lib/Parse/ParseDeclCXX.cpp : #0, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18
 - clang/lib/Parse/ParseStmt.cpp : *

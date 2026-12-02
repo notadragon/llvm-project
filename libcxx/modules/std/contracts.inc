@@ -14,12 +14,14 @@ export namespace std::contracts {
   using std::contracts::evaluation_semantic;
   using std::contracts::evaluation_semantic_set;
   using std::contracts::invoke_default_contract_violation_handler;
+  using std::contracts::violation_handled;
+  // P3400: the semantic classifications.
   using std::contracts::is_checked;
   using std::contracts::is_continuing;
-  using std::contracts::is_nonthrowing;
   using std::contracts::is_terminating;
   using std::contracts::is_unchecked;
-  using std::contracts::violation_handled;
+  // P4298: and whether a semantic lets an exception leave the check.
+  using std::contracts::is_nonthrowing;
 #if defined(__cpp_lib_contracts_api)
   // Also the nothrow_t overloads, whichever namespace declares them.
   using std::contracts::handle_enforced_contract_violation;

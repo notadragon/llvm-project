@@ -58,9 +58,8 @@ enum class ContractGroupDiagnostic {
 ///
 /// NOTE: This is deliberately distinct from ContractAssertionKind (the
 /// ABI-visible std::contracts::assertion_kind) and is not a renumbering of
-/// it: Implicit has no assertion_kind counterpart, and assertion_kind's
-/// Manual/CAssert have no ContractKind counterpart.  Do not cast between
-/// them.
+/// it: later papers add kinds to each that the other has no counterpart for.
+/// Do not cast between them.
 enum class ContractKind {
   /// A function precondition
   Pre,
@@ -72,7 +71,7 @@ enum class ContractKind {
   Assert,
 
   /// P3100 implicit contract assertion guarding core-language UB
-  Implicit
+  Implicit,
 };
 
 /// Width of the packed ContractKind field in a serialized ContractStmt.
@@ -80,6 +79,10 @@ enum class ContractKind {
 /// The reader and the writer must agree on this, and they are in different
 /// files, so neither may spell it as a literal.
 inline constexpr unsigned NumContractKindBits = 2;
+static_assert(static_cast<unsigned>(ContractKind::Assert) <
+                  (1u << NumContractKindBits),
+              "NumContractKindBits is too narrow for ContractKind");
+// P3100: and for an implicit contract assertion.
 static_assert(static_cast<unsigned>(ContractKind::Implicit) <
                   (1u << NumContractKindBits),
               "NumContractKindBits is too narrow for ContractKind");
@@ -89,10 +92,13 @@ enum class ContractAssertionKind {
   Pre = 1,
   Post = 2,
   Assert = 3,
+  // P3290: the manual trigger and <cassert>'s assert.
   Manual = 4,
   CAssert = 5,
+  // P3098: the initialization of a postcondition's captures.
   PostCapture = 6,
-  Implicit = 7
+  // P3100: an implicit contract assertion.
+  Implicit = 7,
 };
 
 /// The assertion kind a violation of a contract of kind \p Kind reports;

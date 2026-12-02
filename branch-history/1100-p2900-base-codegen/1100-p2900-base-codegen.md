@@ -139,13 +139,13 @@ configuration, rather than failing to build.
 - clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #4:0, #4:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups
 - clang/lib/CodeGen/CGCXX.cpp : #1:0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2, #3:4
-- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName:0, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:6, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2, @emitCheckForSemantic:6, @emitCheckForSemantic:9, @GetCxaEntryPointName:2
+- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:6, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2, @emitCheckForSemantic:6, @emitCheckForSemantic:9, @GetCxaEntryPointName:0, @GetCxaEntryPointName:2, @GetCxaEntryPointName:4
 - clang/lib/CodeGen/CGDecl.cpp : #0, #1
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #3, #6
 - clang/lib/CodeGen/CMakeLists.txt : /^  CGContracts\.cpp$/
 - clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3, #4, #6, #7, #9:1, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/
-- clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:4, #4, #7, #8
+- clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:4, #4, #7, #8, #8:0
 - clang/lib/CodeGen/CodeGenModule.cpp : #5, #6
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/codegen-debug-info.cpp : *

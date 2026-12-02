@@ -330,3 +330,4 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/Serialization/ASTWriterStmt.cpp : #0:10
 - clang/lib/Serialization/ASTReaderStmt.cpp : #1:5
 - clang/lib/AST/StmtCXX.cpp : /^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/, /^  \/\/ A runtime semantic set without one \(setTransformedSemantic alone\) had no$/, /^  \/\/ A caller\-side semantic set without one \(setCallerSemantic alone\) had$/
+- libcxx/modules/std/contracts.inc : /^  using std::contracts::controls::always_diagnose_t;$/

@@ -75,3 +75,4 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-switch.cpp : *
 - clang/test/Contracts/p3400-bypass-rethrowing-local-handler-switch-codegen.cpp : *
 - clang/test/Contracts/p3400-rethrow-bypass-call-arguments.cpp : *
+- clang/include/clang/Basic/LangOptions.def : #0:13

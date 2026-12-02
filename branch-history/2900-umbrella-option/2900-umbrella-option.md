@@ -60,3 +60,4 @@ papers its own help text names.
 - clang/lib/Frontend/CompilerInvocation.cpp : #11:1, #14:1
 - clang/test/Contracts/p3850-implies.cpp : *
 - clang/test/Contracts/contracts-ftm-below-cxx26.cpp : *
+- clang/include/clang/Basic/LangOptions.def : #0:8

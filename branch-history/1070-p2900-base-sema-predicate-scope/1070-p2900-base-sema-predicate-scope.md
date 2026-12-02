@@ -72,7 +72,7 @@ specific things are *rejected*.
 ## Contents
 - clang/include/clang/Sema/Scope.h : #0, #1, #2, #3, #4, #6, #7, #8, #9, #10, #13
 - clang/include/clang/Sema/ScopeInfo.h : #0, #1
-- clang/include/clang/Sema/Sema.h : #3, #4, #5, #10
+- clang/include/clang/Sema/Sema.h : #3, #4, #10, #5:0, #5:2, #5:4
 - clang/lib/Sema/Scope.cpp : #0, #1, #3, #4, #5
 - clang/lib/Sema/SemaCoroutine.cpp : *
 - clang/lib/Sema/SemaExpr.cpp : #0, #1, #2, #3, #4, #11, #12, #13, #17, #18, #19, #20

@@ -94,7 +94,6 @@ program silently does not.
 - libcxx/test/std/language.support/support.limits/support.limits.general/cassert.version.compile.pass.cpp : *
 - libcxx/modules/CMakeLists.txt : *
 - libcxx/modules/std.cppm.in : *
-- libcxx/modules/std/contracts.inc : *
 - libcxx/src/CMakeLists.txt : *
 - libcxx/src/contracts.cpp : *
 - libcxx/test/extensions/libcxx/no_assert_include.gen.py : *
@@ -106,3 +105,4 @@ program silently does not.
 - libcxx/test/std/header_inclusions.gen.py : *
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
+- libcxx/modules/std/contracts.inc : /^\/\/ Part of the LLVM Project, under the Apache License v2\.0 with LLVM Exceptions\.$/, /^  \/\/ Also the nothrow_t overloads, whichever namespace declares them\.$/
