@@ -1,18 +1,15 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -O0 %s %libcxx_flags -o %t && %t
-// REQUIRES: contracts-libcxx, native
-// XFAIL: *
 
-// WATCH (CLANG-934 in this fork's open-issues/).  Under observe at -O0, a
-// coroutine whose precondition can throw (so the ramp has a landing pad
-// before the coroutine state is allocated) and whose initial await_resume
-// can throw spills the function's exception slot into the coroutine frame
-// at llvm.coro.begin.  If the promise constructor then throws, the landing
-// pad stores the exception into the frame's copy, but the final resume
-// reloads the ramp's own, stale slot: _Unwind_Resume receives garbage and
-// the program crashes.  enforce, quick_enforce, ignore and -O1 do not crash.
-// scribble_stack makes the stale value deterministic.  When the exception
-// reaches the caller's handler, this XFAIL becomes an XPASS, the signal to
-// close the bug.
+// Under observe at -O0, a coroutine whose precondition can throw (so the
+// ramp has a landing pad before the coroutine state is allocated) and whose
+// initial await_resume can throw used to spill the function's exception slot
+// into the coroutine frame at llvm.coro.begin.  When the promise constructor
+// then threw, its landing pad stored the exception into the frame's copy,
+// and the final resume reloaded the ramp's own, stale slot: _Unwind_Resume
+// received garbage (CLANG-934).  A slot used before coro.begin is kept out
+// of the frame (coroutine-pre-exn-slot-codegen.cpp checks the IR).
+// scribble_stack makes a stale value deterministic.  The exception reaches
+// the caller's handler.
 
 #include <coroutine>
 
