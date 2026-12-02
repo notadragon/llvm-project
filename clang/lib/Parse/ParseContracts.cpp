@@ -47,8 +47,11 @@ Parser::getContractKeyword(const Token &T) const {
   if (T.is(tok::kw_contract_assert))
     return ContractKind::Assert;
 
-  // pre and post are identifiers with special meaning from C++11 on.
-  if (!getLangOpts().CPlusPlus11 || T.isNot(tok::identifier))
+  // pre and post are identifiers with special meaning in every C++ mode
+  // with contracts enabled, as contract_assert is a keyword in every one
+  // (notadragon_wg21 DECISIONS.md E250): the grammar needs nothing from
+  // C++11.
+  if (!getLangOpts().CPlusPlus || T.isNot(tok::identifier))
     return std::nullopt;
 
   const IdentifierInfo *II = T.getIdentifierInfo();
@@ -80,7 +83,7 @@ Parser::getContractKeyword(const Token &T) const {
 /// extension (notadragon_wg21 DECISIONS.md E228.5), diagnosed once per
 /// contract assertion as Clang does for the other C++26 features.  The
 /// reserved spellings __pre, __post and __contract_assert are this
-/// implementation's own, available in every C++11 mode, and draw nothing;
+/// implementation's own (__contract_assert from C++11 on), and draw nothing;
 /// neither do C's keywords (P4299).
 void Parser::DiagnoseContractKeywordCompat(const Token &T, ContractKind CK) {
   if (!getLangOpts().CPlusPlus)
@@ -1139,7 +1142,7 @@ void Parser::ParseLexedFunctionContracts(
       !(Method && Method->isExplicitObjectMemberFunction()))
     ThisScope.emplace(Actions, Method ? Method->getParent() : nullptr,
                       Method ? Method->getMethodQualifiers() : Qualifiers{},
-                      Method && getLangOpts().CPlusPlus11);
+                      Method != nullptr);
 
   // Parse the contract specifiers.
   SmallVector<ContractStmt *> Contracts;
