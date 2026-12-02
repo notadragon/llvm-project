@@ -1107,11 +1107,46 @@ public:
 };
 class SemaContractHelper;
 
+/// The optional parts of a contract assertion: what ContractStmt::Create
+/// stores beyond its kind, keyword and predicate, and what the Sema functions
+/// that build one pass along.  A part that is absent is null (or empty).
+/// Each part a later paper gives an assertion is a field of its own here, so
+/// that adding one changes no signature.
+struct ContractStmtParts {
+  DeclStmt *ResultName = nullptr;
+  Expr *Message = nullptr;
+  ArrayRef<const Attr *> Attrs;
+  // P3400: the label, an assertion-control expression.
+  Expr *Label = nullptr;
+  // P3098: a postcondition's captures.
+  DeclStmt *Captures = nullptr;
+  // P4283: the requires-clause.
+  Expr *RequiresClause = nullptr;
+  // P4451: whether the assertion has an assertion-control-specifier naming
+  // std::contracts::controls::enforced (without P3400).  Sema's
+  // BuildContractStmt marks the assertion; Create does not read it.
+  bool IsTerminating = false;
+};
+
+/// Which optional parts a ContractStmt has room for: what CreateEmpty
+/// allocates for an AST reader to fill in.
+struct ContractStmtShape {
+  bool HasResultName = false;
+  bool HasMessage = false;
+  unsigned NumAttrs = 0;
+  // P3400: the label.
+  bool HasLabel = false;
+  // P3098: the captures.
+  bool HasCaptures = false;
+  // P4283: the requires-clause.
+  bool HasRequiresClause = false;
+};
+
 /// A contract assertion: a precondition or postcondition of a function, held
 /// by the function's ContractSpecifierDecl, a contract_assert statement, or
-/// an implicit assertion the compiler inserted.  Its parts -- the predicate,
-/// and optionally a result name, a message, a label, captures and a
-/// requires-clause -- are trailing objects, present as the Has* bits say.
+/// an implicit assertion the compiler inserted.  Its parts -- the predicate
+/// and the optional ones of ContractStmtParts -- are trailing objects,
+/// present as the Has* bits say.
 class ContractStmt final
     : public Stmt,
       private llvm::TrailingObjects<ContractStmt, Stmt *, const Attr *> {
@@ -1119,10 +1154,6 @@ class ContractStmt final
   friend class ASTStmtReader;
   friend TrailingObjects;
   friend class SemaContractHelper;
-
-public:
-  // The raw selector values a P3595 dynamic table covers: every semantic.
-  static constexpr unsigned NumDynRawSemantics = LastContractEvaluationSemantic;
 
 private:
 
@@ -1155,17 +1186,57 @@ private:
   // That is the only form pre and post have, and it is the form that
   // pertains to the contract rather than to the statement carrying it.
 
+  /// The number of sub-statements an assertion of shape \p Shape holds: the
+  /// predicate, and each optional part that is present.
+  static unsigned numSubStmts(const ContractStmtShape &Shape) {
+    unsigned N = 1 + Shape.HasResultName + Shape.HasMessage;
+    // P3400: the label.
+    N += Shape.HasLabel;
+    // P3098: the captures.
+    N += Shape.HasCaptures;
+    // P4283: the requires-clause.
+    N += Shape.HasRequiresClause;
+    return N;
+  }
+
+  /// The shape of an assertion built from \p Parts.
+  static ContractStmtShape shapeOf(const ContractStmtParts &Parts) {
+    ContractStmtShape Shape;
+    Shape.HasResultName = Parts.ResultName != nullptr;
+    Shape.HasMessage = Parts.Message != nullptr;
+    Shape.NumAttrs = Parts.Attrs.size();
+    // P3400: the label.
+    Shape.HasLabel = Parts.Label != nullptr;
+    // P3098: the captures.
+    Shape.HasCaptures = Parts.Captures != nullptr;
+    // P4283: the requires-clause.
+    Shape.HasRequiresClause = Parts.RequiresClause != nullptr;
+    return Shape;
+  }
+
+  /// This assertion's shape, as its bits record it.
+  ContractStmtShape getShape() const {
+    ContractStmtShape Shape;
+    Shape.HasResultName = ContractStmtBits.HasResultName;
+    Shape.HasMessage = ContractStmtBits.HasMessage;
+    Shape.NumAttrs = NumAttrs;
+    // P3400: the label.
+    Shape.HasLabel = ContractStmtBits.HasLabel;
+    // P3098: the captures.
+    Shape.HasCaptures = ContractStmtBits.HasCaptures;
+    // P4283: the requires-clause.
+    Shape.HasRequiresClause = ContractStmtBits.HasRequiresClause;
+    return Shape;
+  }
+
   unsigned numTrailingObjects(OverloadToken<Stmt *>) const {
-    return ContractStmtBits.HasResultName + 1 +
-           ContractStmtBits.HasMessage + ContractStmtBits.HasLabel +
-           ContractStmtBits.HasCaptures +
-           ContractStmtBits.HasRequiresClause;
+    return numSubStmts(getShape());
   }
 
   Stmt **getStmtPtr() { return getTrailingObjects<Stmt *>(); }
 
   unsigned numTrailingObjects(OverloadToken<const Attr *>) const {
-    return ContractStmtBits.NumAttrs;
+    return NumAttrs;
   }
 
   const Attr **getAttrPtr() { return getTrailingObjects<const Attr *>(); }
@@ -1173,33 +1244,52 @@ private:
   SourceLocation KeywordLoc;
   SourceLocation RParenLoc;
 
-  StringRef TransformedComment;
-  StringRef TransformedMessage;
+  // The number of attributes, which are trailing objects after the
+  // sub-statements.
+  unsigned NumAttrs = 0;
 
   // The predicate's source text and the presumed location of the assertion,
-  // as recorded in the AST file it was read from (ASTContext storage, like
-  // TransformedComment).  The violation report built from it needs no
-  // source file, which an importer of a module need not have (CLANG-950).
+  // as recorded in the AST file it was read from (ASTContext storage).  The
+  // violation report built from it needs no source file, which an importer
+  // of a module need not have (CLANG-950).
   StringRef RecordedSourceText;
   StringRef RecordedFile;
   unsigned RecordedLine = 0;
   unsigned RecordedColumn = 0;
   bool HasRecordedSource = false;
 
-  // Bitmask of semantics allowed by the label's allowed_semantics facet.
-  // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
-  // (when no label restricts) is AllValidContractSemanticsMask.  A
-  // member rather than a ContractStmtBits field, so it has a bit for every
-  // semantic value (NumContractAllowedMaskBits).
+  // The message as a string (ASTContext storage): a message that is not a
+  // string literal, evaluated, or what P3400's compute_message facet
+  // produced.
+  StringRef TransformedMessage;
+
+  // Whether this assertion is invalid: its predicate or its result name
+  // could not be built, or nothing of it could (an invalid placeholder,
+  // Sema::BuildInvalidContractStmt).  The specifier sequence holding it is
+  // invalid exactly when one of its assertions is.
+  bool Invalid = false;
+
+  // The evaluation semantics, once resolved: 0 = not yet resolved;
+  // otherwise a ContractEvaluationSemantic enum value.  A semantic is
+  // resolved once for each kind of evaluation, stored here, and used from
+  // here (resolveCachedSemantic).
+  mutable uint8_t CachedRuntimeSemantic = 0;
+  mutable uint8_t CachedCESemantic = 0;
+
+  // P4451: the semantics this assertion may be evaluated with (bit N set
+  // means ContractEvaluationSemantic(N) is allowed); a terminating
+  // assertion's are TerminatingContractSemanticsMask, and P3400's label's
+  // allowed_semantics facet narrows them.  The default, no restriction, is
+  // AllValidContractSemanticsMask.  A member rather than a ContractStmtBits
+  // field, so it has a bit for every semantic value
+  // (NumContractAllowedMaskBits).
   uint16_t AllowedMask = AllValidContractSemanticsMask;
   static_assert(NumContractAllowedMaskBits == 16,
                 "AllowedMask holds NumContractAllowedMaskBits bits");
 
-  // Lazily-resolved evaluation semantics.  0 = not yet resolved;
-  // otherwise a ContractEvaluationSemantic enum value (cached).
-  mutable uint8_t CachedRuntimeSemantic = 0;
-  mutable uint8_t CachedCESemantic = 0;
+  // P3595: the caller-side semantic, once resolved (0 = not yet).
   mutable uint8_t CachedCallerSemantic = 0;
+
   // D4405: the semantic of the analysis evaluation, resolved with the
   // callee-side runtime semantic (0 = not yet), and the one the label's
   // analysis_semantic facet gives it (step 3), which is the label's and so,
@@ -1211,6 +1301,23 @@ private:
   uint8_t LabelAnalysis =
       static_cast<uint8_t>(ContractEvaluationSemantic::Ignore);
 
+  // P3400: the comment the label's compute_comment facet produced
+  // (ASTContext storage).
+  StringRef TransformedComment;
+
+  // P3400: the functions through which the runtime calls the label's local
+  // violation handler and query facets, synthesized by Sema when it detects
+  // the facet (null when the label has none).  CodeGen has no Sema, so the
+  // call -- overload resolution, default arguments, result conversion -- is
+  // built there and only emitted here.
+  FunctionDecl *LocalHandlerFn = nullptr;
+  FunctionDecl *QueryFn = nullptr;
+
+public:
+  // P3595: the raw selector values a dynamic table covers: every semantic.
+  static constexpr unsigned NumDynRawSemantics = LastContractEvaluationSemantic;
+
+private:
   // P3595 dynamic (link-/run-time) evaluation-semantic selection.
   //
   // When a labeled contract's runtime resolution matches a config entry with an
@@ -1231,26 +1338,12 @@ private:
   // and the label are applied: what the selector's weak default returns.
   ContractEvaluationSemantic DynConfigured =
       static_cast<ContractEvaluationSemantic>(0);
-
-  // Whether this assertion is invalid: its predicate or its result name
-  // could not be built, or nothing of it could (an invalid placeholder,
-  // Sema::BuildInvalidContractStmt).  The specifier sequence holding it is
-  // invalid exactly when one of its assertions is.
-  bool Invalid = false;
   // T(R) for each raw selector value R in Ignore..Diagnose (1..9),
   // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
   // the sentinel 0 when R's transform is disallowed (codegen maps 0 to a
   // runtime enforced violation).  An R the contract does not allow is first
   // adjusted to the allowed set, so it is not by itself disallowed.
   uint8_t DynTable[NumDynRawSemantics] = {};
-
-  // P3400: the functions through which the runtime calls the label's local
-  // violation handler and query facets, synthesized by Sema when it detects
-  // the facet (null when the label has none).  CodeGen has no Sema, so the
-  // call -- overload resolution, default arguments, result conversion -- is
-  // built there and only emitted here.
-  FunctionDecl *LocalHandlerFn = nullptr;
-  FunctionDecl *QueryFn = nullptr;
 
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
@@ -1266,8 +1359,11 @@ private:
   // assertion's children in that order: each optional one has a slot only
   // when its bit says it is present.
   enum class SubStmtKind {
+    // P3400: the label.
     Label,
+    // P4283: the requires-clause.
     RequiresClause,
+    // P3098: the captures.
     Captures,
     ResultName,
     Cond,
@@ -1276,12 +1372,15 @@ private:
 
   unsigned getSubStmtIndex(SubStmtKind K) const {
     unsigned I = 0;
+    // P3400: the label comes first.
     if (K == SubStmtKind::Label)
       return I;
     I += ContractStmtBits.HasLabel;
+    // P4283: the requires-clause.
     if (K == SubStmtKind::RequiresClause)
       return I;
     I += ContractStmtBits.HasRequiresClause;
+    // P3098: the captures.
     if (K == SubStmtKind::Captures)
       return I;
     I += ContractStmtBits.HasCaptures;
@@ -1310,95 +1409,71 @@ private:
     getSubStmt(SubStmtKind::Message) = E;
   }
 
+  void copyAttrs(ArrayRef<const Attr *> Attrs) {
+    assert(Attrs.size() == NumAttrs && "wrong number of attributes");
+    std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
+  }
+
+  // P3400: the label.
   void setLabel(Expr *E) {
     assert(ContractStmtBits.HasLabel && "no label slot");
     getSubStmt(SubStmtKind::Label) = E;
   }
 
+  // P3098: the captures.
   void setCaptures(DeclStmt *D) {
     assert(ContractStmtBits.HasCaptures && "no captures slot");
     getSubStmt(SubStmtKind::Captures) = D;
   }
 
+  // P4283: the requires-clause.
   void setRequiresClause(Expr *E) {
     assert(ContractStmtBits.HasRequiresClause && "no requires clause slot");
     getSubStmt(SubStmtKind::RequiresClause) = E;
   }
 
-  void copyAttrs(ArrayRef<const Attr *> Attrs) {
-    assert(Attrs.size() == ContractStmtBits.NumAttrs &&
-           "wrong number of attributes");
-    std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
-  }
-
-  // NOTE: every Has* bit that numTrailingObjects() consults must be set
-  // before the first trailing-object access, because the offset of the
-  // const Attr * array is a function of the Stmt * count.  In particular
-  // HasRequiresClause must be correct before copyAttrs() runs, or the
-  // attributes land one slot short of where every later read looks for them.
-  ContractStmt(ContractKind CK, SourceLocation KeywordLoc, Expr *Condition,
-               DeclStmt *RN, Expr *Message = nullptr, Expr *Label = nullptr,
-               DeclStmt *Captures = nullptr, ArrayRef<const Attr *> Attrs = {},
-               bool HasRequiresClause = false)
-      : Stmt(ContractStmtClass), KeywordLoc(KeywordLoc) {
+  // Record the kind and the shape (every Has* bit numTrailingObjects()
+  // consults) before the first trailing-object access, because the offset
+  // of the const Attr * array is a function of the Stmt * count.
+  void initBits(ContractKind CK, const ContractStmtShape &Shape) {
     ContractStmtBits.ContractKind = static_cast<unsigned>(CK);
-    ContractStmtBits.HasResultName = RN != nullptr;
-    ContractStmtBits.HasMessage = Message != nullptr;
-    ContractStmtBits.HasLabel = Label != nullptr;
-    ContractStmtBits.HasCaptures = Captures != nullptr;
-    ContractStmtBits.HasRequiresClause = HasRequiresClause;
+    ContractStmtBits.HasResultName = Shape.HasResultName;
+    ContractStmtBits.HasMessage = Shape.HasMessage;
+    ContractStmtBits.PredicateCanThrow = true;
+    NumAttrs = Shape.NumAttrs;
+    // P3400: the label, and its local handler and query facets.
+    ContractStmtBits.HasLabel = Shape.HasLabel;
     ContractStmtBits.HasLocalHandler = false;
     ContractStmtBits.HasQuery = false;
-    ContractStmtBits.PredicateCanThrow = true;
+    // P3098: the captures.
+    ContractStmtBits.HasCaptures = Shape.HasCaptures;
+    // P4283: the requires-clause.
+    ContractStmtBits.HasRequiresClause = Shape.HasRequiresClause;
+    // P4451: set later, by setTerminating.
     ContractStmtBits.IsTerminating = false;
-    ContractStmtBits.NumAttrs = Attrs.size();
-    assert(ContractStmtBits.NumAttrs == Attrs.size() &&
-           "too many attributes for the NumAttrs bit-field");
-    if (RN)
-      setResultName(RN);
-    setCondition(Condition);
-    if (Message)
-      setMessage(Message);
-    if (Label)
-      setLabel(Label);
-    if (Captures)
-      setCaptures(Captures);
-    if (!Attrs.empty())
-      copyAttrs(Attrs);
   }
 
-  ContractStmt(EmptyShell Empty, ContractKind Kind, bool HasResultName,
-               bool HasMessage, bool HasLabel, bool HasCaptures,
-               bool HasRequiresClause = false, unsigned NumAttrs = 0)
+  ContractStmt(ContractKind CK, SourceLocation KeywordLoc,
+               const ContractStmtShape &Shape)
+      : Stmt(ContractStmtClass), KeywordLoc(KeywordLoc) {
+    initBits(CK, Shape);
+  }
+
+  ContractStmt(EmptyShell Empty, ContractKind Kind,
+               const ContractStmtShape &Shape)
       : Stmt(ContractStmtClass, Empty) {
-    ContractStmtBits.ContractKind = static_cast<unsigned>(Kind);
-    ContractStmtBits.HasResultName = HasResultName;
-    ContractStmtBits.HasMessage = HasMessage;
-    ContractStmtBits.HasLabel = HasLabel;
-    ContractStmtBits.HasCaptures = HasCaptures;
-    ContractStmtBits.HasRequiresClause = HasRequiresClause;
-    ContractStmtBits.HasLocalHandler = false;
-    ContractStmtBits.HasQuery = false;
-    ContractStmtBits.PredicateCanThrow = true;
-    ContractStmtBits.IsTerminating = false;
-    ContractStmtBits.NumAttrs = NumAttrs;
-    assert(ContractStmtBits.NumAttrs == NumAttrs &&
-           "too many attributes for the NumAttrs bit-field");
+    initBits(Kind, Shape);
     if (NumAttrs != 0)
       std::fill_n(getAttrPtr(), NumAttrs, nullptr);
   }
 
 public:
-  static ContractStmt *
-  Create(const ASTContext &C, ContractKind Kind, SourceLocation KeywordLoc,
-         Expr *Condition, DeclStmt *ResultName, Expr *Message = nullptr,
-         Expr *Label = nullptr, DeclStmt *Captures = nullptr,
-         ArrayRef<const Attr *> Attrs = {}, Expr *RequiresClause = nullptr);
+  static ContractStmt *Create(const ASTContext &C, ContractKind Kind,
+                              SourceLocation KeywordLoc, Expr *Condition,
+                              const ContractStmtParts &Parts = {});
 
   static ContractStmt *CreateEmpty(const ASTContext &C, ContractKind Kind,
-                                   bool HasResultName, bool HasMessage,
-                                   bool HasLabel, bool HasCaptures,
-                                   bool HasRequiresClause, unsigned NumAttrs);
+                                   const ContractStmtShape &Shape);
 
   bool hasResultName() const { return ContractStmtBits.HasResultName; }
 
@@ -1427,6 +1502,63 @@ public:
     return const_cast<ContractStmt *>(this)->getMessageExpr();
   }
 
+  /// The runtime callee-side semantic, once resolved (ensureRuntimeSemantic,
+  /// or set where a semantic is decided otherwise).
+  bool hasTransformedSemantic() const { return CachedRuntimeSemantic != 0; }
+  ContractEvaluationSemantic getTransformedSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic);
+  }
+  void setTransformedSemantic(ContractEvaluationSemantic S) {
+    CachedRuntimeSemantic = static_cast<uint8_t>(S);
+  }
+
+  /// The callee-side semantic in constant evaluation, once resolved (see
+  /// ensureCESemantic).
+  bool hasCESemantic() const { return CachedCESemantic != 0; }
+  ContractEvaluationSemantic getCESemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCESemantic);
+  }
+  void setCESemantic(ContractEvaluationSemantic S) {
+    CachedCESemantic = static_cast<uint8_t>(S);
+  }
+
+  /// Whether evaluating the predicate can throw (Sema::canThrow, computed
+  /// when the contract is built; conservatively true until then).
+  bool predicateCanThrow() const { return ContractStmtBits.PredicateCanThrow; }
+  void setPredicateCanThrow(bool V = true) {
+    ContractStmtBits.PredicateCanThrow = V;
+  }
+
+  /// The source text and presumed location recorded for this assertion in
+  /// the AST file it was read from, if any (see RecordedSourceText).
+  bool hasRecordedSource() const { return HasRecordedSource; }
+  void setRecordedSource(StringRef Text, StringRef File, unsigned Line,
+                         unsigned Column) {
+    RecordedSourceText = Text;
+    RecordedFile = File;
+    RecordedLine = Line;
+    RecordedColumn = Column;
+    HasRecordedSource = true;
+  }
+  StringRef getRecordedSourceText() const { return RecordedSourceText; }
+  StringRef getRecordedFile() const { return RecordedFile; }
+  unsigned getRecordedLine() const { return RecordedLine; }
+  unsigned getRecordedColumn() const { return RecordedColumn; }
+
+  /// The message as a string, once evaluated (see TransformedMessage).  Set
+  /// but empty is a result: test for having been set, not for being
+  /// non-empty.
+  bool hasTransformedMessage() const {
+    return TransformedMessage.data() != nullptr;
+  }
+  void setTransformedMessage(StringRef S) { TransformedMessage = S; }
+  StringRef getTransformedMessage() const { return TransformedMessage; }
+
+  /// Whether this assertion is invalid (see Invalid).
+  bool isInvalid() const { return Invalid; }
+  void setInvalid() { Invalid = true; }
+
+  /// P3400: the label.
   bool hasLabel() const { return ContractStmtBits.HasLabel; }
 
   Expr *getLabelExpr() {
@@ -1438,6 +1570,7 @@ public:
     return const_cast<ContractStmt *>(this)->getLabelExpr();
   }
 
+  /// P3098: the captures.
   bool hasCaptures() const { return ContractStmtBits.HasCaptures; }
 
   DeclStmt *getCapturesDeclStmt() {
@@ -1449,6 +1582,7 @@ public:
     return const_cast<ContractStmt *>(this)->getCapturesDeclStmt();
   }
 
+  /// P4283: the requires-clause.
   bool hasRequiresClause() const {
     return ContractStmtBits.HasRequiresClause;
   }
@@ -1462,25 +1596,23 @@ public:
     return const_cast<ContractStmt *>(this)->getRequiresClause();
   }
 
-  /// The semantics the label allows (bit N for semantic N): the
-  /// flag-independent restriction, which may include the assume bit, the
-  /// P4298 noexcept_enforce/noexcept_observe bits and the P4405
-  /// prove/diagnose bits.  The -fcontracts-allow-assume / -fcontracts-p4298
-  /// / -fcontracts-p4405 gates are applied at query time.
+  /// P4451: the semantics the assertion may be evaluated with (bit N for
+  /// semantic N): the flag-independent restriction, which a P3400 label may
+  /// narrow, and which may name semantics the flags do not make available
+  /// (gatedContractSemanticsMask is applied at query time).
   unsigned getAllowedMask() const { return AllowedMask; }
   void setAllowedMask(unsigned Mask) {
     AllowedMask = static_cast<uint16_t>(Mask & AllValidContractSemanticsMask);
   }
 
-  /// The runtime callee-side semantic, once resolved: by the label's
-  /// compute_semantic facet (Sema) or lazily (ensureRuntimeSemantic).
-  bool hasTransformedSemantic() const { return CachedRuntimeSemantic != 0; }
-  ContractEvaluationSemantic getTransformedSemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic);
-  }
-  void setTransformedSemantic(ContractEvaluationSemantic S) {
-    CachedRuntimeSemantic = static_cast<uint8_t>(S);
-  }
+  /// P4451: whether this is a terminating contract assertion marked by an
+  /// assertion-control-specifier naming std::contracts::controls::enforced
+  /// (without P3400, under which the specifier is a label instead).  Its
+  /// allowed semantics are those of P3400's
+  /// std::contracts::controls::enforced (TerminatingContractSemanticsMask);
+  /// there is no label object.
+  bool isTerminating() const { return ContractStmtBits.IsTerminating; }
+  void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 
   /// D4405: the semantic of the analysis evaluation, once resolved (with the
   /// runtime callee-side semantic: ensureAnalysisSemantic).
@@ -1501,88 +1633,6 @@ public:
     LabelAnalysis = static_cast<uint8_t>(S);
   }
 
-  /// The callee-side semantic in constant evaluation, once resolved (see
-  /// ensureCESemantic).
-  bool hasCESemantic() const { return CachedCESemantic != 0; }
-  ContractEvaluationSemantic getCESemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedCESemantic);
-  }
-  void setCESemantic(ContractEvaluationSemantic S) {
-    CachedCESemantic = static_cast<uint8_t>(S);
-  }
-
-  /// Whether the label has the P3400 local_violation_label facet.
-  bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
-  void setHasLocalHandler(bool V = true) {
-    ContractStmtBits.HasLocalHandler = V;
-  }
-
-  /// Whether the label has the P3400 queryable_label facet.
-  bool hasQuery() const { return ContractStmtBits.HasQuery; }
-  void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
-
-  /// P4451: whether this is a terminating contract assertion marked by an
-  /// assertion-control-specifier naming std::contracts::controls::enforced
-  /// (without P3400, under which the specifier is a label instead).  Its
-  /// allowed semantics are those of P3400's
-  /// std::contracts::controls::enforced (TerminatingContractSemanticsMask);
-  /// there is no label object.
-  bool isTerminating() const { return ContractStmtBits.IsTerminating; }
-  void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
-
-  /// Whether evaluating the predicate can throw (Sema::canThrow, computed
-  /// when the contract is built; conservatively true until then).
-  bool predicateCanThrow() const { return ContractStmtBits.PredicateCanThrow; }
-  void setPredicateCanThrow(bool V = true) {
-    ContractStmtBits.PredicateCanThrow = V;
-  }
-
-  /// The synthesized trampolines for those facets (see LocalHandlerFn).
-  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn; }
-  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn = FD; }
-  FunctionDecl *getQueryFn() const { return QueryFn; }
-  void setQueryFn(FunctionDecl *FD) { QueryFn = FD; }
-
-  /// The comment and message the label's compute_comment and compute_message
-  /// facets produced.  Set but empty is a result (a facet that redacts): test
-  /// for having been set, not for being non-empty.
-  bool hasTransformedComment() const {
-    return TransformedComment.data() != nullptr;
-  }
-  void setTransformedComment(StringRef S) { TransformedComment = S; }
-  StringRef getTransformedComment() const { return TransformedComment; }
-
-  /// The source text and presumed location recorded for this assertion in
-  /// the AST file it was read from, if any (see RecordedSourceText).
-  bool hasRecordedSource() const { return HasRecordedSource; }
-  void setRecordedSource(StringRef Text, StringRef File, unsigned Line,
-                         unsigned Column) {
-    RecordedSourceText = Text;
-    RecordedFile = File;
-    RecordedLine = Line;
-    RecordedColumn = Column;
-    HasRecordedSource = true;
-  }
-  StringRef getRecordedSourceText() const { return RecordedSourceText; }
-  StringRef getRecordedFile() const { return RecordedFile; }
-  unsigned getRecordedLine() const { return RecordedLine; }
-  unsigned getRecordedColumn() const { return RecordedColumn; }
-
-  bool hasTransformedMessage() const {
-    return TransformedMessage.data() != nullptr;
-  }
-  void setTransformedMessage(StringRef S) { TransformedMessage = S; }
-  StringRef getTransformedMessage() const { return TransformedMessage; }
-
-  /// The caller-side semantic, once resolved (see ensureCallerSemantic).
-  bool hasCallerSemantic() const { return CachedCallerSemantic != 0; }
-  ContractEvaluationSemantic getCallerSemantic() const {
-    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic);
-  }
-  void setCallerSemantic(ContractEvaluationSemantic S) {
-    CachedCallerSemantic = static_cast<uint8_t>(S);
-  }
-
   /// D4405: what the caller-side resolution moved into the analysis
   /// evaluation at a call (ignore, diagnose or prove), once resolved (see
   /// ensureCallerAnalysisSemantic).
@@ -1594,6 +1644,42 @@ public:
     CachedCallerAnalysis = static_cast<uint8_t>(S);
   }
 
+  /// P3400: whether the label has the local_violation_label facet.
+  bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
+  void setHasLocalHandler(bool V = true) {
+    ContractStmtBits.HasLocalHandler = V;
+  }
+
+  /// P3400: whether the label has the queryable_label facet.
+  bool hasQuery() const { return ContractStmtBits.HasQuery; }
+  void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
+
+  /// P3400: the synthesized trampolines for those facets (see
+  /// LocalHandlerFn).
+  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn; }
+  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn = FD; }
+  FunctionDecl *getQueryFn() const { return QueryFn; }
+  void setQueryFn(FunctionDecl *FD) { QueryFn = FD; }
+
+  /// P3400: the comment the label's compute_comment facet produced.  Set
+  /// but empty is a result (a facet that redacts): test for having been set,
+  /// not for being non-empty.
+  bool hasTransformedComment() const {
+    return TransformedComment.data() != nullptr;
+  }
+  void setTransformedComment(StringRef S) { TransformedComment = S; }
+  StringRef getTransformedComment() const { return TransformedComment; }
+
+  /// P3595: the caller-side semantic, once resolved (see
+  /// ensureCallerSemantic).
+  bool hasCallerSemantic() const { return CachedCallerSemantic != 0; }
+  ContractEvaluationSemantic getCallerSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic);
+  }
+  void setCallerSemantic(ContractEvaluationSemantic S) {
+    CachedCallerSemantic = static_cast<uint8_t>(S);
+  }
+
   /// P3595 dynamic (link-/run-time) evaluation-semantic selection.
   ///
   /// True when this contract's runtime semantic is chosen dynamically by
@@ -1602,10 +1688,6 @@ public:
   /// decide whether to emit the dispatch switch instead of a single-semantic
   /// check body.
   bool isDynamic() const { return DynIsDynamic; }
-
-  /// Whether this assertion is invalid (see Invalid).
-  bool isInvalid() const { return Invalid; }
-  void setInvalid() { Invalid = true; }
 
   /// The selector function's name, as getDynLinkage() says to read it: a
   /// qualified C++ name or a verbatim C symbol.  Empty unless isDynamic().
@@ -1757,8 +1839,7 @@ private:
 public:
 
   ArrayRef<const Attr *> getAttrs() const {
-    return llvm::ArrayRef(getTrailingObjects<const Attr *>(),
-                          ContractStmtBits.NumAttrs);
+    return llvm::ArrayRef(getTrailingObjects<const Attr *>(), NumAttrs);
   }
   // Access attributes of a particular type.
   template <class T> const T *getAttr() const;
@@ -1780,9 +1861,7 @@ public:
   SourceLocation getRParenLoc() const { return RParenLoc; }
   void setRParenLoc(SourceLocation L) { RParenLoc = L; }
 
-  /// The parts of the assertion, in source order: the label, the
-  /// requires-clause, the captures, the result name, the predicate and the
-  /// message, each that is present.
+  /// The parts of the assertion that are present, in source order.
   child_range children() { return getSubStmts(); }
   const_child_range children() const { return getSubStmts(); }
 

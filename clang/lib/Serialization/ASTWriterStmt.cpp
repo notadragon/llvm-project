@@ -504,21 +504,25 @@ void ASTStmtWriter::VisitDependentCoawaitExpr(DependentCoawaitExpr *E) {
 void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   VisitStmt(S);
 
+  // The bits ASTReader::ReadStmtFromStream unpacks before it creates the
+  // statement, in its order.
   CurrentPackingBits.updateBits();
   CurrentPackingBits.addBits(S->ContractStmtBits.ContractKind,
                              /*BitsWidth=*/NumContractKindBits);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
+  CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  // P3400: the label and its facets.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLabel);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLocalHandler);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
+  // P3098: the captures.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
+  // P4283: the requires-clause.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasRequiresClause);
-  CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  // P4451: terminating.
   CurrentPackingBits.addBit(S->ContractStmtBits.IsTerminating);
   Record.push_back(S->getAttrs().size());
-  Record.push_back(S->getAllowedMask());
-  Record.push_back(static_cast<unsigned>(S->getLabelAnalysisSemantic()));
 
   Record.AddSourceLocation(S->getKeywordLoc());
   Record.AddSourceLocation(S->getRParenLoc());
@@ -527,22 +531,35 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddStmt(S->getContractResultBindingDeclStmt());
   if (S->hasMessage())
     Record.AddStmt(S->getMessageExpr());
-  if (S->hasLabel())
-    Record.AddStmt(S->getLabelExpr());
-  if (S->hasCaptures())
-    Record.AddStmt(S->getCapturesDeclStmt());
-  if (S->hasRequiresClause())
-    Record.AddStmt(S->getRequiresClause());
   Record.AddAttributes(S->getAttrs());
-  Record.push_back(S->hasTransformedComment());
-  Record.AddString(S->getTransformedComment());
   Record.push_back(S->hasTransformedMessage());
   Record.AddString(S->getTransformedMessage());
+  Record.push_back(S->isInvalid());
+
+  // P3400: the label, the comment its facet produced, and the trampolines
+  // of its local handler and query facets.
+  if (S->hasLabel())
+    Record.AddStmt(S->getLabelExpr());
+  Record.push_back(S->hasTransformedComment());
+  Record.AddString(S->getTransformedComment());
   if (S->hasLocalHandler())
     Record.AddDeclRef(S->getLocalHandlerFn());
   if (S->hasQuery())
     Record.AddDeclRef(S->getQueryFn());
-  Record.push_back(S->isInvalid());
+
+  // P3098: the captures.
+  if (S->hasCaptures())
+    Record.AddStmt(S->getCapturesDeclStmt());
+
+  // P4283: the requires-clause.
+  if (S->hasRequiresClause())
+    Record.AddStmt(S->getRequiresClause());
+
+  // P4451: the semantics the assertion may be evaluated with.
+  Record.push_back(S->getAllowedMask());
+
+  // D4405: the semantic the label's analysis_semantic facet gives.
+  Record.push_back(static_cast<unsigned>(S->getLabelAnalysisSemantic()));
 
   // P3595 dynamic selection: the resolved descriptor + precomputed transform
   // table are computed in Sema (applyLabelFacets) and cannot be recomputed

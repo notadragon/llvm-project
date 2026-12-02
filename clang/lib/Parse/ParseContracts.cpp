@@ -846,10 +846,18 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
   }
 
-  StmtResult Res = Actions.ActOnContractAssert(
-      CK, KeywordLoc, Cond.get(), RND, CXX11Attrs, MessageExpr.get(),
-      LabelExpr.get(), CapturesDeclStmt, RequiresClauseExpr.get(),
-      IsTerminating);
+  ContractStmtParts Parts;
+  Parts.Message = MessageExpr.get();
+  // P3400: the label.
+  Parts.Label = LabelExpr.get();
+  // P3098: the captures.
+  Parts.Captures = CapturesDeclStmt;
+  // P4283: the requires-clause.
+  Parts.RequiresClause = RequiresClauseExpr.get();
+  // P4451: terminating.
+  Parts.IsTerminating = IsTerminating;
+  StmtResult Res = Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
+                                               CXX11Attrs, Parts);
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {
     CS->setRParenLoc(T.getCloseLocation());
     if (IsInvalid)

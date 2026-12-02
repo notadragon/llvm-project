@@ -2955,16 +2955,19 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     Indent();
   OS << Node->getContractKindString();
 
-  // Then the label (if present), or P4451's assertion-control-specifier,
-  // which keeps no expression: printed with the qualified name, which names
-  // the label wherever <contracts> is included...
+  // Then the P3400 label (if present)...
   if (Node->hasLabel()) {
     OS << "<";
     PrintExpr(Node->getLabelExpr());
     OS << ">";
-  } else if (Node->isTerminating()) {
-    OS << "<std::contracts::controls::enforced>";
   }
+
+  // ...or P4451's assertion-control-specifier, which keeps no expression (an
+  // assertion is terminating only without P3400): printed with the
+  // qualified name, which names the label wherever <contracts> is
+  // included...
+  if (Node->isTerminating())
+    OS << "<std::contracts::controls::enforced>";
 
   // Then the P4283 requires-clause (if present)...
   if (Expr *RC = Node->getRequiresClause()) {

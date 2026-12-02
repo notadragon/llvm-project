@@ -325,3 +325,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1, /^contractAnalysisStronger\(ContractEvaluationSemantic A,$/, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask, /^contractConstantEvaluationSemantic\(ContractEvaluationSemantic S\) \{$/
 - clang/test/Contracts/p4451-prove.cpp : *
 - clang/test/Contracts/Runnable/p4451-prove-run.cpp : *
+- clang/include/clang/AST/StmtCXX.h : /^  \/\/ analysis_semantic facet gives it \(step 3\), which is the label's and so,$/, /^  bool hasCallerAnalysisSemantic\(\) const \{ return CachedCallerAnalysis != 0; \}$/
+- clang/lib/AST/ASTImporter.cpp : #11:8
+- clang/lib/Serialization/ASTWriterStmt.cpp : #0:10
+- clang/lib/Serialization/ASTReaderStmt.cpp : #1:5

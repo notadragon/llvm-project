@@ -923,6 +923,14 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasMessage : 1;
 
+    // Whether evaluating the predicate can throw, as Sema::canThrow answers
+    // it when the contract is built (true until then).  CodeGen guards the
+    // predicate for an evaluation_exception violation only if it can.
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned PredicateCanThrow : 1;
+
+    // P3400: whether the assertion has a label, and whether the label has
+    // the local_violation_label and queryable_label facets.
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasLabel : 1;
 
@@ -932,27 +940,19 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasQuery : 1;
 
+    // P3098: whether the postcondition has captures.
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasCaptures : 1;
 
+    // P4283: whether the assertion has a requires-clause.
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasRequiresClause : 1;
-
-    // Whether evaluating the predicate can throw, as Sema::canThrow answers
-    // it when the contract is built (true until then).  CodeGen guards the
-    // predicate for an evaluation_exception violation only if it can.
-    LLVM_PREFERRED_TYPE(bool)
-    unsigned PredicateCanThrow : 1;
 
     // P4451: whether the assertion has an assertion-control-specifier
     // naming std::contracts::controls::enforced without P3400 (with P3400
     // it is a label).
     LLVM_PREFERRED_TYPE(bool)
     unsigned IsTerminating : 1;
-
-    enum { NumContractStmtBits = 11 };
-
-    unsigned NumAttrs : 32 - NumStmtBits - NumContractStmtBits;
   };
 
   class CXXNewExprBitfields {

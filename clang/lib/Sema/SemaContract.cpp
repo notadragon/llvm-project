@@ -65,10 +65,7 @@ public:
     // hold.  An on-stack shell with no storage for its children was walked
     // past its end there (CLANG-937).
     Expr *StandIn = Cond ? Cond : S.BuildInvalidContractCondition(Loc, Loc);
-    ContractStmt *Dummy = ContractStmt::Create(
-        S.Context, CK, Loc, StandIn, /*ResultName=*/nullptr,
-        /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,
-        /*Attrs=*/{}, /*RequiresClause=*/nullptr);
+    ContractStmt *Dummy = ContractStmt::Create(S.Context, CK, Loc, StandIn);
     // [dcl.attr.likelihood]: the likelihood attributes apply to labels and
     // statements, and this attribute-specifier-seq appertains to the
     // contract assertion, not to a statement (one written before
@@ -2407,13 +2404,8 @@ static bool hasNonTemplateRequiresClause(Sema &S, const ContractStmt *CS) {
 }
 
 StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
-                                   Expr *Cond, DeclStmt *RND, Expr *Message,
-                                   Expr *Label, DeclStmt *Captures,
-                                   ArrayRef<const Attr *> Attrs,
-                                   Expr *RequiresClause, bool IsTerminating) {
-  StmtResult Res =
-      ContractStmt::Create(Context, CK, KeywordLoc, Cond, RND, Message, Label,
-                           Captures, Attrs, RequiresClause);
+                                   Expr *Cond, const ContractStmtParts &Parts) {
+  StmtResult Res = ContractStmt::Create(Context, CK, KeywordLoc, Cond, Parts);
 
   // P4451: a terminating contract assertion may use exactly the semantics
   // P3400's std::contracts::controls::enforced allows, so a configured,
@@ -2421,7 +2413,7 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
   // adjusted as it is for that label; set before the resolution below reads
   // the mask.  No label object is involved, so the violation is reported as
   // an unlabelled assertion's.
-  if (IsTerminating)
+  if (Parts.IsTerminating)
     if (auto *CS = Res.getAs<ContractStmt>()) {
       CS->setTerminating();
       CS->setAllowedMask(TerminatingContractSemanticsMask);
@@ -2526,9 +2518,7 @@ void Sema::populateContractSemanticState(ContractStmt *CS) {
 StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
                                      Expr *Cond, ContractResultBindingDecl *RND,
                                      ParsedAttributes &ContractAttrs,
-                                     Expr *MessageExpr, Expr *LabelExpr,
-                                     DeclStmt *Captures, Expr *RequiresClause,
-                                     bool IsTerminating) {
+                                     ContractStmtParts Parts) {
 
   // A contract condition is a full-expression and, like any other, must not
   // contain an unexpanded parameter pack.  Diagnose this here on the primary
@@ -2541,52 +2531,44 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   if (Cond && DiagnoseUnexpandedParameterPack(Cond))
     return StmtError();
 
-  DeclStmt *RNDStmt = nullptr;
+  Parts.ResultName = nullptr;
   if (RND) {
     StmtResult NewDeclStmt = ActOnDeclStmt(
         ConvertDeclToDeclGroup(RND), RND->getLocation(), RND->getLocation());
 
     if (NewDeclStmt.isInvalid())
       return StmtError();
-    RNDStmt = NewDeclStmt.getAs<DeclStmt>();
+    Parts.ResultName = NewDeclStmt.getAs<DeclStmt>();
   }
 
   auto BuiltAttrs = SemaContractHelper::buildAttributesWithDummyNode(
       *this, ContractAttrs, CK, KeywordLoc, Cond);
+  Parts.Attrs = BuiltAttrs;
 
-  if (MessageExpr) {
+  if (Parts.Message) {
     for (auto *A : BuiltAttrs) {
       if (isa<ContractMessageAttr>(A)) {
-        Diag(MessageExpr->getBeginLoc(),
+        Diag(Parts.Message->getBeginLoc(),
              diag::err_contract_message_and_attribute);
-        MessageExpr = nullptr;
+        Parts.Message = nullptr;
         break;
       }
     }
   }
 
-  StmtResult Res =
-      BuildContractStmt(CK, KeywordLoc, Cond, RNDStmt, MessageExpr, LabelExpr,
-                        Captures, BuiltAttrs, RequiresClause, IsTerminating);
+  StmtResult Res = BuildContractStmt(CK, KeywordLoc, Cond, Parts);
 
   if (Res.isInvalid())
     return StmtError();
 
-  if (auto *CS = Res.getAs<ContractStmt>()) {
-    // P4283: Diagnose requires clause on non-templated function.
-    // BuildContractStmt skipped label-facet / dynamic-descriptor population
-    // for exactly this condition, so no populated state is discarded here.
-    if (hasNonTemplateRequiresClause(*this, CS)) {
-      Diag(CS->getRequiresClause()->getBeginLoc(),
-           diag::err_contract_requires_clause_non_template);
-      return StmtError();
-    }
-
-    // NOTE: label-facet application and P3595 dynamic-descriptor population no
-    // longer happen here.  They are performed in Sema::BuildContractStmt (the
-    // shared hook run by both this primary-parse path and the template-
-    // instantiation path in TreeTransform::RebuildContractStmt) so that
-    // instantiated contracts get the same dynamic/facet state.
+  // P4283: Diagnose requires clause on non-templated function.
+  // BuildContractStmt skipped label-facet / dynamic-descriptor population
+  // for exactly this condition, so no populated state is discarded here.
+  if (auto *CS = Res.getAs<ContractStmt>();
+      CS && hasNonTemplateRequiresClause(*this, CS)) {
+    Diag(CS->getRequiresClause()->getBeginLoc(),
+         diag::err_contract_requires_clause_non_template);
+    return StmtError();
   }
 
   if (RND && RND->getType()->isUndeducedAutoType()) {
@@ -4199,10 +4181,7 @@ Expr *Sema::BuildInvalidContractCondition(SourceLocation Begin,
 ContractStmt *Sema::BuildInvalidContractStmt(ContractKind CK,
                                              SourceLocation KeywordLoc) {
   Expr *Cond = BuildInvalidContractCondition(KeywordLoc, KeywordLoc);
-  ContractStmt *CS = ContractStmt::Create(
-      Context, CK, KeywordLoc, Cond, /*ResultName=*/nullptr,
-      /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,
-      /*Attrs=*/{}, /*RequiresClause=*/nullptr);
+  ContractStmt *CS = ContractStmt::Create(Context, CK, KeywordLoc, Cond);
   CS->setInvalid();
   return CS;
 }

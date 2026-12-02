@@ -142,23 +142,23 @@ exists too.
 
 ## clang/lib/Sema/TreeTransform.h#3
 
-`TransformContractStmt` is one 206-line function that instantiates every
-part of a contract, so the base facility owns most of it.  P4283's share is
-self-contained: declaring `RequiresClause`, transforming it, and discarding
-the whole contract when a non-dependent clause is unsatisfied.
+`TransformContractStmt` instantiates every part of a contract, so the base
+facility owns its frame: the attributes, the result name, the predicate and
+the message, and `RebuildContractStmt` as the common exit.  Each later
+paper's part is a block of its own, filling its field of the
+`ContractStmtParts` the exit passes on (DECISIONS.md E247): P4283's check of
+the requires-clause up front (an unsatisfied one discards the assertion)
+and its transform near the end are `4600-p4283`'s, P3098's captures
+`4000-p3098`'s, P3400's label `4200-p3400-core`'s, and P4451's terminating
+flag `1500-p4451`'s.
 
-The tail after the cut is base again, because `RebuildContractStmt` is the
-common exit.  **It reads `RequiresClause`, which the P4283 piece declares**,
-so the base piece standing alone needs that argument stubbed as `nullptr`;
-that is recorded as the compile gap of `1080-p2900-base-sema-templates`.
-
-Not cut here, and owed: the same function's P3400 label transform (the
-`EnterExpressionEvaluationContext ConstCtx` block that transforms
-`S->getLabelExpr()`) is still inside the base piece.  It is inert without
-P3400 -- the label expression is simply absent -- so it is imprecision
-rather than breakage.
-
-- +/^  Expr \*RequiresClause = nullptr;$/
+- +/^  \/\/ P4283: the requires-clause is checked first, as constraints are, so that$/
+- +/^  Sema::ContractScopeRAII ContractScope\(getSema\(\), S->getContractKind\(\),$/
+- +/^  \/\/ Transform captures before the condition -- the condition may$/
+- +/^  Expr \*Cond = S->getCond\(\);$/
+- +/^  if \(S->hasLabel\(\)\) \{$/
+- +/^  \/\/ A satisfied requires-clause is kept as substituted, or as .true. where an$/
+- +/^  \/\/ P4451: whether the assertion is terminating\.$/
 - +/^  StmtResult Result = getDerived\(\)\.RebuildContractStmt\($/
 
 ## clang/lib/Frontend/InitPreprocessor.cpp#0
@@ -301,10 +301,13 @@ the AST's contract folding, which the address-of check uses, is
 
 `ActOnContractAssert` rejects a syntactic message together with
 `[[clang::contract_message]]`, a check that belongs with the attribute in
-`2400-p3595`.
+`2400-p3595`.  The rejection of a requires-clause on a non-templated
+function is `4600-p4283`'s.
 
-- +/^  if \(MessageExpr\) \{$/
-- +/^  StmtResult Res =$/
+- +/^  if \(Parts\.Message\) \{$/
+- +/^  StmtResult Res = BuildContractStmt\(CK, KeywordLoc, Cond, Parts\);$/
+- +/^  \/\/ P4283: Diagnose requires clause on non-templated function\.$/
+- +/^  if \(RND && RND->getType\(\)->isUndeducedAutoType\(\)\) \{$/
 
 ## clang/lib/Sema/SemaContract.cpp#0.59
 
@@ -610,6 +613,194 @@ noexcept semantics are `4800-p4298`'s.
 
 - +/^  case NoexceptEnforce:$/
 - +/^  default:$/
+
+## clang/include/clang/AST/StmtCXX.h#2.1
+
+`ContractStmtParts`, the optional parts of an assertion that `Create` and the Sema entry points take: the base facility's fields, and one per later paper (DECISIONS.md E247) -- P3400's label `4200-p3400-core`'s, P3098's captures `4000-p3098`'s, P4283's requires-clause `4600-p4283`'s, P4451's terminating flag `1500-p4451`'s.
+
+- +/^  \/\/ P3400: the label, an assertion\-control expression\.$/
+- +/^  \/\/ P3098: a postcondition's captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/ P4451: whether the assertion has an assertion\-control\-specifier naming$/
+- +/^\};$/
+
+## clang/include/clang/AST/StmtCXX.h#2.2
+
+`ContractStmtShape`, what `CreateEmpty` allocates room for: as `ContractStmtParts`.
+
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^\};$/
+
+## clang/include/clang/AST/StmtCXX.h#2.4
+
+`ContractStmt`'s private members.  The base facility's: the predicate, result name, message and attributes, the recorded source, and the resolved runtime and constant-evaluation semantics.  Each later paper's trailing-object slot is a line of its own in `numSubStmts`, `shapeOf` and `getShape` (DECISIONS.md E247), and its state a block of its own: P4451's allowed-semantics mask `1500-p4451`'s, P3595's caller-side semantic `2400-p3595`'s, D4405's analysis semantics `4930-p4405-analysis`'s, P3400's label slot, facet trampolines and transformed comment `4200-p3400-core`'s, P3098's captures slot `4000-p3098`'s, P4283's requires-clause slot `4600-p4283`'s.
+
+- +/^    \/\/ P3400: the label\.$/#1
+- +/^    \/\/ P3098: the captures\.$/#1
+- +/^    \/\/ P4283: the requires\-clause\.$/#1
+- +/^    return N;$/
+- +/^    \/\/ P3400: the label\.$/#2
+- +/^    \/\/ P3098: the captures\.$/#2
+- +/^    \/\/ P4283: the requires\-clause\.$/#2
+- +/^    return Shape;$/#1
+- +/^    \/\/ P3400: the label\.$/#3
+- +/^    \/\/ P3098: the captures\.$/#3
+- +/^    \/\/ P4283: the requires\-clause\.$/#3
+- +/^    return Shape;$/#2
+- +/^  \/\/ P4451: the semantics this assertion may be evaluated with \(bit N set$/
+- +/^  \/\/ P3595: the caller\-side semantic, once resolved \(0 = not yet\)\.$/
+- +/^  \/\/ D4405: the semantic of the analysis evaluation, resolved with the$/
+- +/^  \/\/ P3400: the comment the label's compute_comment facet produced$/
+
+## clang/include/clang/AST/StmtCXX.h#2.6
+
+More of `ContractStmt`'s private members: P3595's dynamic-selection state is `2400-p3595`'s; the sub-statement layout, the setters, `initBits` and the constructors are the base facility's, with each later paper's slot, setter and bits in lines of its own, owned as in `#2.4`.
+
+- +/^  \/\/ P3595 dynamic \(link\-\/run\-time\) evaluation\-semantic selection\.$/
+- +/^  ArrayRef<Stmt \*> getSubStmts\(\) const \{$/
+- +/^    \/\/ P3400: the label\.$/
+- +/^    \/\/ P4283: the requires\-clause\.$/#1
+- +/^    \/\/ P3098: the captures\.$/#1
+- +/^    ResultName,$/
+- +/^    \/\/ P3400: the label comes first\.$/
+- +/^    \/\/ P4283: the requires\-clause\.$/#2
+- +/^    \/\/ P3098: the captures\.$/#2
+- +/^    if \(K == SubStmtKind::ResultName\)$/
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/ Record the kind and the shape \(every Has\* bit numTrailingObjects\(\)$/
+- +/^    \/\/ P3400: the label, and its local handler and query facets\.$/
+- +/^    \/\/ P3098: the captures\.$/#3
+- +/^    \/\/ P4283: the requires\-clause\.$/#3
+- +/^    \/\/ P4451: set later, by setTerminating\.$/
+- +/^  \}$/#11
+
+## clang/include/clang/AST/StmtCXX.h#2.7
+
+`ContractStmt`'s public interface.  The base facility's accessors come first; each later paper's follow as blocks of their own, owned as in `#2.4`.
+
+- +/^  \/\/\/ P3400: the label\.$/
+- +/^  \/\/\/ P3098: the captures\.$/
+- +/^  \/\/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/\/ P4451: the semantics the assertion may be evaluated with \(bit N for$/
+- +/^  \/\/\/ D4405: the semantic of the analysis evaluation, once resolved \(with the$/
+- +/^  \/\/\/ P3400: whether the label has the local_violation_label facet\.$/
+- +/^  \/\/\/ P3595: the caller\-side semantic, once resolved \(see$/
+- +/^  \/\/\/ The keyword spelling of a contract kind: pre, post, contract_assert, or$/
+
+## clang/include/clang/AST/Stmt.h#1
+
+`ContractStmtBitfields`: the base facility's bits, and each later paper's as lines of their own (DECISIONS.md E247) -- P3400's label and facet bits `4200-p3400-core`'s, P3098's captures bit `4000-p3098`'s, P4283's requires-clause bit `4600-p4283`'s, P4451's terminating bit `1500-p4451`'s.
+
+- +/^    \/\/ P3400: whether the assertion has a label, and whether the label has$/
+- +/^    \/\/ P3098: whether the postcondition has captures\.$/
+- +/^    \/\/ P4283: whether the assertion has a requires\-clause\.$/
+- +/^    \/\/ P4451: whether the assertion has an assertion\-control\-specifier$/
+- +/^  \};$/
+
+## clang/lib/AST/StmtCXX.cpp#1.1
+
+`ContractStmt::Create` is the base facility's; storing each later paper's part is a statement of its own, owned by that paper's commit.
+
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  return CS;$/
+
+## clang/lib/AST/ASTImporter.cpp#11
+
+`VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
+
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/ P3400: the trampolines of the label's local handler and query facets\.$/
+- +/^  if \(Err\)$/
+- +/^  \/\/ P3400: the label's facets, and the comment they produced\.$/
+- +/^  \/\/ P4451: the allowed semantics, and whether the assertion is terminating\.$/
+- +/^  \/\/ D4405: the analysis evaluation's semantics\.$/
+- +/^  \/\/ P3595: the caller\-side semantic, and the dynamic selection\.$/
+- +/^  return ToCS;$/
+
+## clang/lib/Serialization/ASTWriterStmt.cpp#0
+
+`VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
+
+- +/^  \/\/ P3400: the label and its facets\.$/
+- +/^  \/\/ P3098: the captures\.$/#1
+- +/^  \/\/ P4283: the requires\-clause\.$/#1
+- +/^  \/\/ P4451: terminating\.$/
+- +/^  Record\.push_back\(S\->getAttrs\(\)\.size\(\)\);$/
+- +/^  \/\/ P3400: the label, the comment its facet produced, and the trampolines$/
+- +/^  \/\/ P3098: the captures\.$/#2
+- +/^  \/\/ P4283: the requires\-clause\.$/#2
+- +/^  \/\/ P4451: the semantics the assertion may be evaluated with\.$/
+- +/^  \/\/ D4405: the semantic the label's analysis_semantic facet gives\.$/
+- +/^  \/\/ P3595 dynamic selection: the resolved descriptor \+ precomputed transform$/
+- +/^  \/\/ The predicate's text and the assertion's presumed location, which the$/
+
+## clang/lib/Serialization/ASTReaderStmt.cpp#1
+
+`VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
+
+- +/^  \/\/ P3400: the label, the comment its facet produced, and the trampolines$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/ P4451: the semantics the assertion may be evaluated with\.$/
+- +/^  \/\/ D4405: the semantic the label's analysis_semantic facet gives\.$/
+- +/^  \/\/ P3595 dynamic selection: restore the descriptor \+ precomputed transform$/
+- +/^  \/\/ The recorded predicate text and presumed location \(CLANG\-950\)\.$/
+
+## clang/lib/Serialization/ASTReaderStmt.cpp#2
+
+Reading a `ContractStmt`'s packed bits before creating it: as `#1`.
+
+- +/^      \/\/ P3400: the label and its facets\.$/
+- +/^      \/\/ P3098: the captures\.$/
+- +/^      \/\/ P4283: the requires\-clause\.$/
+- +/^      \/\/ P4451: terminating\.$/#1
+- +/^      Shape\.NumAttrs = Record\[ASTStmtReader::NumStmtFields \+ 1\];$/
+- +/^      \/\/ P3400: the label's facets\.$/
+- +/^      \/\/ P4451: terminating\.$/#2
+- +/^      break;$/
+
+## clang/include/clang/AST/RecursiveASTVisitor.h#3
+
+Traversing a `ContractStmt`: as `ASTImporter.cpp#11`.
+
+- +/^  if \(Expr \*Label = S\->getLabelExpr\(\)\)$/
+- +/^  if \(Expr \*Req = S\->getRequiresClause\(\)\)$/
+- +/^  if \(DeclStmt \*Captures = S\->getCapturesDeclStmt\(\)\)$/
+- +/^  if \(S\->hasResultName\(\)\) \{$/
+
+## clang/lib/AST/StmtPrinter.cpp#1
+
+Printing a `ContractStmt`: as `ASTImporter.cpp#11`.
+
+- +/^  \/\/ Then the P3400 label \(if present\)\.\.\.$/
+- +/^  \/\/ \.\.\.or P4451's assertion\-control\-specifier, which keeps no expression \(an$/
+- +/^  \/\/ Then the P4283 requires\-clause \(if present\)\.\.\.$/
+- +/^  \/\/ Then any attributes\.\.\.$/
+- +/^  \/\/ Then the P3098 postcondition captures \(if present\), as DeclPrinter$/
+- +/^  OS << "\(";$/
+
+## clang/lib/AST/StmtProfile.cpp#1
+
+Profiling a `ContractStmt`: as `ASTImporter.cpp#11`.
+
+- +/^  ID\.AddBoolean\(S\->hasLabel\(\)\);$/
+- +/^  ID\.AddBoolean\(S\->isTerminating\(\)\);$/
+- +/^\}$/
+
+## clang/lib/AST/ODRHash.cpp#2
+
+Hashing a function's contracts: whether an assertion is terminating is `1500-p4451`'s.
+
+- +/^      AddBoolean\(CS\->isTerminating\(\)\);$/
+- +/^      AddStmt\(CS\->getCond\(\)\);$/
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
 

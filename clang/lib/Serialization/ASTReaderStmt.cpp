@@ -520,9 +520,6 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   // trailing objects are present) before the object exists to visit.
   Record.skipInts(1);
   unsigned NumAttrs = Record.readInt();
-  S->setAllowedMask(Record.readInt());
-  S->setLabelAnalysisSemantic(
-      static_cast<ContractEvaluationSemantic>(Record.readInt()));
 
   S->KeywordLoc = Record.readSourceLocation();
   S->RParenLoc = Record.readSourceLocation();
@@ -531,32 +528,45 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
     S->setResultName(cast<DeclStmt>(Record.readStmt()));
   if (S->hasMessage())
     S->setMessage(Record.readExpr());
-  if (S->hasLabel())
-    S->setLabel(Record.readExpr());
-  if (S->hasCaptures())
-    S->setCaptures(cast<DeclStmt>(Record.readStmt()));
-  if (S->hasRequiresClause())
-    S->setRequiresClause(Record.readExpr());
   AttrVec Attrs;
   Record.readAttributes(Attrs);
   assert(Attrs.size() == NumAttrs);
   ((void)NumAttrs);
   S->copyAttrs(Attrs);
-
-  bool HasTC = Record.readInt();
-  std::string TC = Record.readString();
-  if (HasTC)
-    S->setTransformedComment(Record.getContext().backupStr(TC));
   bool HasTM = Record.readInt();
   std::string TM = Record.readString();
   if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
+  if (Record.readInt())
+    S->setInvalid();
+
+  // P3400: the label, the comment its facet produced, and the trampolines
+  // of its local handler and query facets.
+  if (S->hasLabel())
+    S->setLabel(Record.readExpr());
+  bool HasTC = Record.readInt();
+  std::string TC = Record.readString();
+  if (HasTC)
+    S->setTransformedComment(Record.getContext().backupStr(TC));
   if (S->hasLocalHandler())
     S->setLocalHandlerFn(readDeclAs<FunctionDecl>());
   if (S->hasQuery())
     S->setQueryFn(readDeclAs<FunctionDecl>());
-  if (Record.readInt())
-    S->setInvalid();
+
+  // P3098: the captures.
+  if (S->hasCaptures())
+    S->setCaptures(cast<DeclStmt>(Record.readStmt()));
+
+  // P4283: the requires-clause.
+  if (S->hasRequiresClause())
+    S->setRequiresClause(Record.readExpr());
+
+  // P4451: the semantics the assertion may be evaluated with.
+  S->setAllowedMask(Record.readInt());
+
+  // D4405: the semantic the label's analysis_semantic facet gives.
+  S->setLabelAnalysisSemantic(
+      static_cast<ContractEvaluationSemantic>(Record.readInt()));
 
   // P3595 dynamic selection: restore the descriptor + precomputed transform
   // table written by ASTStmtWriter::VisitContractStmt.
@@ -4702,29 +4712,35 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       break;
 
     case STMT_CXX_CONTRACT: {
+      // The bits ASTStmtWriter::VisitContractStmt packs, in its order.
       BitsUnpacker ContractBits(Record[ASTStmtReader::NumStmtFields]);
       ContractKind CK = static_cast<ContractKind>(
           ContractBits.getNextBits(NumContractKindBits));
-      bool HasResultName = ContractBits.getNextBit();
-      bool HasMessage = ContractBits.getNextBit();
-      bool HasLabel = ContractBits.getNextBit();
+      ContractStmtShape Shape;
+      Shape.HasResultName = ContractBits.getNextBit();
+      Shape.HasMessage = ContractBits.getNextBit();
+      bool PredicateCanThrow = ContractBits.getNextBit();
+      // P3400: the label and its facets.
+      Shape.HasLabel = ContractBits.getNextBit();
       bool HasLocalHandler = ContractBits.getNextBit();
       bool HasQuery = ContractBits.getNextBit();
-      bool HasCaptures = ContractBits.getNextBit();
-      bool HasRequiresClause = ContractBits.getNextBit();
-      bool PredicateCanThrow = ContractBits.getNextBit();
+      // P3098: the captures.
+      Shape.HasCaptures = ContractBits.getNextBit();
+      // P4283: the requires-clause.
+      Shape.HasRequiresClause = ContractBits.getNextBit();
+      // P4451: terminating.
       bool IsTerminating = ContractBits.getNextBit();
 
-      unsigned NumAttrs = Record[ASTStmtReader::NumStmtFields + 1];
+      Shape.NumAttrs = Record[ASTStmtReader::NumStmtFields + 1];
 
-      S = ContractStmt::CreateEmpty(Context, CK, HasResultName, HasMessage,
-                                    HasLabel, HasCaptures, HasRequiresClause,
-                                    NumAttrs);
+      S = ContractStmt::CreateEmpty(Context, CK, Shape);
+      cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      // P3400: the label's facets.
       if (HasLocalHandler)
         cast<ContractStmt>(S)->setHasLocalHandler(true);
       if (HasQuery)
         cast<ContractStmt>(S)->setHasQuery(true);
-      cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      // P4451: terminating.
       cast<ContractStmt>(S)->setTerminating(IsTerminating);
       break;
     }

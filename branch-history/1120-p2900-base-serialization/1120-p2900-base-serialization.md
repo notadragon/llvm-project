@@ -67,12 +67,11 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/include/clang/Serialization/ASTBitCodes.h : *
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #3, #4
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
-- clang/lib/AST/ODRHash.cpp : *
+- clang/lib/AST/ODRHash.cpp : #0, #1, #2:0, #2:2
 - clang/lib/Serialization/ASTCommon.cpp : *
 - clang/lib/Serialization/ASTReaderDecl.cpp : #0, #1, #2, #3, #4, #8, #9, #11
-- clang/lib/Serialization/ASTReaderStmt.cpp : *
+- clang/lib/Serialization/ASTReaderStmt.cpp : #0, #1:0, #1:7, #2:0, #2:5, #2:8
 - clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #7
-- clang/lib/Serialization/ASTWriterStmt.cpp : *
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
@@ -82,6 +81,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/test/Contracts/module-partition-lambda-predicate.cpp : *
 - clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/module-contract-lambda-exposure.cpp : *
+- clang/lib/Serialization/ASTWriterStmt.cpp : #0:0, #0:5, #0:12
 
 - clang/lib/Sema/SemaContract.cpp : @CheckMergedFunctionContracts
 - clang/lib/Sema/SemaModule.cpp : *

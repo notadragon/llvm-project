@@ -3403,14 +3403,13 @@ public:
   ///@{
 
 public:
+  /// Build the contract assertion the parser parsed: its result name \p RND
+  /// and attributes \p Attrs, and the rest of its optional parts in \p Parts
+  /// (whose ResultName and Attrs are built here, not read).
   StmtResult ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
                                  Expr *Cond, ContractResultBindingDecl *RND,
                                  ParsedAttributes &Attrs,
-                                 Expr *MessageExpr = nullptr,
-                                 Expr *LabelExpr = nullptr,
-                                 DeclStmt *Captures = nullptr,
-                                 Expr *RequiresClause = nullptr,
-                                 bool IsTerminating = false);
+                                 ContractStmtParts Parts = {});
 
   /// P4451 [basic.contract.control]: check the assertion-control-specifier
   /// at \p Loc, parsed in scope \p S, without P3400.  Its id-expression,
@@ -3439,11 +3438,7 @@ public:
   ExprResult ActOnContractAssertCondition(Expr *Cond);
 
   StmtResult BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
-                               Expr *Cond, DeclStmt *ResultName, Expr *Message,
-                               Expr *Label, DeclStmt *Captures,
-                               ArrayRef<const Attr *> Attrs,
-                               Expr *RequiresClause = nullptr,
-                               bool IsTerminating = false);
+                               Expr *Cond, const ContractStmtParts &Parts);
 
   /// Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
   /// Shared by the primary-parse and template-instantiation paths (both via

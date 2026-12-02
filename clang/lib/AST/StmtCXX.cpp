@@ -296,40 +296,39 @@ SourceLocation CXXExpansionStmtInstantiation::getEndLoc() const {
 
 ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
                                    SourceLocation KeywordLoc, Expr *Condition,
-                                   DeclStmt *ResultName, Expr *Message,
-                                   Expr *Label, DeclStmt *Captures,
-                                   ArrayRef<const Attr *> Attrs,
-                                   Expr *RequiresClause) {
-  assert((ResultName == nullptr || Kind == ContractKind::Post) &&
+                                   const ContractStmtParts &Parts) {
+  assert((Parts.ResultName == nullptr || Kind == ContractKind::Post) &&
          "Only a postcondition can have a result name declaration");
-  void *Mem =
-      C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
-                     1 + (ResultName != nullptr) + (Message != nullptr) +
-                         (Label != nullptr) + (Captures != nullptr) +
-                         (RequiresClause != nullptr),
-                     Attrs.size()),
-                 alignof(ContractStmt));
-  auto *CS =
-      new (Mem) ContractStmt(Kind, KeywordLoc, Condition, ResultName, Message,
-                             Label, Captures, Attrs, RequiresClause != nullptr);
-  if (RequiresClause)
-    CS->setRequiresClause(RequiresClause);
+  ContractStmtShape Shape = shapeOf(Parts);
+  void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
+                             numSubStmts(Shape), Shape.NumAttrs),
+                         alignof(ContractStmt));
+  auto *CS = new (Mem) ContractStmt(Kind, KeywordLoc, Shape);
+  CS->setCondition(Condition);
+  if (Parts.ResultName)
+    CS->setResultName(Parts.ResultName);
+  if (Parts.Message)
+    CS->setMessage(Parts.Message);
+  if (!Parts.Attrs.empty())
+    CS->copyAttrs(Parts.Attrs);
+  // P3400: the label.
+  if (Parts.Label)
+    CS->setLabel(Parts.Label);
+  // P3098: the captures.
+  if (Parts.Captures)
+    CS->setCaptures(Parts.Captures);
+  // P4283: the requires-clause.
+  if (Parts.RequiresClause)
+    CS->setRequiresClause(Parts.RequiresClause);
   return CS;
 }
 
 ContractStmt *ContractStmt::CreateEmpty(const ASTContext &C, ContractKind Kind,
-                                        bool HasResultName, bool HasMessage,
-                                        bool HasLabel, bool HasCaptures,
-                                        bool HasRequiresClause,
-                                        unsigned NumAttrs) {
+                                        const ContractStmtShape &Shape) {
   void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
-                             1 + HasResultName + HasMessage + HasLabel +
-                                 HasCaptures + HasRequiresClause,
-                             NumAttrs),
+                             numSubStmts(Shape), Shape.NumAttrs),
                          alignof(ContractStmt));
-  return new (Mem)
-      ContractStmt(EmptyShell(), Kind, HasResultName, HasMessage, HasLabel,
-                   HasCaptures, HasRequiresClause, NumAttrs);
+  return new (Mem) ContractStmt(EmptyShell(), Kind, Shape);
 }
 
 ContractResultBindingDecl *ContractStmt::getResultName() const {

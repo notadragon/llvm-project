@@ -1642,14 +1642,8 @@ public:
   /// By default, performs semantic analysis to build the new statement.
   /// Subclasses may override this routine to provide different behavior.
   StmtResult RebuildContractStmt(ContractKind K, SourceLocation KeywordLoc,
-                                 Expr *Cond, DeclStmt *ResultName,
-                                 Expr *Message, Expr *Label, DeclStmt *Captures,
-                                 ArrayRef<const Attr *> Attrs,
-                                 Expr *RequiresClause = nullptr,
-                                 bool IsTerminating = false) {
-    return getSema().BuildContractStmt(K, KeywordLoc, Cond, ResultName, Message,
-                                       Label, Captures, Attrs, RequiresClause,
-                                       IsTerminating);
+                                 Expr *Cond, const ContractStmtParts &Parts) {
+    return getSema().BuildContractStmt(K, KeywordLoc, Cond, Parts);
   }
 
   /// Build a new contract specifier sequence from its contracts.
@@ -9293,9 +9287,11 @@ TreeTransform<Derived>::TransformCoyieldExpr(CoyieldExpr *E) {
 template <typename Derived>
 StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
+  ContractStmtParts Parts;
   SmallVector<const Attr *> NewAttrs;
   for (auto *A : S->getAttrs())
     NewAttrs.push_back(getDerived().TransformAttr(A));
+  Parts.Attrs = NewAttrs;
 
   // Not unevaluated: a contract predicate is potentially evaluated.  The
   // context is entered only for pre/post, whose predicate is transformed
@@ -9352,19 +9348,18 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
                                         ContractScopeOffset::FunctionContext,
                                         S->getKeywordLoc());
 
-  StmtResult NewResultName;
   if (S->hasResultName()) {
-    NewResultName =
+    StmtResult NewResultName =
         getDerived().TransformStmt(S->getContractResultBindingDeclStmt());
     if (NewResultName.isInvalid())
       return StmtError();
+    Parts.ResultName = cast_or_null<DeclStmt>(NewResultName.get());
   }
 
   // Transform captures before the condition -- the condition may
   // reference capture variables via DeclRefExpr.
   // Pack captures need explicit expansion since TransformDeclStmt
   // doesn't handle pack expansion of VarDecls.
-  DeclStmt *Captures = nullptr;
   if (S->hasCaptures()) {
     bool HasPackCapture = false;
     for (auto *D : S->getCapturesDeclStmt()->decls()) {
@@ -9379,7 +9374,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
           getDerived().TransformStmt(S->getCapturesDeclStmt());
       if (CapturesRes.isInvalid())
         return StmtError();
-      Captures = cast<DeclStmt>(CapturesRes.get());
+      Parts.Captures = cast<DeclStmt>(CapturesRes.get());
     } else {
       SmallVector<Decl *, 8> ExpandedCaptures;
       bool Invalid = false;
@@ -9480,7 +9475,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
             S->getCapturesDeclStmt()->getEndLoc());
         if (CapturesRes.isInvalid())
           return StmtError();
-        Captures = cast<DeclStmt>(CapturesRes.get());
+        Parts.Captures = cast<DeclStmt>(CapturesRes.get());
       }
     }
   }
@@ -9493,15 +9488,13 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   Cond = CondRes.get().second;
 
-  Expr *Message = nullptr;
   if (S->hasMessage()) {
     ExprResult MsgRes = getDerived().TransformExpr(S->getMessageExpr());
     if (MsgRes.isInvalid())
       return StmtError();
-    Message = MsgRes.get();
+    Parts.Message = MsgRes.get();
   }
 
-  Expr *Label = nullptr;
   if (S->hasLabel()) {
     // The label is a compile-time facet: it is only constant-evaluated (its
     // allowed_semantics / compute_* members are queried at compile time), never
@@ -9514,26 +9507,26 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
     ExprResult LabelRes = getDerived().TransformExpr(S->getLabelExpr());
     if (LabelRes.isInvalid())
       return StmtError();
-    Label = LabelRes.get();
+    Parts.Label = LabelRes.get();
   }
 
   // A satisfied requires-clause is kept as substituted, or as `true` where an
   // operand the check never needed (one after a settled || or &&) cannot be.
-  Expr *RequiresClause = nullptr;
   if (S->hasRequiresClause()) {
     Sema::SFINAETrap Trap(SemaRef);
     ExprResult RCRes = getDerived().TransformExpr(S->getRequiresClause());
     if (RCRes.isInvalid() || !RCRes.get() || Trap.hasErrorOccurred())
-      RequiresClause = new (SemaRef.Context) CXXBoolLiteralExpr(
+      Parts.RequiresClause = new (SemaRef.Context) CXXBoolLiteralExpr(
           true, SemaRef.Context.BoolTy, S->getRequiresClause()->getBeginLoc());
     else
-      RequiresClause = RCRes.get();
+      Parts.RequiresClause = RCRes.get();
   }
 
+  // P4451: whether the assertion is terminating.
+  Parts.IsTerminating = S->isTerminating();
+
   StmtResult Result = getDerived().RebuildContractStmt(
-      S->getContractKind(), S->getKeywordLoc(), Cond,
-      cast_or_null<DeclStmt>(NewResultName.get()), Message, Label, Captures,
-      NewAttrs, RequiresClause, S->isTerminating());
+      S->getContractKind(), S->getKeywordLoc(), Cond, Parts);
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Result.get()))
     CS->setRParenLoc(S->getRParenLoc());
   return Result;

@@ -7589,11 +7589,16 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   auto ToKeywordLoc = importChecked(Err, S->getKeywordLoc());
   auto ToRParenLoc = importChecked(Err, S->getRParenLoc());
   auto ToCond = importChecked(Err, S->getCond());
-  auto ToResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
-  auto ToMessage = importChecked(Err, S->getMessageExpr());
-  auto ToLabel = importChecked(Err, S->getLabelExpr());
-  auto ToCaptures = importChecked(Err, S->getCapturesDeclStmt());
-  auto ToRequiresClause = importChecked(Err, S->getRequiresClause());
+  ContractStmtParts Parts;
+  Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
+  Parts.Message = importChecked(Err, S->getMessageExpr());
+  // P3400: the label.
+  Parts.Label = importChecked(Err, S->getLabelExpr());
+  // P3098: the captures.
+  Parts.Captures = importChecked(Err, S->getCapturesDeclStmt());
+  // P4283: the requires-clause.
+  Parts.RequiresClause = importChecked(Err, S->getRequiresClause());
+  // P3400: the trampolines of the label's local handler and query facets.
   auto ToLocalHandlerFn = importChecked(Err, S->getLocalHandlerFn());
   auto ToQueryFn = importChecked(Err, S->getQueryFn());
   if (Err)
@@ -7606,43 +7611,48 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
       return ToAttrOrErr.takeError();
     ToAttrs.push_back(*ToAttrOrErr);
   }
+  Parts.Attrs = ToAttrs;
 
   ASTContext &ToCtx = Importer.getToContext();
-  ContractStmt *ToCS = ContractStmt::Create(
-      ToCtx, S->getContractKind(), ToKeywordLoc, ToCond, ToResultName,
-      ToMessage, ToLabel, ToCaptures, ToAttrs, ToRequiresClause);
+  ContractStmt *ToCS = ContractStmt::Create(ToCtx, S->getContractKind(),
+                                            ToKeywordLoc, ToCond, Parts);
 
-  // What Sema computed for the assertion -- its semantics, the label facets'
-  // results, P3595 dynamic selection -- cannot be recomputed without Sema.
+  // What Sema computed for the assertion -- the semantics it resolved and
+  // stored, and what a later paper's machinery decided -- cannot be
+  // recomputed without Sema.
   ToCS->setRParenLoc(ToRParenLoc);
-  ToCS->setAllowedMask(S->getAllowedMask());
-  ToCS->setLabelAnalysisSemantic(S->getLabelAnalysisSemantic());
-  if (S->hasAnalysisSemantic())
-    ToCS->setAnalysisSemantic(S->getAnalysisSemantic());
   if (S->hasTransformedSemantic())
     ToCS->setTransformedSemantic(S->getTransformedSemantic());
   if (S->hasCESemantic())
     ToCS->setCESemantic(S->getCESemantic());
-  if (S->hasCallerSemantic())
-    ToCS->setCallerSemantic(S->getCallerSemantic());
-  if (S->hasCallerAnalysisSemantic())
-    ToCS->setCallerAnalysisSemantic(S->getCallerAnalysisSemantic());
-  ToCS->setHasLocalHandler(S->hasLocalHandler());
-  ToCS->setLocalHandlerFn(ToLocalHandlerFn);
-  ToCS->setHasQuery(S->hasQuery());
   ToCS->setPredicateCanThrow(S->predicateCanThrow());
-  ToCS->setTerminating(S->isTerminating());
-  ToCS->setQueryFn(ToQueryFn);
   if (S->isInvalid())
     ToCS->setInvalid();
-  if (S->hasTransformedComment())
-    ToCS->setTransformedComment(ToCtx.backupStr(S->getTransformedComment()));
-  if (S->hasTransformedMessage())
-    ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
   if (S->hasRecordedSource())
     ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
                             ToCtx.backupStr(S->getRecordedFile()),
                             S->getRecordedLine(), S->getRecordedColumn());
+  if (S->hasTransformedMessage())
+    ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
+  // P3400: the label's facets, and the comment they produced.
+  ToCS->setHasLocalHandler(S->hasLocalHandler());
+  ToCS->setLocalHandlerFn(ToLocalHandlerFn);
+  ToCS->setHasQuery(S->hasQuery());
+  ToCS->setQueryFn(ToQueryFn);
+  if (S->hasTransformedComment())
+    ToCS->setTransformedComment(ToCtx.backupStr(S->getTransformedComment()));
+  // P4451: the allowed semantics, and whether the assertion is terminating.
+  ToCS->setAllowedMask(S->getAllowedMask());
+  ToCS->setTerminating(S->isTerminating());
+  // D4405: the analysis evaluation's semantics.
+  ToCS->setLabelAnalysisSemantic(S->getLabelAnalysisSemantic());
+  if (S->hasAnalysisSemantic())
+    ToCS->setAnalysisSemantic(S->getAnalysisSemantic());
+  if (S->hasCallerAnalysisSemantic())
+    ToCS->setCallerAnalysisSemantic(S->getCallerAnalysisSemantic());
+  // P3595: the caller-side semantic, and the dynamic selection.
+  if (S->hasCallerSemantic())
+    ToCS->setCallerSemantic(S->getCallerSemantic());
   if (S->isDynamic()) {
     uint8_t Table[ContractStmt::NumDynRawSemantics];
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
