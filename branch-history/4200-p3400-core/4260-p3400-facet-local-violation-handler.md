@@ -13,8 +13,8 @@ contracts report to, instead of the program-wide one.
 Like the `query` facet this needs a run-time call into a user type, so it
 is emitted as a trampoline and its pointer travels in the violation
 descriptor -- which is what `getOrCreateDescriptorTable`'s `HasLocalHandler`
-parameter, present but always false since `1100-p2900-base-codegen`, is
-for.
+parameter, present but always false since
+`1150-p2900-base-codegen-handler`, is for.
 
 **`findLabelMethod` is the part to read, and it exists because CodeGen and
 Sema were answering the same question differently.**  Sema decides a facet
@@ -34,7 +34,8 @@ and emitting a wrong one is worse than not emitting the call.
 
 ## Compile gap
 Needs `4200-p3400-core` for the facet framework and
-`1100-p2900-base-codegen` for the descriptor table.  Both precede it.
+`1150-p2900-base-codegen-handler` for the descriptor table.  Both precede
+it.
 
 `4280-p3400-facet-queryable` reuses `findLabelMethod` and the
 trampoline shape introduced here; it comes later and depends on this

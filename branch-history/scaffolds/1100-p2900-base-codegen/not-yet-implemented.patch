@@ -1,0 +1,52 @@
+--- a/clang/lib/CodeGen/CGContracts.cpp
++++ b/clang/lib/CodeGen/CGContracts.cpp
+@@ -221,6 +221,14 @@
+   ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(getContext(),
+                                                                 FnCtx);
+ 
++  // Not yet implemented: observe and enforce need the violation object and a
++  // call to the violation handler.
++  if (Semantic == Observe || Semantic == Enforce) {
++    CGM.ErrorUnsupported(&S, "contract assertion with the observe or enforce "
++                             "evaluation semantic");
++    return;
++  }
++
+   emitCheckForSemantic(S, Semantic, /*ContinueBlock=*/nullptr);
+ }
+ 
+@@ -238,6 +246,8 @@
+     switch (Semantic) {
+     case QuickEnforce:
+       return ContractEmissionStyle::Shared;
++    case Enforce:
++    case Observe:
+     case ContractEvaluationSemantic::Ignore:
+     case ContractEvaluationSemantic::End:
+       llvm_unreachable("unhandled semantic");
+@@ -248,10 +258,8 @@
+   auto Violation = [&]() {
+     switch (Style) {
+     case ContractEmissionStyle::Shared:
+-      assert(Semantic == Enforce || Semantic == QuickEnforce);
+-      return Semantic == Enforce
+-                 ? GetSharedContractViolationEnforceBlock(S.getContractKind())
+-                 : GetSharedContractViolationTrapBlock();
++      assert(Semantic == QuickEnforce);
++      return GetSharedContractViolationTrapBlock();
+     }
+     llvm_unreachable("unhandled contract emission style");
+   }();
+@@ -300,10 +308,9 @@
+       CondVal = Builder.CreateIsNotNull(CondVal, "contract.tobool");
+     Builder.CreateStore(CondVal, EHPredicateStore);
+ 
+-    // Catch body: report the ExceptionRaised violation while the exception is
+-    // still live (so the handler can observe it via std::current_exception).
++    // Catch body: a predicate that throws is a violation.
+     ExitCXXTryStmtWithCatchIR(*Try, [&] {
+-      } else if (Semantic == QuickEnforce) {
++      if (Semantic == QuickEnforce) {
+         CreateTrap(*this);
+       } else {
+         llvm_unreachable("Unhandled semantic");

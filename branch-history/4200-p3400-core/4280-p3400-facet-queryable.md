@@ -28,10 +28,10 @@ label rather than to every contract that uses it.
 
 ## Compile gap
 Needs `4200-p3400-core` for facet lookup (`findLabelMethod`) and
-`1100-p2900-base-codegen` for the descriptor the trampoline pointer is
-stored in; both precede it.
+`1150-p2900-base-codegen-handler` for the descriptor the trampoline
+pointer is stored in; both precede it.
 
-`1100-p2900-base-codegen` records that `getOrCreateDescriptorTable` takes a
+`1150-p2900-base-codegen-handler` records that `getOrCreateDescriptorTable` takes a
 `HasLocalHandler` parameter that is always false there.  This commit is not
 what makes it true -- `4260-p3400-facet-local-violation-handler` is -- but
 both are consumers of the same descriptor machinery, which is why that

@@ -72,7 +72,8 @@ files, and nothing in the compiler refers to them.
 **The one thing that is not obvious:** they need a violation handler to
 call, so they depend on `2200-libcontracts`'s entry point existing -- and
 `2200-libcontracts` comes **after** this commit.  Standing alone, the same
-stub that `1100-p2900-base-codegen` and `1160-p2900-base-libcxx` describe
+stub that `1150-p2900-base-codegen-handler` and `1160-p2900-base-libcxx`
+describe
 is what these link against, and with a stub they all fail, because
 observing the handler is the entire point of the commit.
 
@@ -151,3 +152,4 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/handler-throw-structor-subobjects-run.cpp : *
 - clang/test/Contracts/Runnable/coroutine-observe-pre-exn-slot-run.cpp : *
 - clang/test/Contracts/Runnable/post-void-return-run.cpp : *
+- clang/test/Contracts/Runnable/union-defaulted-copy-contract-run.cpp : *

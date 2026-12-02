@@ -52,10 +52,11 @@ walk reads.
 
 ## Compile gap
 None inward that is not already satisfied: this commit is self-contained C
-plus its build files, and `1100-p2900-base-codegen` already emits the calls
-it defines.
+plus its build files, and `1150-p2900-base-codegen-handler` already emits
+the calls it defines.
 
-**It closes a gap rather than opening one.**  `1100-p2900-base-codegen`,
+**It closes a gap rather than opening one.**
+`1150-p2900-base-codegen-handler`,
 `1160-p2900-base-libcxx` and `1180-p2900-base-tests` each record that they
 need a stub definition of the `__cxa_` entry point; this is the commit that
 replaces that stub.  `1180-p2900-base-tests` is the one whose tests go from

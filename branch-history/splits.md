@@ -466,15 +466,96 @@ case among the semantics that never reach the check, are `6000-p3100-core`'s;
 P4298's two noexcept semantics, which share observe's inline style, are
 `4800-p4298`'s; prove's and diagnose's unreachable cases are `4900-p4405`'s.
 
+Within the base facility the body is divided between its two CodeGen
+commits (DECISIONS.md E227.5): `1100-p2900-base-codegen` has the skeleton,
+`ignore` and `quick_enforce` (the shared trap block, and the catch-all `try`
+whose handler traps); `1150-p2900-base-codegen-handler` has everything
+`observe` and `enforce` add -- their emission-style cases, the inline
+violation block, the violation object, the shared enforce block's incoming
+value, and the handler call in the catch-all `try`.  Two lines are shared
+and stay with `1100`: the shared-block choice naming both blocks, and the
+`else if` the trap branch of the catch body hangs from; `1100`'s Compile gap
+says how its scaffold rewrites them.
+
 - +/^  \/\/ P4405 proving hook: in a proof shadow, an assumption\.$/
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
 - +/^  \/\/ A semantic that checks nothing emits nothing\.$/
+- +/^    case Enforce: \{$/
 - +/^    case NoexceptEnforce:$/
 - +/^      return ContractEmissionStyle::Inline;$/
+- +/^    case QuickEnforce:$/
 - +/^    case ContractEvaluationSemantic::Assume:$/
 - +/^    case ContractEvaluationSemantic::Prove:$/
 - +/^    case ContractEvaluationSemantic::End:$/
+- +/^    case ContractEmissionStyle::Inline:$/
+- +/^    case ContractEmissionStyle::Shared:$/
+- +/^  \/\/ The violation's data block, with the basic descriptor-table pointer$/
+- +/^  CurrentContractInfo CCInfo\{\};$/
+- +/^  CCInfo\.ViolationInfoGV = ViolationInfo;$/
+- +/^  CurrentContractRAII CurContractRAII\(\*this, CCInfo\);$/
+- +/^      if \(isEnforcingContractSemantic\(Semantic\) \|\|$/
+- +/^      \} else if \(Semantic == QuickEnforce\) \{$/
+- +/^  if \(Style == ContractEmissionStyle::Shared && Semantic == Enforce\) \{$/
+- +/^  \/\/ The violation arm is unlikely, as \[\[unlikely\]\] would mark it, under every$/
+- +/^  \/\/ If we're creating a trap, the violation block will be created once for the$/
+- +/^  EmitBlock\(End\);$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.14
+
+`CurrentContractInfo`, the contract being emitted: the violation object it
+carries is `1150-p2900-base-codegen-handler`'s, as is everything else about
+the violation object; the rest is `1100-p2900-base-codegen`'s.
+
+- +/^$/#3
+- +/^};$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.21
+
+`CGContractData`, the per-function contract state: the shared enforce
+blocks, one per contract kind, and their accessor are
+`1150-p2900-base-codegen-handler`'s; the shared trap block and the rest are
+`1100-p2900-base-codegen`'s.
+
+- +/^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/
+- +/^  std::optional<SharedTrapBlock> TrapBlock;$/
+- +/^$/#4
+- +/^};$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.8
+
+The `PredicateFailed` detection mode is `1150-p2900-base-codegen-handler`'s,
+which reports violations; the blank line after it, ending the run of
+constants before the namespace, is `1100-p2900-base-codegen`'s.
+
+- +/^$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.28
+
+`GetSharedContractViolationTrapBlock` is `1100-p2900-base-codegen`'s; the
+banner after it introduces the `__cxa_` entry points, which are
+`1150-p2900-base-codegen-handler`'s.
+
+- +/^\/\/ -+$/#1
+
+## clang/lib/CodeGen/CodeGenFunction.cpp#3
+
+`FinishFunction` emits the function's shared violation blocks if used: the
+enforce blocks, one per contract kind, are
+`1150-p2900-base-codegen-handler`'s; the trap block is
+`1100-p2900-base-codegen`'s.
+
+- +/^  EmitIfUsed\(\*this, GetSharedContractViolationTrapBlock\(false\)\);$/
+
+## clang/lib/CodeGen/CodeGenFunction.h#8.0
+
+`CodeGenFunction`'s contract-emission declarations: the shared enforce
+block's accessor is `1150-p2900-base-codegen-handler`'s, the rest
+`1100-p2900-base-codegen`'s.  A piece is claimed by a `/regex/` rather than
+`#8:P`, which would also name the pieces of `#8.2`.
+
+- +/^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/
+- +/^  void EmitContractStmt\(const ContractStmt &S\);$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.97
 
