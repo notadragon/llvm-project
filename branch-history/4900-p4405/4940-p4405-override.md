@@ -128,7 +128,7 @@ it; until then only a `-cc1` command line sees it.  The `-###` lines of
 - clang/lib/CodeGen/CodeGenFunction.h : #2:2
 - clang/lib/CodeGen/CodeGenFunction.cpp : #9:0
 - clang/lib/CodeGen/CGCall.cpp : #3:1
-- clang/lib/CodeGen/CGContracts.cpp : @EmitContractStmtAsFullStmt:1
+- clang/lib/CodeGen/CGContracts.cpp : @EmitContractStmtAsFullStmt:2
 - clang/lib/CodeGen/CGClass.cpp : #0:1, #4:1
 - clang/lib/CodeGen/CGCXX.cpp : /^static bool overridesDestructorWithContracts\(/, #1:1
 - clang/docs/UsersManual.md : #2:1

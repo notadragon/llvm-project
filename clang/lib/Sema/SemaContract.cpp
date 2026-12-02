@@ -1112,14 +1112,14 @@ callLabelStringMethod(Sema &S, Expr *LabelExpr, QualType LabelTy,
 /// noexcept_enforce/noexcept_observe variants.  This is the flag-independent
 /// restriction; the -fcontracts-allow-assume / -fcontracts-p4298 gates are
 /// applied later, at query construction.  Returns
-/// AllContractSemanticsMaskWithExtensions (no restriction) if no
+/// AllValidContractSemanticsMask (no restriction) if no
 /// allowed_semantics member exists.
 static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
                                    const CXXRecordDecl *RD,
                                    SourceLocation Loc) {
   LookupResult R = makeFacetLookup(S, LabelFacet::AllowedSemantics, Loc);
   if (!lookupFacetMember(S, RD, LabelTy, R))
-    return AllContractSemanticsMaskWithExtensions;
+    return AllValidContractSemanticsMask;
 
   // The concept requires `__is_const(decltype(_T::allowed_semantics))'.  A
   // `static constexpr' member is const-qualified already, and so is a plain
@@ -1133,12 +1133,12 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
       if (VD->getType().isConstQualified())
         AnyConst = true;
   if (!AnyConst)
-    return AllContractSemanticsMaskWithExtensions;
+    return AllValidContractSemanticsMask;
 
   Sema::SFINAETrap Trap(S);
   ExprResult ASRef = buildFacetMemberRef(S, LabelExpr, LabelTy, R, Loc);
   if (ASRef.isInvalid())
-    return AllContractSemanticsMaskWithExtensions;
+    return AllValidContractSemanticsMask;
 
   // The facet is `evaluation_semantic_set({label.allowed_semantics})'
   // ([support.contract.control.allowed]): build that set, as the library
@@ -1150,7 +1150,7 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
   const CXXRecordDecl *SetRD =
       SetTy.isNull() ? nullptr : SetTy->getAsCXXRecordDecl();
   if (!SetRD)
-    return AllContractSemanticsMaskWithExtensions;
+    return AllValidContractSemanticsMask;
   DeclarationName ContainsName = &S.Context.Idents.get("contains");
 
   unsigned Mask = 0;
@@ -1164,31 +1164,31 @@ static unsigned extractAllowedMask(Sema &S, Expr *LabelExpr, QualType LabelTy,
     Expr *Member = ASRef.get();
     ExprResult Init = S.ActOnInitList(Loc, Member, Loc);
     if (Init.isInvalid())
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
     Expr *InitList = Init.get();
     ExprResult Set = S.BuildCXXTypeConstructExpr(
         S.Context.getTrivialTypeSourceInfo(SetTy, Loc), Loc, InitList, Loc,
         /*ListInitialization=*/false);
     if (Set.isInvalid())
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
     LookupResult CR(S, ContainsName, Loc, Sema::LookupMemberName);
     if (!S.LookupQualifiedName(CR, const_cast<CXXRecordDecl *>(SetRD)))
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
     ExprResult ContainsRef = buildFacetMemberRef(S, Set.get(), SetTy, CR, Loc);
     Expr *Arg = buildSemanticFacetArg(S, Sem, Loc);
     if (ContainsRef.isInvalid() || !Arg)
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
     ExprResult Call = S.BuildCallExpr(/*Scope=*/nullptr, ContainsRef.get(), Loc,
                                       {Arg}, Loc, /*ExecConfig=*/nullptr);
     if (Call.isInvalid())
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
 
     Expr::EvalResult Eval;
     if (!evaluateFacetConstant(S, Call.get(), Eval,
                                getLabelFacetName(LabelFacet::AllowedSemantics),
                                LabelTy, Loc) ||
         !Eval.Val.isInt())
-      return AllContractSemanticsMaskWithExtensions;
+      return AllValidContractSemanticsMask;
     if (Eval.Val.getInt().getBoolValue())
       Mask |= (1u << Sem);
   }
@@ -2008,10 +2008,7 @@ static void applyLabelFacets(Sema &S, ContractStmt *CS) {
   // flag-independent restriction is stored so the query builders re-apply the
   // gate uniformly (e.g. for template instantiations).
   unsigned AllowedMask =
-      LabelMask & gatedContractSemanticsMask(
-                      S.Context.getLangOpts().ContractOpts.AllowAssume,
-                      S.Context.getLangOpts().ContractsP4298,
-                      S.Context.getLangOpts().ContractsP4405);
+      LabelMask & gatedContractSemanticsMask(S.Context.getLangOpts());
   if (AllowedMask == 0) {
     S.Diag(Loc, diag::err_contract_label_no_semantics)
         << LabelTy.getUnqualifiedType();
@@ -2516,10 +2513,7 @@ void Sema::populateContractSemanticState(ContractStmt *CS) {
     // ops when the contract does not resolve to a dynamic entry, so
     // non-dynamic contracts are left untouched (isDynamic() stays false).
     unsigned AllowedMask = CS->getAllowedMask() &
-                           gatedContractSemanticsMask(
-                               Context.getLangOpts().ContractOpts.AllowAssume,
-                               Context.getLangOpts().ContractsP4298,
-                               Context.getLangOpts().ContractsP4405);
+                           gatedContractSemanticsMask(Context.getLangOpts());
     // Empty Groups: precomputeDynamicTable falls back to the
     // [[clang::contract_group]] attribute, matching resolveContractConfig.
     precomputeDynamicTable(*this, CS, AllowedMask, /*Groups=*/{},
@@ -5390,8 +5384,7 @@ static void diagnoseContractAddressTaken(Sema &S, const FunctionDecl *FD,
   if (!WithContracts)
     return;
   const LangOptions &LO = S.getLangOpts();
-  unsigned Gate = gatedContractSemanticsMask(
-      LO.ContractOpts.AllowAssume, LO.ContractsP4298, LO.ContractsP4405);
+  unsigned Gate = gatedContractSemanticsMask(LO);
   const ContractStmt *Unproven = nullptr;
   bool UnprovenProve = false, UnprovenFalse = false;
   SmallVector<std::pair<const ContractStmt *, bool>, 2> UnprovenCauses;

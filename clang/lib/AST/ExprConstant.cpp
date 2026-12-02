@@ -6253,21 +6253,18 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
 
   CES Sem =
       S->ensureCESemantic(Ctx, Callee ? Callee->getDeclContext() : nullptr);
-  // An assumption is not evaluated in constant evaluation either: a false or
+  // A semantic that checks nothing evaluates nothing here either: a false or
   // non-constant predicate must never make the evaluation non-constant (and
-  // so turn into a silent substitution failure).  The P4405 prove and
-  // diagnose never get here: constant evaluation is never analyzed, and uses
-  // enforce and observe for them (D4405, contractConstantEvaluationSemantic).
-  if (Sem == CES::Ignore || Sem == CES::Assume ||
-      isProvingContractSemantic(Sem))
+  // so turn into a silent substitution failure).
+  if (isNonCheckingContractSemantic(Sem))
     return true;
 
   const Expr *E = S->getCond();
   bool Result;
-  // Observe (and noexcept_observe) does not terminate.  P4298's noexcept
-  // semantics have no throw/terminate distinction during constant
-  // evaluation, so they behave as their plain counterparts.
-  const bool NonTerminating = Sem == CES::Observe || Sem == CES::NoexceptObserve;
+  // An observing semantic does not terminate.  Whether the handler would be
+  // called through a noexcept entry point makes no difference during
+  // constant evaluation.
+  const bool NonTerminating = isObservingContractSemantic(Sem);
 
   // Whatever the predicate modifies is undone once its value is known (see
   // PredicateRollback), in every kind of evaluation.  Its temporaries are

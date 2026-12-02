@@ -445,15 +445,14 @@ void CodeGenFunction::EmitCxaContractViolationCall(
     ContractKind Kind, ContractEvaluationSemantic Semantic,
     ContractDetectionMode Mode, llvm::Value *DataBlockPtr, bool IsNoExcept,
     bool IsPostCapture) {
-  bool IsEnforce = (Semantic == Enforce || Semantic == NoexceptEnforce);
+  bool IsEnforce = isEnforcingContractSemantic(Semantic);
 
   // The P4298 noexcept semantics in C (an extension): the named
   // _noexcept entry points live in the C++ runtime, so C reports through the
   // C runtime's __dispatch_with_override_core, which takes the kind, the
   // semantic and the detection mode (and aborts after the handler for
   // noexcept_enforce).
-  if (!getLangOpts().CPlusPlus &&
-      (Semantic == NoexceptEnforce || Semantic == NoexceptObserve)) {
+  if (!getLangOpts().CPlusPlus && isNoexceptContractSemantic(Semantic)) {
     unsigned KindValue =
         static_cast<unsigned>(getContractAssertionKind(Kind, IsPostCapture));
     llvm::Type *I8 = Builder.getInt8Ty();
@@ -2812,10 +2811,8 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     EmitBlock(EnforceBB);
     ContractKind Kind = S.getContractKind();
     const LangOptions &LO = getLangOpts();
-    bool Nothrow = contractSemanticsNothrow(
-        S.getAllowedMask() &
-        gatedContractSemanticsMask(LO.ContractOpts.AllowAssume,
-                                   LO.ContractsP4298, LO.ContractsP4405));
+    bool Nothrow = contractSemanticsNothrow(S.getAllowedMask() &
+                                            gatedContractSemanticsMask(LO));
     if (Nothrow && !LO.ContractsP4298) {
       Builder.CreateBr(GetSharedContractViolationTrapBlock());
     } else if (Nothrow) {
@@ -3628,6 +3625,13 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   if (emitContractShadowAssumption(S, Semantic, ContinueBlock != nullptr))
     return;
 
+  // D4405: a runtime evaluation is never prove or diagnose, which apply to
+  // the analysis evaluation only (EmitContractStmtAsFullStmt and
+  // DiagnoseCallerSideProvingContracts); a dynamic selection's table records
+  // them as ignore.
+  assert(!isProvingContractSemantic(Semantic) &&
+         "a runtime evaluation with prove or diagnose");
+
   // P3100 "assume" deliberately emits no check today, exactly like "ignore".
   // GCC does the same (gcc/cp/contracts.cc, contract_semantic_emits_no_check),
   // so the two implementations agree on the observable behaviour.  Lowering it
@@ -3635,18 +3639,12 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   // implicit checks already use -- is future work, and needs a decision about
   // whether a user-written predicate is safe to feed the optimiser given it may
   // have been false all along.
-  if (Semantic == Ignore || Semantic == ContractEvaluationSemantic::Assume) {
+  // A semantic that checks nothing emits nothing.
+  if (isNonCheckingContractSemantic(Semantic)) {
     if (ContinueBlock)
       Builder.CreateBr(ContinueBlock);
     return;
   }
-
-  // D4405: a runtime evaluation is never prove or diagnose, which apply to
-  // the analysis evaluation only (EmitContractStmtAsFullStmt and
-  // DiagnoseCallerSideProvingContracts); a dynamic selection's table records
-  // them as ignore.
-  assert(!isProvingContractSemantic(Semantic) &&
-         "a runtime evaluation with prove or diagnose");
 
   const auto Style = [&]() {
     switch (Semantic) {
@@ -3665,6 +3663,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     case ContractEvaluationSemantic::Assume:
     case ContractEvaluationSemantic::Prove:
     case ContractEvaluationSemantic::Diagnose:
+    case ContractEvaluationSemantic::End:
       llvm_unreachable("unhandled semantic");
     }
     llvm_unreachable("unhandled contract evaluation semantic");
@@ -3739,16 +3738,14 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     // Catch body: report the ExceptionRaised violation while the exception is
     // still live (so the handler can observe it via std::current_exception).
     ExitCXXTryStmtWithCatchIR(*Try, [&] {
-      if (Semantic == Enforce || Semantic == Observe ||
-          Semantic == NoexceptEnforce || Semantic == NoexceptObserve) {
+      if (isEnforcingContractSemantic(Semantic) ||
+          isObservingContractSemantic(Semantic)) {
         // The same block the predicate-false path builds: the label's local
         // handler and query have to be reachable from here too.
         llvm::Value *DataPtr = emitContractDataBlock(*this, S, ViolationInfo);
         EmitCxaContractViolationCall(
             S.getContractKind(), Semantic, ExceptionRaised, DataPtr,
-            /*IsNoExcept=*/Semantic == NoexceptEnforce ||
-                Semantic == NoexceptObserve,
-            IsPostCapture);
+            /*IsNoExcept=*/isNoexceptContractSemantic(Semantic), IsPostCapture);
       } else if (Semantic == QuickEnforce) {
         CreateTrap(*this);
       } else {
@@ -3792,15 +3789,14 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
         emitContractDataBlock(*this, S, CurContract()->ViolationInfoGV);
 
     // For the _pf path, call the predicate_false entry point.
-    EmitCxaContractViolationCall(S.getContractKind(), Semantic, PredicateFailed,
-                                 DataPtr,
-                                 /*IsNoExcept=*/Semantic == NoexceptEnforce ||
-                                     Semantic == NoexceptObserve,
-                                 IsPostCapture);
+    EmitCxaContractViolationCall(
+        S.getContractKind(), Semantic, PredicateFailed, DataPtr,
+        /*IsNoExcept=*/
+        isNoexceptContractSemantic(Semantic), IsPostCapture);
 
     // For observe semantics, emit an observable checkpoint after the
     // entry point returns, then branch to the end block.
-    if (Semantic == Observe || Semantic == NoexceptObserve) {
+    if (isObservingContractSemantic(Semantic)) {
       // The observe entry point returns. Continue to end.
       Builder.CreateBr(End);
     }

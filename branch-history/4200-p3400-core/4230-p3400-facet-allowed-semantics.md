@@ -47,6 +47,14 @@ the resolution path the mask constrains; both precede it.
 
 None outward.
 
+**Forward references to later semantics (DECISIONS.md E246):** the
+base enumeration holds only the four standard semantics, and P3100's
+`assume`, P4298's noexcept pair and P4405's `prove`/`diagnose` arrive in
+`6000-p3100-core`, `4800-p4298` and `4900-p4405`.  The code here that names
+them (the safety levels, the clamping, the configuration's per-semantic
+warnings, the dynamic dispatch's noexcept violation path) does not build
+before those commits; outside the upstream stack, so left as a gap.
+
 **Behaviour trap:** a label whose `allowed_semantics` is not consulted
 produces no diagnostic -- the contract simply gets whatever semantic was
 configured, which is the answer the label existed to prevent.  The tests

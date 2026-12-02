@@ -1188,10 +1188,10 @@ private:
 
   // Bitmask of semantics allowed by the label's allowed_semantics facet.
   // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
-  // (when no label restricts) is AllContractSemanticsMaskWithExtensions.  A
+  // (when no label restricts) is AllValidContractSemanticsMask.  A
   // member rather than a ContractStmtBits field, so it has a bit for every
   // semantic value (NumContractAllowedMaskBits).
-  uint16_t AllowedMask = AllContractSemanticsMaskWithExtensions;
+  uint16_t AllowedMask = AllValidContractSemanticsMask;
   static_assert(NumContractAllowedMaskBits == 16,
                 "AllowedMask holds NumContractAllowedMaskBits bits");
 
@@ -1469,8 +1469,7 @@ public:
   /// / -fcontracts-p4405 gates are applied at query time.
   unsigned getAllowedMask() const { return AllowedMask; }
   void setAllowedMask(unsigned Mask) {
-    AllowedMask =
-        static_cast<uint16_t>(Mask & AllContractSemanticsMaskWithExtensions);
+    AllowedMask = static_cast<uint16_t>(Mask & AllValidContractSemanticsMask);
   }
 
   /// The runtime callee-side semantic, once resolved: by the label's

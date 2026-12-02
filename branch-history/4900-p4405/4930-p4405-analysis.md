@@ -289,7 +289,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
-- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:3, @analyzeContractDeadCalls
+- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:2, @analyzeContractDeadCalls, @EmitContractStmtAsFullStmt:1, @EmitContractStmtAsFullStmt:3, @EmitContractStmtAsFullStmt:5
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
 - clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/, /^ *analyzeContractDeadCalls\(.*\); \/\/ P4405$/
 - clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/, /^ *CGF\.analyzeContractDeadCalls\(Dead\); \/\/ P4405$/

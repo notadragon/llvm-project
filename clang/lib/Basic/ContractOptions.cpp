@@ -15,6 +15,7 @@
 #include "clang/AST/DeclBase.h"
 #include "clang/Basic/ContractConfig.h"
 #include "clang/Basic/Diagnostic.h"
+#include "clang/Basic/LangOptions.h"
 #include "clang/Basic/SourceManager.h"
 #include "llvm/ADT/Hashing.h"
 #include "llvm/ADT/STLExtras.h"
@@ -37,6 +38,23 @@ semanticFromString(StringRef Str) {
   if (contractSemanticFromName(Str, Sem))
     return Sem;
   return std::nullopt;
+}
+
+unsigned clang::gatedContractSemanticsMask(const LangOptions &LangOpts) {
+  unsigned Mask = AllContractSemanticsMask;
+  // P3100: assume, with -fcontracts-allow-assume.
+  if (LangOpts.ContractOpts.AllowAssume)
+    Mask |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume);
+  // P4298: noexcept_enforce and noexcept_observe, with -fcontracts-p4298.
+  if (LangOpts.ContractsP4298)
+    Mask |= (1u << static_cast<unsigned>(
+                 ContractEvaluationSemantic::NoexceptEnforce)) |
+            (1u << static_cast<unsigned>(
+                 ContractEvaluationSemantic::NoexceptObserve));
+  // P4405: prove and diagnose, with -fcontracts-p4405.
+  if (LangOpts.ContractsP4405)
+    Mask |= ProvingContractSemanticsMask;
+  return Mask;
 }
 
 void ContractOptions::addUnparsedContractGroup(
@@ -935,6 +953,8 @@ static constexpr int semanticLevel(ContractEvaluationSemantic S) {
     return 3;
   case ContractEvaluationSemantic::QuickEnforce:
     return 4;
+  case ContractEvaluationSemantic::End:
+    break;
   }
   return -1;
 }

@@ -467,21 +467,38 @@ facility's.  The proof shadow's hook at the top, which emits an earlier
 evaluation's assumption in a shadow, is `4920-p4405-shadow`'s; the
 assertion that a runtime evaluation is never `prove` or `diagnose` (D4405:
 those apply to the analysis evaluation, placed on its own) is
-`4930-p4405-analysis`'s.
+`4930-p4405-analysis`'s.  The note on why `assume` emits no check, and its
+case among the semantics that never reach the check, are `6000-p3100-core`'s;
+P4298's two noexcept semantics, which share observe's inline style, are
+`4800-p4298`'s; prove's and diagnose's unreachable cases are `4900-p4405`'s.
 
 - +/^  \/\/ P4405 proving hook: in a proof shadow, an assumption\.$/
-- +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
-- +/^  const auto Style = \[&\]\(\) \{$/
+- +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
+- +/^  \/\/ A semantic that checks nothing emits nothing\.$/
+- +/^    case NoexceptEnforce:$/
+- +/^      return ContractEmissionStyle::Inline;$/
+- +/^    case ContractEvaluationSemantic::Assume:$/
+- +/^    case ContractEvaluationSemantic::Prove:$/
+- +/^    case ContractEvaluationSemantic::End:$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.97
 
-`EmitContractStmtAsFullStmt` is the base facility's; ahead of a
-postcondition's own analysis evaluation, the hook placing a virtual
-function's override pairs' obligations of it is `4940-p4405-override`'s.
+`EmitContractStmtAsFullStmt` is the base facility's: resolve the
+assertion's runtime semantic and emit its check.  D4405's analysis
+evaluation ahead of it -- the note, the `Analyzed` flag, the evaluation
+itself, and the premise copy an ignored evaluation after it asks for -- is
+`4930-p4405-analysis`'s; ahead of a postcondition's own analysis
+evaluation, the hook placing a virtual function's override pairs'
+obligations of it is `4940-p4405-override`'s; the dispatch on a dynamically
+selected semantic is `2400-p3595`'s.
 
+- +/^  \/\/ D4405: the analysis evaluation comes first, on its own, ahead of the$/
 - +/^  \/\/ D4405: a virtual function's postcondition is analyzed first for each$/
 - +/^  if \(isContractAnalyzedHere\(S\)\) \{$/
+- +/^  \/\/ P3595 dynamic selection: when the contract's runtime semantic is chosen by$/
+- +/^  \/\/ An ignore runtime evaluation after an analysis one places no assumption$/
+- +/^  emitCheckForSemantic\(S, Semantic, \/\*ContinueBlock=\*\/nullptr\);$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.0
 
@@ -499,6 +516,100 @@ evaluation a P3400 label settles is `4230-p3400-facet-allowed-semantics`'s.
 
 - +/^  \/\/ P3400: a settled evaluation leaves the same choice in every copy\.$/
 - +/^  CurFnHoldsUnsettledContract = true;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.10
+
+The evaluation-semantic enumeration: the four standard semantics and the
+`End` sentinel are the base facility's (DECISIONS.md E246); each later
+paper appends its own enumerators, with their values spelled out --
+`assume` `6000-p3100-core`'s, the two noexcept semantics `4800-p4298`'s,
+`prove` and `diagnose` `4900-p4405`'s.
+
+- +/^  Assume = 5, /
+- +/^  NoexceptObserve = 6, /
+- +/^  \/\/ P4405: no run-time effect; an evaluation is diagnosed at compile time$/
+- +/^  \/\/\/ Not a semantic: one past the last one\.$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.17
+
+`allValidContractSemanticsMask`, every semantic there is: the base
+facility's four, and one statement per later paper adding its bits.
+
+- +/^  \/\/ P3100: assume\.$/
+- +/^  \/\/ P4298: noexcept_enforce and noexcept_observe\.$/
+- +/^  \/\/ P4405: prove and diagnose\.$/
+- +/^  return Mask;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.24
+
+`isNonCheckingContractSemantic`: ignore is the base facility's; P3100's
+`assume` and P4405's `prove` and `diagnose` each add a statement.
+
+- +/^  \/\/ P3100: an assumption is not checked either\.$/
+- +/^  \/\/ P4405: prove and diagnose apply to the analysis evaluation alone\.$/
+- +/^  return false;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.25
+
+`isObservingContractSemantic`: observe is the base facility's;
+`noexcept_observe` is `4800-p4298`'s.
+
+- +/^  \/\/ P4298: noexcept_observe, through a noexcept entry point\.$/
+- +/^  return false;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.26
+
+`isEnforcingContractSemantic`: enforce is the base facility's;
+`noexcept_enforce` is `4800-p4298`'s.
+
+- +/^  \/\/ P4298: noexcept_enforce, through a noexcept entry point\.$/
+- +/^  return false;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.27
+
+`isNoexceptContractSemantic`: no standard semantic is one, so the base
+facility's body only says no; `4800-p4298` adds its two.
+
+- +/^  \/\/ P4298: noexcept_enforce and noexcept_observe\.$/
+- +/^  return false;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.32
+
+`contractSemanticFromName`: the four standard spellings are the base
+facility's; each later paper adds its own.
+
+- +/^  else if \(Name == "assume"\)$/
+- +/^  else if \(Name == "noexcept_enforce"\)$/
+- +/^  else if \(Name == "prove"\)$/
+- +/^  else$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.33
+
+`contractSemanticName`: as `contractSemanticFromName`, with the base
+facility's `End` case closing the switch.
+
+- +/^  case ContractEvaluationSemantic::Assume:$/
+- +/^  case ContractEvaluationSemantic::NoexceptEnforce:$/
+- +/^  case ContractEvaluationSemantic::Prove:$/
+- +/^  case ContractEvaluationSemantic::End:$/
+
+## clang/lib/Basic/ContractOptions.cpp#0.3
+
+`gatedContractSemanticsMask`: the four standard semantics are the base
+facility's; each later paper adds its semantics under its own flag.
+
+- +/^  \/\/ P3100: assume, with -fcontracts-allow-assume\.$/
+- +/^  \/\/ P4298: noexcept_enforce and noexcept_observe, with -fcontracts-p4298\.$/
+- +/^  \/\/ P4405: prove and diagnose, with -fcontracts-p4405\.$/
+- +/^  return Mask;$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.29
+
+`GetCxaEntryPointName` is the base facility's; the names of P4298's
+noexcept semantics are `4800-p4298`'s.
+
+- +/^  case NoexceptEnforce:$/
+- +/^  default:$/
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
 

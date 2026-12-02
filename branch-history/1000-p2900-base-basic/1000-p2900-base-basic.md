@@ -22,17 +22,17 @@ offered as an extension, like the others Clang offers early); `pre` and
 `post` stay identifiers with special meaning.  C spells the keyword
 `_ContractAssert` (P4299).
 
-One thing in here is worth a reviewer's attention: the
-`AllContractSemanticsMask*` constants name P3100's `assume`, P4298's
-noexcept-terminating semantics and P4405's `prove` and `diagnose` even
-though none of those papers has landed at this point in the series.  They
-are masks over the base enumeration, and the comment says explicitly that
-the gates are applied elsewhere.  `isProvingContractSemantic` names the
-P4405 pair for the places that must treat them as `ignore`, and
-`InvalidContractEvaluationSemantic` is what the best fit yields when no
-semantic is valid.  D4405's helpers that split an allowed set into its
-runtime and analysis parts are `4930-p4405-analysis`'s, and the
-`__builtin_contract_control` builtin is `4200-p3400-core`'s.
+The evaluation-semantic enumeration holds the four standard semantics and
+an `End` sentinel, each value spelled out, so a later semantic is one line
+above `End`.  Code that asks a question of a semantic asks it through a
+named predicate defined here -- `isNonCheckingContractSemantic`,
+`isObservingContractSemantic`, `isEnforcingContractSemantic`,
+`isNoexceptContractSemantic` -- rather than comparing against a list, and
+`allValidContractSemanticsMask`, `gatedContractSemanticsMask`,
+`contractSemanticFromName` and `contractSemanticName` likewise know only
+the standard four: each later semantic extends them with lines of its own
+(DECISIONS.md E246).  `InvalidContractEvaluationSemantic` is what a
+resolution yields when no semantic is valid.
 
 ## Compile gap
 `LANGOPT(Contracts, ...)` defaults to 0, and must: the driver gates on the
@@ -44,7 +44,7 @@ suddenly needing `-fno-contracts` on its RUN line.  What turns the option on
 is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
-- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, /^enum class ContractEvaluationSemantic \{$/, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*, @contractSemanticName, @ContractDetectionMode, @FunctionContext, @ContractOptions, @InvalidContractEvaluationSemantic, @ProvingContractSemanticsMask, @isProvingContractSemantic
+- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*:0, @contractSemanticName:0, @ContractDetectionMode, @FunctionContext, @ContractOptions, @InvalidContractEvaluationSemantic, @ContractEvaluationSemantic:0, @ContractEvaluationSemantic:4, @allValidContractSemanticsMask:0, @allValidContractSemanticsMask:4, @AllValidContractSemanticsMask, @LangOptions, @isNonCheckingContractSemantic:0, @isNonCheckingContractSemantic:3, @isObservingContractSemantic:0, @isObservingContractSemantic:2, @isEnforcingContractSemantic:0, @isEnforcingContractSemantic:2, @isNoexceptContractSemantic:0, @isNoexceptContractSemantic:2, @contractSemanticFromNa*:4, @contractSemanticName:4
 - clang/include/clang/Basic/DiagnosticGroups.td : #0:0
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.def : *
@@ -52,7 +52,7 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 - clang/include/clang/Basic/TokenKinds.def : #0, #1:0
 - clang/include/clang/Basic/TokenKinds.h : *
 - clang/lib/Basic/CMakeLists.txt : *
-- clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, /Delegates to contractSemanticFromName/
+- clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, /Delegates to contractSemanticFromName/, @gatedContractSemanticsMask:0, @gatedContractSemanticsMask:4
 - clang/lib/Basic/IdentifierTable.cpp : #0:0, #1, #2, #3, #4, #5, #6
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:0, #0:3
 - clang/test/Contracts/lit.local.cfg : *

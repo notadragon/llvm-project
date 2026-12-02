@@ -462,10 +462,7 @@ void ContractStmt::lookupDynamicSelector(
 // query construction, so it applies uniformly to every contract, including
 // template instantiations.
 static unsigned applyAssumeGate(unsigned Mask, const ASTContext &Ctx) {
-  return Mask &
-         gatedContractSemanticsMask(Ctx.getLangOpts().ContractOpts.AllowAssume,
-                                    Ctx.getLangOpts().ContractsP4298,
-                                    Ctx.getLangOpts().ContractsP4405);
+  return Mask & gatedContractSemanticsMask(Ctx.getLangOpts());
 }
 
 ContractEvaluationSemantic
