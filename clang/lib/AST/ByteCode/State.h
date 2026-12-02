@@ -193,16 +193,20 @@ public:
   bool SkippedContract = false;
 
   /// A contract violation met during a constant evaluation in a constant
-  /// context ([basic.contract.eval]): the predicate of a checked assertion was
-  /// false, or was not a core constant expression.  (A predicate that would
-  /// exit via an exception is the latter: a throw is not a core constant
-  /// expression.)  Recorded are the assertion, whether its semantic terminates,
-  /// and for a terminating one the diagnostics to report -- the error at the
-  /// assertion with the call stack where it was met, and for a predicate that
-  /// was not a core constant expression the notes saying why. Call is where the
-  /// outermost call of the evaluation that reached the assertion begins.  Both
-  /// evaluators record them; ContractViolationReport in ExprConstant.cpp
-  /// reports them once the evaluation is known to have completed.
+  /// context ([basic.contract.eval]).  There are three kinds: the predicate
+  /// of a checked assertion is false; its evaluation exits via an exception;
+  /// or it is not a core constant expression.  Clang does not implement
+  /// exceptions in constant evaluation (P3068), so evaluating a
+  /// throw-expression is itself not a core constant expression, and a
+  /// predicate that would exit via an exception is recorded as the third
+  /// kind, its note pointing at the throw.  Recorded are the assertion,
+  /// whether its semantic terminates, and for a terminating one the
+  /// diagnostics to report -- the error at the assertion with the call stack
+  /// where it was met, and for a predicate that was not a core constant
+  /// expression the notes saying why.  Call is where the outermost call of
+  /// the evaluation that reached the assertion begins.  Both evaluators
+  /// record them; ContractViolationReport in ExprConstant.cpp reports them
+  /// once the evaluation is known to have completed.
   struct RecordedContractViolation {
     const ContractStmt *S;
     bool Terminating;
