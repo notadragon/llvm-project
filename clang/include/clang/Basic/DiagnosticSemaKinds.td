@@ -13342,6 +13342,10 @@ def err_contract_on_deleted_or_defaulted : Error<
   "declaration}0 cannot have a function-contract-specifier">;
 def err_contract_on_virtual_function : Error<
   "virtual function %0 cannot have a function-contract-specifier">;
+def err_contract_on_deduction_guide : Error<
+  "a deduction guide cannot have a function-contract-specifier">;
+def err_contract_on_naked_function : Error<
+  "naked function %0 cannot have a function-contract-specifier">;
 def err_contract_label_no_semantics : Error<
   "assertion-control label of type %0 allows no evaluation semantics">;
 def err_contract_no_valid_semantic : Error<
@@ -13370,14 +13374,6 @@ def err_contract_violation_handler_invalid : Error<
   "'::handle_contract_violation' must have C++ language linkage|"
   "'::handle_contract_violation' must be attached to the global module|"
   "'::handle_contract_violation' must return 'void'|"
-  "'::handle_contract_violation' must have a single parameter of type "
-  "'const std::contracts::contract_violation&'|"
-  "parameter of '::handle_contract_violation' must be an lvalue reference to "
-  "'const std::contracts::contract_violation'|"
-  "parameter of '::handle_contract_violation' must be a reference to "
-  "'const std::contracts::contract_violation'|"
-  "parameter of '::handle_contract_violation' must be of type "
-  "'const std::contracts::contract_violation&'|"
   "'::handle_contract_violation' must not be deleted}0">;
 
 def err_contract_result_name_shadows_param : Error<

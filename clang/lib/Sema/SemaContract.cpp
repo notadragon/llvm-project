@@ -69,6 +69,21 @@ public:
         S.Context, CK, Loc, StandIn, /*ResultName=*/nullptr,
         /*Message=*/nullptr, /*Label=*/nullptr, /*Captures=*/nullptr,
         /*Attrs=*/{}, /*RequiresClause=*/nullptr);
+    // [dcl.attr.likelihood]: the likelihood attributes apply to labels and
+    // statements, and this attribute-specifier-seq appertains to the
+    // contract assertion, not to a statement (one written before
+    // contract_assert does, and does not come here).  So they are ignored
+    // with a warning (notadragon_wg21 DECISIONS.md E236), as an attribute
+    // that cannot apply is elsewhere.
+    SmallVector<ParsedAttr *, 1> Likelihood;
+    for (ParsedAttr &A : Attrs)
+      if (A.getKind() == ParsedAttr::AT_Likely ||
+          A.getKind() == ParsedAttr::AT_Unlikely)
+        Likelihood.push_back(&A);
+    for (ParsedAttr *A : Likelihood) {
+      S.Diag(A->getLoc(), diag::warn_attribute_ignored) << *A;
+      Attrs.remove(A);
+    }
     SmallVector<const Attr *> Result;
     S.ProcessStmtAttributes(Dummy, Attrs, Result);
     return Result;
@@ -264,13 +279,35 @@ bool Sema::isUsingDirectiveInEffect(const UsingDirectiveDecl *UD) {
          (!UD->isContractControl() || InAssertionControlExpression);
 }
 
-void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
-  if (!getLangOpts().Contracts)
-    return;
+bool Sema::isReplaceableContractViolationHandler(const FunctionDecl *FD) {
+  if (!getLangOpts().Contracts || !getLangOpts().CPlusPlus)
+    return false;
   if (!FD->getDeclName().isIdentifier() ||
       FD->getName() != "handle_contract_violation")
-    return;
+    return false;
   if (!FD->getDeclContext()->getRedeclContext()->isTranslationUnit())
+    return false;
+  // [dcl.fct.def.replace] constrains a declaration of the replaceable
+  // function, whose parameter-type-list is exactly
+  // (const std::contracts::contract_violation&).  A function of that name
+  // with any other parameter list is an overload, a different function, and
+  // the name is not reserved (notadragon_wg21 DECISIONS.md E239, CLANG-958).
+  if (FD->getNumParams() != 1 || FD->isVariadic())
+    return false;
+  QualType ParmTy = FD->getParamDecl(0)->getType();
+  if (!ParmTy->isLValueReferenceType())
+    return false;
+  // Exactly const: a const volatile reference is another parameter type.
+  QualType RefTy = ParmTy->getPointeeType();
+  if (RefTy.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const))
+    return false;
+  QualType ViolationTy = getContractViolationType(*this, FD->getLocation());
+  return !ViolationTy.isNull() &&
+         Context.hasSameUnqualifiedType(RefTy, ViolationTy);
+}
+
+void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
+  if (!isReplaceableContractViolationHandler(FD))
     return;
 
   SourceLocation Loc = FD->getLocation();
@@ -286,32 +323,11 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
   if (FD->getOwningModule() && FD->getOwningModule()->isNamedModule())
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 2;
 
+  // Its exception specification is free: noexcept and noexcept(false) are
+  // both a replacement (E239).
   QualType RetTy = FD->getReturnType();
   if (!RetTy->isVoidType())
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 3;
-
-  if (FD->getNumParams() != 1) {
-    Diag(Loc, diag::err_contract_violation_handler_invalid) << 4;
-    return;
-  }
-
-  QualType ParmTy = FD->getParamDecl(0)->getType();
-  if (!ParmTy->isLValueReferenceType()) {
-    Diag(Loc, diag::err_contract_violation_handler_invalid) << 5;
-    return;
-  }
-
-  // Exactly const: a const volatile reference is not the required type.
-  QualType RefTy = ParmTy->getPointeeType();
-  if (RefTy.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const)) {
-    Diag(Loc, diag::err_contract_violation_handler_invalid) << 6;
-    return;
-  }
-
-  QualType ViolationTy = getContractViolationType(*this, Loc);
-  if (ViolationTy.isNull() ||
-      !Context.hasSameUnqualifiedType(RefTy, ViolationTy))
-    Diag(Loc, diag::err_contract_violation_handler_invalid) << 7;
 }
 
 // P3400 label facets.
@@ -3854,6 +3870,14 @@ void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
   if (diagnoseContractOnVirtualFunction(*this, FD, IsInstantiation))
     return;
 
+  // [temp.deduct.guide]: a deduction guide is not a function, and its
+  // grammar has no function-contract-specifier-seq (CLANG-939).
+  if (isa<CXXDeductionGuideDecl>(FD)) {
+    Diag(FD->getContracts()->getLocation(),
+         diag::err_contract_on_deduction_guide);
+    return;
+  }
+
   // [dcl.contract.func]: the parameters the postconditions odr-use.
   diagnoseParamTypes(*this, FD, FD->getContracts());
 }
@@ -4226,6 +4250,16 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   // inherit the contracts, then there's nothing to do.
 
   if (!FD->hasContracts() && !First->hasContracts()) {
+    return;
+  }
+
+  // A naked function has no prologue or epilogue in which a contract
+  // assertion could be evaluated, and its parameters cannot be named
+  // outside inline assembly (CLANG-940).  Checked here, where the
+  // declaration's attributes are known, for the declaration introducing the
+  // contracts and for any later one that adds the attribute.
+  if (const auto *NA = FD->getAttr<NakedAttr>()) {
+    Diag(NA->getLocation(), diag::err_contract_on_naked_function) << FD;
     return;
   }
 

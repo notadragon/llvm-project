@@ -3499,6 +3499,11 @@ public:
   /// namespace, for qualified lookup as for unqualified.
   bool isUsingDirectiveInEffect(const UsingDirectiveDecl *UD);
 
+  /// Whether \p FD declares the replaceable contract-violation handler,
+  /// ::handle_contract_violation(const std::contracts::contract_violation&),
+  /// rather than an unrelated overload of that name.
+  bool isReplaceableContractViolationHandler(const FunctionDecl *FD);
+
   /// Diagnose \p FD if it is a replacement of the contract-violation handler,
   /// ::handle_contract_violation, that the language does not allow
   /// ([basic.contract.handler]).

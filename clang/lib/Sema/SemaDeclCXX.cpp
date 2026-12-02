@@ -19552,10 +19552,8 @@ void Sema::SetDeclDeleted(Decl *Dcl, SourceLocation DelLoc,
 
   // The replaceable contract-violation handler shall not be deleted (treated
   // as one of the [dcl.fct.def.replace] requirements).
-  if (getLangOpts().Contracts && Fn->getDeclName().isIdentifier() &&
-      Fn->getName() == "handle_contract_violation" &&
-      Fn->getDeclContext()->getRedeclContext()->isTranslationUnit())
-    Diag(DelLoc, diag::err_contract_violation_handler_invalid) << 8;
+  if (isReplaceableContractViolationHandler(Fn))
+    Diag(DelLoc, diag::err_contract_violation_handler_invalid) << 4;
 
   if (const FunctionDecl *Prev = Fn->getPreviousDecl()) {
     // Don't consider the implicit declaration we generate for explicit

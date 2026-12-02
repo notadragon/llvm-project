@@ -1,15 +1,18 @@
 // RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 
-// The contract-violation handler's parameter must be exactly "lvalue
+// The replaceable contract-violation handler's parameter is exactly "lvalue
 // reference to const std::contracts::contract_violation"
-// ([basic.contract.handler]), a diagnosable rule, so a reference to const
-// volatile is rejected.
+// ([basic.contract.handler]).  A function of that name taking a reference to
+// const volatile has another parameter-type-list, so it is an overload, not
+// a declaration of the handler, and is valid (notadragon_wg21 DECISIONS.md
+// E239, CLANG-958).
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/violation-handler-cv-param.C
 
 #include <contracts>
 
-// expected-error@+1 {{handle_contract_violation}}
 void handle_contract_violation(const volatile std::contracts::contract_violation &) {}
+
+// expected-no-diagnostics
 
 // REQUIRES: contracts-libcxx

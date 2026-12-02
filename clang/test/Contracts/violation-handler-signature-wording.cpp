@@ -1,25 +1,27 @@
-// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify -DCASE_INLINE %s
+// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify -DCASE_RETURN %s
+// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify -DCASE_C_LINKAGE %s
 
-// The diagnostics for a declaration of ::handle_contract_violation that cannot
-// replace the violation handler, worded with "must" like Clang's other
-// signature diagnostics ("'main' must return 'int'").  Overloads, so that
-// each declaration is checked on its own.
-//
-// Mirror of gnu_gcc's violation-handler-signature-wording.C.
+// The wording of each diagnostic for a declaration of the replaceable
+// contract-violation handler, ::handle_contract_violation(const
+// std::contracts::contract_violation&), that cannot replace it
+// ([dcl.fct.def.replace]).  A function of that name with another
+// parameter-type-list is an unrelated overload, not checked
+// (violation-handler-unrelated-overloads.cpp, notadragon_wg21 DECISIONS.md
+// E239).  Each case is its own run, since the declarations conflict.
 
 #include <contracts>
 
 using std::contracts::contract_violation;
 
+#ifdef CASE_INLINE
 inline void handle_contract_violation(const contract_violation &) {} // expected-error {{'::handle_contract_violation' must not be declared 'inline'}}
-void handle_contract_violation(); // expected-error {{'::handle_contract_violation' must have a single parameter of type 'const std::contracts::contract_violation&'}}
-void handle_contract_violation(const contract_violation &, int); // expected-error {{'::handle_contract_violation' must have a single parameter of type 'const std::contracts::contract_violation&'}}
-void handle_contract_violation(contract_violation &&); // expected-error {{parameter of '::handle_contract_violation' must be an lvalue reference to 'const std::contracts::contract_violation'}}
-void handle_contract_violation(contract_violation &); // expected-error {{parameter of '::handle_contract_violation' must be a reference to 'const std::contracts::contract_violation'}}
-void handle_contract_violation(const int &); // expected-error {{parameter of '::handle_contract_violation' must be of type 'const std::contracts::contract_violation&'}}
-int handle_contract_violation(const contract_violation *); // expected-error {{'::handle_contract_violation' must return 'void'}} \
-                                                           // expected-error {{parameter of '::handle_contract_violation' must be an lvalue reference to 'const std::contracts::contract_violation'}}
-extern "C" void handle_contract_violation(const volatile contract_violation &); // expected-error {{'::handle_contract_violation' must have C++ language linkage}} \
-                                                                                // expected-error {{parameter of '::handle_contract_violation' must be a reference to 'const std::contracts::contract_violation'}}
+#endif
+#ifdef CASE_RETURN
+int handle_contract_violation(const contract_violation &); // expected-error {{'::handle_contract_violation' must return 'void'}}
+#endif
+#ifdef CASE_C_LINKAGE
+extern "C" void handle_contract_violation(const contract_violation &); // expected-error {{'::handle_contract_violation' must have C++ language linkage}}
+#endif
 
 // REQUIRES: contracts-libcxx
