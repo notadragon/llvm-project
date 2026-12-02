@@ -145,3 +145,9 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/post-empty-class-member-call.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind-coro.cpp : *
 - clang/test/Contracts/Runnable/post-result-address-register-returned.cpp : *
+- clang/test/Contracts/Runnable/post-callee-destroyed-param-run.cpp : *
+- clang/test/Contracts/Runnable/dtor-post-after-virtual-base-run.cpp : *
+- clang/test/Contracts/Runnable/dtor-pre-virtual-call-vptr-run.cpp : *
+- clang/test/Contracts/Runnable/handler-throw-structor-subobjects-run.cpp : *
+- clang/test/Contracts/Runnable/coroutine-observe-pre-exn-slot-run.cpp : *
+- clang/test/Contracts/Runnable/post-void-return-run.cpp : *

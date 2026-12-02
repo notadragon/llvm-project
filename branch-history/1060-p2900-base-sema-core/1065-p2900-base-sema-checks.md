@@ -39,6 +39,11 @@ These are the rules a reviewer of predicate semantics reads together; the
 declaration-level rules -- attaching, matching redeclarations, rejecting
 contracts where [dcl.contract.func] forbids them -- are 1060's.
 
+A `[[clang::musttail]]` return in a function with a postcondition is
+rejected in `checkMustTailAttr` (`SemaStmt.cpp`), whatever the semantic:
+the postconditions follow the call, so it is not in tail position
+(`musttail-postcondition.cpp`).
+
 ## Compile gap
 Needs `1060-p2900-base-sema-core` for the contract-scope stack and the
 declarations in `Sema.h`, which precede it.  The rebuild and the
@@ -58,7 +63,7 @@ are cut pieces of those functions claimed here (`splits.md`), as are the
 None outward.
 
 ## Contents
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : #0, /\bdef\s+err_typecheck_assign_constified\b/, /\bdef\s+err_contract_postcondition_parameter_type_invalid\b/, /\bdef\s+note_contract_postcondition_parameter_use\b/, /\bdef\s+err_contract_coroutine_postcondition_param\b/, /\bdef\s+note_contract_coroutine_postcondition_param\b/, /\bdef\s+note_cxx_this_const_in_contract_introduced_here\b/, /\bdef\s+err_contract_member_access_without_object\b/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : #0, /\bdef\s+err_typecheck_assign_constified\b/, /\bdef\s+err_contract_postcondition_parameter_type_invalid\b/, /\bdef\s+note_contract_postcondition_parameter_use\b/, /\bdef\s+err_contract_coroutine_postcondition_param\b/, /\bdef\s+note_contract_coroutine_postcondition_param\b/, /\bdef\s+note_cxx_this_const_in_contract_introduced_here\b/, /\bdef\s+err_contract_member_access_without_object\b/, /\bdef\s+err_contract_musttail_postcondition\b/, #2:0
 - clang/lib/Sema/SemaContract.cpp : @BuildImplicitMemberExprInContract, /^struct ScopeEntry \{$/, @walkStartContext, /^struct ScopeWalker \{$/, @getScopeEntries, @ScopeEntry, /^getInterveningContractEntry\(/, @getParamNameForDiag, @isOwnValueParmOdrUse, /^\/\/ The odr-uses of a function's parameters in its postconditions$/, /^  bool Entered = false;$/, @ValueRAII, @Derived, @ParamReferenceChecker, /^  const FunctionDecl \*FD;$/, /^  ContractStmt \*CurrentContract = nullptr;$/, /^  DenseSet<ParmVarDecl \*> DiagnosedDecls;$/, /^  struct Use \{$/, /^  ParamReferenceChecker\(Sema &S, const FunctionDecl \*FD,$/, @diagnoseRedeclParamConst, @diagnoseParamTypes, /^\/\/ The parameters a redeclaration's postconditions odr-use\.$/, @PostconditionParamUseCollector, @CheckPostconditionParamsOnRedecl, /^\/\/ The parameters a coroutine's postconditions odr-use\.$/, @CoroutineParamUseFinder, /^  explicit CoroutineParamUseFinder/, @diagnoseCoroutinePostconditionParams, @CheckFunctionContracts:1, @holdsPatternContractSpecifier, @InstantiateContractSpecifier, @SetTransformedContracts, @ActOnLateParsedFunctionContracts:1, @ActOnContractsOnFinishFunctionDecl:1, /^\/\/ Rebuilding contracts once a placeholder return type is deduced\.$/, @RebuildFunctionContracts, @RebuildContractsWithPlaceholderReturnType, @ActOnContractsOnFinishFunctionBody, @isUsageAcrossContract, @getContractConstification, @adjustCXXThisTypeForContracts, @isDirectlyInContractPredicate
 - clang/lib/Sema/SemaDecl.cpp : #16, #23, #1, #5
 - clang/lib/Sema/SemaExprMember.cpp : *
@@ -87,3 +92,5 @@ None outward.
 - clang/test/Contracts/result-name-deprecated-ignored.cpp : *
 
 - clang/include/clang/Sema/Sema.h : #1
+- clang/lib/Sema/SemaStmt.cpp : /^  \/\/ Contracts: the postconditions are evaluated after the call returns$/
+- clang/test/Contracts/musttail-postcondition.cpp : *

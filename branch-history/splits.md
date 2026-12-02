@@ -382,7 +382,7 @@ way out, makes the obligations of a virtual function's override pairs
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
-## clang/lib/CodeGen/CGClass.cpp#0
+## clang/lib/CodeGen/CGClass.cpp#0.1
 
 `structorVariantDelegates` is the base facility's; the early exit for the
 override shadow of a complete-object destructor, which runs the whole
@@ -390,7 +390,34 @@ destructor instead of calling the base-object one, is
 `4940-p4405-override`'s.
 
 - +/^      \/\/ D4405: an override shadow runs the whole destructor\.$/
-- +/^      return !isa_and_nonnull<CXXTryStmt>\(Dtor->getBody\(\)\);$/
+- +/^      return !completeDestructorRunsBody\(Dtor\);$/
+
+## clang/lib/CodeGen/CGClass.cpp#4
+
+Whether the complete-object destructor calls the base-object one is the
+base facility's (`completeDestructorRunsBody`: a function-try-block, or a
+postcondition to evaluate after the virtual bases are destroyed); the
+override shadow, which runs the whole destructor, is
+`4940-p4405-override`'s.
+
+- +/^    \/\/ D4405: an override shadow runs the whole destructor\.$/
+- +/^    if \(DelegateToBase\) \{$/
+
+## clang/include/clang/Basic/DiagnosticFrontendKinds.td#0
+
+The C contract-violation handler's signature diagnostic is
+`5000-p4299`'s; the error for contract code generation under a C++ ABI
+other than Itanium's that follows it is the base facility's.
+
+- +/^def err_contract_codegen_cxx_abi : Error<$/
+
+## clang/include/clang/Basic/DiagnosticSemaKinds.td#2.6
+
+A one-line definition does not start an anchor piece, so the base
+facility's note for a postcondition's location and P3400's
+`err_contract_label_no_semantics` after it share one.
+
+- +/^def err_contract_label_no_semantics : Error<$/
 
 ## clang/lib/CodeGen/CGCXX.cpp#1
 
@@ -433,7 +460,7 @@ replaces, stay with the first piece.
 - +/^          \/\/ D4405: the analysis evaluations of the destructor named\.$/
 - +/^          CGF\.EmitVirtualDtorCallWithContracts\($/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.114
+## clang/lib/CodeGen/CGContracts.cpp#0.115
 
 `emitCheckForSemantic`, the per-semantic check body, is the base
 facility's.  The proof shadow's hook at the top, which emits an earlier
@@ -447,7 +474,7 @@ those apply to the analysis evaluation, placed on its own) is
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  const auto Style = \[&\]\(\) \{$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.96
+## clang/lib/CodeGen/CGContracts.cpp#0.97
 
 `EmitContractStmtAsFullStmt` is the base facility's; ahead of a
 postcondition's own analysis evaluation, the hook placing a virtual
@@ -464,7 +491,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.123
+## clang/lib/CodeGen/CGContracts.cpp#0.124
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an

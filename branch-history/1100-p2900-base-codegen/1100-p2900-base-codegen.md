@@ -82,6 +82,32 @@ as an alias of that base's base-object destructor; an empty body still
 evaluates the destructor's contract assertions, so a destructor with any is
 emitted as a function of its own.
 
+**Where a constructor's and a destructor's checks go (Itanium variants).**
+A destructor's preconditions are evaluated after its vtable pointers are
+set ([class.cdtor]; `canSkipVTablePointerInitialization` no longer elides
+the store for a destructor with a precondition) and inside the cleanups
+that destroy its subobjects (`EmitDestructorPreconditions`), so a handler
+exiting via an exception destroys them ([except.ctor]); with a
+function-try-block, ahead of it, under EH-only cleanups
+(`pushSubobjectEHCleanups`).  Its postconditions follow the destruction of
+every subobject: for a class with virtual bases, the complete-object
+destructor runs the body itself rather than calling the base-object one
+(`completeDestructorRunsBody`), which destroys no virtual base -- no symbol
+changes.  A constructor's postconditions are evaluated under EH-only
+cleanups for its subobjects, or for a delegating constructor its
+destructor (`pushConstructorPostconditionEHCleanups`, from
+`EmitPostContracts`).  Postconditions are evaluated before callee-destroyed
+parameters (`[[clang::trivial_abi]]`) are destroyed, from the prologue
+cleanup P3098's captures use (`GenerateCode`).  A coroutine's exception
+slots created by a precondition's landing pad ahead of `llvm.coro.begin`
+are kept off the frame (`CGCoroutine.cpp`).
+
+**Itanium only.**  `checkContractCodeGenABI` reports a contract assertion
+reaching code generation under the Microsoft ABI as not yet implemented
+(`err_contract_codegen_cxx_abi`, after `5000-p4299`'s diagnostic in the
+same hunk): the layout above, and caller-destroyed parameters, are what the
+checks are placed for.  `codegen-darwin.cpp` covers the Apple variants.
+
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt` and
 `ASTContext::BuildViolationObject`, `1060-p2900-base-sema-core` and
@@ -110,10 +136,10 @@ configuration, rather than failing to build.
 ## Contents
 - clang/test/Contracts/module-pcm-codegen-semantic.cpp : *
 - clang/test/Contracts/Runnable/union-defaulted-copy-contract-run.cpp : *
-- clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2
+- clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #4:0, #4:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups
 - clang/lib/CodeGen/CGCXX.cpp : #1:0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2, #3:4
-- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:2, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
+- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @NoexceptEnforce, @NoexceptObserve, @PredicateFailed, @ExceptionRaised, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData, @CurContract, @CurrentContractRAII, @Create, @BasicBlock, @GetCxaEntryPointName, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @EmitContractStmt, @BuildContractCatchAllTry, @Constant, @BuildContractViolationInfo, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:2, @emitContractDataBlock, @emitCheckForSemantic:0, @emitCheckForSemantic:2, @emitCheckForSemantic:4, @noteContractEvaluation:0, @noteContractEvaluation:2
 - clang/lib/CodeGen/CGDecl.cpp : #0, #1
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #3, #6
@@ -130,3 +156,12 @@ configuration, rather than failing to build.
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
 - clang/test/Contracts/likely-attribute-before-contract-assert-eval.cpp : *
+- clang/lib/CodeGen/CGCoroutine.cpp : /^  \/\/ Contracts: a precondition whose evaluation may throw has a landing pad$/, /^  \/\/ Contracts: keep slots used before llvm\.coro\.begin out of the coroutine$/
+- clang/lib/CodeGenUtils/ClassUtils.cpp : /^  \/\/ Contracts: a precondition may make a virtual call, which must reach the$/
+- clang/include/clang/Basic/DiagnosticFrontendKinds.td : #0:1
+- clang/test/Contracts/post-callee-destroyed-param-codegen.cpp : *
+- clang/test/Contracts/dtor-post-after-virtual-base-codegen.cpp : *
+- clang/test/Contracts/dtor-pre-virtual-call-vptr-codegen.cpp : *
+- clang/test/Contracts/coroutine-pre-exn-slot-codegen.cpp : *
+- clang/test/Contracts/codegen-microsoft-abi.cpp : *
+- clang/test/Contracts/codegen-darwin.cpp : *
