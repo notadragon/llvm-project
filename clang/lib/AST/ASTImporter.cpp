@@ -7639,6 +7639,10 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     ToCS->setTransformedComment(ToCtx.backupStr(S->getTransformedComment()));
   if (S->hasTransformedMessage())
     ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
+  if (S->hasRecordedSource())
+    ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
+                            ToCtx.backupStr(S->getRecordedFile()),
+                            S->getRecordedLine(), S->getRecordedColumn());
   if (S->isDynamic()) {
     uint8_t Table[ContractStmt::NumDynRawSemantics];
     for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)

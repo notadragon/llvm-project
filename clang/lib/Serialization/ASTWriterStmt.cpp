@@ -557,6 +557,37 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
       Record.push_back(static_cast<unsigned>(S->getDynTransform(R)));
   }
 
+  // The predicate's text and the assertion's presumed location, which the
+  // violation report carries: an importer generating code for the
+  // assertion takes them from here, not from a source file it may not have
+  // (CLANG-950).
+  StringRef File;
+  unsigned Line = 0, Column = 0;
+  std::string Text;
+  const ASTContext &Ctx = Record.getASTContext();
+  if (S->hasRecordedSource()) {
+    File = S->getRecordedFile();
+    Line = S->getRecordedLine();
+    Column = S->getRecordedColumn();
+    Text = S->getRecordedSourceText().str();
+  } else if (SourceLocation Loc = S->getBeginLoc(); Loc.isValid()) {
+    const SourceManager &SM = Ctx.getSourceManager();
+    PresumedLoc PLoc = SM.getPresumedLoc(SM.getExpansionRange(Loc).getEnd());
+    if (PLoc.isValid()) {
+      File = PLoc.getFilename();
+      Line = PLoc.getLine();
+      Column = PLoc.getColumn();
+      Text = S->getSourceText(Ctx);
+    }
+  }
+  Record.push_back(!File.empty());
+  if (!File.empty()) {
+    Record.AddString(Text);
+    Record.AddString(File);
+    Record.push_back(Line);
+    Record.push_back(Column);
+  }
+
   Code = serialization::STMT_CXX_CONTRACT;
 }
 

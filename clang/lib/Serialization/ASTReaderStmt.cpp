@@ -573,6 +573,16 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
     S->setDynamicInfo(Record.getContext().backupStr(DynName), DynLinkage,
                       DynProvideWeak, DynConfigured, Table);
   }
+
+  // The recorded predicate text and presumed location (CLANG-950).
+  if (Record.readInt()) {
+    std::string Text = Record.readString();
+    std::string File = Record.readString();
+    unsigned Line = Record.readInt();
+    unsigned Column = Record.readInt();
+    S->setRecordedSource(Record.getContext().backupStr(Text),
+                         Record.getContext().backupStr(File), Line, Column);
+  }
 }
 
 void ASTStmtReader::VisitCapturedStmt(CapturedStmt *S) {

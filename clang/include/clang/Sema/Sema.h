@@ -3451,6 +3451,11 @@ public:
   /// the label type and any config resolution are concrete.
   void populateContractSemanticState(ContractStmt *CS);
 
+  /// Check the contracts of \p FD, a function declaration read from an AST
+  /// file and merged with a declaration from another, against those of the
+  /// first declaration (CLANG-949).
+  void CheckMergedFunctionContracts(FunctionDecl *FD);
+
   // Check two function declarations for equivalent contract sequences.
   // Return true if a diagnostic was issued, false otherwise.
   bool CheckEquivalentContractSequence(FunctionDecl *OrigDecl,

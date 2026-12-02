@@ -1176,6 +1176,16 @@ private:
   StringRef TransformedComment;
   StringRef TransformedMessage;
 
+  // The predicate's source text and the presumed location of the assertion,
+  // as recorded in the AST file it was read from (ASTContext storage, like
+  // TransformedComment).  The violation report built from it needs no
+  // source file, which an importer of a module need not have (CLANG-950).
+  StringRef RecordedSourceText;
+  StringRef RecordedFile;
+  unsigned RecordedLine = 0;
+  unsigned RecordedColumn = 0;
+  bool HasRecordedSource = false;
+
   // Bitmask of semantics allowed by the label's allowed_semantics facet.
   // Bit N set means ContractEvaluationSemantic(N) is allowed.  The default
   // (when no label restricts) is AllContractSemanticsMaskWithExtensions.  A
@@ -1542,6 +1552,22 @@ public:
   }
   void setTransformedComment(StringRef S) { TransformedComment = S; }
   StringRef getTransformedComment() const { return TransformedComment; }
+
+  /// The source text and presumed location recorded for this assertion in
+  /// the AST file it was read from, if any (see RecordedSourceText).
+  bool hasRecordedSource() const { return HasRecordedSource; }
+  void setRecordedSource(StringRef Text, StringRef File, unsigned Line,
+                         unsigned Column) {
+    RecordedSourceText = Text;
+    RecordedFile = File;
+    RecordedLine = Line;
+    RecordedColumn = Column;
+    HasRecordedSource = true;
+  }
+  StringRef getRecordedSourceText() const { return RecordedSourceText; }
+  StringRef getRecordedFile() const { return RecordedFile; }
+  unsigned getRecordedLine() const { return RecordedLine; }
+  unsigned getRecordedColumn() const { return RecordedColumn; }
 
   bool hasTransformedMessage() const {
     return TransformedMessage.data() != nullptr;

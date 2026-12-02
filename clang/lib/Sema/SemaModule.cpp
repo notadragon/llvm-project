@@ -1134,6 +1134,9 @@ public:
   bool checkExposure(const Stmt *S, bool Diag);
   bool checkExposure(const FunctionDecl *D, bool Diag);
   bool checkExposure(const NamedDecl *D, bool Diag);
+  bool checkContractExposure(const FunctionDecl *FD,
+                             const ContractSpecifierDecl *Contracts,
+                             bool Diag);
   void checkExposureInContext(const DeclContext *DC);
   bool isExposureCandidate(const NamedDecl *D);
 
@@ -1366,6 +1369,14 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
   bool IsImplicitInstantiation =
       FD->getTemplateSpecializationKind() == TSK_ImplicitInstantiation;
 
+  // [basic.link]p14 ignores only the function-body of a non-inline function,
+  // and a function-contract-specifier is not part of it, so the contract
+  // assertions are checked for every function (notadragon_wg21 DECISIONS.md
+  // E235, CLANG-956).
+  if (const ContractSpecifierDecl *Contracts = FD->getContracts())
+    IsExposure |=
+        checkContractExposure(FD, Contracts, Diag && !FD->isDependentContext());
+
   // [basic.link]p14:
   //      A declaration is an exposure if it either names a TU-local entity
   //      (defined below), ignoring:
@@ -1381,6 +1392,37 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
   if (IsExposure)
     ExposureSet.insert(FD);
 
+  return IsExposure;
+}
+
+bool ExposureChecker::checkContractExposure(
+    const FunctionDecl *FD, const ContractSpecifierDecl *Contracts, bool Diag) {
+  bool IsExposure = false;
+  for (const ContractStmt *CS : Contracts->contracts())
+    IsExposure |= checkExposure(CS, Diag);
+
+  // [basic.link]p15.2: a type with no name defined outside a class-specifier,
+  // function body or initializer is TU-local -- the closure type of a
+  // lambda-expression in the contract of a function declared outside its
+  // class, though not one nested in another lambda's body.  (A member
+  // function declared in its class has its contracts inside the
+  // class-specifier.)
+  if (FD->getLexicalDeclContext()->isRecord())
+    return IsExposure;
+  struct LambdaFinder : ConstDynamicRecursiveASTVisitor {
+    SmallVector<const LambdaExpr *, 2> Found;
+    bool TraverseLambdaExpr(const LambdaExpr *E) override {
+      Found.push_back(E);
+      return true;
+    }
+  } Finder;
+  for (const ContractStmt *CS : Contracts->contracts())
+    Finder.TraverseStmt(CS);
+  for (const LambdaExpr *E : Finder.Found) {
+    IsExposure = true;
+    if (Diag)
+      SemaRef.Diag(E->getBeginLoc(), diag::warn_exposure) << E->getType();
+  }
   return IsExposure;
 }
 

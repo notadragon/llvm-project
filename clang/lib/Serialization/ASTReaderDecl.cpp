@@ -1171,8 +1171,11 @@ void ASTDeclReader::VisitFunctionDecl(FunctionDecl *FD) {
   // pattern's until their contracts are instantiated -- and the function being
   // read may be the specifier's own DeclContext, loaded while the specifier is
   // still being read and its contract statements are not yet filled in.
-  if (HasContracts)
+  if (HasContracts) {
     FD->setContractsImpl(readDeclAs<ContractSpecifierDecl>());
+    if (FD->getCanonicalDecl() != FD)
+      Reader.PendingMergedContractChecks.push_back(FD);
+  }
 
   // If the declaration is a SYCL kernel entry point function as indicated by
   // the presence of a sycl_kernel_entry_point attribute, register it so that

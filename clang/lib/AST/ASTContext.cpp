@@ -10486,20 +10486,25 @@ ASTContext::BuildViolationObject(const ContractStmt *CS,
     MsgStorage = CS->getUserMessage(*this);
     Message = MsgStorage;
   }
-  return BuildViolationObject(CS->getBeginLoc(), CS->getComment(*this), Message,
+  // An assertion read from an AST file carries its location, which needs
+  // no source file to report (CLANG-950).
+  if (CS->hasRecordedSource())
+    return BuildViolationObject(CS->getRecordedFile(), CS->getRecordedLine(),
+                                CS->getRecordedColumn(), CS->getComment(*this),
+                                Message, CurDecl);
+  PresumedLoc PLoc = getSourceManager().getPresumedLoc(
+      getSourceManager().getExpansionRange(CS->getBeginLoc()).getEnd());
+  return BuildViolationObject(PLoc.getFilename(), PLoc.getLine(),
+                              PLoc.getColumn(), CS->getComment(*this), Message,
                               CurDecl);
 }
 
-// P3100: build a violation object for a compiler-synthesized implicit contract
-// assertion (no ContractStmt), from a raw source location and comment.
-UnnamedGlobalConstantDecl *
-ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
-                                 std::optional<StringRef> Message,
-                                 const FunctionDecl *CurDecl) {
+// The violation object for an assertion at a presumed location: the source
+// file it names, its line and column.
+UnnamedGlobalConstantDecl *ASTContext::BuildViolationObject(
+    StringRef File, unsigned Line, unsigned Column, StringRef Comment,
+    std::optional<StringRef> Message, const FunctionDecl *CurDecl) {
   auto &Ctx = *this;
-
-  PresumedLoc PLoc = Ctx.getSourceManager().getPresumedLoc(
-      Ctx.getSourceManager().getExpansionRange(Loc).getEnd());
 
   auto MakeStringLiteral = [&](StringRef Tmp) {
     using LValuePathEntry = APValue::LValuePathEntry;
@@ -10524,7 +10529,7 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
   // The descriptor is patched by CodeGen; the chain is a single block.
   Value.getStructField(VIF_Descriptor) = MakeNullPtr();
   Value.getStructField(VIF_Next) = MakeNullPtr();
-  SmallString<256> Path(PLoc.getFilename());
+  SmallString<256> Path(File);
   clang::Preprocessor::processPathForFileMacro(Path, Ctx.getLangOpts(),
                                                Ctx.getTargetInfo());
   Value.getStructField(VIF_File) = MakeStringLiteral(Path);
@@ -10535,9 +10540,9 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
                 PredefinedIdentKind::PrettyFunction, CurDecl))
           : "");
   Value.getStructField(VIF_Line) =
-      APValue(Ctx.MakeIntValue(PLoc.getLine(), Ctx.UnsignedIntTy));
+      APValue(Ctx.MakeIntValue(Line, Ctx.UnsignedIntTy));
   Value.getStructField(VIF_Column) =
-      APValue(Ctx.MakeIntValue(PLoc.getColumn(), Ctx.UnsignedIntTy));
+      APValue(Ctx.MakeIntValue(Column, Ctx.UnsignedIntTy));
   Value.getStructField(VIF_Comment) = MakeStringLiteral(Comment);
   // Null for no message (see above).
   Value.getStructField(VIF_Message) =
@@ -10561,6 +10566,18 @@ ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
   UnnamedGlobalConstantDecl *GV = Ctx.getUnnamedGlobalConstantDecl(QT, Value);
 
   return GV;
+}
+
+// P3100: build a violation object for a compiler-synthesized implicit contract
+// assertion (no ContractStmt), from a raw source location and comment.
+UnnamedGlobalConstantDecl *
+ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
+                                 std::optional<StringRef> Message,
+                                 const FunctionDecl *CurDecl) {
+  PresumedLoc PLoc = getSourceManager().getPresumedLoc(
+      getSourceManager().getExpansionRange(Loc).getEnd());
+  return BuildViolationObject(PLoc.getFilename(), PLoc.getLine(),
+                              PLoc.getColumn(), Comment, Message, CurDecl);
 }
 
 static TypedefDecl *CreateHexagonBuiltinVaListDecl(const ASTContext *Context) {

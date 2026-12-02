@@ -3053,6 +3053,37 @@ static bool isMemberTemplateSpecialization(const FunctionDecl *FD) {
   return FTD && FTD->isMemberSpecialization();
 }
 
+/// Whether \p S is or contains a lambda-expression.
+static bool containsLambdaExpr(const Stmt *S) {
+  if (!S)
+    return false;
+  if (isa<LambdaExpr>(S))
+    return true;
+  return llvm::any_of(S->children(), containsLambdaExpr);
+}
+
+void Sema::CheckMergedFunctionContracts(FunctionDecl *FD) {
+  // [dcl.contract.func]: a declaration that is not a first declaration has
+  // no function-contract-specifier-seq or the same as a first declaration
+  // reachable from it; across translation units a diagnostic is required
+  // only for declarations attached to a named module.  Declarations from
+  // different module files merged into one entity are checked as in one
+  // translation unit wherever both have contracts (notadragon_wg21
+  // DECISIONS.md E233, CLANG-949): named modules, header units, global
+  // module fragments.  Two from the same module file were checked when it
+  // was built.
+  if (!getLangOpts().Contracts || FD->isInvalidDecl() ||
+      FD->getTemplatedKind() != FunctionDecl::TK_NonTemplate)
+    return;
+  FunctionDecl *Canon = FD->getCanonicalDecl();
+  if (Canon == FD || !FD->hasContracts() || !Canon->hasContracts() ||
+      Canon->isInvalidDecl() ||
+      FD->getOwningModule() == Canon->getOwningModule())
+    return;
+  if (CheckEquivalentContractSequence(Canon, FD))
+    FD->setInvalidDecl();
+}
+
 bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                            FunctionDecl *NewDecl) {
   // If the new declaration doesn't contain any contracts, that's fine, they can
@@ -3185,6 +3216,14 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         return DK_Kind;
       if (OC->hasResultName() != NC->hasResultName())
         return DK_ResultName;
+      // Each lambda-expression has a closure type of its own, so a repeated
+      // predicate containing one is never the same ([dcl.contract.func];
+      // notadragon_wg21 DECISIONS.md E228.4).  In one translation unit the
+      // closure types already differ; declarations merged from different
+      // module files may share them (CLANG-949, E233).
+      if (OC != NC && (containsLambdaExpr(OC->getCond()) ||
+                       containsLambdaExpr(NC->getCond())))
+        return DK_Cond;
       if (!Context.hasSameExpr(OC->getCond(), NC->getCond()))
         return DK_Cond;
       if (OC->hasCaptures() != NC->hasCaptures())

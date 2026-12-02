@@ -366,6 +366,8 @@ std::string ContractStmt::getMessage(const clang::ASTContext &Ctx) const {
 }
 
 std::string ContractStmt::getSourceText(const ASTContext &Ctx) const {
+  if (hasRecordedSource())
+    return RecordedSourceText.str();
   auto &SM = Ctx.getSourceManager();
   auto Begin = hasResultName() ? getResultName()->getBeginLoc()
                                : getCond()->getBeginLoc();

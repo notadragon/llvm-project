@@ -3,7 +3,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fmodules -fimplicit-module-maps -fmodules-cache-path=%t/cache -I%t -fsyntax-only -verify %t/use.cpp
 
 // Two modules that define the same inline function with different contracts
-// have different definitions, diagnosed as such.  `g', whose bodies differ,
+// have different definitions, diagnosed as such; the merged declarations'
+// contract specifiers are also compared as in one translation unit
+// (notadragon_wg21 DECISIONS.md E233, CLANG-949).  `g', whose bodies differ,
 // is the control.
 //
 // No GCC mirror: ODRHash has no GCC counterpart.
@@ -27,5 +29,8 @@ int u() { return f(1) + g(1); }
 
 // expected-error@b.h:1 {{'f' has different definitions in different modules; definition in module 'B' first difference is function contract specifiers}}
 // expected-note@a.h:1 {{but in 'A' found different function contract specifiers}}
+// expected-error@b.h:1 {{function redeclaration differs in contract specifier sequence}}
+// expected-note@b.h:1 {{in contract specified here}}
+// expected-note@a.h:1 {{contract previously specified with a non-equivalent condition}}
 // expected-error@b.h:2 {{'g' has different definitions in different modules}}
 // expected-note@a.h:2 {{but in 'A' found a different body}}

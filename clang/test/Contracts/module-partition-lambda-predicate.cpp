@@ -12,18 +12,16 @@
 // RUN: not %clang_cc1 -std=c++26 -fcontracts -emit-module-interface \
 // RUN:   -fmodule-file=N:A=N-A.pcm -fmodule-file=N:C=N-C.pcm N.cppm -o N.pcm 2>&1 \
 // RUN:   | FileCheck N.cppm
-// XFAIL: *
 
-// WATCH (CLANG-949 in this fork's open-issues/).  The named-module half:
-// two partitions of one module each declaring f with a predicate
-// containing a lambda are redeclarations attached to a named module, so a
-// diagnostic is required ([dcl.contract.func]), and the rule is
-// notadragon_wg21 DECISIONS.md E228.4/E233's (a repeated predicate with a
-// lambda never matches).  As with header units, a primary interface
-// importing both partitions is accepted when the spellings are identical,
-// and rejected by upstream's ODR check of the closure type when the
-// parameter is renamed.  Both must draw the contract-specifier diagnostic.
-// When they do, this XFAIL becomes an XPASS, the signal to close the bug.
+// The named-module half of header-unit-lambda-predicate-renamed.cpp: two
+// partitions of one module each declaring f with a predicate containing a
+// lambda are redeclarations attached to a named module, so a diagnostic is
+// required ([dcl.contract.func]), and a repeated predicate with a lambda
+// never matches (notadragon_wg21 DECISIONS.md E228.4, E233; CLANG-949: a
+// primary interface importing both partitions accepted identical
+// spellings).  With the parameter renamed, the closure types'
+// bodies differ too, and upstream's ODR check of the merged closure type
+// reports that as well ("different definitions in different modules").
 
 //--- A.cppm
 export module M:A;
@@ -50,7 +48,6 @@ export int f(int y) pre([y] { return y > 0; }());
 
 //--- N.cppm
 // CHECK: error: function redeclaration differs in contract specifier sequence
-// CHECK-NOT: different definitions in different modules
 export module N;
 export import :A;
 export import :C;

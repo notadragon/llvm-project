@@ -2702,6 +2702,12 @@ public:
   UnnamedGlobalConstantDecl *
   BuildViolationObject(const ContractStmt *CS,
                        const FunctionDecl *CurDecl = nullptr);
+  /// Build a violation object for an assertion at presumed location \p File,
+  /// \p Line, \p Column.
+  UnnamedGlobalConstantDecl *
+  BuildViolationObject(StringRef File, unsigned Line, unsigned Column,
+                       StringRef Comment, std::optional<StringRef> Message,
+                       const FunctionDecl *CurDecl);
   /// P3100: build a violation object for a compiler-synthesized implicit
   /// contract assertion (no ContractStmt) from a raw location and comment.
   UnnamedGlobalConstantDecl *
