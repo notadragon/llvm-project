@@ -5,9 +5,8 @@
 // [expr.prim.lambda.capture]), so the rule against implicit captures made
 // only for contract assertions (P2900 [expr.prim.lambda.closure]) does not
 // apply.  With a capture-default it is captured, odr-use or not, so the rule
-// does apply (notadragon_wg21 DECISIONS.md E242); that half is the watch
-// test OpenBugs/lambda-contract-only-capture-constant-default.cpp
-// (CLANG-959 in this fork's open-issues/) until it is diagnosed.
+// does apply (notadragon_wg21 DECISIONS.md E242); that half is
+// lambda-contract-only-capture-constant-default.cpp.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-constant.C
 // in the gnu_gcc fork.  Found by the EDG fork's sema/contract_only_capture

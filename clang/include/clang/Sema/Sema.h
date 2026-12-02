@@ -7460,6 +7460,13 @@ public:
   /// says instead whether an evaluation context was pushed for one.)
   bool isDirectlyInContractPredicate() const;
 
+  /// True if \p S is within the predicate of a postcondition whose result
+  /// name has a type still to be deduced (an invented placeholder): what the
+  /// predicate does with the result name is type-dependent until its rebuild
+  /// (RebuildContractsWithPlaceholderReturnType), so a lambda there is
+  /// dependent too.
+  bool isInPredicateWithUndeducedResultName(const Scope *S) const;
+
   /// True while the initializer of a postcondition capture (P3098) is being
   /// parsed: it runs at function entry, so in a constructor it may not name
   /// a member through the implicit object ([expr.prim.id.general]).

@@ -10351,7 +10351,9 @@ QualType Sema::getDecltypeForExpr(Expr *E) {
   // https://github.com/llvm/llvm-project/issues/207355#issuecomment-4877181419
   if (isa<ParenExpr>(IDExpr)) {
     if (auto *DRE = dyn_cast<DeclRefExpr>(IDExpr->IgnoreParens())) {
-      if (auto *Var = dyn_cast<VarDecl>(DRE->getDecl())) {
+      // A result name, too, is a local entity a lambda captures (CLANG-945).
+      if (isa<VarDecl, ContractResultBindingDecl>(DRE->getDecl())) {
+        auto *Var = cast<ValueDecl>(DRE->getDecl());
         QualType T = getCapturedDeclRefType(Var, DRE->getLocation());
         if (!T.isNull())
           return Context.getLValueReferenceType(T);

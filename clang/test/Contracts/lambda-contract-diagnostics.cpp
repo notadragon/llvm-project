@@ -216,11 +216,16 @@ namespace CaptureThisByRef {
   struct A {
     int x;
     void f() {
-      [&] {
+      // decltype(this) does not capture `this` (it is not an odr-use), so
+      // the outer lambda captures it only for the contract assertion
+      // (CLANG-941).
+      [&] { // expected-error {{'this' is used only in contract assertions and must be captured explicitly}} \
+            // expected-note {{add 'this' to the capture list}}
         AssertSame<decltype(this), A*>{};
-        contract_assert([&]() {
+        contract_assert([&]() { // expected-note {{within contract context introduced here}}
           AssertSame<decltype((this)), const A*>{};
-          ++x; // expected-error {{inside of a contract}}
+          ++x; // expected-error {{inside of a contract}} \
+               // expected-note {{capture of 'this' is required here}}
 
           struct U {
             int z = 42;

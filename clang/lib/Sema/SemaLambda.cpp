@@ -1197,6 +1197,9 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
         }))
       LambdaDependencyKind = CXXRecordDecl::LDK_AlwaysDependent;
   }
+  if (LambdaDependencyKind == CXXRecordDecl::LDK_Unknown &&
+      isInPredicateWithUndeducedResultName(CurScope))
+    LambdaDependencyKind = CXXRecordDecl::LDK_AlwaysDependent;
 
   CXXRecordDecl *Class = createLambdaClosureType(
       Intro.Range, /*Info=*/nullptr, LambdaDependencyKind, Intro.Default);

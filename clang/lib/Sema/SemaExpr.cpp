@@ -20241,6 +20241,18 @@ static bool isVariableCapturable(CapturingScopeInfo *CSI, ValueDecl *Var,
     return false;
   }
 
+  // A result name has no variable behind it for a block (or a captured
+  // statement) to hold, unlike a lambda's capture, which copies or refers to
+  // the returned object (CLANG-944).
+  if (!IsLambda && isa<ContractResultBindingDecl>(Var)) {
+    if (Diagnose) {
+      S.Diag(Loc, diag::err_contract_result_name_capture_not_lambda)
+          << Var << IsBlock;
+      S.Diag(Var->getLocation(), diag::note_entity_declared_at) << Var;
+    }
+    return false;
+  }
+
   // Prohibit variably-modified types in blocks; they're difficult to deal with.
   if (Var->getType()->isVariablyModifiedType() && IsBlock) {
     if (Diagnose) {

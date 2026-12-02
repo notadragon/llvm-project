@@ -4337,33 +4337,52 @@ struct RebuildFunctionContracts
       : TreeTransform<RebuildFunctionContracts>(S), IsAlwaysRebuild(Rebuild) {}
 
   /// The function whose own local variables the predicates may declare -- in
-  /// a GNU statement expression, which only a lambda's contract can contain.
-  /// Null when no such variable can occur.
+  /// a GNU statement expression, which only a lambda's contract can contain
+  /// -- and whose predicates' lambdas may declare theirs.  Null when no such
+  /// variable can occur.
   const DeclContext *LocalsOf = nullptr;
+
+  /// A lambda in a predicate naming a result name of placeholder type was
+  /// made dependent (Sema::ActOnLambdaExpressionAfterIntroducer); its copy,
+  /// built with the deduced type, is dependent only if its context makes it
+  /// so.
+  CXXRecordDecl::LambdaDependencyKind
+  ComputeLambdaDependency(LambdaScopeInfo *LSI) {
+    return CXXRecordDecl::LDK_Unknown;
+  }
 
   /// A local variable declared in a predicate gets a copy whose type and
   /// initializer are rebuilt with the rest of it.  The default keeps the
   /// original declaration, whose initializer may name a result name of the
   /// placeholder type this rebuild exists to replace, and that type would
-  /// then reach code generation undeduced.
+  /// then reach code generation undeduced.  A local of a lambda in the
+  /// predicate gets one in the copy of the lambda's call operator, being
+  /// built now; kept, it would be a variable of the original lambda, which
+  /// the copy could name only by capturing it (CLANG-943).
   Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
     auto *OldVar = dyn_cast<VarDecl>(D);
     if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
         isa<ParmVarDecl, PostconditionCaptureDecl, DecompositionDecl>(
-            OldVar) ||
-        OldVar->getDeclContext() != LocalsOf)
+            OldVar))
       return TreeTransform::TransformDefinition(Loc, D);
+    DeclContext *NewDC = OldVar->getDeclContext();
+    if (NewDC != LocalsOf) {
+      if (!isLambdaCallOperator(NewDC) || !LocalsOf->Encloses(NewDC) ||
+          !isLambdaCallOperator(SemaRef.CurContext))
+        return TreeTransform::TransformDefinition(Loc, D);
+      NewDC = SemaRef.CurContext;
+    }
 
     TypeSourceInfo *TSI =
         getDerived().TransformType(OldVar->getTypeSourceInfo());
     if (!TSI)
       return nullptr;
     auto *NewVar = VarDecl::Create(
-        SemaRef.Context, OldVar->getDeclContext(), OldVar->getInnerLocStart(),
+        SemaRef.Context, NewDC, OldVar->getInnerLocStart(),
         OldVar->getLocation(), OldVar->getIdentifier(), TSI->getType(), TSI,
         OldVar->getStorageClass());
     NewVar->setConstexpr(OldVar->isConstexpr());
-    OldVar->getDeclContext()->addHiddenDecl(NewVar);
+    NewDC->addHiddenDecl(NewVar);
     transformedLocalDecl(OldVar, {NewVar});
 
     if (Expr *OldInit = OldVar->getInit()) {
@@ -4760,6 +4779,16 @@ struct LambdaCaptureChecker : RecursiveASTVisitor<LambdaCaptureChecker> {
   // Note: The value `nullptr` is used to denote a capture of CXXThis.
   DenseMap<const ValueDecl *, CaptureUsage> Captures;
 
+  // The entities the lambda captures explicitly, and those it names outside
+  // its contract assertions without odr-using them (see VisitDeclRefExpr).
+  DenseSet<const ValueDecl *> ExplicitCaptures;
+  DenseSet<const ValueDecl *> NamedOutsideContracts;
+
+  // Within an unevaluated operand, where `this` is not odr-used and so
+  // captures nothing (CLANG-941).  A DeclRefExpr or MemberExpr says so
+  // itself (NOUR_Unevaluated); a CXXThisExpr does not.
+  unsigned UnevaluatedDepth = 0;
+
   void observeUsage(const ValueDecl *VD, const Expr *E, SourceLocation Loc) {
     if (auto Pos = Captures.find(VD); Pos != Captures.end()) {
       if (!CurContract)
@@ -4832,8 +4861,10 @@ private:
         Captures.insert({nullptr, {C}});
       if (!C.capturesVariable())
         continue;
-      if (C.isExplicit())
+      if (C.isExplicit()) {
+        ExplicitCaptures.insert(C.getCapturedVar());
         continue;
+      }
       Captures.insert({C.getCapturedVar(), {C}});
     }
   }
@@ -4878,9 +4909,31 @@ public:
   }
 
   bool VisitDeclRefExpr(DeclRefExpr *E) {
-    if (auto *VD = dyn_cast<ValueDecl>(E->getDecl());
-        VD && E->isNonOdrUse() != NOUR_Unevaluated)
-      observeUsage(VD, E, E->getExprLoc());
+    auto *VD = dyn_cast<ValueDecl>(E->getDecl());
+    if (!VD || E->isNonOdrUse() == NOUR_Unevaluated)
+      return true;
+    // [expr.prim.lambda.capture]: an entity potentially referenced in a
+    // potentially-evaluated expression is implicitly captured by a lambda
+    // with a capture-default, odr-use or not -- a constant named without an
+    // odr-use too, though Clang forms no capture for it.  Named only in
+    // contract assertions, it is captured only for them, which is
+    // ill-formed as for any other capture (notadragon_wg21 DECISIONS.md
+    // E242, CLANG-959).  The body is visited without nested lambdas, so a
+    // reference to an enclosing variable here is one this lambda captures.
+    // Judged on instantiation in a template, where whether the reference is
+    // an odr-use can depend on the arguments.
+    if (E->isNonOdrUse() != NOUR_None && E->refersToEnclosingVariableOrCapture() &&
+        CurLambda->getCaptureDefault() != LCD_None &&
+        !CurLambda->getLambdaClass()->isDependentContext() &&
+        !ExplicitCaptures.count(VD) && !Captures.count(VD)) {
+      if (!CurContract)
+        NamedOutsideContracts.insert(VD);
+      else if (!NamedOutsideContracts.count(VD))
+        Captures.insert({VD, {LambdaCapture(E->getExprLoc(),
+                                            /*Implicit=*/true, LCK_ByCopy,
+                                            VD)}});
+    }
+    observeUsage(VD, E, E->getExprLoc());
     return true;
   }
 
@@ -4891,8 +4944,42 @@ public:
   }
 
   bool VisitCXXThisExpr(CXXThisExpr *E) {
-    observeUsage(nullptr, E, E->getExprLoc());
+    if (!UnevaluatedDepth)
+      observeUsage(nullptr, E, E->getExprLoc());
     return true;
+  }
+
+  // The unevaluated operands ([expr.context]).
+  template <typename Fn> bool unevaluated(Fn F) {
+    ++UnevaluatedDepth;
+    bool Result = F();
+    --UnevaluatedDepth;
+    return Result;
+  }
+  bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *E) {
+    return unevaluated([&] {
+      return RecursiveASTVisitor::TraverseUnaryExprOrTypeTraitExpr(E);
+    });
+  }
+  bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *E) {
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseCXXNoexceptExpr(E); });
+  }
+  bool TraverseCXXTypeidExpr(CXXTypeidExpr *E) {
+    if (E->isPotentiallyEvaluated())
+      return RecursiveASTVisitor::TraverseCXXTypeidExpr(E);
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseCXXTypeidExpr(E); });
+  }
+  bool TraverseRequiresExpr(RequiresExpr *E) {
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseRequiresExpr(E); });
+  }
+  bool TraverseDecltypeTypeLoc(DecltypeTypeLoc TL, bool TraverseQualifier) {
+    return unevaluated([&] {
+      return RecursiveASTVisitor::TraverseDecltypeTypeLoc(TL,
+                                                          TraverseQualifier);
+    });
   }
 
 public:
@@ -4911,6 +4998,23 @@ void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
   if (!getLangOpts().Contracts)
     return;
   LambdaCaptureChecker::Check(*this, LE);
+}
+
+bool Sema::isInPredicateWithUndeducedResultName(const Scope *S) const {
+  // A by-copy capture of such a result name would give a non-dependent
+  // closure type a member of undeduced type (CLANG-921), and a generic
+  // lambda's call would be instantiated with it (CLANG-946).  Every lambda in
+  // the predicate is made dependent, whether or not it names the result
+  // name: which it does is known only once the lambda is complete.
+  for (; S; S = S->getParent()) {
+    if (!S->isContractAssertScope())
+      continue;
+    for (const Decl *D : S->decls())
+      if (const auto *RND = dyn_cast<ContractResultBindingDecl>(D);
+          RND && RND->hasInventedPlaceholderType())
+        return true;
+  }
+  return false;
 }
 
 bool Sema::isDirectlyInContractPredicate() const {
