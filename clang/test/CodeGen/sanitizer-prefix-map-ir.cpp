@@ -7,14 +7,11 @@
 // RUN:   -fsanitize=integer-divide-by-zero,address \
 // RUN:   | FileCheck %s --check-prefix=UNMAPPED
 
-// CLANG-881: the filename of a UBSan source location and the module name
-// ASan records are remapped by the macro prefix map (which the driver's
-// -ffile-prefix-map implies) as __FILE__ is; without a map they are as
-// before.  The module name is the main file's name, which #line does not
-// change, so it takes the second map.
-//
-// Mirror: gcc/testsuite/c-c++-common/ubsan/file-prefix-map-1.c and
-// gcc/testsuite/c-c++-common/asan/global-file-prefix-map-1.c
+// The filename of a UBSan source location and the module name ASan records
+// are remapped by the macro prefix map (which the driver's -ffile-prefix-map
+// implies) as __FILE__ is; without a map they are as before.  The module name
+// is the main file's name, which #line does not change, so it takes the
+// second map.
 
 #line 1 "/src/repro.cpp"
 int g[10];

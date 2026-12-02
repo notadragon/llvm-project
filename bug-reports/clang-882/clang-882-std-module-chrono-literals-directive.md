@@ -73,11 +73,9 @@ the directive; no change to `std.compat` is needed.
 
 ## Tests
 
-`clang/test/Contracts/libcxx-std-module-chrono-literals.cpp` (the
-`XFAIL: *` watch test until the fix), `REQUIRES: libcxx-std-module`
-(`std.cppm` in the build tree's `modules/c++/v1`, `%libcxx_moduledir`;
-`Contracts/lit.local.cfg`).  It builds `std.pcm` and `std.compat.pcm` and
-compiles the reproducer against each.
+`libcxx/test/std/modules/std.chrono_literals.pass.cpp` and
+`std.compat.chrono_literals.pass.cpp`, libc++ modules tests
+(`MODULE_DEPENDENCIES: std` / `std.compat`), one per module.
 
 `verify-cases.txt` rows `CLANG-882a` (`import std;`) and `CLANG-882b`
 (`import std.compat;`): setup rows build each compiler's own `std.pcm`

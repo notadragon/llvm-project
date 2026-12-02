@@ -9,13 +9,9 @@
 // RUN:   | FileCheck %s --implicit-check-not='c"%S/'
 // REQUIRES: x86-registered-target
 
-// CLANG-881 under LTO: the module name ASan records for a global honours
-// -fmacro-prefix-map with -flto too.  Clang instruments, and records the
-// remapped name, in the compile step, so the bitcode an LTO link reads
-// already carries it.  (This build has no LTO-capable linker, so the test
-// reads the pre-link IR rather than running a linked program.)
-//
-// Mirror: gcc/testsuite/g++.dg/asan/open-bug-global-macro-prefix-map-lto.C
+// The module name ASan records for a global honours -fmacro-prefix-map
+// under -flto too: Clang instruments, and records the remapped name, in the
+// compile step, so the bitcode an LTO link reads already carries it.
 
 char XXX[10];
 

@@ -26,24 +26,17 @@ in the compile step, so the bitcode already carries it.  GCC had the same
 defect.
 
 ## Compile gap
-None in the code.  The tests do not stand alone: they sit in
-`clang/test/Contracts/`, and the three under `Runnable/` use
-`%libcxx_flags` and need the `contracts-libcxx` feature, which needs
-libcontracts (`clang/test/Contracts/lit.local.cfg` and
-`Runnable/lit.local.cfg`, added by later bands).  Their comments also cite
-this fork's CLANG-881 and GCC mirrors.  For posting: the two `%clang_cc1`
-IR tests (`sanitizer-prefix-map-ir.cpp`, `sanitizer-prefix-map-asan-lto.cpp`)
-move to `clang/test/CodeGen/` unchanged apart from the comments, and the
-three run tests become compiler-rt tests (`compiler-rt/test/asan/TestCases`,
-`compiler-rt/test/ubsan/TestCases`) without `%libcxx_flags`; not moved here.
+None: the code and its tests build and run on upstream alone.  The two
+`%clang_cc1` IR tests are in `clang/test/CodeGen/`; the three run tests are
+compiler-rt tests (`asan/TestCases/Posix`, `ubsan/TestCases/Misc/Posix`).
 
 ## Contents
 - clang/lib/CodeGen/CGExpr.cpp : /\bFilename(String|Buf)\b|// The filename is remapped as __FILE__|// -ffile-prefix-map implies\), then stripped/
 - clang/lib/CodeGen/BackendUtil.cpp : #1, #2, #3, #5
 - llvm/include/llvm/Transforms/Instrumentation/AddressSanitizer.h : *
 - llvm/lib/Transforms/Instrumentation/AddressSanitizer.cpp : *
-- clang/test/Contracts/sanitizer-prefix-map-ir.cpp : *
-- clang/test/Contracts/sanitizer-prefix-map-asan-lto.cpp : *
-- clang/test/Contracts/Runnable/sanitizer-prefix-map-asan.cpp : *
-- clang/test/Contracts/Runnable/sanitizer-prefix-map-asan-init-order.cpp : *
-- clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp : *
+- clang/test/CodeGen/sanitizer-prefix-map-ir.cpp : *
+- clang/test/CodeGen/sanitizer-prefix-map-asan-lto.cpp : *
+- compiler-rt/test/asan/TestCases/Posix/global-location-prefix-map.cpp : *
+- compiler-rt/test/asan/TestCases/Posix/init-order-prefix-map.cpp : *
+- compiler-rt/test/ubsan/TestCases/Misc/Posix/prefix-map.cpp : *

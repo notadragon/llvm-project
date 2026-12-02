@@ -68,9 +68,11 @@ the same names through `remap_macro_filename`.
 
 ## Tests
 
-`clang/test/Contracts/Runnable/sanitizer-prefix-map-ubsan.cpp`,
-`sanitizer-prefix-map-asan.cpp` and `sanitizer-prefix-map-asan-init-order.cpp`,
-and `clang/test/Contracts/sanitizer-prefix-map-ir.cpp` (the IR).
+`compiler-rt/test/ubsan/TestCases/Misc/Posix/prefix-map.cpp`,
+`compiler-rt/test/asan/TestCases/Posix/global-location-prefix-map.cpp` and
+`init-order-prefix-map.cpp` (run tests), and
+`clang/test/CodeGen/sanitizer-prefix-map-ir.cpp` and
+`sanitizer-prefix-map-asan-lto.cpp` (the IR).
 
 ## Found by
 

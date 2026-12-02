@@ -18,8 +18,7 @@ written, and only the result has its `./` components removed; there is no
 deliberate.
 
 ## Compile gap
-None: builds on upstream alone and passes there.  Its comment cites this
-fork's CLANG-896 and DECISIONS E188, which a posted version drops.
+None: builds on upstream alone and passes there.
 
 ## Contents
 - clang/test/Preprocessor/prefix-map-precedence.c : *

@@ -555,12 +555,10 @@ namespace {
         // parameter pointing at its coroutine-frame copy for the rest of the
         // function, which is the opposite of what this RAII exists to undo.
         //
-        // Nothing outside contracts reads a parameter after the body, so a
-        // failure to undo the redirection is invisible there.  A
-        // postcondition does read one: it is emitted from the epilogue, so
-        // it would name the frame copy while the precondition -- emitted
-        // before addCopy runs -- names the parameter, making one name mean
-        // two objects on one declaration.
+        // Nothing emitted after the body reads a parameter today, so the
+        // stale mapping is not yet observable; a later use from the
+        // epilogue would otherwise name the frame copy while code emitted
+        // before addCopy names the parameter.
         LocalDeclMap.insert_or_assign(SavedLocal.first, SavedLocal.second);
       }
     }

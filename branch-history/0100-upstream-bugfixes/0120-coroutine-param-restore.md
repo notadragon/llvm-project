@@ -25,9 +25,7 @@ postcondition naming a parameter.
 ## Compile gap
 None: builds on upstream alone.  There is no test: upstream emits nothing
 after the body that reads a parameter, so no upstream-only input can
-observe the difference.  The code comment mentions postconditions as the
-case that observes it; for posting on its own it should say only that a
-later use from the epilogue would.
+observe the difference.
 
 ## Contents
 - clang/lib/CodeGen/CGCoroutine.cpp : #0
