@@ -72,8 +72,8 @@ public:
   bool evaluateAsInitializer(const EvalSettings &Settings, const VarDecl *VD,
                              const Expr *Init, APValue &Result);
   /// Marks the initializer of \p VD, which evaluateAsInitializer completed,
-  /// as failed after all: its contract problems make it not constant
-  /// (ContractProblemReport in ExprConstant.cpp).
+  /// as failed after all: its contract violations make it not constant
+  /// (ContractViolationReport in ExprConstant.cpp).
   void noteInitializerFailed(const VarDecl *VD);
   /// Forgets the value of \p VD, so that the next evaluateAsInitializer
   /// evaluates its initializer again rather than reading the global (a

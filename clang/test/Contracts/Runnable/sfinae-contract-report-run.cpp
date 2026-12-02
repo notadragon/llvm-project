@@ -8,7 +8,7 @@
 // RUN: %t.ignore | FileCheck %s
 
 // ../sfinae-contract-report.cpp's candidates, defined and run under the
-// observe and ignore semantics: under observe each problem is a warning at
+// observe and ignore semantics: under observe each contract violation is a warning at
 // compile time, once, and under both the program prints the candidate that
 // ran -- the same one as under every other semantic.  The first RUN line
 // checks the compile-time warnings through code generation.

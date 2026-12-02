@@ -18790,7 +18790,8 @@ Sema::VerifyIntegerConstantExpression(Expr *E, llvm::APSInt *Result,
   SmallVector<PartialDiagnosticAt> MSWarning;
   EvalResult.Diag = &Notes;
   EvalResult.ExtendedDiag = &MSWarning;
-  EvalResult.ContractProblemKeepsValue = Diagnoser.ContractProblemKeepsValue;
+  EvalResult.ContractViolationKeepsValue =
+      Diagnoser.ContractViolationKeepsValue;
 
   // Try to evaluate the expression, and produce diagnostics explaining why it's
   // not a constant expression as a side-effect.
@@ -19121,7 +19122,7 @@ ExprResult Sema::CheckForImmediateInvocation(ExprResult E, FunctionDecl *Decl) {
     // A contract violation does not make the invocation non-constant, and so
     // never escalates (DECISIONS.md E243): the invocation is diagnosed where
     // it is.
-    return Eval.ContractProblemFailed;
+    return Eval.ContractViolationFailed;
   };
 
   if (!E.get()->isValueDependent() &&

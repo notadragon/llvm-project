@@ -7,7 +7,7 @@
 
 // The narrowing check of a braced initializer judges a source whose only
 // non-constant part is a contract predicate as a constant: its value decides
-// whether the conversion narrows, and the contract problem -- a predicate that
+// whether the conversion narrows, and the contract violation -- a predicate that
 // is not constant, or is false -- is diagnosed as for an array bound, an error
 // under a terminating semantic (term-) and a warning under observe (obs-),
 // once (E225).  A value that does not fit is a narrowing error as well.  A

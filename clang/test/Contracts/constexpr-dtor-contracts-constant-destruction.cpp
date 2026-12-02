@@ -11,7 +11,7 @@
 // a precondition is violated or is not a core constant expression under a
 // terminating semantic, and get a warning under observe.  The destruction
 // of any other variable is evaluated only to learn whether the object needs
-// destroying at exit: a contract problem makes it non-constant, so the
+// destroying at exit: a contract violation makes it non-constant, so the
 // destructor is registered and its precondition evaluated at run time.
 // The same destructor run inside a constant evaluation is
 // constexpr-dtor-contracts.cpp.

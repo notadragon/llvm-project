@@ -199,8 +199,9 @@ def ShouldEvalContract : Opcode {
 }
 // [] -> [], evaluates the predicate of a contract assertion -- the code from
 // here to the EndSpeculation that ends it -- and acts on its value, as
-// EvaluateContract in ExprConstant.cpp does: a problem in a constant context
-// is recorded and the evaluation continues past the predicate, which the
+// EvaluateContract in ExprConstant.cpp does: in a constant context a contract
+// violation (a predicate that is false or not a core constant expression) is
+// recorded and the evaluation continues past the predicate, which the
 // Sint32 jumps over when it cannot be evaluated.  What the predicate modifies
 // is undone (PredicateRollback).  The Bool says whether the semantic is
 // non-terminating (observe).

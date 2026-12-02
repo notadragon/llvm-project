@@ -32,7 +32,7 @@ InterpState::InterpState(const EvalSettings &Settings, Program &P,
       Settings.CheckingPotentialConstantExpression;
   CheckingForUndefinedBehavior = Settings.CheckingForUndefinedBehavior;
   EvalMode = Settings.EvalMode;
-  ContractProblemSink = Settings.ContractProblems;
+  ContractViolationSink = Settings.ContractViolations;
   SkippedContractSink = Settings.SkippedContract;
 }
 
@@ -49,7 +49,7 @@ InterpState::InterpState(const EvalSettings &Settings, Program &P,
       Settings.CheckingPotentialConstantExpression;
   CheckingForUndefinedBehavior = Settings.CheckingForUndefinedBehavior;
   EvalMode = Settings.EvalMode;
-  ContractProblemSink = Settings.ContractProblems;
+  ContractViolationSink = Settings.ContractViolations;
   SkippedContractSink = Settings.SkippedContract;
 }
 
@@ -76,10 +76,10 @@ bool InterpState::inConstantContext() const {
 InterpState::~InterpState() {
   assert(Current->isBottomFrame());
 
-  // Hand the contract problems back for the caller to report.
-  if (ContractProblemSink)
-    for (ContractProblem &P : ContractProblems)
-      ContractProblemSink->push_back(std::move(P));
+  // Hand the contract violations back for the caller to report.
+  if (ContractViolationSink)
+    for (RecordedContractViolation &P : ContractViolations)
+      ContractViolationSink->push_back(std::move(P));
   if (SkippedContractSink)
     *SkippedContractSink |= SkippedContract;
 

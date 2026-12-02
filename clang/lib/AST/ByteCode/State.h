@@ -192,25 +192,28 @@ public:
   // when the evaluation finishes (EvalStatus::SkippedContract).
   bool SkippedContract = false;
 
-  /// A contract problem met during a manifestly constant evaluation: the
-  /// assertion, whether its semantic terminates, and for a terminating one
-  /// the diagnostics to report -- the error at the assertion with the call
-  /// stack where it was met, and for a predicate that was not a core
-  /// constant expression the notes saying why.  Call is where the outermost
-  /// call of the evaluation that reached the assertion begins.  Both
-  /// evaluators record them; ContractProblemReport in ExprConstant.cpp
+  /// A contract violation met during a constant evaluation in a constant
+  /// context ([basic.contract.eval]): the predicate of a checked assertion was
+  /// false, or was not a core constant expression.  (A predicate that would
+  /// exit via an exception is the latter: a throw is not a core constant
+  /// expression.)  Recorded are the assertion, whether its semantic terminates,
+  /// and for a terminating one the diagnostics to report -- the error at the
+  /// assertion with the call stack where it was met, and for a predicate that
+  /// was not a core constant expression the notes saying why. Call is where the
+  /// outermost call of the evaluation that reached the assertion begins.  Both
+  /// evaluators record them; ContractViolationReport in ExprConstant.cpp
   /// reports them once the evaluation is known to have completed.
-  struct ContractProblem {
+  struct RecordedContractViolation {
     const ContractStmt *S;
     bool Terminating;
     SmallVector<PartialDiagnosticAt, 2> Diags;
     SourceLocation Call;
   };
-  using ContractProblemList = SmallVector<ContractProblem, 2>;
+  using ContractViolationList = SmallVector<RecordedContractViolation, 2>;
 
-  /// The contract problems of this evaluation, once per assertion, in
+  /// The contract violations of this evaluation, once per assertion, in
   /// evaluation order.  Reported only if the evaluation completes.
-  ContractProblemList ContractProblems;
+  ContractViolationList ContractViolations;
 
   /// Whether we're checking that an expression is a potential constant
   /// expression. If so, do not fail on constructs that could become constant

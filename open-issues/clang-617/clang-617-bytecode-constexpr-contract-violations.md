@@ -1,4 +1,4 @@
-# CLANG-617: the bytecode constant interpreter does not report contract problems as M7-M9 require
+# CLANG-617: the bytecode constant interpreter does not report contract violations as M7-M9 require
 
 **Status:** Open.  Deferred by the user 2026-09-30; un-deferred by the user
 2026-12-01 (notadragon_wg21 DECISIONS.md E228.8): fix before stack PR S4 of
@@ -12,9 +12,9 @@ is correct since CLANG-611/614.
 
 ## State after M2d-Clang (2026-12-01)
 
-Fixed: the interpreter records contract problems in `State::ContractProblems`
+Fixed: the interpreter records contract violations in `State::ContractViolations`
 and its entry points report them through the tree evaluator's
-`ContractProblemReport` (`InterpContractReport`, ExprConstant.cpp), so
+`ContractViolationReport` (`InterpContractReport`, ExprConstant.cpp), so
 M7-M9, E225 (narrowing) and E226 hold for both; a predicate runs as a
 speculation (`ContractPredicate` opcode) that recovers from a not-constant
 predicate; `PredicateRollback` (InterpState) undoes what a predicate
@@ -51,11 +51,11 @@ Left, by cause (run 2026-12-01 at the M2d head):
 ## What is wrong
 
 DECISIONS.md M7-M9 (notadragon `src/projects/p3850impl/DECISIONS.md`,
-section P) say how contract problems met while constant-evaluating are
+section P) say how contract violations met while constant-evaluating are
 reported: a not-constant predicate is diagnosed (error under a terminating
 semantic, warning under observe) only if the evaluation otherwise completes;
 if the evaluation outside the predicates is not constant, every contract
-diagnostic is discarded; every problem is reported at its own location; and
+diagnostic is discarded; every violation is reported at its own location; and
 an array bound is judged like a `const size_t` initializer.
 
 The bytecode interpreter (`clang/lib/AST/ByteCode/`, contract support in
@@ -66,7 +66,7 @@ touch.  Under it:
 - a not-constant predicate makes the evaluation fail instead of being
   reported once the evaluation completes, so `static_assert (h (g) == 1)`
   with a precondition reading a non-constant `g` is rejected under observe;
-- only the first problem of an evaluation is reported;
+- only the first violation of an evaluation is reported;
 - an observe warning can be issued more than once for one expression.
 
 ## Measurement
@@ -87,17 +87,17 @@ syntax-phase, all Clang; the same probe with the tree evaluator mismatches in
 | warning repeated | 7 |
 
 The watch test runs the tree evaluator's three M7-M9 regression tests
-(`constexpr-contract-every-problem.cpp`, `constexpr-contract-array-bound.cpp`,
+(`constexpr-contract-every-violation.cpp`, `constexpr-contract-array-bound.cpp`,
 `constexpr-contract-observe-warning-once.cpp`) under the interpreter; all
 three fail today.
 
 ## A non-manifest fold reports under observe (CLANG-920's shapes)
 
-The tree evaluator reports contract problems only from a manifestly
-constant evaluation: each `ContractProblemReport` in `ExprConstant.cpp` is
+The tree evaluator reports contract violations only from a manifestly
+constant evaluation: each `ContractViolationReport` in `ExprConstant.cpp` is
 told whether its entry point is manifest, and a generic fold
 (`isEvaluatable`, `EvaluateAsRValue`, `EvaluateAsInt`, ...) asked to run
-"in a constant context" only fails on a recorded problem (CLANG-920, fixed
+"in a constant context" only fails on a recorded violation (CLANG-920, fixed
 2026-11-25).  The interpreter's `ContractFailed` still reports from such a
 fold.  With `constexpr int f(int x) pre(x > 0)` and `constexpr int k() {
 return f(0); }`, under observe with code generation, `return f(0);`,
@@ -110,18 +110,18 @@ install built from `8408bf6fe1fb`).  The fix there is the same distinction:
 and `constexpr-contract-manifest-codegen.cpp` pin the tree evaluator's
 behaviour; they belong in the lit switch the plan below describes.
 
-## The narrowing check treats a contract problem as non-constant (E225)
+## The narrowing check treats a contract violation as non-constant (E225)
 
 Under E225 a braced initializer's source whose only non-constant part is a
 contract predicate is a constant for the narrowing check, and the contract
-problem is reported once (`Expr::EvaluateNarrowingSourceWithContracts`,
+violation is reported once (`Expr::EvaluateNarrowingSourceWithContracts`,
 tree evaluator only).  With the interpreter that entry point does nothing,
 so every such source is a variable: `char x{f(5)};` with a false
 precondition is "non-constant-expression cannot be narrowed" under every
 semantic, and a constexpr variable's or template argument's narrowing is
 both a narrowing error and its own report, which under observe can repeat
 (measured 2026-11-25 on the install built for N1-Clang).  The fix is the
-interpreter's own evaluation in a constant context that records problems
+interpreter's own evaluation in a constant context that records violations
 and keeps the value.  `braced-init-narrowing-contract.cpp` pins the tree
 evaluator.
 
@@ -133,7 +133,7 @@ today) with and without `-fexperimental-new-constant-interpreter`.  25 fail
 under the interpreter only:
 
 - M7-M9 reporting (this issue proper): `constexpr-contract-array-bound`,
-  `constexpr-contract-every-problem`, `constexpr-contract-observe-not-constant-init`,
+  `constexpr-contract-every-violation`, `constexpr-contract-observe-not-constant-init`,
   `constexpr-contract-observe-warning-once`, `constexpr-observe-nonconstant-predicate`,
   and seven `matrix-notional-*` files (enforce/observe/quick-enforce errors,
   their not-constant variants, observe warnings).
@@ -190,8 +190,8 @@ the interpreter but costs a second 2.5-hour tree; not worth it.
    verify prefixes where only the diagnostics differ).  Record each in the
    ledger.
 4. Fix this issue: port the tree evaluator's M7-M9 reporting (ExprConstant.cpp
-   `ContractProblemReport`: report once the evaluation completes, every
-   problem at its own assertion, observe warnings deduplicated per expression)
+   `ContractViolationReport`: report once the evaluation completes, every
+   violation at its own assertion, observe warnings deduplicated per expression)
    into the interpreter's contract code (`Compiler::visitContractStmt`,
    `ContractFailed`).  When the watch test XPASSes, retire it.
 5. Make the both-ways run part of the normal Contracts gate.

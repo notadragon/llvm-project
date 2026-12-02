@@ -207,10 +207,10 @@ bool EvalEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
 
   PushIgnoreDiags(S);
   auto _ = llvm::scope_exit([&]() { PopIgnoreDiags(S); });
-  // Contract problems met in a speculation are the speculation's.
-  size_t ContractProblemsBefore = S.ContractProblems.size();
-  auto DropProblems = llvm::scope_exit(
-      [&] { S.ContractProblems.truncate(ContractProblemsBefore); });
+  // Contract violations met in a speculation are the speculation's.
+  size_t ContractViolationsBefore = S.ContractViolations.size();
+  auto DropViolations = llvm::scope_exit(
+      [&] { S.ContractViolations.truncate(ContractViolationsBefore); });
 
   size_t StackSizeBefore = S.Stk.size();
   const Expr *Arg = E->getArg(0);

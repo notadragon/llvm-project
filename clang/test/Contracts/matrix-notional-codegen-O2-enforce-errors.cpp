@@ -6,17 +6,17 @@
 // A contract assertion met while evaluating an initializer, an array
 // bound or a required constant is evaluated, but what is reported depends on the
 // rest of the evaluation.  A false predicate, or one that is not a core constant
-// expression, is recorded and evaluation continues.  If the evaluation outside
-// the predicates then completes as a constant, each recorded problem is a
-// contract violation ([basic.contract.eval]): an error under a terminating
-// semantic, a warning under observe, reported once at its own assertion.  If it
+// expression, is a contract violation ([basic.contract.eval]); it is recorded
+// and evaluation continues.  If the evaluation outside the predicates then
+// completes as a constant, each recorded violation is reported: an error under a
+// terminating semantic, a warning under observe, once at its own assertion.  If it
 // does not complete, everything recorded is discarded -- the variable is
 // initialized at run time (an array bound becomes a VLA), or a required constant
 // is simply not constant -- and the predicates are evaluated at run time.
 //
 // A braced initializer that can narrow is judged the same way: constant apart
 // from its predicates, it is a constant judged on its value (a value that does
-// not fit is also a narrowing error) and its contract problems are reported;
+// not fit is also a narrowing error) and its contract violations are reported;
 // otherwise it narrows from a non-constant.  A conversion that cannot narrow,
 // and any evaluation that is not manifestly constant-evaluated, reports
 // nothing at compile time, at any phase.

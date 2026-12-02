@@ -3901,10 +3901,10 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
   // PC after reading the BCP opcode and both Offset/PT arguments.
   [[maybe_unused]] CodePtr PCBefore = S.PC;
   size_t StackSizeBefore = S.Stk.size();
-  // Contract problems met in a speculation are the speculation's.
-  size_t ContractProblemsBefore = S.ContractProblems.size();
-  auto DropProblems = llvm::scope_exit(
-      [&] { S.ContractProblems.truncate(ContractProblemsBefore); });
+  // Contract violations met in a speculation are the speculation's.
+  size_t ContractViolationsBefore = S.ContractViolations.size();
+  auto DropViolations = llvm::scope_exit(
+      [&] { S.ContractViolations.truncate(ContractViolationsBefore); });
 
   // Speculation depth must be at least 1 here, since we must have
   // passed a StartSpeculation op before.
@@ -3972,19 +3972,19 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
   return true;
 }
 
-/// Records the contract problem of \p CS met in a constant context, once per
+/// Records the contract violation of \p CS met in a constant context, once per
 /// assertion, as EvaluateContract in ExprConstant.cpp does: for a
 /// terminating semantic the error is built now, with the call stack it was
 /// met in, followed by \p Why, the notes saying why the predicate was not a
-/// core constant expression.  ContractProblemReport reports it if the
+/// core constant expression.  ContractViolationReport reports it if the
 /// evaluation completes.
-static void recordContractProblem(InterpState &S, const ContractStmt *CS,
-                                  bool NonTerminating,
-                                  ArrayRef<PartialDiagnosticAt> Why) {
-  for (const State::ContractProblem &P : S.ContractProblems)
+static void recordContractViolation(InterpState &S, const ContractStmt *CS,
+                                    bool NonTerminating,
+                                    ArrayRef<PartialDiagnosticAt> Why) {
+  for (const State::RecordedContractViolation &P : S.ContractViolations)
     if (P.S == CS)
       return;
-  State::ContractProblem P{CS, !NonTerminating, {}, SourceLocation()};
+  State::RecordedContractViolation P{CS, !NonTerminating, {}, SourceLocation()};
   if (!S.Current->isBottomFrame()) {
     const InterpFrame *Outermost = S.Current;
     while (
@@ -4002,7 +4002,7 @@ static void recordContractProblem(InterpState &S, const ContractStmt *CS,
     S.getEvalStatus() = Outer;
     P.Diags.append(Why.begin(), Why.end());
   }
-  S.ContractProblems.push_back(std::move(P));
+  S.ContractViolations.push_back(std::move(P));
 }
 
 /// Evaluates the predicate of the contract assertion \p CS through \p Run,
@@ -4016,7 +4016,7 @@ static void recordContractProblem(InterpState &S, const ContractStmt *CS,
 ///   cannot be decided fails it under a terminating semantic; under observe
 ///   the predicate is not evaluated.
 /// - Otherwise a false predicate, and one that is not a core constant
-///   expression, is a contract problem: it is recorded and the evaluation
+///   expression, is a contract violation: it is recorded and the evaluation
 ///   continues past the predicate, whose failure is undone -- the stack, the
 ///   diagnostics, the evaluation status.
 ///
@@ -4052,11 +4052,11 @@ bool evaluateContractPredicate(InterpState &S, const ContractStmt *CS,
   }
 
   // A manifestly constant-evaluated context, or a fold asked to run in a
-  // constant context: record the problem and continue.  The predicate's
-  // diagnostics are collected here, and the evaluation status restored if
-  // it fails, together with any contract problems it met.
+  // constant context: record the contract violation and continue.  The
+  // predicate's diagnostics are collected here, and the evaluation status
+  // restored if it fails, together with any contract violations it met.
   SmallVector<PartialDiagnosticAt, 8> Why;
-  size_t ProblemsBefore = S.ContractProblems.size();
+  size_t ViolationsBefore = S.ContractViolations.size();
   Expr::EvalStatus Saved = S.getEvalStatus();
   S.getEvalStatus().Diag = &Why;
   bool Evaluated = Run(Result);
@@ -4071,14 +4071,14 @@ bool evaluateContractPredicate(InterpState &S, const ContractStmt *CS,
   bool NonConstant = !Evaluated || !Why.empty();
   if (NonConstant) {
     S.getEvalStatus() = Saved;
-    S.ContractProblems.truncate(ProblemsBefore);
+    S.ContractViolations.truncate(ViolationsBefore);
   } else {
     S.getEvalStatus().Diag = Saved.Diag;
   }
   if (NonConstant || !Result)
-    recordContractProblem(S, CS, NonTerminating,
-                          NonConstant ? ArrayRef<PartialDiagnosticAt>(Why)
-                                      : ArrayRef<PartialDiagnosticAt>());
+    recordContractViolation(S, CS, NonTerminating,
+                            NonConstant ? ArrayRef<PartialDiagnosticAt>(Why)
+                                        : ArrayRef<PartialDiagnosticAt>());
   return true;
 }
 

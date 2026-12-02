@@ -308,9 +308,9 @@ public:
   /// for.
   llvm::SmallVector<PtrView> InitializingPtrs;
 
-  /// Where the contract problems and SkippedContract go when the evaluation
-  /// ends (EvalSettings::ContractProblems, EvalSettings::SkippedContract).
-  ContractProblemList *ContractProblemSink = nullptr;
+  /// Where the contract violations and SkippedContract go when the evaluation
+  /// ends (EvalSettings::ContractViolations, EvalSettings::SkippedContract).
+  ContractViolationList *ContractViolationSink = nullptr;
   bool *SkippedContractSink = nullptr;
 
   /// The innermost contract predicate being evaluated, whose modifications

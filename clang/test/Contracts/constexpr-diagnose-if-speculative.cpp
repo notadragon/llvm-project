@@ -4,7 +4,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -fsyntax-only -verify -fexperimental-new-constant-interpreter %s
 
 // The condition of a diagnose_if or enable_if attribute is evaluated
-// speculatively, with the call's arguments: a contract problem met there is
+// speculatively, with the call's arguments: a contract violation met there is
 // not reported, and the condition keeps its value, so the semantic does not
 // decide whether the attribute applies (CLANG-929, E226).  Both constant
 // evaluators.

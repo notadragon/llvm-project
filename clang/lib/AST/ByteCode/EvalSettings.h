@@ -24,10 +24,10 @@ struct EvalSettings {
   bool InConstantContext = false;
   bool CheckingPotentialConstantExpression = false;
   bool CheckingForUndefinedBehavior = false;
-  /// Where the evaluation hands back the contract problems it recorded and
-  /// whether it skipped a contract assertion (State::ContractProblems,
+  /// Where the evaluation hands back the contract violations it recorded and
+  /// whether it skipped a contract assertion (State::ContractViolations,
   /// State::SkippedContract), for the caller to report; null to discard them.
-  State::ContractProblemList *ContractProblems = nullptr;
+  State::ContractViolationList *ContractViolations = nullptr;
   bool *SkippedContract = nullptr;
 
   EvalSettings(EvaluationMode EvalMode, Expr::EvalStatus &EvalStatus,

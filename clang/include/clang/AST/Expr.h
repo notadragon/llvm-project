@@ -593,7 +593,7 @@ public:
   /// where a contract predicate that is false or not a core constant
   /// expression does not end the evaluation (E225).  Succeeds, setting
   /// \p Result, only if the evaluation completes and met such a contract
-  /// problem: the source is then a constant, and the problem is reported --
+  /// violation: the source is then a constant, and the violation is reported --
   /// under observe as a warning, under a terminating semantic as the errors
   /// appended to \p ContractDiags for the caller to emit -- once.  Otherwise
   /// fails and reports nothing.
@@ -657,18 +657,18 @@ public:
     /// program needs whatever its contract assertions find: an array bound
     /// (M9), and an evaluation that decides a template argument substitution
     /// or a constraint (E226; a contract never makes an expression
-    /// non-constant, E225).  A terminating contract problem of a completed
+    /// non-constant, E225).  A terminating contract violation of a completed
     /// evaluation is then reported as an error at once, through
     /// ASTContext::ContractReportContext, and the evaluation keeps its value
     /// instead of failing.
-    bool ContractProblemKeepsValue = false;
+    bool ContractViolationKeepsValue = false;
 
     /// Set by a manifestly constant evaluation that completed and failed
-    /// only because of a contract problem under a terminating semantic.  The
+    /// only because of a contract violation under a terminating semantic.  The
     /// violation is diagnosed, but a contract never makes an expression
     /// non-constant (E225): such an immediate invocation does not make the
     /// enclosing function immediate-escalating (E243).
-    bool ContractProblemFailed = false;
+    bool ContractViolationFailed = false;
 
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant

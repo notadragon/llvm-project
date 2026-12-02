@@ -7,7 +7,7 @@
 // RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=ignore -emit-llvm -o /dev/null -verify=ign %s
 // RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=ignore -O2 -emit-llvm -o /dev/null -verify=ign %s
 
-// E226 (a): a contract problem in a constant evaluation in the immediate
+// E226 (a): a contract violation in a constant evaluation in the immediate
 // context of a substitution of template arguments is reported -- an error
 // under a terminating semantic, a warning under observe -- once, and the
 // substitution succeeds: a contract never makes the expression non-constant
@@ -186,7 +186,7 @@ template <class T> P not_chosen(decltype(T{f_not_chosen(5)}) *, long);
 template <class T> F not_chosen(T *, int);
 static_assert(sizeof(not_chosen<char>(nullptr, 0)) == sizeof(F));
 
-// Two substitutions with different arguments are two problems.
+// Two substitutions with different arguments are two contract violations.
 template <class T> P two_args(decltype(T{f_two_args(5)}) *);
 template <class T> F two_args(...);
 static_assert(sizeof(two_args<char>(nullptr)) == sizeof(P));

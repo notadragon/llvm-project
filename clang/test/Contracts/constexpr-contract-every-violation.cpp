@@ -1,10 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify -verify-ignore-unexpected=note %s
 
-// During constant evaluation a false or not-constant predicate is recorded
-// and evaluation continues.  If the evaluation completes, every recorded
-// problem is reported at its own assertion, a not-constant one included.  If
-// it does not complete, nothing recorded is reported and the only error is
-// that the expression is not constant.
+// During constant evaluation a false or not-constant predicate is a contract
+// violation; it is recorded and evaluation continues.  If the evaluation
+// completes, every recorded violation is reported at its own assertion, a
+// not-constant predicate's included.  If it does not complete, nothing recorded
+// is reported and the only error is that the expression is not constant.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-problem.C
 

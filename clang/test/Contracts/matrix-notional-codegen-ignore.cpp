@@ -6,17 +6,17 @@
 // A contract assertion met while evaluating an initializer, an array
 // bound or a required constant is evaluated, but what is reported depends on the
 // rest of the evaluation.  A false predicate, or one that is not a core constant
-// expression, is recorded and evaluation continues.  If the evaluation outside
-// the predicates then completes as a constant, each recorded problem is a
-// contract violation ([basic.contract.eval]): an error under a terminating
-// semantic, a warning under observe, reported once at its own assertion.  If it
+// expression, is a contract violation ([basic.contract.eval]); it is recorded
+// and evaluation continues.  If the evaluation outside the predicates then
+// completes as a constant, each recorded violation is reported: an error under a
+// terminating semantic, a warning under observe, once at its own assertion.  If it
 // does not complete, everything recorded is discarded -- the variable is
 // initialized at run time (an array bound becomes a VLA), or a required constant
 // is simply not constant -- and the predicates are evaluated at run time.
 //
 // A braced initializer that can narrow is judged the same way: constant apart
 // from its predicates, it is a constant judged on its value (a value that does
-// not fit is also a narrowing error) and its contract problems are reported;
+// not fit is also a narrowing error) and its contract violations are reported;
 // otherwise it narrows from a non-constant.  A conversion that cannot narrow,
 // and any evaluation that is not manifestly constant-evaluated, reports
 // nothing at compile time, at any phase.
@@ -60,7 +60,7 @@ public:
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first false, the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a const local, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace const_local_pp_F_NC_u_const_ignore {
@@ -83,7 +83,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second false; the body is constant.  Called with an object whose value is not known at compile time, in a const local, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace const_local_pp_NR_F_u_const_ignore {
@@ -106,7 +106,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a const local, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace const_local_pp_NR_NC_u_const_ignore {
@@ -151,7 +151,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first false, the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a namespace-scope variable (constant or dynamic initialization), under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace ns_nonconst_pp_F_NC_u_const_ignore {
@@ -169,7 +169,7 @@ int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second false; the body is constant.  Called with an object whose value is not known at compile time, in a namespace-scope variable (constant or dynamic initialization), under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace ns_nonconst_pp_NR_F_u_const_ignore {
@@ -187,7 +187,7 @@ int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a namespace-scope variable (constant or dynamic initialization), under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace ns_nonconst_pp_NR_NC_u_const_ignore {
@@ -223,7 +223,7 @@ int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first false, the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a constexpr variable, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace constexpr_var_pp_F_NC_u_const_ignore {
@@ -241,7 +241,7 @@ constexpr int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second false; the body is constant.  Called with an object whose value is not known at compile time, in a constexpr variable, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace constexpr_var_pp_NR_F_u_const_ignore {
@@ -259,7 +259,7 @@ constexpr int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a constexpr variable, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace constexpr_var_pp_NR_NC_u_const_ignore {
@@ -277,7 +277,7 @@ constexpr int k = f (g);
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first false, the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in an array bound, where VLAs are available, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace vla_pp_F_NC_u_const_ignore {
@@ -300,7 +300,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second false; the body is constant.  Called with an object whose value is not known at compile time, in an array bound, where VLAs are available, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace vla_pp_NR_F_u_const_ignore {
@@ -323,7 +323,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in an array bound, where VLAs are available, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace vla_pp_NR_NC_u_const_ignore {
@@ -346,7 +346,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first false, the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a braced initializer of a char local, which narrows unless its source is a constant, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace narrow_pp_F_NC_u_const_ignore {
@@ -368,7 +368,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second false; the body is constant.  Called with an object whose value is not known at compile time, in a braced initializer of a char local, which narrows unless its source is a constant, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace narrow_pp_NR_F_u_const_ignore {
@@ -390,7 +390,7 @@ use (int p)
 
 // --------------------------------------------------------------------------
 // Two preconditions: the first not constant when the argument is unknown (reads it), the second never constant (calls a non-constexpr function); the body is constant.  Called with an object whose value is not known at compile time, in a braced initializer of a char local, which narrows unless its source is a constant, under ignore.
-// The evaluation completes with no contract problem.
+// The evaluation completes with no contract violation.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace narrow_pp_NR_NC_u_const_ignore {

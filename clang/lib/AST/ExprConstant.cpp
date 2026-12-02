@@ -1160,13 +1160,13 @@ namespace {
     EvalInfo *Info = nullptr;
     Expr::EvalStatus OldStatus;
     unsigned OldSpeculativeEvaluationDepth = 0;
-    unsigned OldContractProblems = 0;
+    unsigned OldContractViolations = 0;
 
     void moveFromAndCancel(SpeculativeEvaluationRAII &&Other) {
       Info = Other.Info;
       OldStatus = Other.OldStatus;
       OldSpeculativeEvaluationDepth = Other.OldSpeculativeEvaluationDepth;
-      OldContractProblems = Other.OldContractProblems;
+      OldContractViolations = Other.OldContractViolations;
       Other.Info = nullptr;
     }
 
@@ -1176,8 +1176,8 @@ namespace {
 
       Info->EvalStatus = OldStatus;
       Info->SpeculativeEvaluationDepth = OldSpeculativeEvaluationDepth;
-      // Contract problems met in a speculation are the speculation's.
-      Info->ContractProblems.truncate(OldContractProblems);
+      // Contract violations met in a speculation are the speculation's.
+      Info->ContractViolations.truncate(OldContractViolations);
     }
 
   public:
@@ -1187,7 +1187,7 @@ namespace {
         EvalInfo &Info, SmallVectorImpl<PartialDiagnosticAt> *NewDiag = nullptr)
         : Info(&Info), OldStatus(Info.EvalStatus),
           OldSpeculativeEvaluationDepth(Info.SpeculativeEvaluationDepth),
-          OldContractProblems(Info.ContractProblems.size()) {
+          OldContractViolations(Info.ContractViolations.size()) {
       Info.EvalStatus.Diag = NewDiag;
       Info.SpeculativeEvaluationDepth = Info.CallStackDepth + 1;
     }
@@ -6275,9 +6275,9 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     return EvaluateCond(Info, nullptr, E, Result) && Scope.destroy();
   };
 
-  // Outside a constant context -- constant folding, or a speculative
-  // evaluation such as the unused-variable check's -- nothing is reported: a
-  // problem makes the evaluation non-constant, so the check is emitted and
+  // Outside a constant context -- constant folding, or a speculative evaluation
+  // such as the unused-variable check's -- nothing is reported: a contract
+  // violation makes the evaluation non-constant, so the check is emitted and
   // runs at run time.
   if (!Info.InConstantContext) {
     if (!EvaluatePredicate() || Rollback.discardNewAllocations())
@@ -6317,17 +6317,17 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // contract violation, and so is one that is not a core constant expression
   // ([basic.contract.eval]).  Record it and continue: whether it is reported
   // depends on the rest of the evaluation.  If that completes, every recorded
-  // problem is reported (ContractProblemReport); if it does not, the
+  // violation is reported (ContractViolationReport); if it does not, the
   // expression is not constant-evaluated at all and nothing is.  A fold that
   // is merely asked to run in a constant context records too, and its
-  // ContractProblemReport, not being manifest, turns any problem into a
+  // ContractViolationReport, not being manifest, turns any violation into a
   // failure to fold instead.
   //
   // So the predicate's own failure must not end the evaluation.  Evaluate it
   // for real -- it may modify objects of the enclosing evaluation, which is
   // permitted, and Rollback undoes that -- but with its diagnostics collected
   // here and the evaluation status restored if it fails, together with any
-  // contract problems it met.  A predicate that evaluates but gathers a note
+  // contract violations it met.  A predicate that evaluates but gathers a note
   // is not a core constant expression either.
   //
   // EvaluateCond, not Expr::EvaluateAsBooleanCondition: the latter is the
@@ -6335,7 +6335,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   // available from inside one.  EvaluateCond is what if, while and for use
   // here for the same reason.
   SmallVector<PartialDiagnosticAt, 8> Why;
-  unsigned Before = Info.ContractProblems.size();
+  unsigned Before = Info.ContractViolations.size();
   Expr::EvalStatus Saved = Info.EvalStatus;
   Info.EvalStatus.Diag = &Why;
   bool Evaluated = EvaluatePredicate();
@@ -6350,24 +6350,25 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   bool NonConstant = !Evaluated || !Why.empty();
   if (NonConstant) {
     Info.EvalStatus = Saved;
-    Info.ContractProblems.truncate(Before);
+    Info.ContractViolations.truncate(Before);
   } else {
     Info.EvalStatus.Diag = Saved.Diag;
   }
   if (!NonConstant && Result)
     return true;
-  for (const EvalInfo::ContractProblem &P : Info.ContractProblems)
+  for (const EvalInfo::RecordedContractViolation &P : Info.ContractViolations)
     if (P.S == S)
       return true;
 
-  EvalInfo::ContractProblem P{S, !NonTerminating, {}, SourceLocation()};
+  EvalInfo::RecordedContractViolation P{
+      S, !NonTerminating, {}, SourceLocation()};
   const CallStackFrame *Outermost = Info.CurrentCall;
   while (Outermost->Caller && Outermost->Caller != &Info.BottomFrame)
     Outermost = Outermost->Caller;
   P.Call = Outermost->CallRange.getBegin();
   if (P.Terminating) {
     // Build the error now, while the call stack it was met in is there to be
-    // noted; ContractProblemReport emits it if the evaluation completes.
+    // noted; ContractViolationReport emits it if the evaluation completes.
     std::string UserMsg = S->getUserMessage(Ctx);
     Expr::EvalStatus OuterStatus = Info.EvalStatus;
     Info.EvalStatus.Diag = &P.Diags;
@@ -6377,15 +6378,15 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
     if (NonConstant)
       P.Diags.append(Why.begin(), Why.end());
   }
-  Info.ContractProblems.push_back(std::move(P));
+  Info.ContractViolations.push_back(std::move(P));
   return true;
 }
 namespace {
-/// Reports the contract problems an evaluation of Outer recorded, once it is
+/// Reports the contract violations an evaluation of Outer recorded, once it is
 /// known whether the evaluation completed.  Construct it with the evaluation's
 /// EvalInfo and pass the evaluation's result through finish(): if it failed,
 /// the expression is not constant-evaluated and nothing is reported; if it
-/// succeeded, each problem is reported at its assertion -- under a
+/// succeeded, each violation is reported at its assertion -- under a
 /// terminating semantic as an error returned with the evaluation's notes
 /// (and the evaluation fails), under observe as a warning issued once per
 /// assertion and expression, however often and through whichever entry point
@@ -6401,7 +6402,7 @@ namespace {
 /// that: the generic folding entry points (EvaluateAsRValue, isEvaluatable,
 /// EvaluateAsInt, ...) are asked to fold "in a constant context" by callers
 /// that only want to know whether an expression folds, code generation among
-/// them.  For such an evaluation a recorded problem only makes it fail,
+/// them.  For such an evaluation a recorded violation only makes it fail,
 /// silently: the expression is evaluated at run time, where its assertions
 /// are checked (CLANG-862, CLANG-920).
 ///
@@ -6409,15 +6410,15 @@ namespace {
 /// value: its evaluation passes through finishNarrowing() (E225).  A
 /// construct that is manifestly constant-evaluated itself -- a constexpr
 /// variable, a template argument -- then evaluates the same call again; a
-/// problem the narrowing check reported is not reported again by an
-/// evaluation whose expression contains that call.  Problems are identified
+/// violation the narrowing check reported is not reported again by an
+/// evaluation whose expression contains that call.  Violations are identified
 /// by assertion and the location of the outermost call that reached it, so a
 /// member initializer or default argument, whose call is not inside the
 /// expression of the construct using it, still reports for each use.
 ///
 /// An evaluation whose caller needs its value whatever the assertions find
-/// (EvalStatus::ContractProblemKeepsValue: an array bound, M9; a template
-/// argument substitution or a constraint, E226) reports a terminating problem
+/// (EvalStatus::ContractViolationKeepsValue: an array bound, M9; a template
+/// argument substitution or a constraint, E226) reports a terminating violation
 /// as an error at once, through the ASTContext's ContractReportContext -- so
 /// that Sema does not trap it as a substitution failure -- and keeps its
 /// value.  Every report is identified by the template substitution or
@@ -6425,16 +6426,16 @@ namespace {
 /// substituted again reports once, each specialization reports, and a report
 /// made where the template is defined covers every specialization.
 ///
-/// The bytecode interpreter records problems the same way, in its own
+/// The bytecode interpreter records violations the same way, in its own
 /// InterpState; its entry points hand them back through EvalSettings, and
 /// the evaluation is reported by the same class (InterpContractReport).
-class ContractProblemReport {
+class ContractViolationReport {
   /// What finish() and report() need of an evaluation, which outlives it
   /// when the evaluation is the bytecode interpreter's.
   struct Evaluation {
     ASTContext &Ctx;
     Expr::EvalStatus &EvalStatus;
-    interp::State::ContractProblemList &ContractProblems;
+    interp::State::ContractViolationList &ContractViolations;
     bool &SkippedContract;
     DiagnosticBuilder report(SourceLocation Loc, diag::kind DiagId) {
       return Ctx.getDiagnostics().Report(Loc, DiagId);
@@ -6443,48 +6444,48 @@ class ContractProblemReport {
   SourceRange Outer;
   bool Manifest;
 public:
-  ContractProblemReport(EvalInfo &Info, const Expr *Outer, bool Manifest)
-      : Info{Info.Ctx, Info.EvalStatus, Info.ContractProblems,
+  ContractViolationReport(EvalInfo &Info, const Expr *Outer, bool Manifest)
+      : Info{Info.Ctx, Info.EvalStatus, Info.ContractViolations,
              Info.SkippedContract},
         Outer(Outer->getSourceRange()), Manifest(Manifest) {}
-  ContractProblemReport(EvalInfo &Info, SourceLocation Where, bool Manifest)
-      : Info{Info.Ctx, Info.EvalStatus, Info.ContractProblems,
+  ContractViolationReport(EvalInfo &Info, SourceLocation Where, bool Manifest)
+      : Info{Info.Ctx, Info.EvalStatus, Info.ContractViolations,
              Info.SkippedContract},
         Outer(Where), Manifest(Manifest) {}
-  ContractProblemReport(ASTContext &Ctx, Expr::EvalStatus &Status,
-                        interp::State::ContractProblemList &Problems,
-                        bool &Skipped, SourceRange Outer, bool Manifest)
-      : Info{Ctx, Status, Problems, Skipped}, Outer(Outer),
+  ContractViolationReport(ASTContext &Ctx, Expr::EvalStatus &Status,
+                          interp::State::ContractViolationList &Violations,
+                          bool &Skipped, SourceRange Outer, bool Manifest)
+      : Info{Ctx, Status, Violations, Skipped}, Outer(Outer),
         Manifest(Manifest) {}
-  ~ContractProblemReport() { Info.ContractProblems.clear(); }
+  ~ContractViolationReport() { Info.ContractViolations.clear(); }
 
   bool finish(bool Success) {
     // A contract assertion skipped in a speculation counts too: with
     // contracts enabled, it could change what the speculation decides.
     Info.EvalStatus.SkippedContract |= Info.SkippedContract;
-    if (Info.ContractProblems.empty() || !Success)
+    if (Info.ContractViolations.empty() || !Success)
       return Success;
     if (!Manifest) {
-      Info.ContractProblems.clear();
+      Info.ContractViolations.clear();
       return false;
     }
     if (!report(/*NarrowingDiags=*/nullptr) ||
-        Info.EvalStatus.ContractProblemKeepsValue)
+        Info.EvalStatus.ContractViolationKeepsValue)
       return true;
-    Info.EvalStatus.ContractProblemFailed = true;
+    Info.EvalStatus.ContractViolationFailed = true;
     return false;
   }
 
   /// For the narrowing check's evaluation of a braced initializer's source:
   /// succeeds only if the evaluation completed and recorded a contract
-  /// problem, which it reports -- a terminating one as the errors appended
+  /// violation, which it reports -- a terminating one as the errors appended
   /// to \p Diags, for the caller to emit -- and the value stands even so.
   bool finishNarrowing(bool Success,
                        SmallVectorImpl<PartialDiagnosticAt> &Diags) {
     assert(Manifest && "the narrowing check is manifest");
     Info.EvalStatus.SkippedContract |= Info.SkippedContract;
-    if (Info.ContractProblems.empty() || !Success) {
-      Info.ContractProblems.clear();
+    if (Info.ContractViolations.empty() || !Success) {
+      Info.ContractViolations.clear();
       return false;
     }
     report(&Diags);
@@ -6503,7 +6504,7 @@ private:
            !E.isBeforeInTranslationUnitThan(L);
   }
 
-  using ReportedSet = llvm::DenseSet<ASTContext::ReportedContractProblemKey>;
+  using ReportedSet = llvm::DenseSet<ASTContext::ReportedContractViolationKey>;
 
   /// Whether \p Seen holds (S, Loc) for template context \p Context, or for
   /// none: an evaluation where the template is defined covers them all.
@@ -6522,7 +6523,7 @@ private:
     return true;
   }
 
-  /// Emits a terminating problem of an evaluation that keeps its value.
+  /// Emits a terminating violation of an evaluation that keeps its value.
   void emitKeptValue(ArrayRef<PartialDiagnosticAt> Diags) {
     if (ASTContext::ContractReportContext *Reports = Info.Ctx.ContractReports)
       return Reports->emitKeptValueContractDiagnostics(Diags);
@@ -6533,16 +6534,17 @@ private:
     }
   }
 
-  /// Reports the recorded problems; returns whether one terminates.  With
+  /// Reports the recorded violations; returns whether one terminates.  With
   /// \p NarrowingDiags, for the narrowing check: terminating errors go there.
   bool report(SmallVectorImpl<PartialDiagnosticAt> *NarrowingDiags) {
     bool Terminating = false;
-    ReportedSet &Narrowing = Info.Ctx.NarrowingReportedContractProblems;
+    ReportedSet &Narrowing = Info.Ctx.NarrowingReportedContractViolations;
     ReportedSet &Reported = Info.Ctx.ReportedConstexprContractWarnings;
     unsigned Context = Info.Ctx.ContractReports
                            ? Info.Ctx.ContractReports->getTemplateContextID()
                            : 0;
-    for (interp::State::ContractProblem &P : Info.ContractProblems) {
+    for (interp::State::RecordedContractViolation &P :
+         Info.ContractViolations) {
       Terminating |= P.Terminating;
       if (NarrowingDiags
               ? P.Call.isValid() &&
@@ -6561,9 +6563,9 @@ private:
             NarrowingDiags->append(P.Diags.begin(), P.Diags.end());
           continue;
         }
-        // The caller keeps the value and so will not report the problem with
+        // The caller keeps the value and so will not report the violation with
         // a diagnostic of its own: report it now, once.
-        if (Info.EvalStatus.ContractProblemKeepsValue) {
+        if (Info.EvalStatus.ContractViolationKeepsValue) {
           if (firstReport(Reported, P.S, Outer.getBegin(), Context))
             emitKeptValue(P.Diags);
           continue;
@@ -6578,27 +6580,27 @@ private:
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
           << !UserMsg.empty() << UserMsg << Cond->getSourceRange();
     }
-    Info.ContractProblems.clear();
+    Info.ContractViolations.clear();
     return Terminating;
   }
 };
 } // namespace
 
 /// Runs an evaluation of the bytecode interpreter set up in \p Settings and
-/// reports the contract problems it recorded as ContractProblemReport does
+/// reports the contract violations it recorded as ContractViolationReport does
 /// for the tree evaluator's, with the same \p Outer and \p Manifest: both
 /// evaluators must report alike (CLANG-617).
 template <typename Fn>
 static bool InterpContractReport(const ASTContext &Ctx,
                                  interp::EvalSettings &Settings,
                                  SourceRange Outer, bool Manifest, Fn Run) {
-  interp::State::ContractProblemList Problems;
+  interp::State::ContractViolationList Violations;
   bool Skipped = false;
-  Settings.ContractProblems = &Problems;
+  Settings.ContractViolations = &Violations;
   Settings.SkippedContract = &Skipped;
-  ContractProblemReport Report(const_cast<ASTContext &>(Ctx),
-                               Settings.EvalStatus, Problems, Skipped, Outer,
-                               Manifest);
+  ContractViolationReport Report(const_cast<ASTContext &>(Ctx),
+                                 Settings.EvalStatus, Violations, Skipped,
+                                 Outer, Manifest);
   return Report.finish(Run());
 }
 
@@ -23370,7 +23372,7 @@ static bool doEvaluateAsRValue(const Expr *E, Expr::EvalResult &Result,
 
   EvalInfo Info(Ctx, SProxy, Result, EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, E, /*Manifest=*/SProxy != nullptr);
+  ContractViolationReport Report(Info, E, /*Manifest=*/SProxy != nullptr);
   return Report.finish(::EvaluateAsRValue(E, Result, Ctx, Info));
 }
 
@@ -23439,7 +23441,7 @@ bool Expr::EvaluateAsInt(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, this, /*Manifest=*/false);
+  ContractViolationReport Report(Info, this, /*Manifest=*/false);
   return Report.finish(
       ::EvaluateAsInt(this, Result, Ctx, AllowSideEffects, Info));
 }
@@ -23476,7 +23478,7 @@ bool Expr::EvaluateAsFixedPoint(EvalResult &Result, const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Result,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = InConstantContext;
-  ContractProblemReport Report(Info, this, /*Manifest=*/false);
+  ContractViolationReport Report(Info, this, /*Manifest=*/false);
   return Report.finish(
       ::EvaluateAsFixedPoint(this, Result, Ctx, AllowSideEffects, Info));
 }
@@ -23523,7 +23525,7 @@ bool Expr::EvaluateAsLValue(EvalResult &Result, const ASTContext &Ctx,
   LValue LV;
   CheckedTemporaries CheckedTemps;
 
-  ContractProblemReport Report(Info, this, /*Manifest=*/false);
+  ContractViolationReport Report(Info, this, /*Manifest=*/false);
   if (!EvaluateLValue(this, LV, Info) || !Info.discardCleanups() ||
       Result.HasSideEffects ||
       !CheckLValueConstantExpression(Info, getExprLoc(),
@@ -23554,12 +23556,12 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   LValue LVal;
   LVal.set(Base);
 
-  // A contract problem of the destructor (a violation, or a predicate that is
+  // A contract violation of the destructor (a violation, or a predicate that is
   // not a core constant expression) is reported as in any other constant
   // evaluation when the destruction must be constant.  Otherwise it only
   // makes the destruction non-constant, silently: the object is destroyed at
   // run time, where the assertion is evaluated (CLANG-862).
-  ContractProblemReport Report(Info, Loc, MustBeConstant);
+  ContractViolationReport Report(Info, Loc, MustBeConstant);
   if (!HandleDestruction(Info, Loc, Base, DestroyedValue, Type) ||
       EStatus.HasSideEffects)
     return false;
@@ -23613,7 +23615,7 @@ static bool doEvaluateConstantExpr(Expr::EvalResult &Result,
 
   LValue LVal;
   LVal.set(Base);
-  ContractProblemReport Report(Info, E, /*Manifest=*/true);
+  ContractViolationReport Report(Info, E, /*Manifest=*/true);
   // C++23 [intro.execution]/p5
   // A full-expression is [...] a constant-expression
   // So we need to make sure temporary objects are destroyed after having
@@ -23687,7 +23689,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
                          Settings, VD, E, EStatus.Val);
             }))
       return true;
-    // A completed evaluation that its contract problems make not constant:
+    // A completed evaluation that its contract violations make not constant:
     // the variable is not initialized after all.
     if (Completed)
       Ctx.getInterpContext().noteInitializerFailed(VD);
@@ -23700,7 +23702,7 @@ static bool doEvaluateInitializer(const ASTContext &Ctx, SemaProxy *SProxy,
   EvalInfo Info(Ctx, SProxy, EStatus, EvalMode);
   Info.setEvaluatingDecl(VD, EStatus.Val);
   Info.InConstantContext = IsConstantInitialization;
-  ContractProblemReport Report(Info, E, IsConstantInitialization);
+  ContractViolationReport Report(Info, E, IsConstantInitialization);
 
   LValue LVal;
   LVal.set(VD);
@@ -24020,7 +24022,7 @@ static ICEDiag CheckEvalInICE(const Expr* E, const ASTContext &Ctx) {
                 EvaluationMode::ConstantExpression);
 
   Info.InConstantContext = true;
-  ContractProblemReport Report(Info, E, /*Manifest=*/true);
+  ContractViolationReport Report(Info, E, /*Manifest=*/true);
   if (!Report.finish(::EvaluateAsRValue(E, EVResult, Ctx, Info)) ||
       EVResult.HasSideEffects || !EVResult.Val.isInt())
     return ICEDiag(IK_NotICE, E->getBeginLoc());
@@ -24544,7 +24546,7 @@ Expr::getIntegerConstantExpr(const ASTContext &Ctx,
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
                 EvaluationMode::IgnoreSideEffects);
   Info.InConstantContext = true;
-  ContractProblemReport Report(Info, this, /*Manifest=*/true);
+  ContractViolationReport Report(Info, this, /*Manifest=*/true);
 
   if (!Report.finish(
           ::EvaluateAsInt(this, ExprResult, Ctx, SE_AllowSideEffects, Info)))
@@ -24606,19 +24608,19 @@ bool Expr::EvaluateNarrowingSourceWithContracts(
     return false;
 
   // As isCXX11ConstantExpr, but in a constant context, where a contract
-  // problem is recorded and the evaluation continues past it.
+  // violation is recorded and the evaluation continues past it.
   Expr::EvalStatus Status;
   if (LO.EnableNewConstInterp) {
     interp::EvalSettings Settings(EvaluationMode::ConstantExpression, Status,
                                   /*SProxy=*/nullptr);
     Settings.InConstantContext = true;
-    interp::State::ContractProblemList Problems;
+    interp::State::ContractViolationList Violations;
     bool Skipped = false;
-    Settings.ContractProblems = &Problems;
+    Settings.ContractViolations = &Violations;
     Settings.SkippedContract = &Skipped;
-    ContractProblemReport Report(const_cast<ASTContext &>(Ctx), Status,
-                                 Problems, Skipped, getSourceRange(),
-                                 /*Manifest=*/true);
+    ContractViolationReport Report(const_cast<ASTContext &>(Ctx), Status,
+                                   Violations, Skipped, getSourceRange(),
+                                   /*Manifest=*/true);
     bool Completed =
         Ctx.getInterpContext().evaluateAsRValue(Settings, this, Result) &&
         !Status.HasSideEffects && !Status.DiagEmitted;
@@ -24627,7 +24629,7 @@ bool Expr::EvaluateNarrowingSourceWithContracts(
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
                 EvaluationMode::ConstantExpression);
   Info.InConstantContext = true;
-  ContractProblemReport Report(Info, this, /*Manifest=*/true);
+  ContractViolationReport Report(Info, this, /*Manifest=*/true);
   bool Completed = ::EvaluateAsRValue(Info, this, Result) &&
                    Info.discardCleanups() && !Status.HasSideEffects &&
                    !Status.DiagEmitted;
@@ -24717,9 +24719,9 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
                        Call);
   // The condition of an enable_if or diagnose_if attribute decides overload
   // resolution or a diagnostic, evaluated speculatively with the call's
-  // arguments: a contract problem neither decides it (E226) nor is reported
-  // (CLANG-929).  EvaluateContract records the problem and continues, and the
-  // value stands; the problems are dropped with Info.
+  // arguments: a contract violation neither decides it (E226) nor is reported
+  // (CLANG-929).  EvaluateContract records the violation and continues, and the
+  // value stands; the violations are dropped with Info.
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);
   return Evaluate(Value, Info, this) && Scope.destroy() &&
@@ -24887,7 +24889,7 @@ static bool evaluateInContractCall(const Expr *E, Expr::EvalResult &Scratch,
     CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr,
                          /*CallExpr=*/nullptr, Call);
     // Not manifestly constant-evaluated, so a contract assertion met on the
-    // way records no problem to report (EvaluateContract).
+    // way records no contract violation to report (EvaluateContract).
     FullExpressionRAII Scope(Info);
     Folded = ::EvaluateAsRValue(Info, E, Scratch.Val) && Scope.destroy();
   }
@@ -25016,7 +25018,7 @@ static bool EvaluateCharRangeAsStringImpl(const Expr *, T &Result,
   Info.InConstantContext = true;
 
   LValue String;
-  ContractProblemReport Report(Info, SizeExpression, /*Manifest=*/true);
+  ContractViolationReport Report(Info, SizeExpression, /*Manifest=*/true);
   FullExpressionRAII Scope(Info);
   APSInt SizeValue;
   if (!::EvaluateInteger(SizeExpression, SizeValue, Info))

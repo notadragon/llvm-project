@@ -3613,12 +3613,12 @@ public:
   /// Installs ContractReports as the ASTContext's ContractReportContext.
   void installContractReportContext();
 
-  /// Emits the diagnostics of a terminating contract problem whose evaluation
+  /// Emits the diagnostics of a terminating contract violation whose evaluation
   /// keeps its value -- an array bound, a template argument substitution, a
   /// constraint -- as real diagnostics, even in the immediate context of a
   /// substitution, where it would otherwise be a silent substitution failure
   /// (E226: the semantic never changes the overload selected).  The one place
-  /// that reports such a problem met by a substitution, including one whose
+  /// that reports such a violation met by a substitution, including one whose
   /// candidate overload resolution then does not choose.
   void
   EmitKeptValueContractDiagnostics(ArrayRef<PartialDiagnosticAt> Diags);
@@ -8367,8 +8367,8 @@ public:
   public:
     bool Suppress;
     /// The evaluation keeps its value whatever its contract assertions find
-    /// (Expr::EvalStatus::ContractProblemKeepsValue): an array bound.
-    bool ContractProblemKeepsValue = false;
+    /// (Expr::EvalStatus::ContractViolationKeepsValue): an array bound.
+    bool ContractViolationKeepsValue = false;
 
     VerifyICEDiagnoser(bool Suppress = false) : Suppress(Suppress) {}
 

@@ -922,8 +922,8 @@ ExprResult ConstraintSatisfactionChecker::EvaluateSlow(
   SmallVector<PartialDiagnosticAt, 2> EvaluationDiags;
   Expr::EvalResult EvalResult;
   EvalResult.Diag = &EvaluationDiags;
-  // A contract problem does not decide satisfaction (E226).
-  EvalResult.ContractProblemKeepsValue = true;
+  // A contract violation does not decide satisfaction (E226).
+  EvalResult.ContractViolationKeepsValue = true;
   EvalProxy SProxy(S);
   if (!SubstitutedAtomicExpr.get()->EvaluateAsMandatedConstantExpr(
           EvalResult, S.Context, SProxy) ||

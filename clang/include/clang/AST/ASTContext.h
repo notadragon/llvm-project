@@ -1446,28 +1446,28 @@ public:
   // used for C++ contracts
   mutable RecordDecl *BuiltinContractViolationRecordDecl = nullptr;
 
-  /// A contract problem constant evaluation has reported: the contract
+  /// A contract violation constant evaluation has reported: the contract
   /// statement, a location (see below), and the template substitution or
   /// instantiation it was met in (ContractReportContext; 0 for none).
-  using ReportedContractProblemKey =
+  using ReportedContractViolationKey =
       std::tuple<const Stmt *, SourceLocation::UIntTy, unsigned>;
 
-  /// The contract warnings constant evaluation has issued, and the
-  /// terminating problems it has reported from an evaluation that keeps its
+  /// The contract warnings constant evaluation has issued, and the terminating
+  /// contract violations it has reported from an evaluation that keeps its
   /// value, keyed with the location of the outermost evaluated expression, so
   /// an expression evaluated more than once reports once.
-  mutable llvm::DenseSet<ReportedContractProblemKey>
+  mutable llvm::DenseSet<ReportedContractViolationKey>
       ReportedConstexprContractWarnings;
 
-  /// The contract problems the narrowing check of a braced initializer has
+  /// The contract violations the narrowing check of a braced initializer has
   /// reported, keyed with the location of the outermost call that reached
   /// them, so the construct the initializer belongs to does not report them
   /// again (E225).
-  mutable llvm::DenseSet<ReportedContractProblemKey>
-      NarrowingReportedContractProblems;
+  mutable llvm::DenseSet<ReportedContractViolationKey>
+      NarrowingReportedContractViolations;
 
   /// How constant evaluation asks the semantic analysis that requested it
-  /// where a contract problem it reports was met, and emits the diagnostics
+  /// where a contract violation it reports was met, and emits the diagnostics
   /// of one Sema would otherwise trap.  Implemented by Sema and installed in
   /// ContractReports when contracts are enabled.
   class ContractReportContext {
@@ -1476,7 +1476,7 @@ public:
 
     /// Identifies the template substitution or instantiation the current
     /// evaluation runs in -- the innermost template being substituted into
-    /// or instantiated, and its arguments -- so that a contract problem is
+    /// or instantiated, and its arguments -- so that a contract violation is
     /// reported once per (assertion, template, arguments): once however
     /// often one signature is substituted, once for each specialization
     /// (E226).  Two argument lists of one template are the same context
@@ -1486,9 +1486,9 @@ public:
     /// defined is not dependent.
     virtual unsigned getTemplateContextID() = 0;
 
-    /// Emits the diagnostics of a terminating contract problem whose
+    /// Emits the diagnostics of a terminating contract violation whose
     /// evaluation keeps its value
-    /// (Expr::EvalStatus::ContractProblemKeepsValue) as real diagnostics,
+    /// (Expr::EvalStatus::ContractViolationKeepsValue) as real diagnostics,
     /// even in the immediate context of a substitution.
     virtual void
     emitKeptValueContractDiagnostics(ArrayRef<PartialDiagnosticAt> Diags) = 0;

@@ -1,6 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -fsyntax-only -verify -verify-ignore-unexpected=note %s
 
-// Under observe, each contract problem is warned about once, however many
+// Under observe, each contract violation is warned about once, however many
 // times the implementation evaluates the expression -- a static_assert is
 // evaluated more than once.
 //

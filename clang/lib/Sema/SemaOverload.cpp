@@ -396,7 +396,7 @@ static const Expr *IgnoreNarrowingConversion(ASTContext &Ctx,
 ///        to conform MSVC compiler behavior.
 /// \param ContractDiags If given (a braced initializer's narrowing check), a
 ///        source whose only non-constant part is a contract predicate is a
-///        constant, judged on its value; its contract problems are reported,
+///        constant, judged on its value; its contract violations are reported,
 ///        the terminating ones as errors appended here (E225).
 NarrowingKind StandardConversionSequence::getNarrowingKind(
     ASTContext &Ctx, const Expr *Converted, APValue &ConstantValue,
@@ -407,7 +407,8 @@ NarrowingKind StandardConversionSequence::getNarrowingKind(
          "narrowing check outside C++");
 
   // A constant integral source's value: an integral constant expression, or,
-  // with ContractDiags, one whose only problem is a contract.
+  // with ContractDiags, one that is not constant only because of a contract
+  // violation.
   auto IntegerConstant = [&](const Expr *Initializer,
                              bool Relaxed) -> std::optional<llvm::APSInt> {
     if (std::optional<llvm::APSInt> Value =
@@ -6709,7 +6710,7 @@ static ExprResult BuildConvertedConstantExpression(Sema &S, Expr *From,
   bool ReturnPreNarrowingValue = false;
   QualType PreNarrowingType;
   // A source whose only non-constant part is a contract predicate is a
-  // constant, judged on its value, and its contract problems are reported
+  // constant, judged on its value, and its contract violations are reported
   // here (E225), so the semantic never decides whether a template argument
   // narrows (E226).
   SmallVector<PartialDiagnosticAt, 2> ContractDiags;
@@ -6838,9 +6839,9 @@ Sema::EvaluateConvertedConstantExpression(Expr *E, QualType T, APValue &Value,
   else
     Kind = ConstantExprKind::Normal;
 
-  // A contract problem neither makes an array bound non-constant (M9) nor
+  // A contract violation neither makes an array bound non-constant (M9) nor
   // fails a substitution (E226).
-  Eval.ContractProblemKeepsValue =
+  Eval.ContractViolationKeepsValue =
       CCE == CCEKind::ArrayBound || isSFINAEContext();
 
   EvalProxy SProxy(*this);

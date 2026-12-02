@@ -5564,7 +5564,7 @@ void Sema::CheckContractAddressTaken(Expr *FullExpr) {
   }
 }
 
-// Contract problems found where an evaluation keeps its value (E226).
+// Contract violations found where an evaluation keeps its value (E226).
 namespace {
 /// Sema's ASTContext::ContractReportContext (E226).
 class SemaContractReportContext final

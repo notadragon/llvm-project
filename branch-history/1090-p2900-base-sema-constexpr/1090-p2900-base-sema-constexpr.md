@@ -61,13 +61,13 @@ its own for exactly that reason -- written as
 `return ContractsOK && CaptureScope.destroy();` the two features share a
 line and no cut can divide them.
 
-**A variable's constant destruction reports its problems too.**
+**A variable's constant destruction reports its contract violations too.**
 `EvaluateDestruction` runs the destructor in an `EvalInfo` of its own, so
-it has a `ContractProblemReport` of its own, keyed by the variable's
+it has a `ContractViolationReport` of its own, keyed by the variable's
 location: a `constexpr` variable or a class-type template argument, whose
 destruction must be constant, reports them as any constant evaluation does;
 for any other variable the destruction is evaluated only to learn whether
-the object needs destroying at exit, so a problem just makes it
+the object needs destroying at exit, so a violation just makes it
 non-constant and the object is destroyed, and its destructor's assertions
 evaluated, at run time.  `constexpr-dtor-contracts-constant-destruction.cpp`.
 
@@ -76,12 +76,12 @@ not the test: upstream's generic folding entry points -- `isEvaluatable`,
 `EvaluateAsRValue`, `EvaluateAsInt` and their kin -- are asked to fold "in a
 constant context" by callers that only want to know whether an expression
 folds; code generation calls `isEvaluatable` on every returned expression.
-So each `ContractProblemReport` is told whether its entry point is
+So each `ContractViolationReport` is told whether its entry point is
 manifest: a constant expression, a constant initializer, a constant
 destruction, an integral constant expression
 (`EvaluateAsMandatedConstantRValue`, behind array bounds and the other
 ICEs) and a static_assert message report; the generic folds do not, and
-for them a recorded problem just makes the fold fail, so the expression is
+for them a recorded violation just makes the fold fail, so the expression is
 evaluated, and its assertions checked, at run time.  Without that, under
 observe, `return f(0);` in an ordinary function warned as if it were
 constant-evaluated.  `constexpr-contract-manifest-codegen.cpp` checks each
@@ -91,20 +91,20 @@ manifest context reports once through code generation, and
 **A contract never makes a braced initializer's source non-constant.**
 The narrowing check ([dcl.init.list]) asks whether the source of a
 conversion that can narrow is a constant, through `isCXX11ConstantExpr`,
-outside a constant context, where a contract problem fails the evaluation;
+outside a constant context, where a contract violation fails the evaluation;
 the source would then be a variable and every such conversion a narrowing
 error.  When that evaluation fails and contracts are enabled,
 `getNarrowingKind` (for `DiagnoseNarrowingInInitList` only) evaluates the
 source again through `EvaluateNarrowingSourceWithContracts`: in a constant
-context, with a manifest `ContractProblemReport` whose `finishNarrowing`
-reports the problems -- a warning under observe, errors under a terminating
+context, with a manifest `ContractViolationReport` whose `finishNarrowing`
+reports the violations -- a warning under observe, errors under a terminating
 semantic, which Sema emits -- and keeps the value, which decides whether the
-conversion narrows.  It succeeds only if a contract problem was recorded, so
+conversion narrows.  It succeeds only if a contract violation was recorded, so
 a source not constant for any other reason, and all code without contract
-problems, take upstream's path unchanged; a conversion that cannot narrow
+violations, take upstream's path unchanged; a conversion that cannot narrow
 evaluates nothing.  A construct that is manifestly constant-evaluated itself
 (a constexpr variable, a template argument, a constant-initialized local)
-then evaluates the same call again; each problem carries the location of the
+then evaluates the same call again; each violation carries the location of the
 outermost call that reached it, and one the narrowing check reported is not
 reported again by an evaluation whose expression contains that call, so a
 member initializer or default argument still reports for each use.
@@ -114,8 +114,8 @@ member initializer or default argument still reports for each use.
 caller that needs the value whatever the assertions find -- a converted
 constant expression in a SFINAE context, a constraint's atomic expression,
 an array bound, an `enable_if` or `diagnose_if` condition -- sets
-`EvalStatus::ContractProblemKeepsValue`.  Its `ContractProblemReport` then
-reports a terminating problem as an error at once and the evaluation keeps
+`EvalStatus::ContractViolationKeepsValue`.  Its `ContractViolationReport` then
+reports a terminating violation as an error at once and the evaluation keeps
 its value; otherwise the error would travel as a note of a failed
 evaluation, which Sema's `SFINAETrap` turns into a silent substitution
 failure and an array bound into a VLA, so the semantic would change the
@@ -144,10 +144,10 @@ threaded through `Expr`, `VarDecl` or `EvalInfo` (cor3ntin's review).  An
 instantiation done during the evaluation evaluates its own contracts.
 
 The bytecode interpreter (`-fexperimental-new-constant-interpreter`) must
-agree with the tree evaluator on every case.  Contract problems live in
+agree with the tree evaluator on every case.  Contract violations are recorded in
 `State`, shared by both; the interpreter's entry points hand theirs back
 through `EvalSettings` and ExprConstant.cpp reports them with the same
-`ContractProblemReport` (`InterpContractReport`).  In `ByteCode/Compiler.cpp`
+`ContractViolationReport` (`InterpContractReport`).  In `ByteCode/Compiler.cpp`
 a `ContractStmt` compiles to a speculation (`ContractPredicate`, which
 recovers from a predicate that cannot be evaluated); preconditions and
 postcondition captures are emitted at function entry, constructors and
@@ -215,7 +215,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #0, #1, #3, #4, #5
-- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractProblem|OldContractProblems/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #86
+- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #86
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -225,7 +225,7 @@ the same function runs.
 - clang/test/Contracts/contract-constexpr-repeat-call-shapes.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect.cpp : *
 - clang/test/Contracts/contract-postcondition-constexpr.cpp : *
-- clang/test/Contracts/constexpr-contract-every-problem.cpp : *
+- clang/test/Contracts/constexpr-contract-every-violation.cpp : *
 - clang/test/Contracts/constexpr-contract-array-bound.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-warning-once.cpp : *
 - clang/test/Contracts/matrix-notional-*.cpp : *
@@ -247,7 +247,7 @@ the same function runs.
 - clang/include/clang/Sema/Sema.h : #9
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
-- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract problems found where an evaluation keeps its value \(E226\)\.$/
+- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract violations found where an evaluation keeps its value \(E226\)\.$/
 - clang/lib/Sema/SemaExpr.cpp : #15, #16
 - clang/lib/Sema/SemaType.cpp : #0
 - clang/test/Contracts/sfinae-contract-report.cpp : *
