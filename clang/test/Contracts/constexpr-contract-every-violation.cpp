@@ -6,7 +6,7 @@
 // not-constant predicate's included.  If it does not complete, nothing recorded
 // is reported and the only error is that the expression is not constant.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-problem.C
+// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-every-violation.C
 
 // Both preconditions are false and the evaluation completes.
 constexpr int f1(const int &v)
