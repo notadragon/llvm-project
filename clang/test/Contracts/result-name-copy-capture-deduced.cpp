@@ -8,7 +8,7 @@
 // (E231).  Until then a lambda in the predicate is dependent, as the
 // predicate is (CLANG-921).  Also with a by-reference capture, and in a
 // function template by reference; by copy in a function template is
-// CLANG-965 (OpenBugs/result-name-copy-capture-deduced-template.cpp).
+// result-name-copy-capture-deduced-template.cpp (CLANG-965).
 
 auto f() post(r : [=] { return r; }()) { return 1; }
 auto g() post(r : [r] { return r > 0; }()) { return 1; }

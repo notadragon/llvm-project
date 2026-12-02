@@ -55,11 +55,12 @@ None outward.
 - clang/include/clang/Sema/ScopeInfo.h : #2, #3, #4, #5, #6, #7, #8, #9
 - clang/include/clang/Sema/Sema.h : #6, #7, #8
 - clang/lib/Parse/ParseExprCXX.cpp : *
-- clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName
+- clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName, @isSubstitutingPredicateWithUndeducedResultName
 - clang/lib/Sema/SemaDecl.cpp : #22
 - clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #14, #21, #22, #23, #25, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #46, #47, #48, #49, #50, #51, #52, #53, #54, #24
 - clang/lib/Sema/SemaExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7
 - clang/lib/Sema/SemaLambda.cpp : *
+- clang/lib/Sema/SemaTemplateInstantiate.cpp : /isSubstitutingPredicateWithUndeducedResultName/
 - clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #9
 - clang/lib/Sema/TreeTransform.h : #4, #5, #6, #7
 - clang/lib/Serialization/ASTReaderDecl.cpp : #5, #7, #10
@@ -138,6 +139,7 @@ None outward.
 - clang/test/Contracts/lambda-requires-after-contract-ordering.cpp : *
 - clang/test/Contracts/lambda-contract-pre-cxx26-extension-warning.cpp : *
 - clang/test/Contracts/result-name-copy-capture-deduced.cpp : *
+- clang/test/Contracts/result-name-copy-capture-deduced-template.cpp : *
 - clang/test/Contracts/deduced-post-lambda-local.cpp : *
 - clang/test/Contracts/result-name-block-capture.cpp : *
 - clang/test/Contracts/result-name-copy-capture-decltype.cpp : *

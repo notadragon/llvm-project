@@ -1793,6 +1793,14 @@ namespace {
 
     CXXRecordDecl::LambdaDependencyKind
     ComputeLambdaDependency(LambdaScopeInfo *LSI) {
+      // A lambda in the predicate of a postcondition whose result name's
+      // type is still to be deduced is dependent until the predicate is
+      // rebuilt with the deduced type, as in a function that is not a
+      // template (Sema::isInPredicateWithUndeducedResultName): a by-copy
+      // capture of the result name would otherwise give it a member of
+      // undeduced type (CLANG-965; notadragon_wg21 DECISIONS.md E231).
+      if (getSema().isSubstitutingPredicateWithUndeducedResultName())
+        return CXXRecordDecl::LambdaDependencyKind::LDK_AlwaysDependent;
       if (auto TypeAlias =
               TemplateInstArgsHelpers::getEnclosingTypeAliasTemplateDecl(
                   getSema());

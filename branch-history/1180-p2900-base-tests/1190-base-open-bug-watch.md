@@ -128,4 +128,3 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/non-mce-false-precondition.cpp : *
 - clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-ref-capture-contract.cpp : *
-- clang/test/Contracts/OpenBugs/result-name-copy-capture-deduced-template.cpp : *

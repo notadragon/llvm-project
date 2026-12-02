@@ -7467,6 +7467,12 @@ public:
   /// dependent too.
   bool isInPredicateWithUndeducedResultName(const Scope *S) const;
 
+  /// The same while a template's contract is substituted: true within the
+  /// predicate of a postcondition whose substituted result name still has an
+  /// invented placeholder type, which the specialization's contracts have
+  /// when they are substituted before its return type is deduced (CLANG-965).
+  bool isSubstitutingPredicateWithUndeducedResultName() const;
+
   /// True while the initializer of a postcondition capture (P3098) is being
   /// parsed: it runs at function entry, so in a constructor it may not name
   /// a member through the implicit object ([expr.prim.id.general]).
@@ -7498,6 +7504,12 @@ public:
     /// contract_assert in a statement expression in a predicate); -1 if none.
     unsigned PrevIndexForContext = unsigned(-1);
     unsigned PrevFunctionScopeContractIndex = unsigned(-1);
+    /// Set while a template's postcondition is substituted whose result name
+    /// still has an invented placeholder type: the substituted predicate is
+    /// rebuilt once the return type is deduced
+    /// (RebuildContractsWithPlaceholderReturnType), and a lambda in it is
+    /// dependent until then (isSubstitutingPredicateWithUndeducedResultName).
+    bool UndeducedResultName = false;
     const DeclContext *getFunctionContext(bool AllowLambda = true) const;
   };
 

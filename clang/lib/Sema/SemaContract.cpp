@@ -5079,6 +5079,13 @@ bool Sema::isInPredicateWithUndeducedResultName(const Scope *S) const {
   return false;
 }
 
+bool Sema::isSubstitutingPredicateWithUndeducedResultName() const {
+  // Lambdas in the predicate, at any depth, are transformed while the
+  // postcondition's own contract scope is the innermost one.
+  return !ContractScopeStack.empty() &&
+         ContractScopeStack.back().UndeducedResultName;
+}
+
 bool Sema::isDirectlyInContractPredicate() const {
   auto *CR = getCurrentContractEntry();
   if (!CR)
