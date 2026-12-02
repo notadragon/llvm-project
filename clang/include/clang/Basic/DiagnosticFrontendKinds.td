@@ -599,4 +599,7 @@ def err_c_contract_handler_signature : Error<
     "'handle_contract_violation' must have signature "
     "'void(const contract_violation_t *)' to be used as a "
     "contract-violation handler">;
+def err_contract_codegen_cxx_abi : Error<
+    "generating code for contract assertions is not yet implemented for the "
+    "%0 C++ ABI">;
 }

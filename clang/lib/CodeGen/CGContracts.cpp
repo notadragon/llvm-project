@@ -22,6 +22,7 @@
 #include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/DiagnosticFrontend.h"
 #include "clang/Basic/SourceManager.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/StringExtras.h"
@@ -2674,7 +2675,22 @@ getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
   return Fn;
 }
 
+bool CodeGenModule::checkContractCodeGenABI(const ContractStmt &S) {
+  // DECISIONS.md E228.7: the evaluation of contract assertions is laid out
+  // for the Itanium C++ ABI -- its constructor and destructor variants and
+  // its caller-destroyed parameters -- and not yet for the Microsoft one,
+  // where every class-type parameter is destroyed in the callee.
+  if (getTarget().getCXXABI().isItaniumFamily())
+    return true;
+  if (ContractsDiagnosedForABI.insert(&S).second)
+    getDiags().Report(S.getBeginLoc(), diag::err_contract_codegen_cxx_abi)
+        << "Microsoft";
+  return false;
+}
+
 void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
+  if (!CGM.checkContractCodeGenABI(S))
+    return;
   noteContractEvaluation(S);
 
   const DeclContext *FnCtx =

@@ -1210,6 +1210,11 @@ public:
   ConstantAddress
   GetAddrOfUnnamedGlobalConstantDecl(const UnnamedGlobalConstantDecl *GCD,
                                      StringRef Name = ".constant");
+  /// Contracts: code for contract assertions is generated for the Itanium C++
+  /// ABI family only; for another ABI, diagnose \p S once and return false.
+  bool checkContractCodeGenABI(const ContractStmt &S);
+  /// The contract assertions checkContractCodeGenABI has diagnosed.
+  llvm::DenseSet<const ContractStmt *> ContractsDiagnosedForABI;
 
   /// Get the address of a template parameter object.
   ConstantAddress
