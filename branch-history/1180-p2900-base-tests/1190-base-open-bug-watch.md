@@ -44,7 +44,8 @@ The P2900 defects found by running other implementations' contracts tests
 against this one (CLANG-921..CLANG-950) that are still open have watches
 here as well, one file per bug or per independently fixable half.  So do
 the defects and tasks recorded from the user's decisions on them
-(CLANG-955..CLANG-961).
+(CLANG-955..CLANG-961), and CLANG-966 (a lambda in a contract
+specifier is not a TU-local exposure, E255).
 
 They come after `1180-p2900-base-tests` because several exercise the base
 facility end to end and need the same harness.
@@ -128,3 +129,4 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/non-mce-false-precondition.cpp : *
 - clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-ref-capture-contract.cpp : *
+- clang/test/Contracts/OpenBugs/module-contract-lambda-not-exposure.cpp : *
