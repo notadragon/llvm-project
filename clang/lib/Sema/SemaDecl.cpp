@@ -2080,6 +2080,12 @@ static bool ShouldDiagnoseUnusedDecl(const LangOptions &LangOpts,
   if (isa<LabelDecl>(D))
     return true;
 
+  // A result name the predicate never uses is almost always a mistake
+  // (notadragon_wg21 DECISIONS.md E229), wherever its function is declared.
+  // A name-independent one (`_`) is never diagnosed.
+  if (isa<ContractResultBindingDecl>(D))
+    return !D->getIdentifier()->isPlaceholder();
+
   // Except for labels, we only care about unused decls that are local to
   // functions.
   bool WithinFunction = D->getDeclContext()->isFunctionOrMethod();
@@ -8720,6 +8726,18 @@ NamedDecl *Sema::getShadowedDeclaration(const BindingDecl *D,
   NamedDecl *ShadowedDecl = R.getFoundDecl();
   return isa<VarDecl, FieldDecl, BindingDecl>(ShadowedDecl) ? ShadowedDecl
                                                             : nullptr;
+}
+
+NamedDecl *Sema::getShadowedDeclaration(const ContractResultBindingDecl *D,
+                                        const LookupResult &R) {
+  if (!shouldWarnIfShadowedDecl(Diags, R))
+    return nullptr;
+
+  NamedDecl *ShadowedDecl = R.getFoundDecl();
+  return isa<VarDecl, FieldDecl, BindingDecl, ContractResultBindingDecl>(
+             ShadowedDecl)
+             ? ShadowedDecl
+             : nullptr;
 }
 
 void Sema::CheckShadow(NamedDecl *D, NamedDecl *ShadowedDecl,

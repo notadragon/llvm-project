@@ -15,6 +15,7 @@
 #include "clang/Parse/Parser.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
 #include "clang/AST/PrettyDeclStackTrace.h"
 #include "clang/AST/StmtCXX.h"
 #include "clang/Basic/CharInfo.h"
@@ -771,16 +772,19 @@ bool Parser::ParseContractResultName(
   if (Decl->isInvalidDecl())
     IsInvalid = true;
 
-  // [[maybe_unused]] is what a result name is given in practice, and a
-  // result name is never diagnosed as unused, so it has nothing to do.
-  // Anything else goes through the usual attribute processing, which
-  // diagnoses what does not apply to it.
+  // [[maybe_unused]] is what a result name is given in practice: it keeps
+  // -Wunused quiet about one the predicate does not use (E229).  It is
+  // applied here because the attribute's subject list, which the usual
+  // processing checks, names no result name.  Anything else goes through
+  // that processing, which diagnoses what does not apply to it.
   SmallVector<ParsedAttr *, 2> MaybeUnused;
   for (ParsedAttr &A : ResultNameAttrs)
     if (A.getKind() == ParsedAttr::AT_Unused)
       MaybeUnused.push_back(&A);
-  for (ParsedAttr *A : MaybeUnused)
+  for (ParsedAttr *A : MaybeUnused) {
+    Decl->addAttr(UnusedAttr::Create(Actions.Context, *A));
     ResultNameAttrs.remove(A);
+  }
   if (!ResultNameAttrs.empty())
     Actions.ProcessDeclAttributeList(getCurScope(), Decl, ResultNameAttrs);
 
@@ -1137,9 +1141,18 @@ void Parser::ParseLexedFunctionContracts(
   // -- see the matching condition on the eager path above.  This is the
   // late-parsed path, which is the one a member function's contracts actually
   // take.
+  //
+  // Nor does a static member function ([expr.prim.this]/1, CLANG-922): with
+  // no `this` scope, `this` and an implied member access in its predicates
+  // draw the diagnostics its body would, and an unevaluated reference to a
+  // non-static member stays valid.
+  //
+  // `this` is enabled in every C++ mode: a member function's contract may
+  // name it in C++98 too (E250), where no other part of a declaration can.
   std::optional<Sema::CXXThisScopeRAII> ThisScope;
   if ((ScopesToEnter & ContractEnterScopeKind::CES_CXXThis) &&
-      !(Method && Method->isExplicitObjectMemberFunction()))
+      !(Method && (Method->isExplicitObjectMemberFunction() ||
+                   Method->isStatic())))
     ThisScope.emplace(Actions, Method ? Method->getParent() : nullptr,
                       Method ? Method->getMethodQualifiers() : Qualifiers{},
                       Method != nullptr);

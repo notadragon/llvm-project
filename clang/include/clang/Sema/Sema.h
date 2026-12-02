@@ -4399,6 +4399,12 @@ public:
   /// if it doesn't shadow any declaration or shadowing warnings are disabled.
   NamedDecl *getShadowedDeclaration(const BindingDecl *D,
                                     const LookupResult &R);
+
+  /// Return the declaration shadowed by the given result name \p D, or null
+  /// if it doesn't shadow any declaration or shadowing warnings are disabled.
+  NamedDecl *getShadowedDeclaration(const ContractResultBindingDecl *D,
+                                    const LookupResult &R);
+
   /// Diagnose variable or built-in function shadowing.  Implements
   /// -Wshadow.
   ///

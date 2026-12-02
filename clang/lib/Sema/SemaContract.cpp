@@ -2841,6 +2841,11 @@ Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType RetType,
           New->setInvalidDecl(true);
         }
       }
+      // Anything else it hides draws -Wshadow, as a structured binding's
+      // would (notadragon_wg21 DECISIONS.md E229, CLANG-955).
+      if (PrevDecl && !New->isInvalidDecl())
+        if (NamedDecl *Shadowed = getShadowedDeclaration(New, R))
+          CheckShadow(New, Shadowed, R);
     }
   }
 
@@ -3745,7 +3750,10 @@ public:
 
 void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
                                             FunctionDecl *NewDecl) {
-  ContractSpecifierDecl *CSD = OldDecl->getContracts();
+  // The contracts in effect, not OldDecl's own: a redeclaration that omits
+  // them carries none, and the rule binds every declaration after the one
+  // that introduced them, however many come between (CLANG-924).
+  ContractSpecifierDecl *CSD = OldDecl->getContractsInEffect();
   if (!CSD || CSD->isInvalidDecl())
     return;
   PostconditionParamUseCollector Collector;

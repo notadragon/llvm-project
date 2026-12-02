@@ -7023,6 +7023,11 @@ static void handleDeprecatedAttr(Sema &S, Decl *D, const ParsedAttr &AL) {
     S.Diag(AL.getRange().getBegin(), diag::warn_deprecated_ignored_on_using)
         << AL;
     return;
+  } else if (isa<ContractResultBindingDecl>(D)) {
+    // [dcl.attr.deprecated] does not list a result name, which is not a
+    // variable (notadragon_wg21 DECISIONS.md E244, CLANG-961).
+    S.Diag(AL.getLoc(), diag::warn_attribute_ignored) << AL;
+    return;
   }
 
   // Handle the cases where the attribute has a text message.
