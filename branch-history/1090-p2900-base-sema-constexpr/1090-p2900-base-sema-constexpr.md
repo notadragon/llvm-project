@@ -215,7 +215,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #0, #1, #3, #4, #5
-- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #86
+- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #88
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *

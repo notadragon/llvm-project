@@ -24657,13 +24657,18 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
     interp::EvalSettings Settings(EvaluationMode::ConstantExpressionUnevaluated,
                                   Status, /*SProxy=*/nullptr);
     Settings.InConstantContext = true;
-    if (std::optional<bool> BoolResult =
-            Ctx.getInterpContext().evaluateWithSubstitution(Settings, Callee,
-                                                            Args, This, this)) {
-      Value = APValue(APSInt(APInt(1, static_cast<uint64_t>(*BoolResult))));
-      return true;
-    }
-    return false;
+    // As for the tree evaluator below.
+    Status.ContractViolationKeepsValue = true;
+    return InterpContractReport(
+        Ctx, Settings, getSourceRange(), /*Manifest=*/true, [&] {
+          std::optional<bool> BoolResult =
+              Ctx.getInterpContext().evaluateWithSubstitution(Settings, Callee,
+                                                              Args, This, this);
+          if (!BoolResult)
+            return false;
+          Value = APValue(APSInt(APInt(1, static_cast<uint64_t>(*BoolResult))));
+          return true;
+        });
   }
 
   EvalInfo Info(Ctx, /*SProxy=*/nullptr, Status,
@@ -24718,14 +24723,16 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   CallStackFrame Frame(Info, Callee->getLocation(), Callee, ThisPtr, This,
                        Call);
   // The condition of an enable_if or diagnose_if attribute decides overload
-  // resolution or a diagnostic, evaluated speculatively with the call's
-  // arguments: a contract violation neither decides it (E226) nor is reported
-  // (CLANG-929).  EvaluateContract records the violation and continues, and the
-  // value stands; the violations are dropped with Info.
+  // resolution or a diagnostic: a contract violation found evaluating it is
+  // reported, as in any constant expression that is part of the declaration,
+  // but does not decide it -- the condition keeps its value, so the semantic
+  // never changes the overload selected (E226; DECISIONS.md E251).
+  Info.EvalStatus.ContractViolationKeepsValue = true;
+  ContractViolationReport Report(Info, this, /*Manifest=*/true);
   // FIXME: Missing ExprWithCleanups in enable_if conditions?
   FullExpressionRAII Scope(Info);
-  return Evaluate(Value, Info, this) && Scope.destroy() &&
-         !Info.EvalStatus.HasSideEffects;
+  return Report.finish(Evaluate(Value, Info, this) && Scope.destroy() &&
+                       !Info.EvalStatus.HasSideEffects);
 }
 
 bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
