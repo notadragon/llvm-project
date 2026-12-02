@@ -2585,6 +2585,15 @@ void StmtPrinter::VisitLambdaExpr(LambdaExpr *Node) {
     }
   }
 
+  // The function contract specifiers, which a lambda may have with or
+  // without a parameter list (CLANG-947).
+  if (const ContractSpecifierDecl *Contracts =
+          Node->getCallOperator()->getContracts())
+    for (const ContractStmt *Contract : Contracts->contracts()) {
+      OS << ' ';
+      Contract->printPretty(OS, Helper, Policy, IndentLevel, NL, Context);
+    }
+
   // Print the body.
   OS << ' ';
   if (Policy.TerseOutput || Policy.SuppressLambdaBody)

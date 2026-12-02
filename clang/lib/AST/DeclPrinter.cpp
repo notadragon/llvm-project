@@ -834,8 +834,8 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
     }
 
     if (CDecl) {
-      if (!Policy.TerseOutput)
-        PrintConstructorInitializers(CDecl, Proto);
+      // The ctor-initializer is printed after the contract specifiers, which
+      // belong to the declarator (CLANG-947).
     } else if (!ConversionDecl && !isa<CXXDestructorDecl>(D)) {
       if (FT && FT->hasTrailingReturn()) {
         if (!GuideDecl)
@@ -878,6 +878,14 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
       Out << ' ';
       printContractSpecifierSeq(Contracts, SubPolicy);
     }
+
+  // The ctor-initializer begins the function-body, after the declarator and
+  // its contract specifiers.
+  if (CDecl && PrintContracts && !Policy.TerseOutput) {
+    std::string Inits;
+    PrintConstructorInitializers(CDecl, Inits);
+    Out << Inits;
+  }
 
   if (D->isPureVirtual())
     Out << " = 0";
