@@ -157,3 +157,4 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/test/Contracts/contract-on-function-type-alias-declaration.cpp : *
 - clang/test/Contracts/likely-attribute-before-contract-assert.cpp : *
 - clang/test/Contracts/contract-assert-no-recovery-ast.cpp : *
+- clang/test/Contracts/pre-post-cxx98.cpp : *

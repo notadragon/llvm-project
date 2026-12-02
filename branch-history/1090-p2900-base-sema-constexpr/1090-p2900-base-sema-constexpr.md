@@ -244,12 +244,12 @@ the same function runs.
 - clang/lib/Sema/SemaOverload.cpp : @getNarrowingKind, /param ContractDiags/, @BuildConvertedConstantExpression, @EvaluateConvertedConstantExpression
 - clang/test/Contracts/braced-init-narrowing-contract.cpp : *
 - clang/test/Contracts/Runnable/braced-init-narrowing-contract-run.cpp : *
-- clang/include/clang/Sema/Sema.h : #8
+- clang/include/clang/Sema/Sema.h : #9
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
 - clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract problems found where an evaluation keeps its value \(E226\)\.$/
 - clang/lib/Sema/SemaExpr.cpp : #15, #16
-- clang/lib/Sema/SemaType.cpp : *
+- clang/lib/Sema/SemaType.cpp : #0
 - clang/test/Contracts/sfinae-contract-report.cpp : *
 - clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *
 - clang/test/Contracts/constexpr-ctor-contracts.cpp : *

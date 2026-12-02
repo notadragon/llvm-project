@@ -78,3 +78,12 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
 - clang/test/Contracts/pch-contracts-constexpr.cpp : *
+- clang/test/Contracts/header-unit-lambda-predicate-renamed.cpp : *
+- clang/test/Contracts/module-partition-lambda-predicate.cpp : *
+- clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
+- clang/test/Contracts/module-contract-lambda-exposure.cpp : *
+
+- clang/lib/Sema/SemaContract.cpp : @CheckMergedFunctionContracts
+- clang/lib/Sema/SemaModule.cpp : *
+- clang/lib/Serialization/ASTReader.cpp : *
+- clang/include/clang/Serialization/ASTReader.h : *

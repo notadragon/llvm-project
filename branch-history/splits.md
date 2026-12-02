@@ -297,7 +297,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^#include "clang\/AST\/ContractFold\.h"$/
 - +/^#include "clang\/AST\/EvaluatedExprVisitor\.h"$/
 
-## clang/lib/Sema/SemaContract.cpp#0.44
+## clang/lib/Sema/SemaContract.cpp#0.45
 
 `ActOnContractAssert` rejects a syntactic message together with
 `[[clang::contract_message]]`, a check that belongs with the attribute in
@@ -306,7 +306,7 @@ the AST's contract folding, which the address-of check uses, is
 - +/^  if \(MessageExpr\) \{$/
 - +/^  StmtResult Res =$/
 
-## clang/lib/Sema/SemaContract.cpp#0.56
+## clang/lib/Sema/SemaContract.cpp#0.59
 
 Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is
@@ -315,7 +315,7 @@ Two declarations' contracts differ in their message when one has
 - +/^        if \(C->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^        return C->hasMessage\(\);$/
 
-## clang/lib/Sema/SemaContract.cpp#0.42
+## clang/lib/Sema/SemaContract.cpp#0.43
 
 `BuildContractStmt` is the base facility's, but it is also the shared hook
 two later papers hang their per-statement state on.  P4451's terminating
@@ -331,7 +331,7 @@ statement and computes whether its predicate can throw.
 - +/^    if \(!CurContext->isDependentContext\(\) &&$/
 - +/^  \}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.79
+## clang/lib/Sema/SemaContract.cpp#0.82
 
 [dcl.contract.func] makes a contract on a virtual function ill-formed; the
 base facility diagnoses it.  P3097 lifts the rule under `-fcontracts-p3097`
@@ -342,7 +342,7 @@ and names that flag in a note (`3000-p3097`).
 - +/^  \/\/ P3097: name the flag that allows it\.$/
 - +/^  return true;$/
 
-## clang/lib/Sema/SemaContract.cpp#0.80
+## clang/lib/Sema/SemaContract.cpp#0.83
 
 `CheckFunctionContracts` attaches-time checks are the base core's; the check
 of the parameters a postcondition odr-uses ([dcl.contract.func]) is
@@ -351,7 +351,7 @@ of the parameters a postcondition odr-uses ([dcl.contract.func]) is
 - +/^  \/\/ \[dcl\.contract\.func\]: the parameters the postconditions odr-use\.$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.89
+## clang/lib/Sema/SemaContract.cpp#0.92
 
 A late-parsed redeclaration's postcondition parameters are checked by
 `1065-p2900-base-sema-checks`.
@@ -359,7 +359,7 @@ A late-parsed redeclaration's postcondition parameters are checked by
 - +/^  if \(!IsDefinition && Prev && !FD->isInvalidDecl\(\)\)$/
 - +/^\}$/
 
-## clang/lib/Sema/SemaContract.cpp#0.91
+## clang/lib/Sema/SemaContract.cpp#0.94
 
 A definition that omits its function's contracts still has its parameters
 checked against what the postconditions odr-use; that check is
@@ -567,9 +567,11 @@ it is `4930-p4405-analysis`'s again.
 
 ## clang/lib/AST/ASTContext.cpp#1.3
 
-P3100's overload of `BuildViolationObject`, the one every violation object
-is built by, with `-fcontract-violation-information=none`'s replacement of
-the location, comment and message in its middle; that block is
+The base facility's overload of `BuildViolationObject` taking a presumed
+location, the one every violation object is built by (P3100's overload
+taking a raw location, the next segment, forwards to it), with
+`-fcontract-violation-information=none`'s replacement of the location,
+comment and message in its middle; that block is
 `6995-contract-violation-information`'s.  The cut pieces of this segment
 share their anchor with `#1.2`'s, so every owner claims its piece of either
 by a regex on its content.
