@@ -29,9 +29,9 @@ differences are both structural:
 Needs `6000-p3100-core` for the reaction path; it precedes this commit.
 `CGCoroutine.cpp` is the emission site.
 
-Note that `0100-upstream-bugfixes` also touches `CGCoroutine.cpp`, for an
-unrelated upstream defect in `ParamReferenceReplacerRAII`.  Different hunk,
-no interaction.
+Note that `0120-coroutine-param-restore` also touches `CGCoroutine.cpp`,
+for an unrelated upstream defect in `ParamReferenceReplacerRAII`.
+Different hunk, no interaction.
 
 None outward.
 
