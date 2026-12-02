@@ -1807,7 +1807,13 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
     // then destroy in reverse) rather than left to run whenever
     // EmitFunctionEpilog happens to be reached, which is already after the
     // captures have been destroyed. See EmitPendingPostContracts above.
-    if (EmittedAnyCapture) {
+    // Contracts: likewise ahead of the parameters' destruction ([expr.call])
+    // when the callee destroys them -- a [[clang::trivial_abi]] class -- whose
+    // cleanups the prologue has pushed.
+    bool ParamCleanups = !FD->postconditions().empty() &&
+                         EHStack.stable_begin() != PrologueCleanupDepth &&
+                         !EHStack.containsOnlyNoopCleanups(PrologueCleanupDepth);
+    if (EmittedAnyCapture || ParamCleanups) {
       EHStack.pushCleanup<EmitPendingPostContracts>(NormalCleanup);
       PostContractsHandledByPrologueCleanup = true;
     }
