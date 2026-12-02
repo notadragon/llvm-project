@@ -13346,6 +13346,9 @@ def err_contract_on_deduction_guide : Error<
   "a deduction guide cannot have a function-contract-specifier">;
 def err_contract_on_naked_function : Error<
   "naked function %0 cannot have a function-contract-specifier">;
+def err_contract_musttail_postcondition : Error<
+  "cannot perform a tail call from a function with a postcondition">;
+def note_contract_postcondition_here : Note<"postcondition here">;
 def err_contract_label_no_semantics : Error<
   "assertion-control label of type %0 allows no evaluation semantics">;
 def err_contract_no_valid_semantic : Error<
