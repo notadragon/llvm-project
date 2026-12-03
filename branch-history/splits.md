@@ -2190,3 +2190,18 @@ The file header and the include of its own header, the base facility's; the
 includes the configuration needs, `2400-p3595`'s.
 
 - +/^#include "clang\/AST\/Decl\.h"$/
+
+## libcxx/utils/generate_feature_test_macro_components.py#3
+
+The feature-test-macro table's `__cpp_lib_contracts` entry is followed by
+each later paper's macro, alphabetically: the base guard (1160), P4451's
+raised value (1500), then `_api` (P3290), `_implicit` (P3100), `_labels`
+(P3400), `_message` (P3099) and `_report` (P4301).  Each paper's piece
+starts at the line closing the entry before it.
+
+- +/# P4451 \(-fcontracts-p4451\)/
+- +/^        \},$/#1
+- +/^        \},$/#2
+- +/^        \},$/#3
+- +/^        \},$/#4
+- +/^        \},$/#5

@@ -2,7 +2,7 @@
 id: 2200-libcontracts
 subject: 'libcontracts: add the contract-violation runtime library'
 depends: []
-regenerates: []
+regenerates: [libcxx-ftm]
 fixes: []
 ---
 
@@ -109,3 +109,4 @@ later commit reopens it.
 - clang/test/Contracts/libstdcxx-exp-link-driver.cpp : *
 - clang/test/Contracts/Runnable/contracts-abi-header-crosscheck.cpp : *
 - libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : *
+- libcxx/utils/generate_feature_test_macro_components.py : #4

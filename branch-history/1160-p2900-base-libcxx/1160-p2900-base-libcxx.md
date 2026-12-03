@@ -2,7 +2,7 @@
 id: 1160-p2900-base-libcxx
 subject: '[libc++][contracts][P2900] <contracts> and std::contracts::contract_violation'
 depends: []
-regenerates: []
+regenerates: [libcxx-ftm]
 fixes: []
 coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ---
@@ -41,12 +41,13 @@ integration point: `assert` has to be redefinable according to the current
 the C library's version first, when there is one, so the integration
 redefines a definition that is already in place; `<cassert>` includes it.
 
-**The feature-test macros are generated.**  Each is defined from C++20
-(what `<contracts>` needs is `<source_location>`) under the language macro
-that says the facility is there, since `-fcontracts` and the per-paper flags
-reach dialects below C++26.  They are all here, with the generator's other
-outputs, the papers' included: guarded on a language macro nothing
-predefines yet, a paper's macro is inert until its commit.
+**`__cpp_lib_contracts` is generated.**  The generator's table entry
+changes from "unimplemented" to defined from C++20 (what `<contracts>`
+needs is `<source_location>`) under `__cpp_contracts`, since `-fcontracts`
+reaches dialects below C++26, and `<version>`, the version tests and
+`FeatureTestMacroTable.md` are the generator's output for this commit.
+Each later paper adds its own macro to the table and reruns the generator
+in its own commit.
 
 **The test-suite parameter is two separate concepts and keeping them
 separate was the bug fix.**  `use-contracts` means "compile the whole suite
@@ -86,11 +87,10 @@ program silently does not.
 - libcxx/include/module.modulemap.in : #1
 - libcxx/include/source_location : *
 - libcxx/include/version : *
-- libcxx/utils/generate_feature_test_macro_components.py : *
+- libcxx/utils/generate_feature_test_macro_components.py : #2, #3:0
 - libcxx/docs/FeatureTestMacroTable.md : *
 - libcxx/test/std/language.support/support.limits/support.limits.general/version.version.compile.pass.cpp : *
 - libcxx/test/std/language.support/support.limits/support.limits.general/contracts.version.compile.pass.cpp : *
-- libcxx/test/std/language.support/support.limits/support.limits.general/cassert.version.compile.pass.cpp : *
 - libcxx/modules/CMakeLists.txt : *
 - libcxx/modules/std.cppm.in : *
 - libcxx/src/CMakeLists.txt : *
