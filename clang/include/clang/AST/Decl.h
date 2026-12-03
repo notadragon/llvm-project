@@ -2404,7 +2404,7 @@ public:
          StorageClass SC, bool UsesFPIntrin, bool isInlineSpecified,
          bool hasWrittenPrototype, ConstexprSpecKind ConstexprKind,
          const AssociatedConstraint &TrailingRequiresClause,
-         ContractSpecifierDecl *Contracts);
+         ContractSpecifierDecl *Contracts = nullptr);
 
   static FunctionDecl *CreateDeserialized(ASTContext &C, GlobalDeclID ID);
 

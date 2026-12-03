@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A parameter pack named unexpanded in a contract predicate is diagnosed in
 // the template, as in any other expression.

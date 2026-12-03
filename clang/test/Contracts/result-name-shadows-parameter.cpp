@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A postcondition result name that conflicts with a parameter is ill-formed
 // ([basic.scope.contract]) whatever the evaluation semantic and whether or not

@@ -8,8 +8,6 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -emit-module-interface D.cppm -o D.pcm
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fmodule-file=A=A.pcm \
 // RUN:   -fmodule-file=B=B.pcm -fsyntax-only -verify use-ab.cpp
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fmodule-file=A=A.pcm \
-// RUN:   -fmodule-file=B=B.pcm -emit-llvm -o /dev/null -verify use-ab.cpp
 // RUN: not %clang_cc1 -std=c++26 -fcontracts -fmodule-file=A=A.pcm \
 // RUN:   -fmodule-file=C=C.pcm -fsyntax-only use-ac.cpp 2>&1 | FileCheck use-ac.cpp
 // RUN: not %clang_cc1 -std=c++26 -fcontracts -fmodule-file=A=A.pcm \

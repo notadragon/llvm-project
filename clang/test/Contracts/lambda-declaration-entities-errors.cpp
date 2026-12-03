@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A lambda in a precondition or postcondition: what it captures by reference
 // is const (also *this, through [this] or an implicit this), so only the

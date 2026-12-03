@@ -2,7 +2,7 @@
 
 // Parsing the contract grammar, one namespace per shape: the basic form,
 // trailing return types, virtual and defaulted/deleted/pure functions,
-// lambdas, pre/post result names, requires-clauses, and the declarations
+// pre/post result names, requires-clauses, and the declarations
 // that are ambiguous with something else.
 
 namespace parsing_basic_test {
@@ -54,14 +54,6 @@ namespace parsing_default_delete_pure_test {
     X(const X&) pre(b) = delete; // expected-error {{deleted function 'X' cannot have a function-contract-specifier}}
     virtual void f() pre(c) = 0; // base-error {{virtual function 'f' cannot have a function-contract-specifier}}
   };
-}
-
-namespace parsing_lambda_test {
-  auto f1 = [] (int x)
-    pre(x > 0) { return x * x; };
-
-  auto f2 = [] (int x) -> int
-    pre(x > 0) { return x * x; };
 }
 
 namespace parsing_pre_post_names_test {

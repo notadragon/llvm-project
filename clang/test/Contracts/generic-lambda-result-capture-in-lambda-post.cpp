@@ -1,5 +1,4 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -emit-llvm -o /dev/null %s
 
 // A generic lambda copy-capturing the result name inside the postcondition
 // of a lambda whose return type is deduced is valid.  The generic lambda is

@@ -2,7 +2,8 @@
 
 // The basic parse surface: pre and post on a declaration, duplicate result
 // names, trailing return types, redeclaring a result name, and attributes on
-// a contract.
+// a contract.  The conversion of an instantiated predicate to bool is
+// parse-contract-basics-template.cpp.
 
 
 void test_pre_parse(int x) pre(x != 0);
@@ -53,18 +54,6 @@ struct NoBool {
 void test_attributes(int x) {
   contract_assert [[vendor::attr]] (x != 0); // an attribute-specifier-seq parses
 }
-
-namespace TestConv {
-template<class T>
-void foo()
-pre(T{}) { // expected-error {{'NoBool' is not contextually convertible to 'bool'}}
-  contract_assert(T{}); // expected-error {{'NoBool' is not contextually convertible to 'bool'}}
-}
-
-template void foo<int>();
-template void foo<ImpBC>();
-template void foo<NoBool>(); // expected-note {{requested here}}
-} // end namespace TestConv
 
 void test_converted_to_bool(int x)
   pre((void)true) // expected-error {{value of type 'void' is not contextually convertible to 'bool'}}

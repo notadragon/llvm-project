@@ -18,7 +18,9 @@ well-formed and does it agree with the other declarations of its
 function"; this one answers "inside the predicate, what does an identifier
 denote".  Its `SemaContract.cpp` side -- `getContractConstification`,
 `isUsageAcrossContract` and the scope walk behind them -- is
-`1065-p2900-base-sema-checks`'s; what is here is mostly in `SemaExpr.cpp`,
+`1065-p2900-base-sema-checks`'s, and the contract-scope stack those read,
+with an id-expression naming a result name, `1060-p2900-base-sema-core`'s;
+what is here is mostly in `SemaExpr.cpp`,
 because the rules are modifications to how ordinary name handling behaves in
 one context.
 
@@ -48,8 +50,9 @@ Neither compiler enforced it until this branch did.
 
 ## Compile gap
 Needs `1060-p2900-base-sema-core` for the contract-scope stack
-(`PushContractScope`, `getCurrentContractEntry`, `isContractAssertionContext`)
-and for `ContractResultBindingDecl` attachment, and
+(`PushContractScope`, `getCurrentContractEntry`, `isContractAssertionContext`,
+declared in `Sema.h` and `ScopeInfo.h` there) and for
+`ContractResultBindingDecl` attachment and naming, and
 `1065-p2900-base-sema-checks` for `getContractConstification`; both precede
 this commit.
 
@@ -69,10 +72,9 @@ specific things are *rejected*.
 
 ## Contents
 - clang/include/clang/Sema/Scope.h : #0
-- clang/include/clang/Sema/ScopeInfo.h : #0, #1
-- clang/include/clang/Sema/Sema.h : #3, #4, #10, #5:0, #5:2, #5:4
+- clang/include/clang/Sema/Sema.h : #10
 - clang/lib/Sema/SemaCoroutine.cpp : *
-- clang/lib/Sema/SemaExpr.cpp : #0, #1, #3, #4, #11, #12, #13, #18, #19, #20, /^  \/\/ \[dcl\.contract\.func\]: a function's contract assertions are needed when it$/, /^  if \(ContractsNeeded\)$/
+- clang/lib/Sema/SemaExpr.cpp : #0, #1, #4, #11, #12, #13, #18, #19, #20, /^  \/\/ \[dcl\.contract\.func\]: a function's contract assertions are needed when it$/, /^  if \(ContractsNeeded\)$/
 - clang/lib/Sema/SemaExprCXX.cpp : #2
 - clang/test/Contracts/Sema/contract-predicate-constify-storage.cpp : *
 - clang/test/Contracts/Sema/deducing-this-no-this-in-predicate.cpp : *

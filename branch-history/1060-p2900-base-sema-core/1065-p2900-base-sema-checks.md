@@ -47,12 +47,10 @@ the postconditions follow the call, so it is not in tail position
 ## Compile gap
 Needs `1060-p2900-base-sema-core` for the contract-scope stack and the
 declarations in `Sema.h`, which precede it.  The rebuild and the
-instantiation call `TreeTransform::TransformContractStmt`, which every
-statement node declares through `StmtNodes.inc` and
-`1080-p2900-base-sema-templates` defines; standing alone this commit needs
-a definition returning the statement unchanged, which 1080 overwrites.  Both
-are in the same pull request (S3), so the boundary that must build is after
-1080.
+instantiation call `TreeTransform::TransformContractStmt`, which 1060
+defines with the node.  `InstantiateContractSpecifier` is called from
+`1080-p2900-base-sema-templates`; both are in the same pull request (S3),
+whose end is the boundary that must build.
 
 Its calls from 1060's functions -- `CheckFunctionContracts`,
 `ActOnContractsOnFinishFunctionDecl`, `ActOnLateParsedFunctionContracts` --
@@ -65,7 +63,7 @@ None outward.
 ## Contents
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : #0, /\bdef\s+err_typecheck_assign_constified\b/, /\bdef\s+err_contract_postcondition_parameter_type_invalid\b/, /\bdef\s+note_contract_postcondition_parameter_use\b/, /\bdef\s+err_contract_coroutine_postcondition_param\b/, /\bdef\s+note_contract_coroutine_postcondition_param\b/, /\bdef\s+note_cxx_this_const_in_contract_introduced_here\b/, /\bdef\s+err_contract_member_access_without_object\b/, /\bdef\s+err_contract_musttail_postcondition\b/, #2:0
 - clang/lib/Sema/SemaContract.cpp : /^struct ScopeEntry \{$/, @walkStartContext, /^struct ScopeWalker \{$/, @getScopeEntries, @ScopeEntry, /^getInterveningContractEntry\(/, @getParamNameForDiag, @isOwnValueParmOdrUse, /^\/\/ The odr-uses of a function's parameters in its postconditions$/, /^  bool Entered = false;$/, @ValueRAII, @Derived, @ParamReferenceChecker, /^  const FunctionDecl \*FD;$/, /^  ContractStmt \*CurrentContract = nullptr;$/, /^  DenseSet<ParmVarDecl \*> DiagnosedDecls;$/, /^  struct Use \{$/, /^  ParamReferenceChecker\(Sema &S, const FunctionDecl \*FD,$/, @diagnoseRedeclParamConst, @diagnoseParamTypes, /^\/\/ The parameters a redeclaration's postconditions odr-use\.$/, @PostconditionParamUseCollector, @CheckPostconditionParamsOnRedecl, /^\/\/ The parameters a coroutine's postconditions odr-use\.$/, @CoroutineParamUseFinder, /^  explicit CoroutineParamUseFinder/, @diagnoseCoroutinePostconditionParams, @CheckFunctionContracts:1, @holdsPatternContractSpecifier, @InstantiateContractSpecifier, @SetTransformedContracts, @ActOnLateParsedFunctionContracts:1, @ActOnContractsOnFinishFunctionDecl:1, /^\/\/ Rebuilding contracts once a placeholder return type is deduced\.$/, @RebuildContractsWithPlaceholderReturnType, @ActOnContractsOnFinishFunctionBody, @isUsageAcrossContract, @adjustCXXThisTypeForContracts, @isDirectlyInContractPredicate, /^std::optional<ExprResult> Sema::BuildImplicitMemberExprInContract\($/, /^  if \(Where < 0\)$/, /^\/\/\/ Rebuilds a contract specifier once the return type it names as a$/, /^        isa<ParmVarDecl, DecompositionDecl>\(OldVar\)\)$/, /^\/\/\/ \[expr\.prim\.id\.unqual\]\/3\+d$/, /^      CSR\->KeywordLoc\.isValid\(\) &&$/, /^  \/\/ \-\- a variable declared outside of C \.\.\.$/
-- clang/lib/Sema/SemaDecl.cpp : #16, #23, #1, #5
+- clang/lib/Sema/SemaDecl.cpp : #16, #23
 - clang/lib/Sema/SemaExprMember.cpp : *
 - clang/lib/Sema/SemaOverload.cpp : @PerformImplicitObjectArgumentInitialization
 - clang/test/Contracts/Sema/over.call.func.cpp : *
@@ -82,15 +80,15 @@ None outward.
 - clang/test/Contracts/redecl-post-param-const.cpp : *
 - clang/test/Contracts/postcondition-params-template-redecl.cpp : *
 - clang/test/Contracts/postcondition-typeid-polymorphic-param.cpp : *
-- clang/test/Contracts/result-name-deduced.cpp : *
 - clang/test/Contracts/postcondition-discarded-member-access.cpp : *
 - clang/test/Contracts/postcondition-discarded-member-template.cpp : *
 - clang/test/Contracts/postcondition-unnamed-param-diagnostic.cpp : *
 - clang/test/Contracts/postcondition-unnamed-param-definition.cpp : *
 - clang/test/Contracts/post-param-const-intermediate-redecl.cpp : *
-- clang/test/Contracts/result-name-unused-shadow-warnings.cpp : *
 - clang/test/Contracts/result-name-deprecated-ignored.cpp : *
 
-- clang/include/clang/Sema/Sema.h : #1
 - clang/lib/Sema/SemaStmt.cpp : /^  \/\/ Contracts: the postconditions are evaluated after the call returns$/
 - clang/test/Contracts/musttail-postcondition.cpp : *
+- clang/test/Contracts/Sema/decl.contract.func-params.cpp : *
+- clang/test/Contracts/definition-omits-contracts-diagnostics.cpp : *
+- clang/unittests/AST/ASTImporterTest.cpp : /^TEST_P\(ASTImporterContractsTest, AutoResultName\) \{$/

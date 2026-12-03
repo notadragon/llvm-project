@@ -13475,8 +13475,6 @@ def note_contract_context : Note<
   "within contract context introduced here">;
 def note_cxx_this_const_in_contract_introduced_here : Note<
   "'this' is 'const' within contract introduced here">;
-def err_keyword_not_allowed_in_contract : Error<
-    "'%0' cannot be used inside a contract">;
 
 
 def err_contract_lambda_decl_ref_not_modifiable_lvalue : Error<
@@ -13544,6 +13542,8 @@ def err_contract_postcondition_capture_not_parameter : Error<
   "only function parameters can be captured by copy in postcondition captures; "
   "use an init-capture instead">;
 
+def err_keyword_not_allowed_in_contract : Error<
+    "'%0' cannot be used inside a contract">;
 } // end of contracts issues
 let CategoryName = "Documentation Issue" in {
 def warn_not_a_doxygen_trailing_member_comment : Warning<

@@ -36,16 +36,23 @@ assertion.  An implicit capture odr-used only in contract assertions is
 ill-formed, which `LambdaCaptureChecker` diagnoses once the lambda is
 complete.
 
-The capture import in `ASTImporter.cpp` is in `1020-p2900-base-ast` with
-the rest of that file.
+The capture's contract bit is imported in `ASTImporter.cpp` and serialized
+here, with the bit; the reader's capture loop advances once after the
+switch, where the bit is restored, so the two upstream `ToCapture++` lines
+it replaces are removed here too.
 
 ## Compile gap
 Needs the contract scope and constification of `1070-p2900-base-sema-predicate-scope`
 (`getContractConstification`, `isInContract`) and the instantiation of
-`1080-p2900-base-sema-templates`; both precede it.  `1020-p2900-base-ast`'s
-`ASTImporter.cpp` copies `LambdaCapture`'s contract bit, which this commit
-adds, and `1070`'s `getCurrentThisType` computes the uncontracted `this`
-type that only this commit's `*this`-capture path reads.
+`1080-p2900-base-sema-templates`; both precede it.  `1070`'s
+`getCurrentThisType` computes the uncontracted `this` type that only this
+commit's `*this`-capture path reads.
+
+The tests here that generate code or run are re-homed to
+`1150-p2900-base-codegen-handler` and `1180-p2900-base-tests` (code
+generation is "not yet implemented" until then, `1060-p2900-base-sema-core`'s
+scaffolds), and the one that constant-evaluates a lambda's postcondition to
+`1090-p2900-base-sema-constexpr`.
 
 None outward.
 
@@ -63,33 +70,17 @@ None outward.
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : /isSubstitutingPredicateWithUndeducedResultName/
 - clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #9
 - clang/lib/Sema/TreeTransform.h : #4, #5, #6, #7
-- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #7, #10
+- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #7, #8, #9, #10
 - clang/lib/Serialization/ASTWriter.cpp : *
 - clang/lib/Serialization/ASTWriterDecl.cpp : #4, #5
-- clang/test/Contracts/Runnable/contract-outlined-lambda-in-template.cpp : #0
-- clang/test/Contracts/Runnable/generic-lambda-own-contracts.cpp : #0
-- clang/test/Contracts/Runnable/lambda-capture-contract-in-template.cpp : #0
-- clang/test/Contracts/Runnable/lambda-capture-in-contract.cpp : #0
-- clang/test/Contracts/Runnable/lambda-capture-this-predicate.cpp : #0
-- clang/test/Contracts/Runnable/lambda-contract-in-template.cpp : #0
-- clang/test/Contracts/Runnable/lambda-declaration-entities.cpp : #0
-- clang/test/Contracts/Runnable/lambda-in-postcondition-result-name.cpp : #0
-- clang/test/Contracts/Runnable/lambda-pre-explicit-capture.cpp : #0
-- clang/test/Contracts/Runnable/lambda-test.cpp : #0
-- clang/test/Contracts/Runnable/predicate-lambda-pack-capture.cpp : #0
-- clang/test/Contracts/Runnable/stmt-expr-local-generic-lambda.cpp : #0
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : #0
 - clang/test/Contracts/Sema/lambda-vla-ref-capture-template.cpp : #0
 - clang/test/Contracts/Sema/postcondition-lambda-param.cpp : #0
-- clang/test/Contracts/constexpr-result-name-in-lambda.cpp : #0
 - clang/test/Contracts/contract-assert-in-lambda-in-template.cpp : #0
-- clang/test/Contracts/contract-assert-lambda-cleanups.cpp : #0
 - clang/test/Contracts/contract-lambda-capture-constify.cpp : #0
-- clang/test/Contracts/contract-lambda-declaration-gc.cpp : #0
 - clang/test/Contracts/ctor-pre-member-in-lambda.cpp : #0
 - clang/test/Contracts/decl-contract-lambda-default-arg.cpp : #0
 - clang/test/Contracts/generic-lambda-contract-capture.cpp : #0
-- clang/test/Contracts/generic-lambda-free-function-capture.cpp : #0
 - clang/test/Contracts/generic-lambda-modifies-param.cpp : #0
 - clang/test/Contracts/lambda-capture-constify-generic-function.cpp : #0
 - clang/test/Contracts/lambda-capture-in-contract-error.cpp : #0
@@ -100,7 +91,6 @@ None outward.
 - clang/test/Contracts/lambda-contract-only-capture-edges.cpp : #0
 - clang/test/Contracts/lambda-contract-only-capture-pack.cpp : #0
 - clang/test/Contracts/lambda-contract-only-capture.cpp : #0
-- clang/test/Contracts/lambda-declaration-entities-constexpr.cpp : #0
 - clang/test/Contracts/lambda-declaration-entities-errors.cpp : #0
 - clang/test/Contracts/lambda-capture-constified-by-own-contract.cpp : *
 - clang/test/Contracts/lambda-capture-copy-init-from-constified.cpp : *
@@ -109,23 +99,16 @@ None outward.
 - clang/test/Contracts/lambda-this-modifies-object.cpp : #0
 - clang/test/Contracts/local-class-in-contract-lambda.cpp : #0
 - clang/test/Contracts/nested-lambda-contract-capture-depth.cpp : #0
-- clang/test/Contracts/nsdmi-lambda-contract-this.cpp : #0
 - clang/test/Contracts/postcondition-param-lambda.cpp : #0
-- clang/test/Contracts/predicate-lambda-pack-capture.cpp : #0
 - clang/test/Contracts/redecl-contract-lambda-template.cpp : #0
-- clang/test/Contracts/redecl-omit-contract-lambda.cpp : #0
 - clang/test/Contracts/definition-omits-lambda-predicate.cpp : *
-- clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : #0
-- clang/test/Contracts/result-binding-lambda-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-explicit-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-ref-constify.cpp : #0
 - clang/test/Contracts/result-name-lambda-diag.cpp : #0
 - clang/test/Contracts/result-name-lambda-enclosing-scope.cpp : #0
 - clang/test/Contracts/result-name-shadows-lambda-capture.cpp : #0
-- clang/test/Contracts/stmt-expr-local-generic-lambda.cpp : #0
-- clang/test/Contracts/stmt-expr-local-lambda-deduced-post.cpp : #0
 - clang/test/Contracts/template-decl-contract-lambda.cpp : #0
-- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_result_name_shadows_capture\b/, /\bdef\s+err_contract_lambda_implicit_capture_only\b/, /\bdef\s+note_contract_lambda_implicit_capture_usage\b/, /\bdef\s+note_contract_lambda_implicit_capture_explicit\b/, /\bdef\s+err_contract_lambda_decl_ref_not_modifiable_lvalue\b/, /\bdef\s+err_contract_result_name_capture_not_lambda\b/
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_lambda_implicit_capture_only\b/, /\bdef\s+note_contract_lambda_implicit_capture_usage\b/, /\bdef\s+note_contract_lambda_implicit_capture_explicit\b/, /\bdef\s+err_contract_lambda_decl_ref_not_modifiable_lvalue\b/, /\bdef\s+err_contract_result_name_capture_not_lambda\b/
 - clang/test/Contracts/contract-array-ref-capture-constify.cpp : *
 - clang/test/Contracts/contract-assert-vla-implicit-capture.cpp : *
 - clang/test/Contracts/contract-copy-capture-constify.cpp : *
@@ -151,3 +134,9 @@ None outward.
 - clang/test/Contracts/alternative-keywords-lambda.cpp : *
 - clang/test/Contracts/contract-assert-no-recovery-ast-lambda.cpp : *
 - clang/test/Parser/cxx-contracts.cpp : *
+- clang/lib/AST/ASTImporter.cpp : #2
+- clang/test/Contracts/Sema/decl.contract.func-lambda.cpp : *
+- clang/test/Contracts/result-name-underscore-lambda.cpp : *
+- clang/test/Contracts/parse-contract-grammar-lambda.cpp : *
+- clang/test/Contracts/ast-print-lambda-contract.cpp : *
+- clang/unittests/AST/ASTImporterTest.cpp : /^TEST_P\(ASTImporterContractsTest, LambdaCaptureAcrossContract\) \{$/

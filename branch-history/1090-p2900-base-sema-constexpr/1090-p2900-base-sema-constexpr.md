@@ -169,6 +169,16 @@ Needs `1020-p2900-base-ast` for `ContractStmt` and `ContractResultBindingDecl`,
 performs, and `1000-p2900-base-basic` for the semantic enumeration; all
 three precede it.
 
+**Drops `1060-p2900-base-sema-core`'s scaffold
+`constexpr-not-yet-implemented`** (a contract assertion made a constant
+evaluation fail with a "not yet implemented" note) and its test: this
+commit evaluates them.  The two-phase constant initialization of
+[expr.const]/2 is here too -- `VarDecl::recheckForConstantInitialization`,
+the `EvaluatedStmt` and `EvalStatus` bits it reads, its `SemaDecl.cpp` caller
+and the diagnostics -- since nothing before this commit skips a contract
+assertion during constant evaluation.  The tests of earlier commits that
+constant-evaluate a contract are re-homed here.
+
 `EvaluateContract` names `CES::NoexceptObserve`, which is **P4298's**, five
 commits later at `4800-p4298`.  Nothing needs stubbing -- the enumerator
 itself is `1000-p2900-base-basic`'s, since the base enumeration carries
@@ -238,7 +248,7 @@ the same function runs.
 - clang/test/Contracts/contract-discardable-evaluation.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts-constant-destruction.cpp : *
 - clang/test/Contracts/constexpr-contract-manifest-codegen.cpp : *
-- clang/include/clang/AST/Expr.h : /EvaluateNarrowingSourceWithContracts/
+- clang/include/clang/AST/Expr.h : /EvaluateNarrowingSourceWithContracts/, /SkippedContract = false;/
 - clang/include/clang/Sema/Overload.h : *
 - clang/lib/Sema/SemaInit.cpp : *
 - clang/lib/Sema/SemaOverload.cpp : @getNarrowingKind, /param ContractDiags/, @BuildConvertedConstantExpression, @EvaluateConvertedConstantExpression
@@ -265,3 +275,20 @@ the same function runs.
 - clang/test/Contracts/observe-warning-unused-var-eval.cpp : *
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *
 - clang/test/Contracts/contract-on-function-type-alias-constexpr.cpp : *
+- clang/include/clang/AST/Decl.h : #6, #7, #9
+- clang/lib/AST/Decl.cpp : #0, #2, #3, #4, #5
+- clang/lib/Sema/SemaDecl.cpp : #18, #19, #20, #21
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_constexpr_contract_failure\b/, /\bdef\s+warn_constexpr_contract_failure\b/, /\bdef\s+err_contract_constant_initialization_failed\b/, /\bdef\s+note_initialization_changed_contract_semantic\b/
+- clang/test/Contracts/result-name-deduced.cpp : *
+- clang/test/Contracts/lambda-declaration-entities-constexpr.cpp : #0
+- clang/test/Contracts/pch-contracts-constexpr.cpp : *
+- clang/test/Contracts/pch-contract-semantic.cpp : *
+- clang/test/Contracts/musttail-postcondition-ignore.cpp : *
+- clang/test/Contracts/result-name-lambda-enclosing-scope-constexpr.cpp : *
+- clang/test/Contracts/explicit-spec-member-template-contracts-constexpr.cpp : *
+- clang/test/Contracts/self-name-in-own-contract-constexpr.cpp : *
+- clang/test/Contracts/predicate-instantiation-in-initializers.cpp : *
+- clang/test/Contracts/result-name-copy-capture-deduced-constexpr.cpp : *
+- clang/test/Contracts/constification-constexpr.cpp : *
+- clang/test/Contracts/lambda-contract-diagnostics-constexpr.cpp : *
+- clang/test/Contracts/constexpr-result-name-in-lambda.cpp : #0

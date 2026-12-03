@@ -1734,7 +1734,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 - +/^           \/\/ P3098: the postcondition capture matcher\.$/
 - +/^       \}\)$/
 - +/^  \/\/ P3098: the postcondition capture matcher\.$/
-- +/^      \/\*ExpectMatch=\*\/true, \{"\-std=c\+\+26", "\-fcontracts", "\-fcontracts\-p3098"\}\)\);$/
+- +/^\}$/
 
 ## clang/lib/AST/JSONNodeDumper.cpp#0
 
@@ -1757,7 +1757,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 ## clang/lib/AST/DeclCXX.cpp#14.19
 
 - +/^  \/\/ P3098: and its postconditions' captures\.$/
-- +/^    \}$/
+- +/^\}$/
 
 ## clang/lib/AST/StmtProfile.cpp#0
 

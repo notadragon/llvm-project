@@ -105,3 +105,15 @@ the start because threading it through later would touch every caller.
 - clang/test/Contracts/pch-checked-contract.cpp : *
 - clang/test/Contracts/pch-contract-predicate-can-throw.cpp : *
 - clang/test/Contracts/coroutine-pre-exn-slot-codegen.cpp : *
+- clang/test/Contracts/contract-assert-lambda-cleanups.cpp : #0
+- clang/test/Contracts/contract-lambda-declaration-gc.cpp : #0
+- clang/test/Contracts/predicate-lambda-pack-capture.cpp : #0
+- clang/test/Contracts/stmt-expr-local-generic-lambda.cpp : #0
+- clang/test/Contracts/stmt-expr-local-lambda-deduced-post.cpp : #0
+- clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
+- clang/test/Contracts/generic-lambda-result-capture-in-lambda-post-codegen.cpp : *
+- clang/test/Contracts/result-name-copy-capture-deduced-codegen.cpp : *
+- clang/test/Contracts/result-name-copy-capture-deduced-template-codegen.cpp : *
+- clang/test/Contracts/definition-omits-lambda-predicate-codegen.cpp : *
+- clang/test/Contracts/astimporter-contracts-codegen.cpp : *
+- clang/test/Contracts/module-gmf-header-lambda-predicate-codegen.cpp : *

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -Wno-unused-value -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -Wno-unused-value -fsyntax-only -verify %s
 
 // A by-value parameter named as the object expression of a discarded member
 // access in a postcondition is not odr-used, so it need not be const

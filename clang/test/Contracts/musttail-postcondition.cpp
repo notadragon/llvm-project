@@ -1,5 +1,4 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -fsyntax-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore -triple x86_64-unknown-linux-gnu -fsyntax-only -verify %s
 
 // A [[clang::musttail]] return in a function with a postcondition is
 // rejected, whatever the semantic: the postconditions are evaluated after

@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // An await-expression or a yield-expression may appear in a contract

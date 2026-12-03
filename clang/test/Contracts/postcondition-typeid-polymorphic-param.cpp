@@ -1,4 +1,4 @@
-// RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -fsyntax-only -Xclang -verify %s
+// RUN: %clangxx -std=c++26 -fcontracts %libcxx_flags -fsyntax-only -Xclang -verify %s
 // REQUIRES: contracts-libcxx
 
 // typeid of a by-value parameter of polymorphic class type in a postcondition

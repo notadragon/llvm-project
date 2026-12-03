@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -Wno-unused-value -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -Wno-unused-value -fsyntax-only -verify %s
 
 // A member access naming a static data member, a static member function or
 // an enumerator odr-uses its object, which is not among its potential results

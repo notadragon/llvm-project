@@ -10,28 +10,31 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 ## Rationale
 Instantiating a contract into a template specialization.
 
-`TransformContractStmt` is the bulk of it: substituting the predicate, the
-result name, the captures, the label and the attributes, and rebuilding the
-statement.  Carrying a lambda's contracts onto the call operator that
-`TransformLambdaExpr` builds afresh is `1085-p2900-base-lambdas`.
+A function template's or a class template member's contract-specifier is
+given to the specialization: `TemplateDeclInstantiator` passes a member's
+contracts on, `InstantiateContractSpecifier` (`1065-p2900-base-sema-checks`)
+substitutes a specialization's when its definition is instantiated, and
+`InstantiateFunctionContractsOnUse` when it is odr-used, since a function's
+contract assertions are needed then too.  `TransformContractStmt` itself --
+substituting one assertion -- is `1060-p2900-base-sema-core`'s, with the
+node: every statement node needs its transform from the commit that adds it,
+and a `contract_assert` in a template body goes through it.  Carrying a
+lambda's contracts onto the call operator that `TransformLambdaExpr` builds
+afresh is `1085-p2900-base-lambdas`.
 
 ## Compile gap
-`TransformContractStmt` is claimed here in two pieces with P4283's
-requires-clause handling cut out between them, because that handling is
-self-contained.  **The second piece calls `RebuildContractStmt` passing
-`RequiresClause`, which the P4283 piece declares**, so this commit standing
-alone needs that argument stubbed as `nullptr`.  4600-p4283 overwrites the
-stub.
+Needs `1060-p2900-base-sema-core`'s `TransformContractStmt` and
+`1065-p2900-base-sema-checks`'s `InstantiateContractSpecifier`; both precede
+it.  Before this commit a specialization carries no contracts of its own;
+`1060-p2900-base-sema-core`'s "not yet implemented" scaffolds read its
+pattern's instead, so the gap is never silent.
 
-The same function's P3400 label transform is NOT cut out and remains here.
-It is inert without P3400 -- there is no label expression to transform -- so
-it is imprecision in the mapping rather than a compile or behaviour gap.
+None outward.
 
 ## Contents
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : @TransformDeclRefExpr
 - clang/lib/Sema/SemaContract.cpp : @InstantiateFunctionContractsOnUse
-- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, /^Decl \*TemplateDeclInstantiator::VisitContractResultBindingDecl\($/, #10, #12, /^      isa<ContractResultBindingDecl>\(D\) \|\|$/
-- clang/lib/Sema/TreeTransform.h : #0, #1, #2, /^\/\/ C\+\+ Contract Statements$/, /^  Sema::ContractScopeRAII ContractScope\(getSema\(\), S\->getContractKind\(\),$/, /^  Expr \*Cond = S\->getCond\(\);$/, /^  StmtResult Result = getDerived\(\)\.RebuildContractStmt\($/
+- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #10, #12, /^      isa<ContractResultBindingDecl>\(D\) \|\|$/
 - clang/test/Contracts/Sema/contract-unexpanded-pack.cpp : *
 - clang/test/Contracts/Sema/deducing-this-postcondition-param-dependent.cpp : *
 - clang/test/Contracts/Sema/postcondition-pack-const.cpp : *
@@ -44,3 +47,6 @@ it is imprecision in the mapping rather than a compile or behaviour gap.
 - clang/test/Contracts/template-contract-diagnostics.cpp : *
 - clang/test/Contracts/variadic-contracts.cpp : *
 - clang/test/Contracts/result-name-void-instantiation-not-sfinae.cpp : *
+- clang/test/Contracts/parse-contract-basics-template.cpp : *
+- clang/test/Contracts/friend-access-in-predicate.cpp : *
+- clang/test/Contracts/pch-contract-bits.cpp : *

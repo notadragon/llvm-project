@@ -127,6 +127,13 @@ and `1070-p2900-base-sema-predicate-scope` for a predicate that has been
 checked, and `1000-p2900-base-basic` for the semantic enumeration.  All
 precede it.
 
+**Drops `1060-p2900-base-sema-core`'s scaffold
+`codegen-not-yet-implemented`** (every contract assertion reaching code
+generation rejected) and its test: its `EmitStmt` case and prologue loop
+are where this commit's `ContractStmtClass` case and precondition emission
+go.  Its own scaffold below narrows the rejection to `observe` and
+`enforce`.
+
 **Scaffold `not-yet-implemented`, owned by
 `1150-p2900-base-codegen-handler`: `observe` and `enforce` are not yet
 implemented (E227.9).**  This commit has no violation object and no handler

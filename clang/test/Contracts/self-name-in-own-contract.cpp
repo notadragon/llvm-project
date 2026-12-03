@@ -10,8 +10,6 @@
 
 int rec(int x) pre(x == 0 || rec(x - 1) >= 0);
 int rec2(int x) pre(x == 0 || rec2(x - 1) >= 0) { return x; }
-constexpr int rec3(const int x) post(r : x == 0 || rec3(x - 1) == r - 1) { return x; }
-static_assert(rec3(3) == 3);
 
 template <class T> T trec(T x) pre(x == 0 || trec(x - 1) >= 0) { return x; }
 int use_trec = trec(2);

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A lambda's postcondition result name belongs to the postcondition's own
 // scope ([basic.scope.contract]).  It hides an enclosing variable or an
@@ -64,13 +64,3 @@ int own(int x) {
   auto m = [y = x](int z) -> int post(y : y > 0) { return z; }; // expected-error {{declaration of result name 'y' shadows lambda capture}} expected-note {{previous declaration is here}}
   return 0;
 }
-
-// With a namespace-scope variable of the same name in view, the name after
-// the lambda must still be the local one, not the namespace-scope one.
-constexpr int r = 100;
-constexpr int q5() {
-  int r = 5;
-  auto l = [](int y) post(r : r > 0) { return y; };
-  return r + l(1);
-}
-static_assert(q5() == 6);

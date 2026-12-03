@@ -1,8 +1,4 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-linux-gnu \
-// RUN:   -emit-llvm -o - %s | FileCheck %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-linux-gnu \
-// RUN:   -emit-llvm -o - %s | FileCheck --check-prefix=INL %s
 
 // A definition that omits the contracts of the first declaration, whose
 // predicate passes a lambda to a function template, is valid.  It once was

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fcxx-exceptions -fexceptions -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcxx-exceptions -fexceptions -fsyntax-only -verify %s
 
 // A definition that leaves unnamed a parameter that a postcondition on
 // another declaration odr-uses must still declare it const

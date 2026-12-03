@@ -69,18 +69,14 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
 - clang/lib/AST/ODRHash.cpp : #0, #1, #2:0, #2:2
 - clang/lib/Serialization/ASTCommon.cpp : /^  case Decl::ContractSpecifier:$/, /^  case Decl::ContractResultBinding:$/
-- clang/lib/Serialization/ASTReaderDecl.cpp : #2, #3, #4, #8, #9, /^  void VisitContractResultBindingDecl\(ContractResultBindingDecl \*RND\);$/, /^void ASTDeclReader::VisitContractResultBindingDecl\($/, /^  case DECL_CONTRACT_RESULT_BINDING:$/, /^  case DECL_CONTRACT_SPECIFIER:$/
+- clang/lib/Serialization/ASTReaderDecl.cpp : #2, #3, #4, /^  void VisitContractResultBindingDecl\(ContractResultBindingDecl \*RND\);$/, /^void ASTDeclReader::VisitContractResultBindingDecl\($/, /^  case DECL_CONTRACT_RESULT_BINDING:$/, /^  case DECL_CONTRACT_SPECIFIER:$/
 - clang/lib/Serialization/ASTReaderStmt.cpp : #0, /^void ASTStmtReader::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  \/\/ The recorded predicate text and presumed location \(CLANG\-950\)\.$/, /^    case STMT_CXX_CONTRACT: \{$/, /^      Shape\.NumAttrs = Record\[ASTStmtReader::NumStmtFields \+ 1\];$/, /^      break;$/
 - clang/lib/Serialization/ASTWriterDecl.cpp : #1, #2, #3, /^    void VisitContractResultBindingDecl\(ContractResultBindingDecl \*D\);$/, /^void ASTDeclWriter::VisitContractResultBindingDecl\($/
 - clang/test/Contracts/odr-hash-contracts.cpp : *
-- clang/test/Contracts/pch-contract-bits.cpp : *
-- clang/test/Contracts/pch-contract-semantic.cpp : *
 - clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
-- clang/test/Contracts/pch-contracts-constexpr.cpp : *
 - clang/test/Contracts/header-unit-lambda-predicate-renamed.cpp : *
 - clang/test/Contracts/module-partition-lambda-predicate.cpp : *
 - clang/test/Contracts/module-gmf-header-lambda-predicate.cpp : *
-- clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/module-contract-lambda-exposure.cpp : *
 
 - clang/lib/Sema/SemaContract.cpp : @CheckMergedFunctionContracts

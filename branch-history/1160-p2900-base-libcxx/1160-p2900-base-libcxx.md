@@ -103,3 +103,4 @@ program silently does not.
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
 - libcxx/modules/std/contracts.inc : /^\/\/ \-\*\- C\+\+ \-\*\-$/, /^  using std::contracts::invoke_default_contract_violation_handler;$/, /^\} \/\/ namespace std::contracts$/
+- clang/test/Contracts/violation-handler-constexpr.cpp : *

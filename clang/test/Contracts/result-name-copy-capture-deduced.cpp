@@ -1,5 +1,4 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -emit-llvm -o /dev/null %s
 
 // A lambda in the postcondition of a function with a deduced return type
 // may capture the result name by copy ([=] or [r]): the predicate is rebuilt
@@ -16,14 +15,5 @@ auto k() post(r : [&] { return r > 0; }()) { return 1; }
 
 template <class T> auto h(T t) post(r : [&] { return r > 0; }()) { return t; }
 int use() { return f() + g() + k() + h(1); }
-
-// The capture is of the deduced type.
-constexpr auto c() post(r : [r] {
-  static_assert(__is_same(decltype(r), int));
-  return r == 2;
-}()) {
-  return 2;
-}
-static_assert(c() == 2);
 
 // expected-no-diagnostics

@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore -fsyntax-only -verify %s
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A lambda's postcondition result name cannot have the name of one of the
 // lambda's init-captures ([basic.scope.contract]/2: a declaration whose target
