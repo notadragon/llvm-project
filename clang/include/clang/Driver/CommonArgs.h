@@ -177,10 +177,6 @@ void addSeparateSectionFlags(const llvm::Triple &Triple,
                              const llvm::opt::ArgList &Args,
                              llvm::opt::ArgStringList &CmdArgs);
 
-/// Whether the inputs of action A, followed down to the source files, include
-/// C++ or anything whose language is unknown (an object file, a library).
-bool linksCxxOrUnknownInput(const Action &A);
-
 /// Returns true if the C++ contracts feature (-fcontracts) is effectively
 /// enabled for this compilation: explicitly via -fcontracts, implicitly via
 /// C++26 mode, or implicitly via an option for an extension of C++ contracts
@@ -204,6 +200,10 @@ bool wantsCContracts(const llvm::opt::ArgList &Args);
 bool hasContractsPaperFlag(const llvm::opt::ArgList &Args,
                            llvm::opt::OptSpecifier Pos,
                            llvm::opt::OptSpecifier Neg);
+
+/// Whether the inputs of action A, followed down to the source files, include
+/// C++ or anything whose language is unknown (an object file, a library).
+bool linksCxxOrUnknownInput(const Action &A);
 
 /// Returns true if the link of action \p JA needs the contracts runtime
 /// (libcontracts), which the objects reference directly: C++ contracts in a

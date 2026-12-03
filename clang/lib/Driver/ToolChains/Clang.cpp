@@ -8295,15 +8295,19 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   // or by any per-paper C++ contracts sub-flag; an explicit -fno-contracts
   // suppresses it.  tools::wantsCxxContracts is the single predicate shared
   // with the link decision in Gnu.cpp so the two never disagree.
-  //
+  const bool RenderCxxContracts =
+      types::isCXX(InputType) && tools::wantsCxxContracts(Args);
+  if (RenderCxxContracts)
+    CmdArgs.push_back("-fcontracts");
+  else if (types::isCXX(InputType) && Args.hasArg(options::OPT_fno_contracts))
+    // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
+    CmdArgs.push_back("-fno-contracts");
+
   // On a C input the option rule reports and drops the C++-only options,
   // -fcontracts itself among them (C contracts are -fcontracts-p4299), and
   // the C per-paper options turn C contracts on.
   handleContractsOptionRule(D, Args, InputType);
-  const bool RenderCxxContracts =
-      types::isCXX(InputType) && tools::wantsCxxContracts(Args);
   if (RenderCxxContracts) {
-    CmdArgs.push_back("-fcontracts");
     RenderContractConfigurationArgs(Args, CmdArgs);
 
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
@@ -8348,10 +8352,6 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     Args.addOptOutFlag(
         CmdArgs, options::OPT_fcontract_bypass_rethrowing_local_handler,
         options::OPT_fno_contract_bypass_rethrowing_local_handler);
-  } else if (types::isCXX(InputType) &&
-             Args.hasArg(options::OPT_fno_contracts)) {
-    // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
-    CmdArgs.push_back("-fno-contracts");
   }
 
   // P4299: C contracts support.  In C, -fcontracts-p3100, -fcontracts-p4298,

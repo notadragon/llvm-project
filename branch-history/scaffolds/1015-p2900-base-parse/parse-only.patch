@@ -1,0 +1,273 @@
+--- a/clang/include/clang/Sema/Sema.h
++++ b/clang/include/clang/Sema/Sema.h
+@@ -128,6 +128,12 @@
+ class CXXFieldCollector;
+ class CodeCompleteConsumer;
+ enum class ComparisonCategoryType : unsigned char;
++class ContractResultBindingDecl;
++class ContractSpecifierDecl;
++class ContractStmt;
++/// The parts of a contract assertion beyond its kind and predicate that an
++/// extension of the base facility adds; the base facility adds none.
++struct ContractStmtParts {};
+ class ConstraintSatisfaction;
+ class DarwinSDKInfo;
+ class DeclGroupRef;
+@@ -3361,6 +3367,61 @@
+ 
+   ///@}
+ 
++  //
++  //
++  // -------------------------------------------------------------------------
++  //
++  //
++
++  /// \name C++ Contracts
++  /// Implementations are in SemaContract.cpp
++  ///@{
++
++  // Contract assertions are parsed and their predicates checked, but nothing
++  // is built from them yet: a contract is neither attached to its function
++  // nor evaluated.  So the entry points that would build a contract
++  // assertion or a function-contract-specifier-seq return null.
++
++public:
++  /// The statement for a contract_assert, or nothing for a precondition or
++  /// postcondition.
++  StmtResult ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
++                                 Expr *Cond, ContractResultBindingDecl *RND,
++                                 ParsedAttributes &Attrs,
++                                 ContractStmtParts Parts = {});
++
++  /// Declare the result name \p II of a postcondition in scope \p S, so that
++  /// its predicate can name it.
++  VarDecl *ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
++                                     SourceLocation IDLoc, IdentifierInfo *II,
++                                     unsigned FunctionScopeDepth);
++
++  /// Check the predicate \p Cond of a contract assertion: contextually
++  /// converted to bool, as a condition is.
++  ExprResult ActOnContractAssertCondition(Expr *Cond);
++
++  ContractSpecifierDecl *
++  ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
++                                       SourceLocation Loc);
++
++  ContractStmt *BuildInvalidContractStmt(ContractKind CK,
++                                         SourceLocation KeywordLoc);
++
++  /// Build the condition of a contract assertion whose predicate could not
++  /// be built, spanning \p Begin to \p End.
++  Expr *BuildInvalidContractCondition(SourceLocation Begin,
++                                      SourceLocation End);
++
++  void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
++
++  /// Entered while the predicate of a contract assertion is parsed.
++  struct ContractScopeRAII {
++    ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,
++                      SourceLocation ContractLoc) {}
++  };
++
++  ///@}
++
+   //
+   //
+   // -------------------------------------------------------------------------
+--- a/clang/lib/Sema/CMakeLists.txt
++++ b/clang/lib/Sema/CMakeLists.txt
+@@ -45,6 +45,7 @@
+   SemaCodeComplete.cpp
+   SemaConcept.cpp
+   SemaConsumer.cpp
++  SemaContract.cpp
+   SemaCoroutine.cpp
+   SemaCUDA.cpp
+   SemaDirectX.cpp
+--- a/clang/lib/Parse/ParseContracts.cpp
++++ b/clang/lib/Parse/ParseContracts.cpp
+@@ -422,7 +422,9 @@
+   if (ReturnTypeResolver)
+     ReturnType = ReturnTypeResolver();
+ 
+-  ContractResultBindingDecl *Decl = Actions.ActOnResultNameDeclarator(
++  // The result name is declared so that the predicate can name it; nothing
++  // holds it yet.
++  VarDecl *Decl = Actions.ActOnResultNameDeclarator(
+       CK, getCurScope(), ReturnType, IdLoc, Id,
+       getCurScope()->getFunctionPrototypeDepth());
+   if (!Decl)
+@@ -446,13 +448,6 @@
+   }
+   if (!ResultNameAttrs.empty())
+     Actions.ProcessDeclAttributeList(getCurScope(), Decl, ResultNameAttrs);
+-
+-  // Only a postcondition can hold a result name.  Sema has already
+-  // diagnosed the misplacement above, and the declaration stays in scope so
+-  // the predicate still resolves the name instead of producing a spurious
+-  // "use of undeclared identifier"; just do not hand it to the statement.
+-  if (CK == ContractKind::Post)
+-    RND = Decl;
+   return true;
+ }
+ 
+@@ -483,14 +478,8 @@
+     Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
+   }
+ 
+-  StmtResult Res = Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
+-                                               CXX11Attrs, Parts);
+-  if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {
+-    CS->setRParenLoc(T.getCloseLocation());
+-    if (IsInvalid)
+-      CS->setInvalid();
+-  }
+-  return Res;
++  return Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
++                                     CXX11Attrs, Parts);
+ }
+ 
+ /// ParseFunctionContractSpecifier - Parse one precondition-specifier or
+@@ -532,17 +521,10 @@
+   if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
+     return Invalid();
+ 
+-  StmtResult Res =
+-      ParseContractPredicateAndFinish(CK, KeywordLoc, ScopeOffset, T, ExprLoc,
+-                                      RND, CXX11Attrs, Parts, IsInvalid);
+-  // dyn_cast, not ActionResult::getAs -- that is a static_cast, so anything
+-  // other than a ContractStmt would be stored as a bogus ContractStmt rather
+-  // than caught.  Nothing should produce one; treat it as invalid if it does
+-  // rather than filing garbage into the specifier.
+-  auto *CS = dyn_cast_if_present<ContractStmt>(Res.get());
+-  assert((CS || !Res.isUsable()) &&
+-         "contract specifier did not produce a ContractStmt");
+-  return CS ? CS : Invalid();
++  ParseContractPredicateAndFinish(CK, KeywordLoc, ScopeOffset, T, ExprLoc, RND,
++                                  CXX11Attrs, Parts, IsInvalid);
++  // Nothing is built from a function-contract-specifier yet.
++  return nullptr;
+ }
+ 
+ void Parser::ParseLexedFunctionContracts(
+@@ -639,9 +621,8 @@
+         ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
+                                        ContractScopeOffset::FunctionContext));
+   }
+-  ContractSpecifierDecl *Seq =
+-      Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
+-  FunctionToPush->setContracts(Seq);
++  // Nothing is attached to the function yet.
++  Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
+ 
+   // There could be leftover tokens (e.g. because of an error).
+   // Skip through until we reach the original token position.
+--- a/clang/lib/Parse/ParseDeclCXX.cpp
++++ b/clang/lib/Parse/ParseDeclCXX.cpp
+@@ -4296,8 +4296,6 @@
+   SourceLocation ContractLoc;
+   if (!D.getLateParsedContracts().empty())
+     ContractLoc = D.getLateParsedContracts().front().getLocation();
+-  else if (D.getContracts())
+-    ContractLoc = D.getContracts()->getBeginLoc();
+   else
+     return false;
+ 
+--- /dev/null
++++ b/clang/lib/Sema/SemaContract.cpp
+@@ -0,0 +1,94 @@
++//===--- SemaContract.cpp - Semantic Analysis for C++ Contracts -----------===//
++//
++// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
++// See https://llvm.org/LICENSE.txt for license information.
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++//===----------------------------------------------------------------------===//
++//
++//  This file implements semantic analysis for C++ contracts.
++//
++//  Contract assertions are parsed and their predicates checked, but nothing
++//  is built from them yet: a contract is neither attached to its function
++//  nor evaluated.
++//
++//===----------------------------------------------------------------------===//
++
++#include "clang/AST/ASTContext.h"
++#include "clang/AST/Decl.h"
++#include "clang/AST/ExprCXX.h"
++#include "clang/AST/Stmt.h"
++#include "clang/Sema/Scope.h"
++#include "clang/Sema/Sema.h"
++
++using namespace clang;
++
++StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
++                                     Expr *Cond,
++                                     ContractResultBindingDecl *RND,
++                                     ParsedAttributes &Attrs,
++                                     ContractStmtParts Parts) {
++  // A contract_assert is a statement, so it leaves one behind, which does
++  // nothing.
++  if (CK == ContractKind::Assert)
++    return new (Context) NullStmt(KeywordLoc);
++  return StmtEmpty();
++}
++
++VarDecl *Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S,
++                                         QualType RetType,
++                                         SourceLocation IDLoc,
++                                         IdentifierInfo *II,
++                                         unsigned FunctionScopeDepth) {
++  assert(II && "a result name has an identifier");
++  // A contract_assert or a precondition has no result, nor has a function
++  // returning void; an undeduced return type is deduced only from the body.
++  if (RetType.isNull() || RetType->isVoidType())
++    RetType = Context.IntTy;
++  else if (RetType->isUndeducedAutoType() && !RetType->isDependentType())
++    RetType = Context.getAutoType(DeducedKind::DeducedAsDependent, QualType(),
++                                  AutoTypeKeyword::Auto);
++  RetType.addConst();
++  auto *New = VarDecl::Create(Context, CurContext, IDLoc, IDLoc, II, RetType,
++                              Context.getTrivialTypeSourceInfo(RetType, IDLoc),
++                              SC_None);
++  New->setImplicit();
++  New->setReferenced();
++  if (S)
++    PushOnScopeChains(New, S, /*AddToContext=*/false);
++  return New;
++}
++
++ExprResult Sema::ActOnContractAssertCondition(Expr *Cond) {
++  if (Cond->isTypeDependent())
++    return ActOnFinishFullExpr(Cond, Cond->getExprLoc(),
++                               /*DiscardedValue=*/false);
++  ConditionResult Res =
++      ActOnCondition(getCurScope(), Cond->getExprLoc(), Cond,
++                     Sema::ConditionKind::Boolean, /*MissingOK=*/false);
++  if (Res.isInvalid())
++    return ExprError();
++  return Res.get().second;
++}
++
++ContractSpecifierDecl *
++Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
++                                           SourceLocation Loc) {
++  return nullptr;
++}
++
++ContractStmt *Sema::BuildInvalidContractStmt(ContractKind CK,
++                                             SourceLocation KeywordLoc) {
++  return nullptr;
++}
++
++Expr *Sema::BuildInvalidContractCondition(SourceLocation Begin,
++                                          SourceLocation End) {
++  ExprResult Recovery = CreateRecoveryExpr(Begin, End, {}, Context.BoolTy);
++  if (Recovery.isUsable())
++    return Recovery.get();
++  return CXXBoolLiteralExpr::Create(Context, true, Context.BoolTy, Begin);
++}
++
++void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
++                                            bool IsDefinition) {}

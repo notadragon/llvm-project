@@ -148,3 +148,6 @@ None outward.
 - clang/test/Contracts/lambda-contract-only-capture-constant-default.cpp : *
 
 - clang/lib/Sema/SemaType.cpp : #1
+- clang/test/Contracts/alternative-keywords-lambda.cpp : *
+- clang/test/Contracts/contract-assert-no-recovery-ast-lambda.cpp : *
+- clang/test/Parser/cxx-contracts.cpp : *

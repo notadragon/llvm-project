@@ -22,5 +22,3 @@ struct S {
 
 template <class T> void t(T x) pre(x > ) { contract_assert(x < ); } // expected-error 2 {{expected expression}}
 void use() { t(1); }
-
-auto l = [](int x) pre(x > ) { contract_assert(x < ); }; // expected-error 2 {{expected expression}}

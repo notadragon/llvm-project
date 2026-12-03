@@ -60,6 +60,13 @@ its comparison in that paper's commit: `note_previous_contracts_captures`
 Depends on the AST nodes of `1020-p2900-base-ast` and the parser of
 `1015-p2900-base-parse`, both of which precede it.
 
+**Drops `1015-p2900-base-parse`'s scaffold `parse-only`**: its `Sema.h`
+declarations and stub `SemaContract.cpp` give way to the real entry points
+here, and the parser keeps what they return.  The tests that need Sema's
+checks, which the scaffold leaves out, are here too (result-name placement
+and shadowing, redeclarations, deleted, defaulted and virtual functions,
+instantiated predicates).
+
 `Sema.h`'s contracts block is one segment and travels here whole, so it
 also declares the functions `1065-p2900-base-sema-checks` defines
 (`getContractConstification`, `CheckPostconditionParamsOnRedecl`,
@@ -138,3 +145,8 @@ commits, not stubbed here.
 - clang/test/Contracts/deduction-guide-contract.cpp : *
 - clang/test/Contracts/naked-function-contract.cpp : *
 - clang/test/Contracts/violation-handler-unrelated-overloads.cpp : *
+- clang/test/Contracts/parse-contract-basics.cpp : *
+- clang/test/Contracts/parse-contract-grammar.cpp : *
+- clang/test/Contracts/result-name-misplaced.cpp : *
+- clang/test/Contracts/self-name-in-own-contract.cpp : *
+- clang/test/Contracts/contract-complete-class-late-parse.cpp : *

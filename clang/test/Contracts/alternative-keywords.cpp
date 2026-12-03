@@ -35,15 +35,6 @@ struct S {
   }
 };
 
-// On a lambda's own declarator.
-void in_lambda(const int x) {
-  auto l = [](const int y) __pre(y > 0) __post(y > 0) {
-    __contract_assert(y > 0);
-    return y;
-  };
-  (void)l(x);
-}
-
 // Inside a lambda written in a contract predicate that captures NOTHING,
 // naming a global instead. Mirrors the same pair in GCC's
 // contract-assert-alt-spelling.C.

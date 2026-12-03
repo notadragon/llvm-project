@@ -26,8 +26,9 @@ class is complete -- the same treatment default arguments and
 noexcept-specifiers already get.  That is what `ContractTokens` in the
 late-parsed method state, `LateParseFunctionContractSpecifier{,Seq}`,
 `ParseLexedFunctionContracts` and `DiagnoseUnattachedLateParsedContracts`
-are for, and `contract-complete-class-late-parse.cpp` is its 152-line
-exercise.
+are for.  `contract-complete-class-late-parse.cpp` is its 152-line
+exercise, `1060-p2900-base-sema-core`'s because it also pins Sema's
+diagnostics on the late-parsed declarations.
 
 A namespace- or block-scope function's contracts are cached too, by
 `ParseDeclGroup`, and parsed once the function is declared
@@ -39,7 +40,8 @@ before the declaration exists cannot see.  Sema defers its declaration-time
 contract checks while the declarator carries cached contracts
 (`FunctionContractsPending`) and runs them in
 `ActOnLateParsedFunctionContracts` once they are attached.
-`self-name-in-own-contract.cpp` covers both halves.
+`self-name-in-own-contract.cpp` (`1060-p2900-base-sema-core`'s, whose checks
+it needs) covers both halves.
 
 **A function declared through a function type alias carries contracts
 too** (`using ft = int(int); ft f post(r : r != 0);`): its declarator has no
@@ -63,10 +65,10 @@ statement ([stmt.pre]); the assertion's own follows the keyword.
 Re-parsing later means **rebuilding the scopes the contract was written
 in**, which is what `ContractEnterScopeKind` enumerates: the prototype
 scope, the parameter scope, `this`, and the function scope, entered in
-whatever combination the deferred context calls for.  A contract predicate
-is const-qualified with respect to `this`, which is why
-`ParseCXXInlineMethods.cpp`'s `CXXThisScopeRAII` helper grows an `AddConst`
-parameter here rather than in Sema.
+whatever combination the deferred context calls for.  `this` gets the
+member function's own cv-qualifiers there; that a predicate sees it as
+pointer to const is Sema's constification
+(`1070-p2900-base-sema-predicate-scope`).
 
 Two smaller things worth a reviewer's attention:
 
@@ -79,38 +81,53 @@ requires-clause by `ParseContractRequiresClause` and
 `LateParseContractRequiresClause`, `4600-p4283`'s.  Each fills its field of
 the `ContractStmtParts` the parser hands to Sema.
 
-**`Scope::ScopeFlags` is carried through the Parser as `unsigned long`,
-and it should be `uint64_t`.**  `1070-p2900-base-sema-predicate-scope`
-gives `Scope::ScopeFlags` a `uint64_t` underlying type because
-`ContractAssertScope` is bit 32.  The Parser-side carriers here are
-`unsigned long`, which is 64 bits on LP64 and **32 on LLP64**, so on
-Windows the flag is truncated on the way in and every
-`isContractAssertScope()` below it answers false.  The lines are this
-commit's, so this is where that is fixed.
+**`Scope::ContractAssertScope` is the scope a predicate is parsed in**,
+opened by `ParseContractAssertStatement` and `ParseFunctionContractSpecifier`
+and introduced here with them.  It is bit 32, which forces
+`Scope::ScopeFlags` to a `uint64_t` underlying type (the `static_assert`s
+beside it check the width, not just the signedness: `unsigned long` is 32
+bits on LLP64, which left the enumerator unrepresentable and Clang
+unbuildable on Windows), and every Parser-side carrier of a flag set with it
+-- `ParseScope`, `EnterScope`, `ParseScopeFlags`, `ParseCompoundStatement`
+-- so that the flag is not truncated on the way in.  What the flag MEANS --
+that it describes only the predicate, not a lambda or statement-expression
+nested in it, and the constification and result-name rules keyed on it --
+is `1070-p2900-base-sema-predicate-scope`'s.
 
 ## Compile gap
-Needs `1000-p2900-base-basic` for `ContractKind`, which precedes it, and
-`1020-p2900-base-ast` for `ContractStmt` and `ContractSpecifierDecl`, which
-follows it: the upstream stack puts the parser in its first pull
-request and the AST in its second, so standing alone this commit lacks the
-nodes it builds until the S1/S2 boundary is settled.
+Needs `1000-p2900-base-basic` for `ContractKind` and the `contract_assert`
+keyword, and `1010-p2900-base-driver` for `-fcontracts`; both precede it.
 
-**`Scope::ContractAssertScope` does not exist yet.**
-`ParseContractAssertStatement` opens a `ParseScope` with it, and both the
-enumerator and the `uint64_t` widening of `ScopeFlags` that makes bit 32
-representable are `1070-p2900-base-sema-predicate-scope`'s, several commits
-later.  Standing alone this needs the enumerator and the widened underlying
-type added to `Scope.h`; `1070-p2900-base-sema-predicate-scope` then
-supplies them for real, with the `static_assert`s and the non-nesting
-semantics the flag actually has.
+**Scaffold `parse-only`, owned by `1060-p2900-base-sema-core`** (DECISIONS.md
+E257 (a)).  The parser builds `ContractStmt`s and a `ContractSpecifierDecl`
+through Sema, and both the nodes (`1020-p2900-base-ast`) and the Sema entry
+points (`1060-p2900-base-sema-core`) come later, in the second pull request
+of the upstream stack.  So this commit -- the end of the first -- parses
+contracts and checks their predicates, then discards them.  The scaffold
+(`scaffolds/1015-p2900-base-parse/parse-only.patch`):
 
-Everything the parser calls into Sema -- `ActOnContractAssert`,
-`ActOnResultNameDeclarator`, `ActOnContractsOnFinishFunctionDecl`,
-`ActOnLateParsedFunctionContracts` -- is
-`1060-p2900-base-sema-core`, which comes **after** this commit.  Standing
-alone, that is what this needs stubbed: each as a declaration in `Sema.h`
-plus a definition returning `ExprError()` / `StmtError()` / nothing, all of
-which `1060-p2900-base-sema-core` then replaces with the real thing.
+* declares `ContractStmt`, `ContractSpecifierDecl` and
+  `ContractResultBindingDecl` and an empty `ContractStmtParts` in `Sema.h`,
+  with the entry points the parser calls -- `ActOnContractAssert`,
+  `ActOnResultNameDeclarator`, `ActOnContractAssertCondition`,
+  `ActOnFinishContractSpecifierSequence`, `BuildInvalidContractStmt`,
+  `BuildInvalidContractCondition`, `ActOnLateParsedFunctionContracts` -- and
+  a do-nothing `ContractScopeRAII`;
+* creates `SemaContract.cpp` defining them: a predicate is checked as a
+  condition (contextually converted to `bool`, or finished as a
+  full-expression when type-dependent), a result name is declared as an
+  implicit `const` variable of the return type so that the predicate can
+  name it, a `contract_assert` leaves a `NullStmt`, and everything that would
+  build a node returns null;
+* makes the parser drop what it gets back: no `RND` from a result name, no
+  `ContractStmt` from a specifier, nothing attached to a function or
+  declarator, and so no contract location for
+  `DiagnoseSpecifierAfterContract` from an eagerly parsed specifier.
+
+`1060-p2900-base-sema-core` drops it, its `Sema.h` and `SemaContract.cpp`
+supplying the real entry points.  `1020-p2900-base-ast`, between the two,
+carries the scaffold too and is not built on its own: it is inside the
+second pull request, whose end is the first point that must build again.
 
 `ParseContracts.cpp` is claimed here except for the functions and lines
 that belong to later papers: the captures (`4000-p3098`), the
@@ -118,17 +135,30 @@ assertion-control-specifier (`1500-p4451`, `4200-p3400-core`), the
 requires-clause (`4600-p4283`) and P3100's implicit kind
 (`6000-p3100-core`).  None is called from the base paths.
 
-**Behaviour trap:** with Sema stubbed, contract syntax parses and is
-silently discarded.  Nothing attaches to a declaration and nothing is
-checked, so a test asserting that a violated precondition terminates would
-pass a program that never evaluated it.  The tests in this commit are
-parse-level (`-fsyntax-only`, `-verify`) for exactly that reason; the
-end-to-end ones are `1180-p2900-base-tests`.
+**Behaviour trap, and the "not yet implemented" question (E227.9):** with
+the scaffold, contract syntax parses, its predicates are checked, and the
+contract is then discarded -- nothing is evaluated, at compile time or at run
+time.  Nothing reaches CodeGen, so there is nowhere for E227.9's
+"not yet implemented" error to be raised; it starts with the commits that
+make a contract reach CodeGen.  The tests in this commit are parse-level
+(`-fsyntax-only`, `-verify`) for that reason; the ones needing Sema's checks
+(result-name placement and shadowing, redeclarations, deleted, defaulted and
+virtual functions, instantiated predicates) are `1060-p2900-base-sema-core`'s,
+those on a lambda's own declarator (`alternative-keywords-lambda.cpp`,
+`contract-assert-no-recovery-ast-lambda.cpp`, and `Parser/cxx-contracts.cpp`,
+which also pins the diagnostic on a virtual function)
+`1085-p2900-base-lambdas`'s, whose parser change they need, and the end-to-end ones
+`1180-p2900-base-tests`.
+
+## Scaffolds
+- parse-only : owner 1060-p2900-base-sema-core
 
 ## Contents
 - clang/include/clang/Basic/DiagnosticParseKinds.td : #0:4
 - clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #13, #14, #14:0, #14:3, #14:5, #14:8
 - clang/include/clang/Sema/DeclSpec.h : *
+- clang/include/clang/Sema/Scope.h : #1, #2, #3, #4, #6, #7, #8, #9, #10, #13
+- clang/lib/Sema/Scope.cpp : #0, #1, #3, #4, #5
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
 - clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseContractOpenParen, @ParseContractResultName, @ParseLexedFunctionCont*, @LateParseFunctionContractSpecifier:0, @LateParseFunctionContractSpecifier:3, @LateParseFunctionContractSpecifierSeq, @ParseContractAssertStatement:0, @ParseContractAssertStatement:3, @ParseFunctionContractSpecifier:0, @ParseFunctionContractSpecifier:3, @getContractKeywordStr:0, @getContractKeywordStr:2, @LateParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:7, @ParseContractAssertStatement:5, /^std::optional<ContractKind>$/, /^  \/\/ contract_assert is a keyword only where it is enabled \-\- C\+\+26 and later,$/, /^\/\/\/ Contracts are a C\+\+26 feature, so each use of a standard spelling \-\-$/, /^  if \(!II \|\| II\->getName\(\)\.starts_with\("__"\)\)$/, /^  DiagCompat\(T, diag_compat::contract_assertions\) << Index;$/, /^\/\/\/ Parse a contract assertion's predicate and the closing '\)' that \\p T$/, /^  SourceLocation EndLoc = Tok\.getLocation\(\);$/
@@ -137,17 +167,11 @@ end-to-end ones are `1180-p2900-base-tests`.
 - clang/lib/Parse/ParseStmt.cpp : /^                                          uint64_t ScopeFlags\) \{$/, /^  uint64_t ScopeFlags = Scope::SwitchScope;$/, /^  case tok::kw_contract_assert: \/\/ C\+\+26 contract\-assert\-statement$/, /^    \/\/ An attribute\-specifier\-seq before the keyword appertains to the$/, /^    Res = ParseContractAssertStatement\(\);$/
 - clang/lib/Parse/Parser.cpp : /^\/\/ Every Parser\-side carrier of a scope\-flag set must be at least as wide as$/, /^Parser::ParseScopeFlags::ParseScopeFlags\(Parser \*Self, uint64_t ScopeFlags,$/, /^  Ident_pre = nullptr;$/, /^  \/\/ Replay the late\-parsed contract specifiers of a C\+\+ function, which$/, /^  if \(!D\.getLateParsedContracts\(\)\.empty\(\) && ReplayContracts\) \{$/
 - clang/test/Contracts/alternative-keywords.cpp : *
-- clang/test/Contracts/contract-complete-class-late-parse.cpp : *
 - clang/test/Contracts/contract-declarator-positions.cpp : *
 - clang/test/Contracts/contract-in-declarator-group.cpp : *
 - clang/test/Contracts/contract-on-function-typedef.cpp : *
 - clang/test/Contracts/contract-on-non-function.cpp : *
-- clang/test/Contracts/parse-contract-basics.cpp : *
-- clang/test/Contracts/parse-contract-grammar.cpp : *
-- clang/test/Contracts/result-name-misplaced.cpp : *
 - clang/test/Parser/contract-inline-methods.cpp : *
-- clang/test/Parser/cxx-contracts.cpp : *
-- clang/test/Contracts/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/contract-on-class-head.cpp : *
 - clang/test/Contracts/contract-assert-cxx98.cpp : *
 - clang/test/Contracts/extension-contract-assert-without-contracts.cpp : *

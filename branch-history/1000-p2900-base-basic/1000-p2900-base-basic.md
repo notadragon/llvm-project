@@ -19,7 +19,10 @@ refer to the same types.
 `contract_assert` is a keyword in C++26 and later whether or not contracts
 are enabled, and in every C++ mode with `-fcontracts` (a C++26 keyword
 offered as an extension, like the others Clang offers early); `pre` and
-`post` stay identifiers with special meaning.  C spells the keyword
+`post` stay identifiers with special meaning.  Its key, `KEYCONTRACTS`, is
+bit 31, so the token-key enumeration widens to `uint64_t` for the keys later
+papers add above it, and `KEYMAX` becomes the keys from `KEYNOHLSL` up
+or'ed together, one per line, so that each later key is a line of its own.  C spells the keyword
 `_ContractAssert` (P4299).
 
 The evaluation-semantic enumeration holds the four standard semantics and
@@ -44,14 +47,15 @@ suddenly needing `-fno-contracts` on its RUN line.  What turns the option on
 is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 
 ## Contents
-- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind:0, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind:0, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*:0, @contractSemanticName:0, @ContractDetectionMode, @FunctionContext, @ContractOptions:0, @InvalidContractEvaluationSemantic, @ContractEvaluationSemantic:0, @ContractEvaluationSemantic:4, @allValidContractSemanticsMask:0, @allValidContractSemanticsMask:4, @AllValidContractSemanticsMask, @LangOptions, @isNonCheckingContractSemantic:0, @isNonCheckingContractSemantic:3, @isObservingContractSemantic:0, @isObservingContractSemantic:2, @isEnforcingContractSemantic:0, @isEnforcingContractSemantic:2, @contractSemanticFromNa*:4, @contractSemanticName:4, @ContractKind:2, @ContractAssertionKind:4
+- clang/include/clang/Basic/ContractOptions.h : /C\+\+ Contract Options/, @FirstContractEvaluationSemantic, @LastContractEvaluationSemantic, @isContractEvaluationSemanticValue, @llvm, @clang, @DiagnosticsEngine, @SourceManager, @ContractKind:0, @NumContractKindBits, @NumContractAllowedMaskB*, @ContractAssertionKind:0, @AllContractSemanticsMa*, @gatedContractSemantics*, @contractSemanticFromNa*:0, @contractSemanticName:0, @ContractDetectionMode, @FunctionContext, @ContractOptions:0, @InvalidContractEvaluationSemantic, @ContractEvaluationSemantic:0, @ContractEvaluationSemantic:4, @allValidContractSemanticsMask:0, @allValidContractSemanticsMask:4, @AllValidContractSemanticsMask, @LangOptions, @isNonCheckingContractSemantic:0, @isNonCheckingContractSemantic:3, @isObservingContractSemantic:0, @isObservingContractSemantic:2, @isEnforcingContractSemantic:0, @isEnforcingContractSemantic:2, @contractSemanticFromNa*:4, @contractSemanticName:4, @ContractKind:2, @ContractAssertionKind:4, /^#endif \/\/ LLVM_CLANG_BASIC_CONTRACT_OPTIONS_H$/
 - clang/include/clang/Basic/DiagnosticGroups.td : #0:0
 - clang/include/clang/Basic/IdentifierTable.h : *
 - clang/include/clang/Basic/LangOptions.h : *
 - clang/include/clang/Basic/TokenKinds.def : #1:0, /^\/\/   KEYCONTRACTS \- This is a keyword in C\+\+26 and later, and in any C\+\+$/
 - clang/include/clang/Basic/TokenKinds.h : *
+- clang/include/clang/Basic/BuiltinTraits.td : #0:0, #1:0, #1:3
 - clang/lib/Basic/CMakeLists.txt : *
-- clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, /Delegates to contractSemanticFromName/, @gatedContractSemanticsMask:0, @gatedContractSemanticsMask:4
+- clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, @gatedContractSemanticsMask:0, @gatedContractSemanticsMask:4
 - clang/lib/Basic/IdentifierTable.cpp : #1, #2, #3, #4, #5, #6, /^  case KEYCONTRACTS:$/
 - clang/lib/Frontend/InitPreprocessor.cpp : #0:0, #0:3
 - clang/test/Contracts/lit.local.cfg : *

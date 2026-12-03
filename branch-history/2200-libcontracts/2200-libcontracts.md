@@ -43,7 +43,9 @@ be added later without editing it again.
 `clang/lib/Headers/contracts.h` and `stdcontracts.h` are the freestanding
 declarations a translation unit gets without libc++; `Gnu.cpp`, and the
 Darwin, MinGW, bare-metal and MSVC linkers alike, are the driver knowing to
-link the library (`tools::needsContractsRuntime` decides when) -- and,
+link the library (`tools::needsContractsRuntime` decides when; it and
+`tools::linksCxxOrUnknownInput` are defined here, on top of
+`1010-p2900-base-driver`'s `tools::wantsCxxContracts`) -- and,
 paired with libstdc++, its C++ contracts runtime libstdc++exp as g++ does,
 when the GCC installation has it -- and libc++'s
 x86_64 Linux ABI list records the entry points it exports;
@@ -71,6 +73,8 @@ later commit reopens it.
 ## Contents
 - clang/lib/CodeGen/CodeGenModule.cpp : #8
 - clang/lib/Driver/ToolChains/Gnu.cpp : *
+- clang/lib/Driver/ToolChains/CommonArgs.cpp : /^bool tools::linksCxxOrUnknownInput\(const Action &A\) \{$/, /^bool tools::needsContractsRuntime\(const ToolChain &TC, const JobAction &JA,$/, @needsContractsRuntime:3
+- clang/include/clang/Driver/CommonArgs.h : /^\/\/\/ Whether the inputs of action A, followed down to the source files, include$/
 - clang/lib/Headers/CMakeLists.txt : *
 - clang/lib/Headers/contracts.h : #0, #0:0
 - clang/lib/Headers/stdcontracts.h : *

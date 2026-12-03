@@ -1279,10 +1279,14 @@ the contracts option rule, `6900-cross-paper-options`'s.
 
 ## clang/lib/Driver/ToolChains/Clang.cpp#1
 
-The contracts block of `ConstructJob`, `6900-cross-paper-options`'s, then
-the forwarding of `-fcontract-violation-information=`, which applies in
-every language and is `6995-contract-violation-information`'s.
+The base forwarding of `-fcontracts` / `-fno-contracts` to `-cc1`,
+`1010-p2900-base-driver`'s (up to the first blank line); then the rest of
+the contracts block of `ConstructJob` -- the option rule, the configuration
+and the per-paper flags -- `6900-cross-paper-options`'s; then the
+forwarding of `-fcontract-violation-information=`, which applies in every
+language and is `6995-contract-violation-information`'s.
 
+- +/^$/#1
 - +/^  \/\/ -fcontract-violation-information= applies in every language and whatever$/
 
 ## clang/lib/Headers/contracts.h#0.11
@@ -1828,9 +1832,9 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 
 - +/^\/\/\/ P4299: returns true if C contracts \(\-fcontracts\-p4299\) are effectively$/
 - +/^\/\/\/ P3850: whether the per\-paper contracts flag \\p Pos, whose negation is$/
-- +/^\/\/\/ Returns true if the link of action \\p JA needs the contracts runtime$/
+- +/^\/\/\/ Whether the inputs of action A, followed down to the source files, include$/
 
-## clang/lib/Driver/ToolChains/CommonArgs.cpp#1.1
+## clang/lib/Driver/ToolChains/CommonArgs.cpp#1.0
 
 - +/^          \/\/ P3097$/
 - +/^          \/\/ P3098$/
@@ -2068,3 +2072,36 @@ The CodeGen violation call's extra parts: the struct is the base facility's, eac
 
 - +/^  \/\/ P3098: the violation is of a postcondition's captures \(post_capture\)\.$/
 - +/^\};$/
+
+## clang/include/clang/Basic/BuiltinTraits.td#0
+
+The keyword keys: `KEYCONTRACTS` is the base facility's, `KEYCONTRACTSP3400`
+`4200-p3400-core`'s, `KEYCONTRACTSP4299` `5000-p4299`'s.
+
+- +/^def KEYCONTRACTSP3400 : TokenKey<0x100000000>;$/
+- +/^def KEYCONTRACTSP4299 : TokenKey<0x200000000>;$/
+
+## clang/include/clang/Basic/BuiltinTraits.td#1
+
+`KEYMAX`, the keys from `KEYNOHLSL` up or'ed together: its definition, the
+base facility's key and its closing line are the base facility's; each later
+paper's key is that paper's line.
+
+- +/^                          KEYCONTRACTSP3400\.Value,$/
+- +/^                          KEYCONTRACTSP4299\.Value,$/
+- +/^                          0\)>;$/
+
+## clang/include/clang/Basic/ContractOptions.h#0.47
+
+The private part of the `ContractOptions` class, P3595's configuration
+storage, `2400-p3595`'s; then the class's closing brace and the end of the
+header, the base facility's.
+
+- +/^\};$/
+
+## clang/lib/Basic/ContractOptions.cpp#0.0
+
+The file header and the include of its own header, the base facility's; the
+includes the configuration needs, `2400-p3595`'s.
+
+- +/^#include "clang\/AST\/Decl\.h"$/

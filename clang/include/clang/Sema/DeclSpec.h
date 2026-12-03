@@ -42,6 +42,7 @@ namespace clang {
 class ASTContext;
 class BoundsAttributedType;
 class CXXRecordDecl;
+class ContractSpecifierDecl;
 class TypeLoc;
 class LangOptions;
 class IdentifierInfo;
