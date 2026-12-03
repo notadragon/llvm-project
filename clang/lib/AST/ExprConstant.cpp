@@ -8159,11 +8159,12 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
   APValue RetVal;
   StmtResult Ret = {RetVal, nullptr};
 
-  // The constructor's preconditions are checked, and its postcondition
-  // captures bound, before the mem-initializers run; its postconditions are
-  // checked after the body (see HandleFunctionCall).
+  // The constructor's preconditions are checked before the mem-initializers
+  // run; its postconditions are checked after the body (see
+  // HandleFunctionCall).
   if (!EvaluatePreContracts(Info, Definition, &Frame))
     return false;
+  // P3098: its postcondition captures are bound after the preconditions.
   std::optional<CallScopeRAII> CaptureScope;
   if (hasPostconditionCaptures(Definition)) {
     CaptureScope.emplace(Info);
@@ -8171,8 +8172,11 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
       return false;
   }
   auto FinishContracts = [&] {
-    return EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
-           (!CaptureScope || CaptureScope->destroy());
+    bool OK = EvaluatePostContracts(Info, Definition, RetVal, nullptr);
+    // P3098: the captures are destroyed after the postconditions.
+    if (OK && CaptureScope && !CaptureScope->destroy())
+      OK = false;
+    return OK;
   };
 
   // If it's a delegating constructor, delegate.
@@ -8377,13 +8381,17 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
 
   EvalObj.finishedConstructingFields();
 
-  // The capture scope encloses LifetimeExtendedScope, so it is destroyed
-  // last; the postconditions are checked before either.
-  return Success &&
-         EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed &&
-         EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
-         LifetimeExtendedScope.destroy() &&
-         (!CaptureScope || CaptureScope->destroy());
+  // The postconditions are checked before LifetimeExtendedScope is
+  // destroyed.
+  bool OK = Success &&
+            EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed &&
+            EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
+            LifetimeExtendedScope.destroy();
+  // P3098: the capture scope encloses LifetimeExtendedScope, so it is
+  // destroyed last.
+  if (OK && CaptureScope && !CaptureScope->destroy())
+    OK = false;
+  return OK;
 }
 
 static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
@@ -8518,11 +8526,12 @@ static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
   APValue RetVal;
   StmtResult Ret = {RetVal, nullptr};
 
-  // The destructor's preconditions are checked, and its postcondition
-  // captures bound, before the body; its postconditions are checked once the
-  // object is destroyed, as at run time (see HandleFunctionCall).
+  // The destructor's preconditions are checked before the body; its
+  // postconditions are checked once the object is destroyed, as at run time
+  // (see HandleFunctionCall).
   if (!EvaluatePreContracts(Info, Definition, &Frame))
     return false;
+  // P3098: its postcondition captures are bound after the preconditions.
   std::optional<CallScopeRAII> CaptureScope;
   if (hasPostconditionCaptures(Definition)) {
     CaptureScope.emplace(Info);
@@ -8530,8 +8539,11 @@ static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
       return false;
   }
   auto FinishContracts = [&] {
-    return EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
-           (!CaptureScope || CaptureScope->destroy());
+    bool OK = EvaluatePostContracts(Info, Definition, RetVal, nullptr);
+    // P3098: the captures are destroyed after the postconditions.
+    if (OK && CaptureScope && !CaptureScope->destroy())
+      OK = false;
+    return OK;
   };
 
   if (EvaluateStmt(Ret, Info, Definition->getBody()) == ESR_Failed)
@@ -24800,18 +24812,23 @@ bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
     // A precondition is evaluated before the body and so is always reached,
     // but a postcondition only if the body evaluates, which with unknown
     // arguments it usually does not.  Check the postconditions on their own,
-    // as a precondition is: those that name neither the result (there is no
-    // return value) nor a capture (none was bound).  If the body did reach
-    // them, this repeats a check that found nothing.
+    // as a precondition is: those that do not name the result (there is no
+    // return value).  If the body did reach them, this repeats a check that
+    // found nothing.
     if (Diags.empty() && !isa<CXXDestructorDecl>(FD))
       if (const ContractSpecifierDecl *Contracts =
               FD->getContractsInEffect()) {
         CallStackFrame Frame(Info, FD->getSourceRange(), FD, ObjectArg, &VIE,
                              CallRef());
-        for (const ContractStmt *S : Contracts->postconditions())
-          if (!S->hasResultName() && !S->hasCaptures() &&
-              !EvaluateContract(S, Info, FD))
+        for (const ContractStmt *S : Contracts->postconditions()) {
+          if (S->hasResultName())
+            continue;
+          // P3098: nor one with captures, none having been bound.
+          if (S->hasCaptures())
+            continue;
+          if (!EvaluateContract(S, Info, FD))
             break;
+        }
       }
   }
 

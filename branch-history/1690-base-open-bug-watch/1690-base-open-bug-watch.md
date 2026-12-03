@@ -67,7 +67,6 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/generic-lambda-pre-capture.cpp : *
 - clang/test/Contracts/lambda-pre-fold-capture.cpp : *
 - clang/test/Contracts/precondition-const-local-init.cpp : *
-- clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
 - clang/test/Contracts/OpenBugs/param-cv-out-of-class-member-definition.cpp : *
 - clang/test/Contracts/OpenBugs/vptr-base-member.cpp : *
 - clang/test/Contracts/OpenBugs/ubsan-null-base-member.cpp : *

@@ -211,7 +211,7 @@ CodeGen one.
 ## Contents
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NullCheckMade, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
-- clang/lib/CodeGen/CGExpr.cpp : /^(?!\s*$)(?!.*\b[PD]4405\b)(?!.*\bContractProofsAtO0\b)(?!\s*\} else if \(CGM\.getCodeGenOpts\(\)\.isOptimizedBuild\(\))(?!\s*DiagnoseCallerSideProvingContracts\()(?!.*\bFilename(String|Buf)\b)(?!\s*// (The filename is remapped as __FILE__|-ffile-prefix-map implies\), then stripped))/
+- clang/lib/CodeGen/CGExpr.cpp : /^(?!\s*$)(?!.*\b(RND|refersToEnclosingVariableOrCapture|MakeNaturalAlignPointeeAddrLValue)\b)(?!\s*return EmitCapturedFieldLValue\(\*this, FD, CXXABIThisValue\);$)(?!\s*return MakeAddrLValue\(ReturnValue, T, AlignmentSource::Decl\);$)(?!\s*T\);$)(?!  \}$)(?!\s*// (In a lambda in the postcondition|For a reference-returning function the return slot|itself -- a pointer -- while the binding|so load the slot rather than|already the pointee type: a reference-typed|has the referred-to type and is an lvalue))(?!.*\b[PD]4405\b)(?!.*\bContractProofsAtO0\b)(?!\s*\} else if \(CGM\.getCodeGenOpts\(\)\.isOptimizedBuild\(\))(?!\s*DiagnoseCallerSideProvingContracts\()(?!.*\bFilename(String|Buf)\b)(?!\s*// (The filename is remapped as __FILE__|-ffile-prefix-map implies\), then stripped))/
 - clang/lib/CodeGen/CodeGenFunction.h : #4, #6, #7
 - clang/lib/CodeGen/CGStmt.cpp : #1
 - clang/lib/CodeGen/CGCXXABI.h : *
@@ -219,7 +219,7 @@ CodeGen one.
 - clang/lib/CodeGen/CGExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7:0, #7:1, #8, #13, #14
 - clang/lib/CodeGen/CGExprComplex.cpp : #0
 - clang/lib/CodeGen/CGBuiltin.cpp : #0
-- clang/lib/AST/ExprConstant.cpp : #11, #41, #42, #43, #44, #49, #50, #51, #52, #53
+- clang/lib/AST/ExprConstant.cpp : #11, #40, #41, #42, #43, #48, #49, #50, #51, #52
 - clang/test/Contracts/Runnable/p3100-align-aligned.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.cpp : *
 - clang/test/Contracts/Runnable/p3100-align-enforce.json : *

@@ -1,8 +1,5 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=enforce %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -fsyntax-only -verify=observe %s
-// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o %t.ll %s -DCODEGEN
-// RUN: FileCheck %s < %t.ll
-// RUN: FileCheck %s --check-prefix=NODT < %t.ll
 
 // A variable's constant destruction evaluates the destructor's contract
 // assertions as any other constant evaluation does (CLANG-862: they were
@@ -12,7 +9,9 @@
 // terminating semantic, and get a warning under observe.  The destruction
 // of any other variable is evaluated only to learn whether the object needs
 // destroying at exit: a contract violation makes it non-constant, so the
-// destructor is registered and its precondition evaluated at run time.
+// destructor is registered and its precondition evaluated at run time
+// (checked through code generation, with -DCODEGEN, by
+// constexpr-dtor-contracts-constant-destruction-codegen.cpp).
 // The same destructor run inside a constant evaluation is
 // constexpr-dtor-contracts.cpp.
 //

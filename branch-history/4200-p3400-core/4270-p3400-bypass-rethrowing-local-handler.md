@@ -67,7 +67,7 @@ asymmetry is why the analysis fails closed: anything it cannot prove is
 
 - clang/include/clang/Basic/ContractOptions.h : @getContractAssertionKind
 - clang/include/clang/Options/Options.td : @contract_bypass_rethro*
-- clang/lib/CodeGen/CGContracts.cpp : @namespace, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @flattenSwitchBody, @containsNestedSwitchLabel, @walkSwitch, @contractLocalHandlerAlwaysRethrows, /^  \/\/ P3400: if the label's local violation handler answers an$/
+- clang/lib/CodeGen/CGContracts.cpp : /^\/\/ Mirror of gnu_gcc's contract_local_handler_always_rethrows_p\.  One$/, @AValKind, @AVal, @avUnknown, @RethrowOutcome, @RethrowMaxDepth, @RethrowAnalysis, /AVal eval\(const Expr \*E\)/, @accessorValue, @callOutcome, @eval, @walkStmt, @flattenSwitchBody, @containsNestedSwitchLabel, @walkSwitch, @contractLocalHandlerAlwaysRethrows, /^  \/\/ P3400: if the label's local violation handler answers an$/
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-1.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-2.cpp : *
 - clang/test/Contracts/Runnable/p3400-bypass-rethrowing-local-handler-3.cpp : *

@@ -94,9 +94,9 @@ always `false` here.  The `true` path is P3400's local violation handler,
 the start because threading it through later would touch every caller.
 
 ## Contents
-- clang/lib/CodeGen/CGContracts.cpp : @PredicateFailed:0, @ExceptionRaised, @CurrentContractInfo:1, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @BasicBlock, @BasicBlock:1, @Constant, @BuildContractViolationInfo, @emitContractDataBlock, /^    case Enforce: \{$/, /^      return ContractEmissionStyle::Inline;$/, /^    case ContractEmissionStyle::Inline:$/, /^  \/\/ The violation's data block, with the basic descriptor\-table pointer$/, /^  CCInfo\.ViolationInfoGV = ViolationInfo;$/, /^      if \(isEnforcingContractSemantic\(Semantic\) \|\|$/, /^  if \(Style == ContractEmissionStyle::Shared && Semantic == Enforce\) \{$/, /^  \/\/ If we're creating a trap, the violation block will be created once for the$/, /^\/\/ Map \(kind, semantic, mode\) to the entry point name string\.$/, @GetCxaEntryPointName:2, /^  const char \*SemStr;$/, /^    llvm_unreachable\("bad semantic for cxa entry point"\);$/, /^  return Name;$/, /^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/, /^  SharedEnforceBlock &GetSharedEnforceBlock\(CodeGenFunction &CGF,$/, /^\/\/\/ Build the per\-assertion data block the runtime walks, and return the$/, /^  return BasicBlock;$/, /^void CodeGenFunction::EmitCxaContractViolationCall\($/, /^  std::string EntryName = GetCxaEntryPointName\(Kind, Semantic, Mode, Extras\);$/
+- clang/lib/CodeGen/CGContracts.cpp : @PredicateFailed:0, @ContractEmissionStyle:1, @ExceptionRaised, @CurrentContractInfo:1, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @BasicBlock, @BasicBlock:1, @Constant, @BuildContractViolationInfo, @emitContractDataBlock, /^    case Enforce: \{$/, /^      return ContractEmissionStyle::Inline;$/, /^    case ContractEmissionStyle::Inline:$/, /^  \/\/ The violation's data block, with the basic descriptor\-table pointer$/, /^  CCInfo\.ViolationInfoGV = ViolationInfo;$/, /^      if \(isEnforcingContractSemantic\(Semantic\) \|\|$/, /^  if \(Style == ContractEmissionStyle::Shared && Semantic == Enforce\) \{$/, /^  \/\/ If we're creating a trap, the violation block will be created once for the$/, /^\/\/ Map \(kind, semantic, mode\) to the entry point name string\.$/, @GetCxaEntryPointName:2, /^  const char \*SemStr;$/, /^    llvm_unreachable\("bad semantic for cxa entry point"\);$/, /^  return Name;$/, /^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/, /^  SharedEnforceBlock &GetSharedEnforceBlock\(CodeGenFunction &CGF,$/, /^\/\/\/ Build the per\-assertion data block the runtime walks, and return the$/, /^  return BasicBlock;$/, /^void CodeGenFunction::EmitCxaContractViolationCall\($/, /^  std::string EntryName = GetCxaEntryPointName\(Kind, Semantic, Mode, Extras\);$/
 - clang/lib/CodeGen/CodeGenFunction.cpp : #3:0
-- clang/lib/CodeGen/CodeGenFunction.h : /^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/, /^\/\/\/ What a contract\-violation report tells the runtime beyond the kind, the$/, #1:2, /^public:$/
+- clang/lib/CodeGen/CodeGenFunction.h : /^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/, /^\/\/\/ What a contract\-violation report tells the runtime beyond the kind, the$/, #1:2, /^  void EmitCxaContractViolationCall\(ContractKind Kind,$/
 - clang/test/Contracts/module-pcm-codegen-semantic.cpp : *
 - clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/contract-check-unlikely-codegen.cpp : *
@@ -117,3 +117,9 @@ the start because threading it through later would touch every caller.
 - clang/test/Contracts/definition-omits-lambda-predicate-codegen.cpp : *
 - clang/test/Contracts/astimporter-contracts-codegen.cpp : *
 - clang/test/Contracts/module-gmf-header-lambda-predicate-codegen.cpp : *
+- clang/test/Contracts/matrix-notional-codegen-enforce*.cpp : *
+- clang/test/Contracts/matrix-notional-codegen-O2-enforce*.cpp : *
+- clang/test/Contracts/matrix-notional-codegen-observe*.cpp : *
+- clang/test/Contracts/matrix-notional-codegen-O2-observe*.cpp : *
+- clang/test/Contracts/braced-init-narrowing-contract-codegen.cpp : *
+- clang/test/Contracts/constexpr-dtor-contracts-constant-destruction-codegen.cpp : *

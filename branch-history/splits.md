@@ -130,6 +130,24 @@ it stand alone.
 - +/^    \/\/ D4405: and prove, for its analysis evaluation, as P3400\'s$/
 - +/^    \(1u << static_cast<unsigned>\(ContractEvaluationSemantic::Enforce\)\) \|$/
 
+## clang/include/clang/Options/Options.td#0.1
+
+`-fcontract-evaluation-semantic=`, `1090-p2900-base-sema-constexpr`'s, the
+commit that introduces it (DECISIONS.md E227.6), with P2900's four values;
+each later paper's semantics are a line of their own in the value string
+(pieces 1 to 3) and in the normalized values (pieces 5 to 7) -- `assume`
+`6000-p3100-core`'s, the noexcept pair `4800-p4298`'s, `prove` and
+`diagnose` `4900-p4405`'s, as in the enumeration.
+
+- +/^    "assume",$/
+- +/^    "noexcept_enforce", "noexcept_observe",$/
+- +/^    "prove", "diagnose",$/
+- +/^  \], ","\)>,$/
+- +/^    "Assume",$/
+- +/^    "NoexceptEnforce", "NoexceptObserve",$/
+- +/^    "Prove", "Diagnose",$/
+- +/^  \]>,$/
+
 ## clang/include/clang/Options/Options.td#0.12
 
 `-fcontracts-p4451`, `1500-p4451`'s, with the help text in adjacent
@@ -249,6 +267,64 @@ Cut at the P3098 comment, so `4000-p3098` carries its own entry sequencing
 and `1090-p2900-base-sema-constexpr` keeps only the precondition call.
 
 - +/^  \/\/ P3098: postcondition captures must be destroyed/
+
+## clang/lib/AST/ExprConstant.cpp#27
+
+`HandleConstructorCall`'s prologue: the preconditions and the
+`FinishContracts` that checks the postconditions are the base facility's
+(`1090-p2900-base-sema-constexpr`); binding the P3098 captures (piece 1) and
+destroying them after the postconditions (piece 3) are `4000-p3098`'s.
+
+- +/^  \/\/ P3098: its postcondition captures are bound after the preconditions\.$/
+- +/^  auto FinishContracts = \[&\] \{$/
+- +/^    \/\/ P3098: the captures are destroyed after the postconditions\.$/
+- +/^    return OK;$/
+
+## clang/lib/AST/ExprConstant.cpp#30
+
+`HandleConstructorCall`'s return: the postconditions checked before
+`LifetimeExtendedScope` is destroyed are the base facility's; destroying
+P3098's capture scope after it (piece 1) is `4000-p3098`'s.
+
+- +/^  \/\/ P3098: the capture scope encloses LifetimeExtendedScope, so it is$/
+- +/^  return OK;$/
+
+## clang/lib/AST/ExprConstant.cpp#31
+
+`HandleDestructionImpl`'s prologue, divided as `HandleConstructorCall`'s
+(`#27`).
+
+- +/^  \/\/ P3098: its postcondition captures are bound after the preconditions\.$/
+- +/^  auto FinishContracts = \[&\] \{$/
+- +/^    \/\/ P3098: the captures are destroyed after the postconditions\.$/
+- +/^    return OK;$/
+
+## clang/lib/AST/ExprConstant.cpp#85
+
+`isPotentialConstantExpr`'s check of the postconditions a body with
+unknown arguments does not reach is the base facility's; skipping one with
+P3098 captures, none having been bound (piece 1), is `4000-p3098`'s.
+
+- +/^          \/\/ P3098: nor one with captures, none having been bound\.$/
+- +/^          if \(!EvaluateContract\(S, Info, FD\)\)$/
+
+## clang/lib/Sema/Sema.cpp#0
+
+The constructor's installation of the contract report context (E226),
+`1090-p2900-base-sema-constexpr`'s; then the configuration's parse,
+`2400-p3595`'s.
+
+- +/^  \/\/ Parse the contract configuration with a DiagnosticsEngine and the VFS$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.13
+
+`ContractEmissionStyle`: the shared style, the only one `ignore` and
+`quick_enforce` use, is `1100-p2900-base-codegen`'s; the inline style
+(piece 1), which only `observe` and `enforce` use, is
+`1150-p2900-base-codegen-handler`'s.
+
+- +/^  \/\/\/ Emit the contract violation as an inline basic block immediately following$/
+- +/^  \/\/\/ Emit a single shared contract violation handler per-function\.$/
 
 ## clang/lib/AST/ExprConstant.cpp#26
 
@@ -493,7 +569,7 @@ replaces, stay with the first piece.
 - +/^          \/\/ D4405: the analysis evaluations of the destructor named\.$/
 - +/^          CGF\.EmitVirtualDtorCallWithContracts\($/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.116
+## clang/lib/CodeGen/CGContracts.cpp#0.115
 
 `emitCheckForSemantic`, the per-semantic check body, is the base
 facility's.  The proof shadow's hook at the top, which emits an earlier
@@ -578,7 +654,7 @@ constants before the namespace, is `1100-p2900-base-codegen`'s.
 
 - +/^$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.28
+## clang/lib/CodeGen/CGContracts.cpp#0.27
 
 `GetSharedContractViolationTrapBlock` is `1100-p2900-base-codegen`'s; the
 banner after it introduces the `__cxa_` entry points, which are
@@ -607,7 +683,7 @@ block's accessor is `1150-p2900-base-codegen-handler`'s, the rest
 - +/^  \/\/\/ P3097: emit the preconditions of MD, the static type of a virtual call,$/
 - +/^  \/\/\/ P3098: emit a postcondition's capture\-construction DeclStmt, converting$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.97
+## clang/lib/CodeGen/CGContracts.cpp#0.96
 
 `EmitContractStmtAsFullStmt` is the base facility's: resolve the
 assertion's runtime semantic and emit its check.  D4405's analysis
@@ -633,7 +709,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.125
+## clang/lib/CodeGen/CGContracts.cpp#0.124
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an
@@ -729,7 +805,7 @@ facility's; each later paper adds its semantics under its own flag.
 - +/^  \/\/ P4405: prove and diagnose, with -fcontracts-p4405\.$/
 - +/^  return Mask;$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.29
+## clang/lib/CodeGen/CGContracts.cpp#0.28
 
 `GetCxaEntryPointName` is the base facility's; P3100's implicit kind is `6000-p3100-core`'s, and the names of P4298's noexcept semantics are `4800-p4298`'s.
 
@@ -1158,8 +1234,13 @@ The contract language options: the base facility's `Contracts`, and each later p
 
 ## clang/lib/CodeGen/CodeGenFunction.h#9.2
 
-`CodeGenFunction`'s contract members: the violation entry-point call is the base facility's; the block of P3100 implicit-assertion guards after it is `6000-p3100-core`'s.
+`CodeGenFunction`'s contract members: the `public:` that ends the private
+contract members above is `1100-p2900-base-codegen`'s, which declares them;
+the violation entry-point call (piece 1) is
+`1150-p2900-base-codegen-handler`'s; the block of P3100 implicit-assertion
+guards after it is `6000-p3100-core`'s.
 
+- +/^  \/\/\/ Emit a call to a __cxa_contract_violation_\* entry point\.$/
 - +/^  \/\/\/ P3100: emit the implicit contract\-assertion reaction for a value\-returning$/
 
 ## clang/lib/CodeGen/CMakeLists.txt#1
@@ -1280,13 +1361,17 @@ the contracts option rule, `6900-cross-paper-options`'s.
 ## clang/lib/Driver/ToolChains/Clang.cpp#1
 
 The base forwarding of `-fcontracts` / `-fno-contracts` to `-cc1`,
-`1010-p2900-base-driver`'s (up to the first blank line); then the rest of
-the contracts block of `ConstructJob` -- the option rule, the configuration
+`1010-p2900-base-driver`'s; then the forwarding of
+`-fcontract-evaluation-semantic=` for C++ contracts,
+`1090-p2900-base-sema-constexpr`'s, the commit that introduces the option
+(DECISIONS.md E227.6), each followed by a blank line; then the rest of the
+contracts block of `ConstructJob` -- the option rule, the configuration
 and the per-paper flags -- `6900-cross-paper-options`'s; then the
 forwarding of `-fcontract-violation-information=`, which applies in every
 language and is `6995-contract-violation-information`'s.
 
-- +/^$/#1
+- +/^  \/\/ The translation unit's contract evaluation semantic\.$/
+- +/^  \/\/ On a C input the option rule reports and drops the C\+\+-only options,$/
 - +/^  \/\/ -fcontract-violation-information= applies in every language and whatever$/
 
 ## clang/lib/Headers/contracts.h#0.11
@@ -1767,26 +1852,26 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 
 - +/^      \/\/ P3098: a postcondition capture\.$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.99
+## clang/lib/CodeGen/CGContracts.cpp#0.98
 
 - +/^  \/\/ P3400: a label's facets extend a stack copy of the block\.$/
 - +/^  return BasicBlock;$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.31
+## clang/lib/CodeGen/CGContracts.cpp#0.30
 
 - +/^  \/\/ P4299: P4298's noexcept semantics in C \(an extension\): the named$/
 - +/^  std::string EntryName = GetCxaEntryPointName\(Kind, Semantic, Mode, Extras\);$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.45
+## clang/lib/CodeGen/CGContracts.cpp#0.44
 
 - +/^\/\/ \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-$/#1
 
-## clang/lib/CodeGen/CGContracts.cpp#0.118
+## clang/lib/CodeGen/CGContracts.cpp#0.117
 
 - +/^    \/\/ P3098: and the postconditions' captures, in lexical order with them\.$/
 - +/^  \}$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.121
+## clang/lib/CodeGen/CGContracts.cpp#0.120
 
 - +/^  \/\/ P3098: and give this call site captures and selections of its own\.$/
 - +/^  const Decl \*SavedCodeDecl = CurCodeDecl;$/
@@ -1799,7 +1884,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 - +/^  \/\/ P3098: put back what this call site's captures displaced\.$/
 - +/^\}$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.122
+## clang/lib/CodeGen/CGContracts.cpp#0.121
 
 - +/^  \/\/ P3098: every call site makes its own captures, and its own$/
 - +/^  \/\/ The state the contract emitters read: the function whose contracts$/
@@ -1812,7 +1897,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 - +/^  \/\/ P3098: put back what this call site's captures displaced\.$/
 - +/^  for \(auto &\[D, Addr\] : llvm::reverse\(SavedDecls\)\) \{$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.123
+## clang/lib/CodeGen/CGContracts.cpp#0.122
 
 - +/^  \/\/ D4405: the wrapper evaluates MD's contracts, but not their analysis$/
 - +/^  \/\/ The interface contracts are evaluated as in MD's body: for a noexcept$/

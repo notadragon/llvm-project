@@ -59,7 +59,7 @@ None.
 ## Contents
 
 - clang/include/clang/Options/Options.td : /^def fcontract_violation_information_EQ/
-- clang/lib/Driver/ToolChains/Clang.cpp : @ConstructJob:2
+- clang/lib/Driver/ToolChains/Clang.cpp : @ConstructJob:3
 - clang/lib/Frontend/InitPreprocessor.cpp : #1:2
 - clang/lib/AST/ASTContext.cpp : /-fcontract-violation-information=none: the record carries an empty$/
 - clang/lib/Headers/contracts.h : #0:1

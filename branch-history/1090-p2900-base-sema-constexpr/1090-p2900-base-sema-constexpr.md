@@ -18,6 +18,22 @@ from -- `EvaluatePreContracts` and `EvaluatePostContracts` bracketing
 `HandleFunctionCall`, and a `Stmt::ContractStmtClass` case in
 `EvaluateStmt` for a `contract_assert` in a statement position.
 
+**`-fcontract-evaluation-semantic=` arrives here** (DECISIONS.md E227.6),
+the first commit whose behaviour depends on the semantic: `ignore`,
+`observe`, `enforce` or `quick_enforce`, the translation unit's evaluation
+semantic, stored in `ContractOptions::DefaultSemantic` and read only by the
+resolver, which stores each assertion's semantic on it (E248).  The
+default is `enforce` (E245): [basic.contract.eval]'s recommended practice
+("By default, evaluations of contract assertions should use the enforce
+semantic"), and what GCC does, so a program means the same under either
+compiler without a flag; `quick_enforce` was the alternative raised in
+review, and remains one flag away.  The driver forwards it with
+`-fcontracts`; the round trip is the marshalling's, except for an AST input
+(`GenerateLangArgs`'s early return and `ParseLangArgs`'s AST-input path),
+which keeps the semantic of the compilation that evaluates its assertions
+rather than the AST file's (CLANG-948).  Each later paper's semantics are
+a line of their own in the value lists.
+
 Three things worth a reviewer's attention:
 
 **Observe must leave the expression constant.**  A failed `observe` emits
@@ -131,7 +147,7 @@ evaluated it.  The converted-constant-expression path's own narrowing check
 now evaluates with contracts too, so a contract-only template argument is
 judged on its value under every semantic.  The class and its declarations
 in `ASTContext.h`, `Expr.h` and `Sema.h` fall in 1020's and 1060's existing
-segments, and `Sema.cpp`'s installation in 2400's.
+segments; `Sema`'s constructor installs it.
 `sfinae-contract-report.cpp` and its run test.
 
 `ByteCode/State.h` gains the `EvaluateContracts` flag that lets an
@@ -212,6 +228,10 @@ the same function runs.
 - clang/lib/Sema/SemaProxy.cpp : *
 - clang/lib/Frontend/ASTUnit.cpp : *
 - clang/lib/Frontend/CompilerInvocation.cpp : #10, #13
+- clang/lib/Sema/Sema.cpp : #0:0
+- clang/test/Contracts/constexpr-contract-observe-not-constant-init.cpp : *
+- clang/include/clang/Options/Options.td : @semantic:0, @semantic:4, @semantic:8
+- clang/lib/Driver/ToolChains/Clang.cpp : @ConstructJob:1
 - clang/test/Contracts/bytecode-constexpr-contract-reporting.cpp : *
 - clang/test/Contracts/constexpr-predicate-leak.cpp : *
 - clang/test/Contracts/consteval-call-in-template-pre.cpp : *
@@ -225,7 +245,7 @@ the same function runs.
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #0, #1, #3, #4, #5
-- clang/lib/AST/ExprConstant.cpp : @namespace, #36, #45, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #88
+- clang/lib/AST/ExprConstant.cpp : @namespace, #35, #44, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, #27:0, #27:2, #27:4, #28, #29, #30:0, #30:2, #31:0, #31:2, #31:4, #32, #33, @isPotentialConstantExpr:0, @isPotentialConstantExpr:2, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #54, #56, #58, #60, #67, #74, #76, #78, #82, #87
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -238,7 +258,7 @@ the same function runs.
 - clang/test/Contracts/constexpr-contract-every-violation.cpp : *
 - clang/test/Contracts/constexpr-contract-array-bound.cpp : *
 - clang/test/Contracts/constexpr-contract-observe-warning-once.cpp : *
-- clang/test/Contracts/matrix-notional-*.cpp : *
+- clang/test/Contracts/matrix-notional-[eioq]*.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect-rollback.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect-nested.cpp : *
 - clang/test/Contracts/contract-constexpr-side-effect-warn.cpp : *

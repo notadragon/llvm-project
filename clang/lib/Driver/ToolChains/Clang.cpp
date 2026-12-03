@@ -5288,10 +5288,9 @@ static void ProcessVSRuntimeLibrary(const ToolChain &TC, const ArgList &Args,
 }
 
 /// Render the options that configure contract evaluation, which C++ contracts
-/// and P4299's C contracts share.
+/// and P4299's C contracts share, after -fcontract-evaluation-semantic=.
 static void RenderContractConfigurationArgs(const ArgList &Args,
                                             ArgStringList &CmdArgs) {
-  Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
   Args.AddLastArg(CmdArgs, options::OPT_fcontract_analysis_semantic_EQ);
   for (const Arg *A :
        Args.filtered(options::OPT_fcontract_group_evaluation_semantic_EQ,
@@ -8303,6 +8302,10 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
     CmdArgs.push_back("-fno-contracts");
 
+  // The translation unit's contract evaluation semantic.
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
+
   // On a C input the option rule reports and drops the C++-only options,
   // -fcontracts itself among them (C contracts are -fcontracts-p4299), and
   // the C per-paper options turn C contracts on.
@@ -8367,6 +8370,7 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   if (RenderCContracts) {
     CmdArgs.push_back("-fcontracts-p4299");
     if (!RenderCxxContracts) {
+      Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
       RenderContractConfigurationArgs(Args, CmdArgs);
       Args.addOptInFlag(CmdArgs, options::OPT_fcontracts_allow_assume,
                         options::OPT_fno_contracts_allow_assume);

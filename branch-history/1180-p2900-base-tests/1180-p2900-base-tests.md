@@ -170,3 +170,4 @@ waiting one commit for its runtime.
 - clang/test/Contracts/redecl-omit-contract-lambda.cpp : #0
 - clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-capture.cpp : #0
+- clang/test/Contracts/matrix-notional-run*.cpp : *

@@ -225,10 +225,10 @@ bool CodeGenFunction::getContractCheckPlace(const ContractStmt *&S,
   return true;
 }
 
-namespace {
 // Saves and restores the enclosing contract: a contract_assert in a statement
 // expression in another contract's predicate is emitted while the outer one
 // is current.
+namespace {
 struct CurrentContractRAII {
   CurrentContractRAII(CodeGenFunction &CGF, CurrentContractInfo CurContract)
       : CGF(CGF), Outer(std::move(CGF.ContractData->CurContract)) {

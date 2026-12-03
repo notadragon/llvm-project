@@ -1831,10 +1831,20 @@ defm contracts : BoolFOption<"contracts",
 
 def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-semantic=">,
   HelpText<"Specify contract evaluation semantic. The default value is 'enforce'.">,
-  Values<"ignore,enforce,observe,quick_enforce,assume,noexcept_enforce,noexcept_observe,prove,diagnose">,
+  Values<!interleave([
+    "ignore", "enforce", "observe", "quick_enforce",
+    "assume",
+    "noexcept_enforce", "noexcept_observe",
+    "prove", "diagnose",
+  ], ",")>,
   Visibility<[ClangOption, CC1Option]>,
   NormalizedValuesScope<"LangOptions::ContractEvaluationSemantic">,
-  NormalizedValues<["Ignore", "Enforce", "Observe", "QuickEnforce", "Assume", "NoexceptEnforce", "NoexceptObserve", "Prove", "Diagnose"]>,
+  NormalizedValues<[
+    "Ignore", "Enforce", "Observe", "QuickEnforce",
+    "Assume",
+    "NoexceptEnforce", "NoexceptObserve",
+    "Prove", "Diagnose",
+  ]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
 // D4405: the semantic of the analysis evaluation of every contract assertion,

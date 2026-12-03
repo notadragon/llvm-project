@@ -1,9 +1,6 @@
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=enforce -Wno-braced-scalar-init -emit-llvm -o /dev/null -verify=expected,term -verify-ignore-unexpected=note %s
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=enforce -Wno-braced-scalar-init -O2 -emit-llvm -o /dev/null -verify=expected,term -verify-ignore-unexpected=note %s
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=quick_enforce -Wno-braced-scalar-init -emit-llvm -o /dev/null -verify=expected,term -verify-ignore-unexpected=note %s
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=quick_enforce -Wno-braced-scalar-init -O2 -emit-llvm -o /dev/null -verify=expected,term -verify-ignore-unexpected=note %s
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=observe -Wno-braced-scalar-init -emit-llvm -o /dev/null -verify=expected,obs -verify-ignore-unexpected=note %s
-// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=observe -Wno-braced-scalar-init -O2 -emit-llvm -o /dev/null -verify=expected,obs -verify-ignore-unexpected=note %s
+// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=enforce -Wno-braced-scalar-init -fsyntax-only -verify=expected,term -verify-ignore-unexpected=note %s
+// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=quick_enforce -Wno-braced-scalar-init -fsyntax-only -verify=expected,term -verify-ignore-unexpected=note %s
+// RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=observe -Wno-braced-scalar-init -fsyntax-only -verify=expected,obs -verify-ignore-unexpected=note %s
 
 // The narrowing check of a braced initializer judges a source whose only
 // non-constant part is a contract predicate as a constant: its value decides
@@ -19,10 +16,11 @@
 // once.  Under a terminating semantic such a construct also gives its own
 // error (the constexpr variable, the template argument, the constant
 // initialization of the const and static locals).  Each case has a callee of
-// its own, so -verify checks that each is reported exactly once.  Compiled
-// through code generation, whose folds are not manifestly constant-evaluated
-// and report nothing.  Runnable/braced-init-narrowing-contract-run.cpp runs the
-// observe case.
+// its own, so -verify checks that each is reported exactly once.
+// braced-init-narrowing-contract-codegen.cpp compiles this file through code
+// generation, whose folds are not manifestly constant-evaluated and report
+// nothing.  Runnable/braced-init-narrowing-contract-run.cpp runs the observe
+// case.
 //
 // Mirror: gcc/testsuite/g++.dg/contracts/cpp26/braced-init-narrowing-contract.C
 // (and its -quick-enforce.C and -observe.C)
