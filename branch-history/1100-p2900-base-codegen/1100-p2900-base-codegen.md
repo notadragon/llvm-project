@@ -19,7 +19,7 @@ semantic: `ignore` emits nothing and `quick_enforce` traps.
 `EmitContractStmtAsFullStmt` is the entry point for a `contract_assert` in
 statement position.  `observe` and `enforce` -- the violation object, the
 `__cxa_` entry points and the handler call -- are
-`1150-p2900-base-codegen-handler`'s (DECISIONS.md E227.5); until then they
+`1170-p2900-base-codegen-handler`'s (DECISIONS.md E227.5); until then they
 are rejected at code generation as not yet implemented (E227.9), so
 `-fsyntax-only` and constant evaluation are unaffected.
 
@@ -47,13 +47,13 @@ emits nothing into a return block nothing branches to (a body that never
 returns), which `FinishFunction` erases: checks there would split the
 epilogue and leave its `ret` using a value from the erased block (the test,
 `post-noreturn-body.cpp`, uses the default semantic and so is
-`1150-p2900-base-codegen-handler`'s).  `CGDecl` only teaches `EmitDecl` the
+`1170-p2900-base-codegen-handler`'s).  `CGDecl` only teaches `EmitDecl` the
 new declaration kinds: a contract specifier and a result name never appear
 in a declaration statement, and a postcondition capture is emitted as the
 local variable it is.  `CGDebugInfo` needs nothing (`codegen-debug-info.cpp`,
-also `1150`'s).  `GetAddrOfUnnamedGlobalConstantDecl` gains a name
+also `1170`'s).  `GetAddrOfUnnamedGlobalConstantDecl` gains a name
 parameter, defaulted to the old `.constant`; its one other caller, naming the
-violation object, is `1150`'s -- the declaration's hunk also carries
+violation object, is `1170`'s -- the declaration's hunk also carries
 `checkContractCodeGenABI`, so it cannot be divided.
 
 **A body holding a contract evaluation may not be the body that runs.**
@@ -80,7 +80,7 @@ destruction and whose one base with a nontrivial destructor is at offset 0
 as an alias of that base's base-object destructor; an empty body still
 evaluates the destructor's contract assertions, so a destructor with any is
 emitted as a function of its own (`dtor-contracts-base-alias.cpp`, which
-uses the default semantic and so is `1150`'s).
+uses the default semantic and so is `1170`'s).
 
 **Where a constructor's and a destructor's checks go (Itanium variants).**
 A destructor's preconditions are evaluated after its vtable pointers are
@@ -101,10 +101,10 @@ parameters (`[[clang::trivial_abi]]`) are destroyed, from the prologue
 cleanup P3098's captures use (`GenerateCode`).  A coroutine's exception
 slots created by a precondition's landing pad ahead of `llvm.coro.begin`
 are kept off the frame (`CGCoroutine.cpp`; the test,
-`coroutine-pre-exn-slot-codegen.cpp`, is `1150`'s).  The EH-only cleanups
+`coroutine-pre-exn-slot-codegen.cpp`, is `1170`'s).  The EH-only cleanups
 above, and `EmitPostContractsWithRetvalCleanup`'s destruction of the
 returned object, exist for a violation handler exiting via an exception,
-which only `1150` makes possible; they are here because the placement code
+which only `1170` makes possible; they are here because the placement code
 that calls them is.
 
 **Itanium only.**  `checkContractCodeGenABI` reports a contract assertion
@@ -135,12 +135,12 @@ go.  Its own scaffold below narrows the rejection to `observe` and
 `enforce`.
 
 **Scaffold `not-yet-implemented`, owned by
-`1150-p2900-base-codegen-handler`: `observe` and `enforce` are not yet
+`1170-p2900-base-codegen-handler`: `observe` and `enforce` are not yet
 implemented (E227.9).**  This commit has no violation object and no handler
 call, so standing alone it must reject the two semantics rather than emit a
 check that cannot report.  Four edits to `CGContracts.cpp`
 (`scaffolds/1100-p2900-base-codegen/not-yet-implemented.patch`), all dropped
-by `1150`, whose content they stand in for:
+by `1170`, whose content they stand in for:
 
 * `EmitContractStmtAsFullStmt`, once the semantic is resolved: for
   `observe` or `enforce`, report the assertion through
@@ -152,7 +152,7 @@ by `1150`, whose content they stand in for:
   case here, which `-Wswitch` reports; they join the unreachable cases.
 * `emitCheckForSemantic`'s shared-block choice names both shared blocks in
   one conditional expression; here it returns the trap block alone.
-* The catch body's trap branch is an `else if` hanging from `1150`'s
+* The catch body's trap branch is an `else if` hanging from `1170`'s
   handler branch; here it is a plain `if`, under a comment that does not
   promise a handler.
 
@@ -169,7 +169,7 @@ until `-fcontract-evaluation-semantic=ignore` or `=quick_enforce` is
 given (the latter traps on a contract violation, with no violation handler
 and no runtime library).  `-fsyntax-only` and constant evaluation are
 unaffected, and the tests of this commit that generate code pass one of
-the two.  `1150-p2900-base-codegen-handler` removes the error.
+the two.  `1170-p2900-base-codegen-handler` removes the error.
 
 **Behaviour trap:** `EmitContractStmtAsFullStmt` reads
 `S.ensureRuntimeSemantic`, which without `2400-p3595` answers with the
@@ -180,7 +180,7 @@ configuration to ignore, since the options that configure it are
 `2400-p3595`'s too.
 
 ## Scaffolds
-- not-yet-implemented : owner 1150-p2900-base-codegen-handler
+- not-yet-implemented : owner 1170-p2900-base-codegen-handler
 
 ## Contents
 - clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #4:0, #4:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups

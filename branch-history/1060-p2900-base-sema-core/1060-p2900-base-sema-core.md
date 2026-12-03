@@ -108,7 +108,7 @@ but nothing evaluates them until `1090` (constant evaluation) and `1100`
 Each scaffold creates its test (`not-yet-implemented-codegen.cpp`,
 `not-yet-implemented-constexpr.cpp`), which the owner's commit deletes with
 it.  The tests here that generate code or constant-evaluate a contract are
-re-homed: code generation to `1150-p2900-base-codegen-handler` (the
+re-homed: code generation to `1170-p2900-base-codegen-handler` (the
 default semantic is `enforce`), run-time tests to `1180-p2900-base-tests`,
 constant evaluation to `1090`; a few keep their `-fsyntax-only` RUN line
 here with the other in a `*-codegen.cpp` companion.  The
@@ -121,7 +121,10 @@ contracts ignored, then again with them) and its diagnostics are
 
 **Drops `1015-p2900-base-parse`'s scaffold `parse-only`**: its `Sema.h`
 declarations and stub `SemaContract.cpp` give way to the real entry points
-here, and the parser keeps what they return.  The tests that need Sema's
+here, and the parser keeps what they return; the translation-unit-wide
+"not yet implemented" rejection at code generation gives way to this
+commit's own scaffold, which rejects each contract reaching code generation.
+The tests that need Sema's
 checks, which the scaffold leaves out, are here too (result-name placement
 and shadowing, redeclarations, deleted, defaulted and virtual functions,
 instantiated predicates).

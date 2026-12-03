@@ -10,7 +10,7 @@ A scaffold is declared in the entry whose commit applies it, one item per
 scaffold, naming the later entry -- its owner -- whose commit drops it:
 
     ## Scaffolds
-    - not-yet-implemented : owner 1150-p2900-base-codegen-handler
+    - not-yet-implemented : owner 1170-p2900-base-codegen-handler
 
 The patch is `scaffolds/<entry-id>/<name>.patch`: a unified diff (`git diff`
 or `diff -u`, with context) against the generated tree at the declaring

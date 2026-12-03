@@ -49,7 +49,7 @@ Needs the contract scope and constification of `1070-p2900-base-sema-predicate-s
 commit's `*this`-capture path reads.
 
 The tests here that generate code or run are re-homed to
-`1150-p2900-base-codegen-handler` and `1180-p2900-base-tests` (code
+`1170-p2900-base-codegen-handler` and `1180-p2900-base-tests` (code
 generation is "not yet implemented" until then, `1060-p2900-base-sema-core`'s
 scaffolds), and the one that constant-evaluates a lambda's postcondition to
 `1090-p2900-base-sema-constexpr`.

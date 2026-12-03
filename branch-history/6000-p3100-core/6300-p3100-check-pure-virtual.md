@@ -75,3 +75,6 @@ like a working program.  What is lost is the configurability, silently.
 - clang/test/Contracts/Runnable/p3100-pure-virtual-direct-operator.cpp : *
 - clang/test/Contracts/Runnable/p3100-pure-virtual-direct-split.cpp : *
 - clang/test/Contracts/p3100-pure-virtual-direct-constexpr.cpp : *
+- libcxxabi/lib/contracts.exp : /^___cxa_pure_virtual_/
+- libcxx/src/support/contracts_runtime.ipp : /^\/\/ P3100: the pure\-virtual\-call termini\.  Each reports the generic implicit$/, /^extern "C" \[\[noreturn\]\] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_enforce\(void\) \{$/, /^extern "C" \[\[noreturn\]\] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_enforce\(void\) noexcept \{$/, /^\/\/ Not std::terminate\(\), which would say "terminate called without an active$/, /^extern "C" \[\[noreturn\]\] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_observe\(void\) noexcept \{$/
+- libcxx/include/__contracts/abi.h : /^\/\/ P3100: the pure\-virtual\-call termini\.  The compiler points a pure virtual's$/

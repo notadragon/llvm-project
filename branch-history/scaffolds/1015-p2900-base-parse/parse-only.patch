@@ -176,7 +176,7 @@
  
 --- /dev/null
 +++ b/clang/lib/Sema/SemaContract.cpp
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,98 @@
 +//===--- SemaContract.cpp - Semantic Analysis for C++ Contracts -----------===//
 +//
 +// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
@@ -207,6 +207,10 @@
 +                                     ContractResultBindingDecl *RND,
 +                                     ParsedAttributes &Attrs,
 +                                     ContractStmtParts Parts) {
++  // Code generation rejects a translation unit with contracts, which this
++  // discards (CodeGenModule::Release).
++  if (Context.FirstDiscardedContractLoc.isInvalid())
++    Context.FirstDiscardedContractLoc = KeywordLoc;
 +  // A contract_assert is a statement, so it leaves one behind, which does
 +  // nothing.
 +  if (CK == ContractKind::Assert)
@@ -271,3 +275,52 @@
 +
 +void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
 +                                            bool IsDefinition) {}
+--- a/clang/include/clang/AST/ASTContext.h
++++ b/clang/include/clang/AST/ASTContext.h
+@@ -901,6 +901,11 @@
+   ArrayRef<Decl *> getTraversalScope() const { return TraversalScope; }
+   void setTraversalScope(const std::vector<Decl *> &);
+ 
++  /// The location of the first contract assertion of the translation unit.
++  /// Contracts are parsed and their predicates checked, then discarded, so
++  /// code generation rejects a translation unit that has any.
++  SourceLocation FirstDiscardedContractLoc;
++
+   /// Forwards to get node parents from the ParentMapContext. New callers should
+   /// use ParentMapContext::getParents() directly.
+   template <typename NodeT> DynTypedNodeList getParents(const NodeT &Node);
+--- a/clang/lib/CodeGen/CodeGenModule.cpp
++++ b/clang/lib/CodeGen/CodeGenModule.cpp
+@@ -1217,6 +1217,13 @@
+ }
+ 
+ void CodeGenModule::Release() {
++  // Not yet implemented: contracts are discarded after parsing, so a
++  // translation unit that has any is rejected rather than compiled without
++  // them.
++  if (getContext().FirstDiscardedContractLoc.isValid())
++    getDiags().Report(getContext().FirstDiscardedContractLoc,
++                      diag::err_codegen_unsupported)
++        << "contract assertion";
+   Module *Primary = getContext().getCurrentNamedModule();
+   if (CXX20ModuleInits && Primary && !Primary->isHeaderLikeModule())
+     EmitModuleInitializers(Primary);
+--- /dev/null
++++ b/clang/test/Contracts/not-yet-implemented-parse-only.cpp
+@@ -0,0 +1,16 @@
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=syntax %s
++
++// Contracts are parsed and their predicates checked, but nothing is built
++// from them yet, so a translation unit that has any is rejected when code is
++// generated, at its first contract assertion, rather than compiled without
++// them.  Nothing is diagnosed without code generation.
++// syntax-no-diagnostics
++
++int f(int x)
++  pre(x > 0) // expected-error {{cannot compile this contract assertion yet}}
++  post(r : r > 0)
++{
++  contract_assert(x > 0);
++  return x;
++}

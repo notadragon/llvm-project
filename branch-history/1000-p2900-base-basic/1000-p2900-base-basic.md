@@ -57,9 +57,8 @@ is the driver, or the per-paper sub-flag implication in `ParseLangArgs`.
 - clang/lib/Basic/CMakeLists.txt : *
 - clang/lib/Basic/ContractOptions.cpp : /ContractOptions\.cpp - C\+\+ Contract Options/, @clang, @gatedContractSemanticsMask:0, @gatedContractSemanticsMask:4
 - clang/lib/Basic/IdentifierTable.cpp : #1, #2, #3, #4, #5, #6, /^  case KEYCONTRACTS:$/
-- clang/lib/Frontend/InitPreprocessor.cpp : #0:0, #0:3
-- clang/test/Contracts/lit.local.cfg : *
 - clang/test/Contracts/Runnable/lit.local.cfg : *
 - clang/test/Contracts/README.txt : #0, /^Tests for C\+\+26 contracts \(P2900\)\.$/, /^Layout$/, /^  Sema\/        Semantic\-analysis tests; those named for a section of the$/
 - clang/test/CXX/drs/cwg3088.cpp : *
 - clang/include/clang/Basic/LangOptions.def : /^LANGOPT\(Contracts         , 1, 0, NotCompatible, "C\+\+2c contracts"\)$/
+- clang/test/Contracts/lit.local.cfg : /^import os$/, /^config\.substitutions = list\(config\.substitutions\)$/, /^_triple = getattr\(config, "target_triple", ""\) or "x86_64\-unknown\-linux\-gnu"$/, /^_libcxx_libdir = os\.path\.join\(config\.llvm_obj_root, "lib", _triple\)$/, /^_libcxx_moduledir = os\.path\.join\(config\.llvm_obj_root, "modules", "c\+\+", "v1"\)$/, /^import subprocess$/, /^config\.substitutions\.insert\($/, /^_libstdcxx_libdir = "\."$/, /^config\.substitutions\.insert\(0, \("%libstdcxx_libdir", _libstdcxx_libdir\)\)$/, /^import re$/, /^if lit_config\.params\.get\("contracts\-bytecode", "0"\) not in \("", "0"\):$/

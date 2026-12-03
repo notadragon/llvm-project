@@ -321,7 +321,7 @@ The constructor's installation of the contract report context (E226),
 `ContractEmissionStyle`: the shared style, the only one `ignore` and
 `quick_enforce` use, is `1100-p2900-base-codegen`'s; the inline style
 (piece 1), which only `observe` and `enforce` use, is
-`1150-p2900-base-codegen-handler`'s.
+`1170-p2900-base-codegen-handler`'s.
 
 - +/^  \/\/\/ Emit the contract violation as an inline basic block immediately following$/
 - +/^  \/\/\/ Emit a single shared contract violation handler per-function\.$/
@@ -584,7 +584,7 @@ P4298's two noexcept semantics, which share observe's inline style, are
 Within the base facility the body is divided between its two CodeGen
 commits (DECISIONS.md E227.5): `1100-p2900-base-codegen` has the skeleton,
 `ignore` and `quick_enforce` (the shared trap block, and the catch-all `try`
-whose handler traps); `1150-p2900-base-codegen-handler` has everything
+whose handler traps); `1170-p2900-base-codegen-handler` has everything
 `observe` and `enforce` add -- their emission-style cases, the inline
 violation block, the violation object, the shared enforce block's incoming
 value, and the handler call in the catch-all `try`.  Two lines are shared
@@ -626,7 +626,7 @@ says how its scaffold rewrites them.
 ## clang/lib/CodeGen/CGContracts.cpp#0.14
 
 `CurrentContractInfo`, the contract being emitted: the violation object it
-carries is `1150-p2900-base-codegen-handler`'s, as is everything else about
+carries is `1170-p2900-base-codegen-handler`'s, as is everything else about
 the violation object; the rest is `1100-p2900-base-codegen`'s.
 
 - +/^$/#3
@@ -636,7 +636,7 @@ the violation object; the rest is `1100-p2900-base-codegen`'s.
 
 `CGContractData`, the per-function contract state: the shared enforce
 blocks, one per contract kind, and their accessor are
-`1150-p2900-base-codegen-handler`'s; the shared trap block and the rest are
+`1170-p2900-base-codegen-handler`'s; the shared trap block and the rest are
 `1100-p2900-base-codegen`'s.
 
 - +/^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/
@@ -648,7 +648,7 @@ blocks, one per contract kind, and their accessor are
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.8
 
-The `PredicateFailed` detection mode is `1150-p2900-base-codegen-handler`'s,
+The `PredicateFailed` detection mode is `1170-p2900-base-codegen-handler`'s,
 which reports violations; the blank line after it, ending the run of
 constants before the namespace, is `1100-p2900-base-codegen`'s.
 
@@ -658,7 +658,7 @@ constants before the namespace, is `1100-p2900-base-codegen`'s.
 
 `GetSharedContractViolationTrapBlock` is `1100-p2900-base-codegen`'s; the
 banner after it introduces the `__cxa_` entry points, which are
-`1150-p2900-base-codegen-handler`'s.
+`1170-p2900-base-codegen-handler`'s.
 
 - +/^\/\/ -+$/#1
 
@@ -666,7 +666,7 @@ banner after it introduces the `__cxa_` entry points, which are
 
 `FinishFunction` emits the function's shared violation blocks if used: the
 enforce blocks, one per contract kind, are
-`1150-p2900-base-codegen-handler`'s; the trap block is
+`1170-p2900-base-codegen-handler`'s; the trap block is
 `1100-p2900-base-codegen`'s.
 
 - +/^  EmitIfUsed\(\*this, GetSharedContractViolationTrapBlock\(false\)\);$/
@@ -674,7 +674,7 @@ enforce blocks, one per contract kind, are
 ## clang/lib/CodeGen/CodeGenFunction.h#9.0
 
 `CodeGenFunction`'s contract-emission declarations: the shared enforce
-block's accessor is `1150-p2900-base-codegen-handler`'s, the rest
+block's accessor is `1170-p2900-base-codegen-handler`'s, the rest
 `1100-p2900-base-codegen`'s.  A piece is claimed by a `/regex/` rather than
 `#8:P`, which would also name the pieces of `#8.2`.
 
@@ -1237,7 +1237,7 @@ The contract language options: the base facility's `Contracts`, and each later p
 `CodeGenFunction`'s contract members: the `public:` that ends the private
 contract members above is `1100-p2900-base-codegen`'s, which declares them;
 the violation entry-point call (piece 1) is
-`1150-p2900-base-codegen-handler`'s; the block of P3100 implicit-assertion
+`1170-p2900-base-codegen-handler`'s; the block of P3100 implicit-assertion
 guards after it is `6000-p3100-core`'s.
 
 - +/^  \/\/\/ Emit a call to a __cxa_contract_violation_\* entry point\.$/
@@ -1921,6 +1921,8 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 
 ## clang/lib/Driver/ToolChains/CommonArgs.cpp#1.0
 
+- +/^  \/\/ C\+\+26 and later enable contracts: ask the standard, so that a new one,$/
+- +/^  \/\/ An option for an extension of C\+\+ contracts implies \-fcontracts, unless$/
 - +/^          \/\/ P3097$/
 - +/^          \/\/ P3098$/
 - +/^          \/\/ P3099$/
@@ -2084,22 +2086,6 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 
 - +/^#endif \/\/ _LIBCPP_CONTRACTS$/
 
-## libcxx/src/contracts.cpp#0.4
-
-- +/^  \/\/ P4301: emit the producer\-supplied report\(\) text, when present, ahead of the$/
-- +/^  \/\/ A location part or comment the violation leaves empty is left out$/
-- +/^    \/\/ P3290: the assert macro's\.$/
-- +/^    \/\/ P3098: a postcondition's captures'\.$/
-- +/^    \/\/ P3100: an implicit contract assertion's\.$/
-- +/^    \/\/ P3290: a manual violation's\.$/
-- +/^    default:$/
-- +/^  \/\/ P3099: the diagnostic message, unless it repeats the comment\.$/
-- +/^  std::fputc\('\\n', stderr\);$/
-
-## libcxx/src/contracts.cpp#0.6
-
-- +/^\} \/\/ end namespace$/
-
 ## clang/test/Contracts/README.txt#0.0
 
 - +/^The extensions this branch implements are tested here too \(P3097, P3098,$/
@@ -2138,12 +2124,6 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 
 - +/^  \/\/ P4451: whether the assertion is terminating\.$/
 - +/^  if \(S\->isInvalid\(\)\)$/
-
-## libcxx/src/contracts.cpp#0.3
-
-The anonymous namespace of the default handler, divided only so that its two lines can be named apart from the P3290 interface's identical opening (`#0.10`).
-
-- +/^$/
 
 ## libcxx/include/contracts#0.3
 
@@ -2205,3 +2185,104 @@ starts at the line closing the entry before it.
 - +/^        \},$/#3
 - +/^        \},$/#4
 - +/^        \},$/#5
+
+## libcxx/src/support/contracts_runtime.ipp#0.13
+
+The handler call, whose first lines are P3400's local violation handler
+(`4260-p3400-facet-local-violation-handler`).
+
+- +/^  \/\/ P3400: an assertion with a label that has a local violation handler \(a$/
+- +/^#if defined\(_WIN32\)$/
+
+## libcxx/src/support/contracts_runtime.ipp#0.14
+
+The dispatch; P4298's `noexcept_enforce` terminates too (`4800-p4298`).
+
+- +/^  \/\/ P4298: so does noexcept_enforce\.$/
+- +/^\}$/
+
+## libcxx/src/support/contracts_runtime.ipp#0.18
+
+The default handler's kind names: P3290's (`3300-p3290`), P3098's
+(`4000-p3098`) and P3100's (`6000-p3100-core`) cases.
+
+- +/^  \/\/ P3290: the assert macro's\.$/
+- +/^  \/\/ P3098: a postcondition's captures'\.$/
+- +/^  \/\/ P3100: an implicit contract assertion's\.$/
+- +/^  \/\/ P3290: a manual violation's, which names no assertion\.$/
+- +/^  default:$/
+
+## libcxx/src/support/contracts_runtime.ipp#0.20
+
+The default handler: P4301's report first (`5200-p4301`), P3099's message
+last (`3600-p3099`).
+
+- +/^  \/\/ P4301: the producer\-supplied report, when there is one, ahead of the$/
+- +/^  const char\* file = "";$/
+- +/^  \/\/ P3099: the diagnostic message, unless it repeats the comment\.$/
+- +/^  std::fputc\('\\n', stderr\);$/
+
+## libcxx/src/support/contracts_runtime.ipp#0.25
+
+P3100's implicit entry points, then P4298's noexcept-semantic macro.
+
+- +/^\/\/ P4298: the noexcept semantics' entry points, which are all noexcept\.$/
+
+## libcxx/include/__contracts/abi.h#0.3
+
+The assertion kinds: P3290's, P3098's and P3100's enumerators.
+
+- +/^  \/\/ P3290: a manual violation's, and the assert macro's\.$/
+- +/^  \/\/ P3098: a postcondition's captures'\.$/
+- +/^  \/\/ P3100: an implicit contract assertion's\.$/
+- +/^\}; \/\/ __cxa_assertion_kind_t$/
+
+## libcxx/include/__contracts/abi.h#0.4
+
+The semantics: P4298's noexcept pair.
+
+- +/^  \/\/ P4298: the noexcept semantics\.$/
+- +/^\}; \/\/ __cxa_evaluation_semantic_t$/
+
+## libcxx/include/__contracts/abi.h#0.6
+
+The field IDs: P3099's message, P3400's label fields, P4301's report.
+
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  \/\/ P3400: the label's control object, and the function that queries it\.$/
+- +/^  \/\/ P3400: the label's local violation handler\.$/
+- +/^  \/\/ P4301: the report, populated on demand by its producer\.$/
+- +/^  \/\/ Extended fields \(>= 0x40\): a direct pointer, not an offset\.$/
+
+## libcxx/include/__contracts/abi.h#0.22
+
+P3100's implicit entry points, then P4298's noexcept-semantic macro.
+
+- +/^\/\/ P4298: the noexcept semantics' entry points, which are all noexcept\.$/
+
+## libcxx/include/__contracts/abi.h#0.28
+
+P4299's last check helper, P3100's pure-virtual termini, the base close.
+
+- +/^\/\/ P3100: the pure\-virtual\-call termini\.  The compiler points a pure virtual's$/
+- +/^\} \/\/ extern "C"$/
+
+## libcxx/src/contracts.cpp#0.10
+
+P3290's assert entry point, then the base's hosting of the runtime.
+
+- +/^\/\/ When libc\+\+ is not built on libc\+\+abi, nothing else provides the runtime, so$/
+
+## libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist#4
+
+P3290's manual-violation entry point and the base's default-handler call.
+
+- +/^\{'is_defined': True, 'name': '_ZNSt3__19contracts41invoke_default_contract_violation_handlerERKNS0_18contract_violationE', 'type': 'FUNC'\}$/
+
+## clang/lib/CodeGen/CodeGenModule.cpp#8
+
+The handler alias: the C++ one is the base facility's
+(`1170-p2900-base-codegen-handler`), P4299's C one `5000-p4299`'s.
+
+- +/^  \/\/ P4299: Emit __handle_contract_violation alias for C\-defined$/
+

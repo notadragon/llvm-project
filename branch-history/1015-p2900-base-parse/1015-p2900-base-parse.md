@@ -122,7 +122,15 @@ contracts and checks their predicates, then discards them.  The scaffold
 * makes the parser drop what it gets back: no `RND` from a result name, no
   `ContractStmt` from a specifier, nothing attached to a function or
   declarator, and so no contract location for
-  `DiagnoseSpecifierAfterContract` from an eagerly parsed specifier.
+  `DiagnoseSpecifierAfterContract` from an eagerly parsed specifier;
+* records the location of the translation unit's first contract assertion
+  in `ASTContext` (`FirstDiscardedContractLoc`), where
+  `CodeGenModule::Release` reports it as not yet implemented
+  ("cannot compile this contract assertion yet", E227.9, E259 (a)): a
+  compilation that generates code rejects a program with contracts rather
+  than compiling it without them, while `-fsyntax-only` and the other
+  actions that generate no code are unaffected, as is every test of this
+  commit; its test is `not-yet-implemented-parse-only.cpp`.
 
 `1060-p2900-base-sema-core` drops it, its `Sema.h` and `SemaContract.cpp`
 supplying the real entry points.  `1020-p2900-base-ast`, between the two,
@@ -135,12 +143,14 @@ assertion-control-specifier (`1500-p4451`, `4200-p3400-core`), the
 requires-clause (`4600-p4283`) and P3100's implicit kind
 (`6000-p3100-core`).  None is called from the base paths.
 
-**Behaviour trap, and the "not yet implemented" question (E227.9):** with
-the scaffold, contract syntax parses, its predicates are checked, and the
-contract is then discarded -- nothing is evaluated, at compile time or at run
-time.  Nothing reaches CodeGen, so there is nowhere for E227.9's
-"not yet implemented" error to be raised; it starts with the commits that
-make a contract reach CodeGen.  The tests in this commit are parse-level
+**What a user meets here (E227.9, E259 (a)):** contracts are enabled only
+by an explicit `-fcontracts` (the driver's C++26 implication is
+`1170-p2900-base-codegen-handler`'s, the first commit whose code runs with
+the default semantic); contract syntax parses and its predicates are
+checked; and a compilation that generates code is rejected at the first
+contract assertion, by the scaffold above.  From `1060-p2900-base-sema-core`
+contracts are attached and its own scaffold rejects each one reaching code
+generation instead.  The tests in this commit are parse-level
 (`-fsyntax-only`, `-verify`) for that reason; the ones needing Sema's checks
 (result-name placement and shadowing, redeclarations, deleted, defaulted and
 virtual functions, instantiated predicates) are `1060-p2900-base-sema-core`'s,

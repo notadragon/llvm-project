@@ -14,7 +14,7 @@ Like the `query` facet this needs a run-time call into a user type, so it
 is emitted as a trampoline and its pointer travels in the violation
 descriptor -- which is what `getOrCreateDescriptorTable`'s `HasLocalHandler`
 parameter, present but always false since
-`1150-p2900-base-codegen-handler`, is for.
+`1170-p2900-base-codegen-handler`, is for.
 
 **`findLabelMethod` is the part to read, and it exists because CodeGen and
 Sema were answering the same question differently.**  Sema decides a facet
@@ -34,7 +34,7 @@ and emitting a wrong one is worse than not emitting the call.
 
 ## Compile gap
 Needs `4200-p3400-core` for the facet framework and
-`1150-p2900-base-codegen-handler` for the descriptor table.  Both precede
+`1170-p2900-base-codegen-handler` for the descriptor table.  Both precede
 it.
 
 `4280-p3400-facet-queryable` reuses `findLabelMethod` and the
@@ -62,3 +62,5 @@ program keeps running and the violation is handled, just by the wrong code.
 - clang/test/Contracts/p3400-label-handler-result-not-facet.cpp : *
 - libcxx/include/contracts : /^enum class violation_handled : int \{ not_handled = 0, handled = 1 \};$/
 - libcxx/modules/std/contracts.inc : /^  using std::contracts::violation_handled;$/
+- libcxx/src/support/contracts_runtime.ipp : /^  \/\/ P3400: an assertion with a label that has a local violation handler \(a$/
+- libcxx/include/__contracts/abi.h : /^  \/\/ P3400: the label's local violation handler\.$/, /^\/\/ P3400: a local violation handler\.  The second argument points to the$/

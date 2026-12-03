@@ -29,11 +29,10 @@ through it is lost, a coroutine postcondition that reads a destroyed frame
 `-verify` test.  Only counting what the handler saw distinguishes them from
 correct behaviour.
 
-The shape to know before reading them: four shared headers do the work.
-`contracts.h` and `contracts-runtime.h` give a test a violation handler
-that records rather than terminates, `event_sequence.h` makes evaluation
-*order* assertable, and `source-location.h` checks the location a violation
-reports.  A test that only asserted "the program aborted" would pass for
+The shape to know before reading them: shared headers do the work.
+`contracts-support.h` gives a test a violation handler that records rather
+than terminates, `event_sequence.h` makes evaluation *order* assertable, and
+`source-location.h` checks the location a violation reports.  A test that only asserted "the program aborted" would pass for
 the wrong reason most of the time, which is why so few of them do that.
 
 Three clusters are worth a reviewer's attention, each covering a question
@@ -66,22 +65,13 @@ contract fails `d2` alone.  Clang is correct on all of it; the file is the
 pin.
 
 ## Compile gap
-Depends on the whole of `1000`-`1160`.  Nothing to stub: these are test
-files, and nothing in the compiler refers to them.
-
-**The one thing that is not obvious:** they need a violation handler to
-call, so they depend on `2200-libcontracts`'s entry point existing -- and
-`2200-libcontracts` comes **after** this commit.  Standing alone, the same
-stub that `1150-p2900-base-codegen-handler` and `1160-p2900-base-libcxx`
-describe
-is what these link against, and with a stub they all fail, because
-observing the handler is the entire point of the commit.
-
-This is the one place in the base series where "independently buildable"
-and "independently *passing*" come apart, and the ordering is deliberate:
-putting `2200-libcontracts` ahead of this commit would place the runtime
-before the feature that needs it, which reads worse than a test commit
-waiting one commit for its runtime.
+Depends on the whole of `1000`-`1170`: a parser, Sema, CodeGen for every
+semantic (`1170-p2900-base-codegen-handler`) and the runtime the violation
+calls reach (`1165-p2900-base-libcxxabi`, libc++abi).  Nothing to stub:
+these are test files, and nothing in the compiler refers to them.  This
+commit ends the second half of S6 (S6b, DECISIONS.md E269 (a)), with
+`1170`; `violation_handler.pass.cpp`, libc++'s run test of the handler, is
+here for the same reason.
 
 ## Contents
 - clang/test/Contracts/Runnable/breathing-test.cpp : *
@@ -94,7 +84,6 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/contract-result-binding-mutation-class.cpp : *
 - clang/test/Contracts/Runnable/contract-result-binding-mutation.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind.cpp : *
-- clang/test/Contracts/Runnable/contracts-runtime.h : *
 - clang/test/Contracts/Runnable/contracts-support.h : #0, /^public:$/, /^   _DetectionMode detection_mode\(\) const noexcept;$/, /^struct _ContractViolationImpl \{$/, /^  std::source_location location = std::source_location::current\(\);$/, /^_DetectionMode contract_violation::detection_mode\(\) const noexcept \{ return __impl_\->mode; \}$/
 - clang/test/Contracts/Runnable/coroutine-contract-parameters.cpp : *
 - clang/test/Contracts/Runnable/decl.contracts.res.cpp : *
@@ -171,3 +160,4 @@ waiting one commit for its runtime.
 - clang/test/Contracts/redecl-unnamed-param-lambda-capture.cpp : #0
 - clang/test/Contracts/result-binding-lambda-capture.cpp : #0
 - clang/test/Contracts/matrix-notional-run*.cpp : *
+- libcxx/test/std/contracts/violation_handler.pass.cpp : *

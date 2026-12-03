@@ -9,9 +9,10 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 
 ## Rationale
 The library half of C++26 contracts: `<contracts>`,
-`std::contracts::contract_violation`, the default violation handler in
-`libcxx/src/contracts.cpp`, and everything needed for a new header to be a
-real libc++ header.
+`std::contracts::contract_violation`, `<__contracts/abi.h>` -- the wire
+format of the Itanium C++ Contracts ABI, which the compiler, libc++ and the
+runtime agree on -- and everything needed for a new header to be a real
+libc++ header.
 
 "Everything needed" is most of the file count and is not boilerplate.  A
 header that is not registered in `include/CMakeLists.txt`, the
@@ -62,23 +63,21 @@ Needs `1000-p2900-base-basic` for the semantic enumeration the library
 mirrors, and is compiled by a compiler that already has
 `1100-p2900-base-codegen`; both precede it.
 
-**The violation handler's entry point is not here.**  `contracts.cpp`
-defines the *default* handler and the `contract_violation` accessors; the
-`__cxa_` entry point the compiler emits a call to, and the ABI header the
-two sides agree on, are `2200-libcontracts`.  Standing alone, this links
-only if that entry point is stubbed, and `2200-libcontracts` replaces the
-stub.
+**The runtime is the next commit's.**  `contract_violation`'s accessors call
+`__cxa_find_field` and `invoke_default_contract_violation_handler` calls
+`__contract_invoke_default_handler`, which `1165-p2900-base-libcxxabi`
+defines in libc++abi; the two commits are one pull request (S6a,
+DECISIONS.md E269 (a)), and only its end has to build.  `<__contracts/abi.h>`
+names only P2900's kinds, semantics and fields, and P2900's entry points;
+each later paper adds its own.  The run test of the handler
+(`violation_handler.pass.cpp`) needs `observe` code generation and is
+`1180-p2900-base-tests`'s.
 
 `<contracts>`'s `contract_violation` here exposes the base accessors only.
 P3099's `comment()`, P3400's label queries and P4301's `report()` are each
 added by their own paper's commit, so the class grows over the series --
 which is also why `libcxx/include/contracts` appears in five entries rather
 than one.
-
-**Behaviour trap:** with the entry point stubbed, a violated contract calls
-a stub and returns.  Every `-fsyntax-only` test still passes, every
-`Runnable` test still links, and a precondition that must terminate the
-program silently does not.
 
 ## Contents
 - clang/test/Contracts/default-handler-noexcept.cpp : *
@@ -93,14 +92,15 @@ program silently does not.
 - libcxx/test/std/language.support/support.limits/support.limits.general/contracts.version.compile.pass.cpp : *
 - libcxx/modules/CMakeLists.txt : *
 - libcxx/modules/std.cppm.in : *
-- libcxx/src/CMakeLists.txt : *
-- libcxx/src/contracts.cpp : /^#include "\.\.\/include\/contracts"$/, @contracts, @__attribute__, @invoke_default_contract_violation_handler, @__contract_invoke_default_handler, /^void __default_violation_handler\(const contract_violation& violation\) \{$/, /^  \/\/ A location part or comment the violation leaves empty is left out$/, /^    default:$/, /^  std::fputc\('\\n', stderr\);$/, /^\} \/\/ end namespace$/, @namespace:0, @namespace:1
 - libcxx/test/libcxx/module_std.gen.py : *
 - libcxx/test/libcxx/transitive_includes/cxx26.csv : *
 - libcxx/test/libcxx/transitive_includes/cxx29.csv : *
 - libcxx/test/std/contracts/enums.compile.pass.cpp : *
-- libcxx/test/std/contracts/violation_handler.pass.cpp : *
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
 - libcxx/modules/std/contracts.inc : /^\/\/ \-\*\- C\+\+ \-\*\-$/, /^  using std::contracts::invoke_default_contract_violation_handler;$/, /^\} \/\/ namespace std::contracts$/
 - clang/test/Contracts/violation-handler-constexpr.cpp : *
+- libcxx/src/CMakeLists.txt : /^  contracts\.cpp$/
+- libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : #4:1, #5
+- libcxx/include/__contracts/abi.h : /^\/\/ Part of the LLVM Project, under the Apache License v2\.0 with LLVM Exceptions\.$/, /^namespace __cxxabiv1 \{$/, /^\/\/ The source location of an assertion\.  This has the layout of the data$/, /^enum __cxa_detection_mode_t : __UINT8_TYPE__ \{$/, /^\/\/ Vendor IDs \(4 bits, packed into the descriptor table header\)\.$/, /^\/\/ Descriptor data entry\.  For a standard field \(ID < 0x40\), 'offset' is a$/, /^\/\/ Descriptor table: which fields a data block has and where to find them\.$/, /^\/\/ Data block: one node of the chain describing a violation\.  The runtime walks$/, /^\/\/ Chain walking: walks the chain head to tail, looking in each block's$/, /^\/\/ Typed convenience: the value of a scalar field\.$/, /^\/\/ Typed convenience: the address of a structured field\.$/, /^\/\/ The entry points the compiler calls, and the default handler\.  Each entry$/, /^\/\/ The default contract\-violation handler: prints a diagnostic for the$/, /^\/\/ The universal entry points: the kind, semantic and detection mode are read$/, /^_LIBCPP_CONTRACTS_ENTRY_POINTS\(pre\)$/, /^\/\/ The ABI encodings of the std::contracts enumerations\.  Each has fixed$/, /^\}; \/\/ __cxa_assertion_kind_t$/, /^enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ \{$/, /^\}; \/\/ __cxa_evaluation_semantic_t$/, /^\/\/ Field IDs\.  Each ID identifies both a logical field and its encoding; the$/, /^  \/\/ Extended fields \(>= 0x40\): a direct pointer, not an offset\.$/, /^\} \/\/ extern "C"$/
+- libcxx/src/contracts.cpp : /^\/\/ Part of the LLVM Project, under the Apache License v2\.0 with LLVM Exceptions\.$/, /^using namespace std::contracts;$/, /^void std::contracts::invoke_default_contract_violation_handler\(const contract_violation\& violation\) noexcept \{$/

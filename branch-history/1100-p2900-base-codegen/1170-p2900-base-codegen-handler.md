@@ -1,5 +1,5 @@
 ---
-id: 1150-p2900-base-codegen-handler
+id: 1170-p2900-base-codegen-handler
 subject: '[clang][contracts][P2900] emit observe and enforce checks'
 depends: [1100-p2900-base-codegen]
 regenerates: []
@@ -70,6 +70,28 @@ fields' identifiers, which a label's facets supply (`4260`), and
 `emitContractDataBlock` hands the entry point the global block unless a
 later paper extends a stack copy of it.
 
+**The handler alias.**  A program's replacement of
+`::handle_contract_violation` is reached through a C-linkage alias,
+`__handle_contract_violation`, which `CodeGenModule` emits for a definition
+of it at global scope -- including inside a linkage specification or export
+block, whose redeclaration context is the translation unit (DECISIONS.md
+E267 (a)); the runtime calls the alias when the program defines it and its
+default handler otherwise.  It is here, with the first violation call that
+can reach a handler.
+
+**The language mode, and `__cpp_contracts`, arrive here.**  This is the
+first commit that generates code users can run with the default semantic
+(`enforce`), so it is where the driver starts enabling contracts for C++26
+and every later standard (`tools::wantsCxxContracts` asks the standard
+itself, and clang-cl's `/std:c++latest` and `/std:c++26preview` count as
+C++26), and where `__cpp_contracts` is first predefined (DECISIONS.md E259
+(a), E270 (a)).  Before it, `-fcontracts` must be given explicitly, and a
+translation unit cannot tell from the macro that contracts can be compiled.
+The tests are `contracts-std-versions.cpp`, `clang-cl-std-latest.cpp` and
+`ftm-base.cpp`.  The `contracts-libcxx` lit feature, which the tests that
+link and run a program require, is probed here too: before this commit no
+program with contracts can be run.
+
 ## Compile gap
 Needs `1100-p2900-base-codegen` for the emission path, the catch-all `try`
 and the shared trap block, and `1000-p2900-base-basic` for the detection
@@ -79,14 +101,11 @@ modes.  Both precede it.
 `observe` and `enforce`, and the two lines it rewrites in
 `emitCheckForSemantic`); this commit's own lines are what replace it.
 
-**The violation handler it calls does not exist yet.**
-`EmitCxaContractViolationCall` emits a call to the `__cxa_` entry point
-that `2200-libcontracts` provides; IR tests need nothing, but a program
-linking contracts here links only against a stub definition of that entry
-point, which `2200-libcontracts` replaces with the real runtime (DECISIONS.md
-E227.4 moves the entry points to libc++abi, in the same PR as this commit;
-until that work exists the stub stands in).  The declaration side needs
-nothing -- CodeGen emits the prototype itself.
+**The runtime it calls precedes it.**  `EmitCxaContractViolationCall`
+emits a call to a `__cxa_` entry point, which `1165-p2900-base-libcxxabi`
+defines in libc++abi, the end of the pull request before this one
+(DECISIONS.md E269 (a)).  The declaration side needs nothing -- CodeGen
+emits the prototype itself.
 
 `getOrCreateDescriptorTable` takes a `HasLocalHandler` parameter that is
 always `false` here.  The `true` path is P3400's local violation handler,
@@ -123,3 +142,10 @@ the start because threading it through later would touch every caller.
 - clang/test/Contracts/matrix-notional-codegen-O2-observe*.cpp : *
 - clang/test/Contracts/braced-init-narrowing-contract-codegen.cpp : *
 - clang/test/Contracts/constexpr-dtor-contracts-constant-destruction-codegen.cpp : *
+- clang/lib/Frontend/InitPreprocessor.cpp : #0:0, #0:3
+- clang/lib/Driver/ToolChains/CommonArgs.cpp : /^#include "clang\/Basic\/LangStandard\.h"$/, /^  \/\/ C\+\+26 and later enable contracts: ask the standard, so that a new one,$/
+- clang/test/Contracts/contracts-std-versions.cpp : *
+- clang/test/Contracts/clang-cl-std-latest.cpp : *
+- clang/test/Contracts/ftm-base.cpp : *
+- clang/lib/CodeGen/CodeGenModule.cpp : #8:0
+- clang/test/Contracts/lit.local.cfg : /^if all\($/

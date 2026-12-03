@@ -27,8 +27,10 @@ it; post one by cherry-picking its commit onto upstream.
 
 Each `S<n>` points at the last entry of that pull request, so the PR is the
 commits after `S<n-1>` up to `S<n>` (`S1`: after the last upstream fix).
-`1200-p2900-base-format` (clang-format, posted on its own) sits between `S6`
-and `S7`; `1690-base-open-bug-watch` (this fork's watch tests, not for
+S6 is two pull requests, `S6a` (the libc++abi runtime and `<contracts>`)
+and `S6b` (observe/enforce CodeGen and the end-to-end tests), DECISIONS.md
+E269.  `1200-p2900-base-format` (clang-format, posted on its own) sits
+between `S6b` and `S7`; `1690-base-open-bug-watch` (this fork's watch tests, not for
 posting) follows `S8`.
 
 - p2900-upstream/S1 : 1015-p2900-base-parse
@@ -36,6 +38,7 @@ posting) follows `S8`.
 - p2900-upstream/S3 : 1085-p2900-base-lambdas
 - p2900-upstream/S4 : 1090-p2900-base-sema-constexpr
 - p2900-upstream/S5 : 1100-p2900-base-codegen
-- p2900-upstream/S6 : 1180-p2900-base-tests
+- p2900-upstream/S6a : 1165-p2900-base-libcxxabi
+- p2900-upstream/S6b : 1180-p2900-base-tests
 - p2900-upstream/S7 : 1500-p4451
 - p2900-upstream/S8 : 1600-p3097
