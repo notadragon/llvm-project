@@ -178,12 +178,6 @@ foreach(proj IN LISTS LLVM_ENABLE_RUNTIMES)
     message(FATAL_ERROR "Runtime \"${proj}\" is not a supported runtime. Supported runtimes are: ${LLVM_SUPPORTED_RUNTIMES}")
   endif()
 endforeach()
-# libc++ has a hard build-time dependency on libcontracts, so enabling libcxx
-# enables libcontracts, here for the bootstrapping build and in
-# runtimes/CMakeLists.txt for the standalone runtimes build.
-if("libcxx" IN_LIST LLVM_ENABLE_RUNTIMES AND NOT "libcontracts" IN_LIST LLVM_ENABLE_RUNTIMES)
-  list(APPEND LLVM_ENABLE_RUNTIMES "libcontracts")
-endif()
 
 if ("flang" IN_LIST LLVM_ENABLE_PROJECTS)
   if (NOT "mlir" IN_LIST LLVM_ENABLE_PROJECTS)
