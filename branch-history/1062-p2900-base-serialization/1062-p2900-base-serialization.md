@@ -64,14 +64,14 @@ dereference at the read, not a diagnostic.  A test suite without a
 `.cppm` in it reports nothing.
 
 ## Contents
-- clang/include/clang/Serialization/ASTBitCodes.h : *
+- clang/include/clang/Serialization/ASTBitCodes.h : /^  \/\/\/ A ContractStmt record\.$/, /^  \/\/\/ A ContractResultBindingDecl record\.$/, /^  \/\/\/ A ContractSpecifierDecl record\.$/
 - clang/include/clang/Basic/DiagnosticASTKinds.td : #3, #4
 - clang/lib/AST/ODRDiagsEmitter.cpp : *
 - clang/lib/AST/ODRHash.cpp : #0, #1, #2:0, #2:2
-- clang/lib/Serialization/ASTCommon.cpp : *
-- clang/lib/Serialization/ASTReaderDecl.cpp : #0, #1, #2, #3, #4, #8, #9, #11
-- clang/lib/Serialization/ASTReaderStmt.cpp : #0, #1:0, #1:7, #2:0, #2:5, #2:8
-- clang/lib/Serialization/ASTWriterDecl.cpp : #0, #1, #2, #3, #7
+- clang/lib/Serialization/ASTCommon.cpp : /^  case Decl::ContractSpecifier:$/, /^  case Decl::ContractResultBinding:$/
+- clang/lib/Serialization/ASTReaderDecl.cpp : #2, #3, #4, #8, #9, /^  void VisitContractResultBindingDecl\(ContractResultBindingDecl \*RND\);$/, /^void ASTDeclReader::VisitContractResultBindingDecl\($/, /^  case DECL_CONTRACT_RESULT_BINDING:$/, /^  case DECL_CONTRACT_SPECIFIER:$/
+- clang/lib/Serialization/ASTReaderStmt.cpp : #0, /^void ASTStmtReader::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  \/\/ The recorded predicate text and presumed location \(CLANG\-950\)\.$/, /^    case STMT_CXX_CONTRACT: \{$/, /^      Shape\.NumAttrs = Record\[ASTStmtReader::NumStmtFields \+ 1\];$/, /^      break;$/
+- clang/lib/Serialization/ASTWriterDecl.cpp : #1, #2, #3, /^    void VisitContractResultBindingDecl\(ContractResultBindingDecl \*D\);$/, /^void ASTDeclWriter::VisitContractResultBindingDecl\($/
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
 - clang/test/Contracts/pch-contract-semantic.cpp : *
@@ -82,9 +82,9 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/test/Contracts/module-gmf-header-lambda-predicate.cpp : *
 - clang/test/Contracts/module-predicate-text-source-deleted.cpp : *
 - clang/test/Contracts/module-contract-lambda-exposure.cpp : *
-- clang/lib/Serialization/ASTWriterStmt.cpp : #0:0, #0:5, #0:12
 
 - clang/lib/Sema/SemaContract.cpp : @CheckMergedFunctionContracts
 - clang/lib/Sema/SemaModule.cpp : *
 - clang/lib/Serialization/ASTReader.cpp : *
 - clang/include/clang/Serialization/ASTReader.h : *
+- clang/lib/Serialization/ASTWriterStmt.cpp : /^void ASTStmtWriter::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  Record\.push_back\(S\->getAttrs\(\)\.size\(\)\);$/, /^  \/\/ The predicate's text and the assertion's presumed location, which the$/

@@ -526,19 +526,21 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   S->setCondition(Record.readExpr());
   if (S->hasResultName())
     S->setResultName(cast<DeclStmt>(Record.readStmt()));
-  if (S->hasMessage())
-    S->setMessage(Record.readExpr());
   AttrVec Attrs;
   Record.readAttributes(Attrs);
   assert(Attrs.size() == NumAttrs);
   ((void)NumAttrs);
   S->copyAttrs(Attrs);
+  if (Record.readInt())
+    S->setInvalid();
+
+  // P3099: the diagnostic message, and its evaluated text.
+  if (S->hasMessage())
+    S->setMessage(Record.readExpr());
   bool HasTM = Record.readInt();
   std::string TM = Record.readString();
   if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
-  if (Record.readInt())
-    S->setInvalid();
 
   // P3400: the label, the comment its facet produced, and the trampolines
   // of its local handler and query facets.
@@ -4718,8 +4720,9 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
           ContractBits.getNextBits(NumContractKindBits));
       ContractStmtShape Shape;
       Shape.HasResultName = ContractBits.getNextBit();
-      Shape.HasMessage = ContractBits.getNextBit();
       bool PredicateCanThrow = ContractBits.getNextBit();
+      // P3099: the diagnostic message.
+      Shape.HasMessage = ContractBits.getNextBit();
       // P3400: the label and its facets.
       Shape.HasLabel = ContractBits.getNextBit();
       bool HasLocalHandler = ContractBits.getNextBit();

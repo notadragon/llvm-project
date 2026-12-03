@@ -1670,16 +1670,16 @@ QualType CodeGenFunction::BuildFunctionArgList(GlobalDecl GD,
 }
 
 namespace {
-// P3098: postcondition captures are ordinary automatic locals, so their
-// destructor cleanups are already on the EHScopeStack in lexical order by
-// the time the prologue capture loop finishes. Pushing this cleanup right
-// after them means it runs (LIFO) before those destructors on every normal
-// exit path -- explicit return, implicit fallthrough, or an early return
-// buried in the body -- without restructuring FinishFunction/
-// EmitFunctionEpilog, which only runs once the captures would already have
-// been destroyed. Being normal-only, it does not run during exceptional
-// unwinding (the body-throws path must destroy captures without evaluating
-// predicates).
+// The postconditions are evaluated before the cleanups the prologue pushed:
+// the destruction of the parameters the callee destroys ([expr.call]; a
+// [[clang::trivial_abi]] class), and of any other object the prologue
+// creates. Their cleanups are already on the EHScopeStack by the time the
+// prologue finishes. Pushing this cleanup right after them means it runs
+// (LIFO) before them on every normal exit path -- explicit return, implicit
+// fallthrough, or an early return buried in the body -- without
+// restructuring FinishFunction/EmitFunctionEpilog, which only runs once they
+// have run. Being normal-only, it does not run during exceptional unwinding
+// (the body-throws path must destroy them without evaluating predicates).
 struct EmitPendingPostContracts final : EHScopeStack::Cleanup {
   void Emit(CodeGenFunction &CGF, Flags flags) override {
     const auto *FD = dyn_cast_or_null<FunctionDecl>(CGF.CurCodeDecl);
@@ -1786,36 +1786,40 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   // D4405: a virtual function's override pairs' obligations at entry.
   emitContractOverrideEntry();
 
-  // Emit preconditions and postcondition capture initializations in
-  // lexical order (P3098: captures are initialized at function entry).  A
-  // constructor or destructor variant that delegates to another evaluates
-  // none of them: the variant running the body does.
+  // Emit the preconditions in lexical order.  A constructor or destructor
+  // variant that delegates to another evaluates none of them: the variant
+  // running the body does.
   if (FD->hasContractsInEffect() && !structorVariantDelegates()) {
-    bool EmittedAnyCapture = false;
+    // Whether postcondition evaluation must be ordered ahead of cleanups the
+    // prologue pushed (EmitPendingPostContracts above).
+    bool PostsBeforePrologueCleanups = false;
     for (auto *CS : FD->contracts()) {
       if (CS->getContractKind() == ContractKind::Pre) {
         // A destructor's come later (EmitDestructorPreconditions).
         if (!isa<CXXDestructorDecl>(FD))
           EmitStmt(CS);
-      } else if (CS->getContractKind() == ContractKind::Post &&
-                 CS->hasCaptures()) {
+      }
+      // P3098: and the postcondition capture initializations, in lexical
+      // order with them: captures are initialized at function entry.  Once
+      // any capture is live, postcondition evaluation must be ordered ahead
+      // of that capture's destructor cleanup (all predicates, then destroy in
+      // reverse) rather than left to run whenever EmitFunctionEpilog happens
+      // to be reached, which is already after the captures have been
+      // destroyed.
+      if (CS->getContractKind() == ContractKind::Post && CS->hasCaptures()) {
         if (EmitPostconditionCaptures(
                 CS, CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr))
-          EmittedAnyCapture = true;
+          PostsBeforePrologueCleanups = true;
       }
     }
-    // P3098: once any capture is live, postcondition evaluation must be
-    // ordered ahead of that capture's destructor cleanup (all predicates,
-    // then destroy in reverse) rather than left to run whenever
-    // EmitFunctionEpilog happens to be reached, which is already after the
-    // captures have been destroyed. See EmitPendingPostContracts above.
-    // Contracts: likewise ahead of the parameters' destruction ([expr.call])
-    // when the callee destroys them -- a [[clang::trivial_abi]] class -- whose
-    // cleanups the prologue has pushed.
-    bool ParamCleanups = !FD->postconditions().empty() &&
-                         EHStack.stable_begin() != PrologueCleanupDepth &&
-                         !EHStack.containsOnlyNoopCleanups(PrologueCleanupDepth);
-    if (EmittedAnyCapture || ParamCleanups) {
+    // Ahead of the parameters' destruction ([expr.call]) when the callee
+    // destroys them -- a [[clang::trivial_abi]] class -- whose cleanups the
+    // prologue has pushed.
+    if (!FD->postconditions().empty() &&
+        EHStack.stable_begin() != PrologueCleanupDepth &&
+        !EHStack.containsOnlyNoopCleanups(PrologueCleanupDepth))
+      PostsBeforePrologueCleanups = true;
+    if (PostsBeforePrologueCleanups) {
       EHStack.pushCleanup<EmitPendingPostContracts>(NormalCleanup);
       PostContractsHandledByPrologueCleanup = true;
     }

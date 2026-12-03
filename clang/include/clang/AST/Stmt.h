@@ -920,6 +920,7 @@ protected:
     LLVM_PREFERRED_TYPE(ContractKind)
     unsigned ContractKind : 2;
 
+    // P3099: whether the assertion has a diagnostic message.
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasMessage : 1;
 

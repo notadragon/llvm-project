@@ -1051,23 +1051,36 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
   StringRef SlashStd = Args.getLastArgValue(options::OPT__SLASH_std);
   if (SlashStd == "c++latest" || SlashStd == "c++26preview")
     return true;
-  // Any per-paper C++ contracts sub-flag implies -fcontracts, unless a later
-  // -fno- form cancels it.  The C-only -fcontracts-p4299 is deliberately
-  // excluded.
-  static const std::pair<options::ID, options::ID> SubFlags[] = {
-      {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
-      {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
-      {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
-      {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
-      {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
-      {options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400},
-      {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
-      {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
-      {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
-      {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
-      {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
-      {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
-  };
+  // An option for an extension of C++ contracts implies -fcontracts, unless
+  // a later -fno- form cancels it: each one's pair a line of its own.
+  static const std::initializer_list<std::pair<options::ID, options::ID>>
+      SubFlags = {
+          // P3097
+          {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
+          // P3098
+          {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
+          // P3099
+          {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
+          // P3100
+          {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
+          // P3290
+          {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
+          // P3400
+          {options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400},
+          // P3850, the umbrella
+          {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
+          // P4283
+          {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
+          // P4298
+          {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
+          // P4299 is C-only (-fcontracts-p4299), so it is not here.
+          // P4301
+          {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
+          // P4405
+          {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
+          // P4451
+          {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
+      };
   for (const auto &[Pos, Neg] : SubFlags)
     if (Args.hasFlag(Pos, Neg, false))
       return true;
@@ -1102,17 +1115,19 @@ bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
   // unused" warning, as the compile step does.
   if (linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args))
     return true;
+  // P4299: C contracts.
   if (wantsCContracts(Args))
     return true;
   // P3100 routes sanitizer reports to the contract-violation handler in C as
   // well, whenever a sanitizer is enabled.  -fcontracts-p3850 implies
   // -fcontracts-p3100, and either reaches -cc1 only with the C++ contracts
   // options (wantsCxxContracts).
-  if (!wantsCxxContracts(Args))
-    return false;
-  return hasContractsPaperFlag(Args, options::OPT_fcontracts_p3100,
-                               options::OPT_fno_contracts_p3100) &&
-         TC.getSanitizerArgs(Args).hasAnySanitizer();
+  if (wantsCxxContracts(Args) &&
+      hasContractsPaperFlag(Args, options::OPT_fcontracts_p3100,
+                            options::OPT_fno_contracts_p3100) &&
+      TC.getSanitizerArgs(Args).hasAnySanitizer())
+    return true;
+  return false;
 }
 
 bool tools::isTLSDESCEnabled(const ToolChain &TC,

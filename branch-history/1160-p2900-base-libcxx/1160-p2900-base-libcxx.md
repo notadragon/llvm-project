@@ -81,10 +81,9 @@ program silently does not.
 
 ## Contents
 - clang/test/Contracts/default-handler-noexcept.cpp : *
-- libcxx/include/CMakeLists.txt : *
-- libcxx/include/assert.h : *
-- libcxx/include/contracts : /#ifndef _LIBCPP_CONTRACTS/, @controls:1, @_LIBCPP_PUSH_MACROS, @_LIBCPP_POP_MACROS, @contracts, @char, @__UINT16_TYPE__, @detection_mode, @evaluation_semantic_set:0, @evaluation_semantic_set:2, @private:1, @public, @handled, @contract_violation, /__cxa_contract_data_block\* __chain_/, /^_LIBCPP_BEGIN_NAMESPACE_STD$/, /^#  endif \/\/ __cpp_lib_contracts_api/, /^_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS$/, /^_LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS$/, /__can_throw=\*\/true/, @__p4451:1, @_LIBCPP_END_NAMESPACE_STD:0
-- libcxx/include/module.modulemap.in : *
+- libcxx/include/CMakeLists.txt : #1, #3
+- libcxx/include/contracts : /#ifndef _LIBCPP_CONTRACTS/, @char, @detection_mode, /__cxa_contract_data_block\* __chain_/, /^_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS$/, /^_LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS$/, @__p4451:1, @contracts:0, @_LIBCPP_BEGIN_NAMESPACE_STD:0, @char:0, @__UINT16_TYPE__:0, @_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS:0, @contract_violation:0, @public:0, /^\/\/ Each extension's declarations follow, under the condition that makes them$/, @contracts:0, @contracts:4, @_LIBCPP_PUSH_MACROS:1, @char:0, @char:4, @__UINT16_TYPE__:0, @__UINT16_TYPE__:4, @contract_violation:0, @public:0, @public:3, @public:5, /^#endif \/\/ _LIBCPP_CONTRACTS$/, @_LIBCPP_BEGIN_NAMESPACE_STD:0, @_LIBCPP_BEGIN_NAMESPACE_STD:1, /^\/\/ No declaration of ::handle_contract_violation: no standard library header$/
+- libcxx/include/module.modulemap.in : #1
 - libcxx/include/source_location : *
 - libcxx/include/version : *
 - libcxx/utils/generate_feature_test_macro_components.py : *
@@ -95,14 +94,12 @@ program silently does not.
 - libcxx/modules/CMakeLists.txt : *
 - libcxx/modules/std.cppm.in : *
 - libcxx/src/CMakeLists.txt : *
-- libcxx/src/contracts.cpp : *
-- libcxx/test/extensions/libcxx/no_assert_include.gen.py : *
+- libcxx/src/contracts.cpp : /^#include "\.\.\/include\/contracts"$/, @contracts, @__attribute__, @invoke_default_contract_violation_handler, @__contract_invoke_default_handler, /^void __default_violation_handler\(const contract_violation& violation\) \{$/, /^  \/\/ A location part or comment the violation leaves empty is left out$/, /^    default:$/, /^  std::fputc\('\\n', stderr\);$/, /^\} \/\/ end namespace$/, @namespace:0, @namespace:1
 - libcxx/test/libcxx/module_std.gen.py : *
 - libcxx/test/libcxx/transitive_includes/cxx26.csv : *
 - libcxx/test/libcxx/transitive_includes/cxx29.csv : *
 - libcxx/test/std/contracts/enums.compile.pass.cpp : *
 - libcxx/test/std/contracts/violation_handler.pass.cpp : *
-- libcxx/test/std/header_inclusions.gen.py : *
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
-- libcxx/modules/std/contracts.inc : /^\/\/ Part of the LLVM Project, under the Apache License v2\.0 with LLVM Exceptions\.$/, /^  \/\/ Also the nothrow_t overloads, whichever namespace declares them\.$/
+- libcxx/modules/std/contracts.inc : /^\/\/ \-\*\- C\+\+ \-\*\-$/, /^  using std::contracts::invoke_default_contract_violation_handler;$/, /^\} \/\/ namespace std::contracts$/

@@ -144,10 +144,21 @@ TEST_F(RegistryTest, CanConstructNoArgs) {
 
 TEST_F(RegistryTest, ContractMatchers) {
   for (StringRef Name :
-       {"contractStmt", "contractSpecifierDecl", "contractResultBindingDecl",
-        "postconditionCaptureDecl", "hasContractSpecifier", "hasAnyContract",
-        "hasResultName", "forEachContract", "isPrecondition", "isPostcondition",
-        "isContractAssert", "hasFunctionContracts"})
+       {
+           "contractStmt",
+           "contractSpecifierDecl",
+           "contractResultBindingDecl",
+           "hasContractSpecifier",
+           "hasAnyContract",
+           "hasResultName",
+           "forEachContract",
+           "isPrecondition",
+           "isPostcondition",
+           "isContractAssert",
+           "hasFunctionContracts",
+           // P3098: the postcondition capture matcher.
+           "postconditionCaptureDecl",
+       })
     EXPECT_TRUE(lookupMatcherCtor(Name).has_value()) << Name.str();
 
   Matcher<Decl> Value =
@@ -160,6 +171,7 @@ TEST_F(RegistryTest, ContractMatchers) {
                                    /*ExpectMatch=*/false,
                                    {"-std=c++26", "-fcontracts"}));
 
+  // P3098: the postcondition capture matcher.
   Matcher<Decl> Capture =
       constructMatcher("postconditionCaptureDecl",
                        constructMatcher("hasName", StringRef("old")))

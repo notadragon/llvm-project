@@ -1,5 +1,6 @@
-Tests for C++26 contracts (P2900) and the extensions this branch implements
-(P3097, P3098, P3099, P3100, P3290, P3400, P3595, P4283, P4298, P4299, P4301).
+Tests for C++26 contracts (P2900).
+The extensions this branch implements are tested here too (P3097, P3098,
+P3099, P3100, P3290, P3400, P3595, P4283, P4298, P4299, P4301).
 
 Layout
   *.cpp, *.c   Compile-only tests (-verify, FileCheck on IR or AST), and
@@ -38,7 +39,8 @@ Conventions
   * A run test that expects termination checks that its handler ran (a marker
     on stderr, matched by FileCheck), so that some other trap cannot pass it.
   * A run test reports a failed check with __builtin_abort() (or a non-zero
-    exit), never assert(): -DNDEBUG removes it, and P3290 turns it into a
-    contract assertion whose semantic and handler the test may be changing.
+    exit), never assert(): -DNDEBUG removes it, and the assert integration
+    turns it into a contract assertion whose semantic and handler the test
+    may be changing.
   * A test that mirrors one in the GCC fork names it in a comment
     ("GCC mirror: g++.dg/contracts/cpp26/...").

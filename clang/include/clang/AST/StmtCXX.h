@@ -1114,6 +1114,7 @@ class SemaContractHelper;
 /// that adding one changes no signature.
 struct ContractStmtParts {
   DeclStmt *ResultName = nullptr;
+  // P3099: the diagnostic message.
   Expr *Message = nullptr;
   ArrayRef<const Attr *> Attrs;
   // P3400: the label, an assertion-control expression.
@@ -1132,6 +1133,7 @@ struct ContractStmtParts {
 /// allocates for an AST reader to fill in.
 struct ContractStmtShape {
   bool HasResultName = false;
+  // P3099: the diagnostic message.
   bool HasMessage = false;
   unsigned NumAttrs = 0;
   // P3400: the label.
@@ -1189,7 +1191,9 @@ private:
   /// The number of sub-statements an assertion of shape \p Shape holds: the
   /// predicate, and each optional part that is present.
   static unsigned numSubStmts(const ContractStmtShape &Shape) {
-    unsigned N = 1 + Shape.HasResultName + Shape.HasMessage;
+    unsigned N = 1 + Shape.HasResultName;
+    // P3099: the diagnostic message.
+    N += Shape.HasMessage;
     // P3400: the label.
     N += Shape.HasLabel;
     // P3098: the captures.
@@ -1203,6 +1207,7 @@ private:
   static ContractStmtShape shapeOf(const ContractStmtParts &Parts) {
     ContractStmtShape Shape;
     Shape.HasResultName = Parts.ResultName != nullptr;
+    // P3099: the diagnostic message.
     Shape.HasMessage = Parts.Message != nullptr;
     Shape.NumAttrs = Parts.Attrs.size();
     // P3400: the label.
@@ -1218,6 +1223,7 @@ private:
   ContractStmtShape getShape() const {
     ContractStmtShape Shape;
     Shape.HasResultName = ContractStmtBits.HasResultName;
+    // P3099: the diagnostic message.
     Shape.HasMessage = ContractStmtBits.HasMessage;
     Shape.NumAttrs = NumAttrs;
     // P3400: the label.
@@ -1258,9 +1264,8 @@ private:
   unsigned RecordedColumn = 0;
   bool HasRecordedSource = false;
 
-  // The message as a string (ASTContext storage): a message that is not a
-  // string literal, evaluated, or what P3400's compute_message facet
-  // produced.
+  // P3099: the message as a string (ASTContext storage): a message that is
+  // not a string literal, evaluated.
   StringRef TransformedMessage;
 
   // Whether this assertion is invalid: its predicate or its result name
@@ -1367,7 +1372,8 @@ private:
     Captures,
     ResultName,
     Cond,
-    Message
+    // P3099: the diagnostic message.
+    Message,
   };
 
   unsigned getSubStmtIndex(SubStmtKind K) const {
@@ -1389,7 +1395,10 @@ private:
     I += ContractStmtBits.HasResultName;
     if (K == SubStmtKind::Cond)
       return I;
-    return I + 1;
+    // P3099: the diagnostic message follows the predicate.
+    if (K == SubStmtKind::Message)
+      return I + 1;
+    llvm_unreachable("unknown contract sub-statement");
   }
 
   Stmt *&getSubStmt(SubStmtKind K) { return getSubStmts()[getSubStmtIndex(K)]; }
@@ -1404,6 +1413,7 @@ private:
     getSubStmt(SubStmtKind::Cond) = E;
   }
 
+  // P3099: the diagnostic message.
   void setMessage(Expr *E) {
     assert(ContractStmtBits.HasMessage && "no message slot");
     getSubStmt(SubStmtKind::Message) = E;
@@ -1438,9 +1448,10 @@ private:
   void initBits(ContractKind CK, const ContractStmtShape &Shape) {
     ContractStmtBits.ContractKind = static_cast<unsigned>(CK);
     ContractStmtBits.HasResultName = Shape.HasResultName;
-    ContractStmtBits.HasMessage = Shape.HasMessage;
     ContractStmtBits.PredicateCanThrow = true;
     NumAttrs = Shape.NumAttrs;
+    // P3099: the diagnostic message.
+    ContractStmtBits.HasMessage = Shape.HasMessage;
     // P3400: the label, and its local handler and query facets.
     ContractStmtBits.HasLabel = Shape.HasLabel;
     ContractStmtBits.HasLocalHandler = false;
@@ -1491,6 +1502,7 @@ public:
     return const_cast<ContractStmt *>(this)->getCond();
   }
 
+  /// P3099: the diagnostic message.
   bool hasMessage() const { return ContractStmtBits.HasMessage; }
 
   Expr *getMessageExpr() {
@@ -1545,9 +1557,9 @@ public:
   unsigned getRecordedLine() const { return RecordedLine; }
   unsigned getRecordedColumn() const { return RecordedColumn; }
 
-  /// The message as a string, once evaluated (see TransformedMessage).  Set
-  /// but empty is a result: test for having been set, not for being
-  /// non-empty.
+  /// P3099: the message as a string, once evaluated (see
+  /// TransformedMessage).  Set but empty is a result: test for having been
+  /// set, not for being non-empty.
   bool hasTransformedMessage() const {
     return TransformedMessage.data() != nullptr;
   }
@@ -1763,13 +1775,11 @@ public:
   /// Return the predicate source text (for contract_violation::comment()).
   std::string getComment(const ASTContext &Ctx) const;
 
-  /// Return the user-provided diagnostic message text, or empty string
-  /// if none. Checks syntactic message first, then ContractMessageAttr.
+  /// The message the user supplied for this assertion, which diagnostics of
+  /// its violation show and the violation object carries, or the empty
+  /// string if none.  A standard contract assertion has none; a message is
+  /// an extension, and each kind of message is a statement of its own here.
   std::string getUserMessage(const ASTContext &Ctx) const;
-
-  /// Return the message for the violation info struct.
-  /// Returns user message if present, otherwise the source text.
-  std::string getMessage(const ASTContext &Ctx) const;
 
   /// Return the kind of the contract: pre, post, contract_assert, or implicit.
   ContractKind getContractKind() const {

@@ -4712,11 +4712,10 @@ public:
 ///     a bare array of statements, and all of it would have to be
 ///     reimplemented on FunctionDecl.
 /// \li It owns declarations. A postcondition's result name
-/// (ContractResultBindingDecl)
-///     and P3098's postcondition captures (PostconditionCaptureDecl) are
-///     declared while parsing the specifier and outlive the individual
-///     statement; the sequence's first result name is the one constant
-///     evaluation and codegen describe the return value with.
+///     (ContractResultBindingDecl) is declared while parsing the specifier
+///     and outlives the individual statement; the sequence's first result
+///     name is the one constant evaluation and codegen describe the return
+///     value with.
 /// \li It has declaration state of its own: invalidity (each contract
 ///     decides its own, and the sequence is invalid if one of them is, or if
 ///     it was matched against an invalid one), whether it is still
@@ -4726,8 +4725,7 @@ public:
 ///     rather than a list to walk.
 ///
 /// The extensions built on top of this reinforce the split rather than
-/// challenge it: a message (P3099), a label (P3400), a requires-clause
-/// (P4283) and captures (P3098) are all per-assertion and live on
+/// challenge it: what one adds to an assertion is per-assertion and lives on
 /// ContractStmt, while matching, instantiation and serialization stay
 /// sequence-level and live here. What this node is *not* is a DeclContext.
 class ContractSpecifierDecl final
@@ -4803,6 +4801,7 @@ public:
         [](ContractResultBindingDecl *R) { return R != nullptr; });
   }
 
+  /// P3098: whether a postcondition in this sequence has captures.
   bool hasCaptures() const;
 
   /// Returns true if this function contract sequence contains result names &

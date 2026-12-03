@@ -127,15 +127,15 @@ end-to-end ones are `1180-p2900-base-tests`.
 
 ## Contents
 - clang/include/clang/Basic/DiagnosticParseKinds.td : #0:4
-- clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #10, #11, #12, #13, #14, #14:0, #14:3, #14:5, #14:8
+- clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #13, #14, #14:0, #14:3, #14:5, #14:8
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/lib/Parse/CMakeLists.txt : *
 - clang/lib/Parse/ParseCXXInlineMethods.cpp : *
-- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ContractKind, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseContractOpenParen, @ParseContractResultName, @ParseContractPredicateAndFinish, @ParseLexedFunctionCont*, @LateParseFunctionContractSpecifier:0, @LateParseFunctionContractSpecifier:3, @LateParseFunctionContractSpecifierSeq, @ParseContractAssertStatement:0, @ParseContractAssertStatement:3, @ParseFunctionContractSpecifier:0, @ParseFunctionContractSpecifier:3, @DiagnoseContractKeywordCompat:0, @DiagnoseContractKeywordCompat:2, @getContractKeywordStr:0, @getContractKeywordStr:2, @LateParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:7, @ParseContractAssertStatement:5
-- clang/lib/Parse/ParseDecl.cpp : #0, #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12
-- clang/lib/Parse/ParseDeclCXX.cpp : #0, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18
-- clang/lib/Parse/ParseStmt.cpp : *
-- clang/lib/Parse/Parser.cpp : *
+- clang/lib/Parse/ParseContracts.cpp : /ParseContracts.cpp - C\+\+ Contracts Parsing/, @clang, @ParseContractSpecifier*, @DiagnoseUnattachedLate*, @ParseContractOpenParen, @ParseContractResultName, @ParseLexedFunctionCont*, @LateParseFunctionContractSpecifier:0, @LateParseFunctionContractSpecifier:3, @LateParseFunctionContractSpecifierSeq, @ParseContractAssertStatement:0, @ParseContractAssertStatement:3, @ParseFunctionContractSpecifier:0, @ParseFunctionContractSpecifier:3, @getContractKeywordStr:0, @getContractKeywordStr:2, @LateParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:5, @ParseFunctionContractSpecifier:7, @ParseContractAssertStatement:5, /^std::optional<ContractKind>$/, /^  \/\/ contract_assert is a keyword only where it is enabled \-\- C\+\+26 and later,$/, /^\/\/\/ Contracts are a C\+\+26 feature, so each use of a standard spelling \-\-$/, /^  if \(!II \|\| II\->getName\(\)\.starts_with\("__"\)\)$/, /^  DiagCompat\(T, diag_compat::contract_assertions\) << Index;$/, /^\/\/\/ Parse a contract assertion's predicate and the closing '\)' that \\p T$/, /^  SourceLocation EndLoc = Tok\.getLocation\(\);$/
+- clang/lib/Parse/ParseDecl.cpp : #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, /^  \/\/ In a trailing\-return type, a function\-contract\-specifier \(pre\/post\) can$/
+- clang/lib/Parse/ParseDeclCXX.cpp : #0, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17, #18
+- clang/lib/Parse/ParseStmt.cpp : /^                                          uint64_t ScopeFlags\) \{$/, /^  uint64_t ScopeFlags = Scope::SwitchScope;$/, /^  case tok::kw_contract_assert: \/\/ C\+\+26 contract\-assert\-statement$/, /^    \/\/ An attribute\-specifier\-seq before the keyword appertains to the$/, /^    Res = ParseContractAssertStatement\(\);$/
+- clang/lib/Parse/Parser.cpp : /^\/\/ Every Parser\-side carrier of a scope\-flag set must be at least as wide as$/, /^Parser::ParseScopeFlags::ParseScopeFlags\(Parser \*Self, uint64_t ScopeFlags,$/, /^  Ident_pre = nullptr;$/, /^  \/\/ Replay the late\-parsed contract specifiers of a C\+\+ function, which$/, /^  if \(!D\.getLateParsedContracts\(\)\.empty\(\) && ReplayContracts\) \{$/
 - clang/test/Contracts/alternative-keywords.cpp : *
 - clang/test/Contracts/contract-complete-class-late-parse.cpp : *
 - clang/test/Contracts/contract-declarator-positions.cpp : *

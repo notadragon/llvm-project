@@ -3422,11 +3422,12 @@ public:
   bool CheckTerminatingSpecifier(SourceLocation Loc, bool IsName, bool Global,
                                  ArrayRef<IdentifierLoc> Names, Scope *S);
 
+  /// P3098: a postcondition capture named \p Id, initialized by \p Init.
   Decl *ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
                                   IdentifierInfo *Id, Expr *Init,
                                   bool IsPackExpansion);
-  /// The type of a postcondition init-capture (P3098) initialized by \p
-  /// Init, deduced as `auto' would be.
+  /// The type of a postcondition init-capture initialized by \p Init,
+  /// deduced as `auto' would be.
   QualType deducePostconditionCaptureType(const Expr *Init);
   void ActOnFinishPostconditionCaptures(Scope *S, ArrayRef<Decl *> Captures);
 
@@ -3440,7 +3441,8 @@ public:
   StmtResult BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                Expr *Cond, const ContractStmtParts &Parts);
 
-  /// Populate a ContractStmt's label-facet and P3595 dynamic-selection state.
+  /// P3400: populate a ContractStmt's label-facet and P3595
+  /// dynamic-selection state.
   /// Shared by the primary-parse and template-instantiation paths (both via
   /// BuildContractStmt); must only be called in a non-dependent context, where
   /// the label type and any config resolution are concrete.
@@ -3493,10 +3495,10 @@ public:
       const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
       const TemplateArgumentListInfo *TemplateArgs);
 
-  /// Whether name lookup goes through the using-directive \p UD here: it is
-  /// visible, and it is not a contract_control directive (P3400) outside an
-  /// assertion-control expression, which is the only place one nominates its
-  /// namespace, for qualified lookup as for unqualified.
+  /// P3400: whether name lookup goes through the using-directive \p UD
+  /// here: it is visible, and it is not a contract_control directive outside
+  /// an assertion-control expression, which is the only place one nominates
+  /// its namespace, for qualified lookup as for unqualified.
   bool isUsingDirectiveInEffect(const UsingDirectiveDecl *UD);
 
   /// Whether \p FD declares the replaceable contract-violation handler,
@@ -3511,9 +3513,9 @@ public:
 
   /// Give \p FD the contracts \p Transform makes of \p Contracts, which
   /// belong to the specifier at \p Loc: each one transformed, an invalid
-  /// placeholder for one that cannot be, and nothing for one an unsatisfied
-  /// P4283 requires-clause discards.  With every contract discarded, \p FD
-  /// has none.  Returns the new specifier, or null.
+  /// placeholder for one that cannot be, and nothing for one the transform
+  /// discards (a null result that is not an error).  With every contract
+  /// discarded, \p FD has none.  Returns the new specifier, or null.
   ContractSpecifierDecl *SetTransformedContracts(
       FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
       llvm::function_ref<StmtResult(ContractStmt *)> Transform);
@@ -3532,10 +3534,10 @@ public:
   Expr *BuildInvalidContractCondition(SourceLocation Begin,
                                       SourceLocation End);
 
-  /// Build one element of the expansion of the postcondition capture pack
-  /// \p Pattern: a capture of type \p Type, copy-initialized from \p Init
-  /// when it has one, as a single capture is instantiated.  Null after a
-  /// diagnostic.
+  /// P3098: build one element of the expansion of the postcondition capture
+  /// pack \p Pattern: a capture of type \p Type, copy-initialized from \p
+  /// Init when it has one, as a single capture is instantiated.  Null after
+  /// a diagnostic.
   PostconditionCaptureDecl *
   BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
                                     QualType Type, ExprResult Init);
@@ -3592,7 +3594,7 @@ public:
   /// (not its body) if it is still carrying the dependent pattern copy.
   /// Idempotent.
   ///
-  /// A virtual function needs this for a second reason: under P3097 its
+  /// P3097: a virtual function needs this for a second reason: its
   /// interface contracts are checked by a contract wrapper around the vtable
   /// dispatch, so they must exist as a non-dependent specifier even when the
   /// function's own definition is never instantiated (e.g. an inline virtual

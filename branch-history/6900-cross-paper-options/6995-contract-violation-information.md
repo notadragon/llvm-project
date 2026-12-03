@@ -64,7 +64,6 @@ None.
 - clang/lib/AST/ASTContext.cpp : /-fcontract-violation-information=none: the record carries an empty$/
 - clang/lib/Headers/contracts.h : #0:1
 - libcxx/include/__cassert/assert_contract.h : #0:1
-- libcxx/include/contracts : @controls:2
 - clang/docs/UsersManual.md : #0
 - clang/test/Contracts/contract-violation-information-*.cpp : *
 - clang/test/Contracts/contract-violation-information-*.c : *
@@ -72,4 +71,5 @@ None.
 - clang/test/Contracts/Runnable/p3100-violation-information-*.cpp : *
 - clang/test/Contracts/Runnable/p3290-api-violation-information-*.cpp : *
 - clang/test/Contracts/C/c-violation-information-*.c : *
-- clang/include/clang/Basic/LangOptions.def : #0:14
+- clang/include/clang/Basic/LangOptions.def : /^LANGOPT\(ContractViolationInformationNone, 1, 0, NotCompatible, "\-fcontract\-violation\-information=none: contract\-violation records carry no location, comment or message"\)$/
+- libcxx/include/contracts : @controls:2

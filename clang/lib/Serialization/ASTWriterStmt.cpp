@@ -510,8 +510,9 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBits(S->ContractStmtBits.ContractKind,
                              /*BitsWidth=*/NumContractKindBits);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
-  CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  // P3099: the diagnostic message.
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
   // P3400: the label and its facets.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLabel);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasLocalHandler);
@@ -529,12 +530,14 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   Record.AddStmt(S->getCond());
   if (S->hasResultName())
     Record.AddStmt(S->getContractResultBindingDeclStmt());
+  Record.AddAttributes(S->getAttrs());
+  Record.push_back(S->isInvalid());
+
+  // P3099: the diagnostic message, and its evaluated text.
   if (S->hasMessage())
     Record.AddStmt(S->getMessageExpr());
-  Record.AddAttributes(S->getAttrs());
   Record.push_back(S->hasTransformedMessage());
   Record.AddString(S->getTransformedMessage());
-  Record.push_back(S->isInvalid());
 
   // P3400: the label, the comment its facet produced, and the trampolines
   // of its local handler and query facets.

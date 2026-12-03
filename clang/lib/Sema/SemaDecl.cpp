@@ -2238,9 +2238,8 @@ void Sema::DiagnoseUnusedDecl(const NamedDecl *D, DiagReceiverTy DiagReceiver) {
   DiagReceiver(DiagLoc, PDiag(DiagID) << D << Hint << SourceRange(DiagLoc));
 }
 
-/// Whether \p PVD is named in its function's contract assertions: in a
-/// predicate, or in a P3098 capture's initializer.  Those may be another
-/// declaration's, naming that declaration's parameters.
+/// Whether \p PVD is named anywhere in its function's contract assertions.
+/// Those may be another declaration's, naming that declaration's parameters.
 static bool isParamNamedInContracts(const ParmVarDecl *PVD) {
   const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
   if (!FD)

@@ -111,9 +111,8 @@ struct SharedEnforceBlock {
     CGF.Builder.SetInsertPoint(This.Block);
     This.IncomingPHI = CGF.Builder.CreatePHI(CGF.VoidPtrTy, 4);
 
-    CGF.EmitCxaContractViolationCall(
-        Kind, Enforce, PredicateFailed, This.IncomingPHI,
-        /*IsNoExcept=*/false, /*IsPostCapture=*/false);
+    CGF.EmitCxaContractViolationCall(Kind, Enforce, PredicateFailed,
+                                     This.IncomingPHI);
     CGF.Builder.CreateUnreachable();
     CGF.Builder.ClearInsertionPoint();
     CGF.Builder.restoreIP(SavedIP);
@@ -272,29 +271,28 @@ CodeGenFunction::GetSharedContractViolationTrapBlock(bool Create) {
 // -------------------------------------------------------------------
 
 // Map (kind, semantic, mode) to the entry point name string.
-static std::string GetCxaEntryPointName(ContractKind Kind,
-                                        ContractEvaluationSemantic Semantic,
-                                        ContractDetectionMode Mode,
-                                        bool IsPostCapture, bool IsNoExcept) {
-  const char *KindStr;
-  if (IsPostCapture) {
-    KindStr = "post_capture";
-  } else {
-    switch (Kind) {
-    case ContractKind::Pre:
-      KindStr = "pre";
-      break;
-    case ContractKind::Post:
-      KindStr = "post";
-      break;
-    case ContractKind::Assert:
-      KindStr = "assert";
-      break;
-    case ContractKind::Implicit:
-      KindStr = "implicit";
-      break;
-    }
+static std::string GetCxaEntryPointName(
+    ContractKind Kind, ContractEvaluationSemantic Semantic,
+    ContractDetectionMode Mode,
+    const ContractViolationCallExtras &Extras) {
+  const char *KindStr = nullptr;
+  switch (Kind) {
+  case ContractKind::Pre:
+    KindStr = "pre";
+    break;
+  case ContractKind::Post:
+    KindStr = "post";
+    break;
+  case ContractKind::Assert:
+    KindStr = "assert";
+    break;
+  case ContractKind::Implicit:
+    KindStr = "implicit";
+    break;
   }
+  // P3098: a postcondition capture's violation has an entry point of its own.
+  if (Extras.IsPostCapture)
+    KindStr = "post_capture";
 
   const char *SemStr;
   switch (Semantic) {
@@ -316,28 +314,24 @@ static std::string GetCxaEntryPointName(ContractKind Kind,
 
   const char *ModeStr = Mode == PredicateFailed ? "pf" : "ex";
 
-  return (llvm::Twine("__cxa_contract_violation_") + KindStr + "_" + SemStr +
-          "_" + ModeStr + (IsNoExcept ? "_noexcept" : ""))
-      .str();
+  std::string Name = (llvm::Twine("__cxa_contract_violation_") + KindStr +
+                      "_" + SemStr + "_" + ModeStr)
+                         .str();
+  // P4298: the noexcept semantics' entry points.
+  if (isNoexceptContractSemantic(Semantic))
+    Name += "_noexcept";
+  return Name;
 }
 
-// Get or create the per-TU descriptor table global constant.
-// Basic layout (3 entries): source_location, comment, message
+// Get or create the per-TU descriptor table global constant \p Name.
+// Basic layout (3 entries): source_location, comment, message, then one
+// pointer-sized field for each of \p ExtraFieldIDs, in order.
 // The descriptor table is a packed struct matching __cxa_descriptor_table_t:
 //   header (1 byte), num_entries (1 byte), field_ids[N], padding, offsets[N]
-static llvm::Constant *getOrCreateDescriptorTable(CodeGenModule &CGM,
-                                                  bool HasLocalHandler,
-                                                  bool HasQuery = false) {
-  const char *Name;
-  if (HasLocalHandler && HasQuery)
-    Name = "__clang_contract_desc_full";
-  else if (HasLocalHandler)
-    Name = "__clang_contract_desc_label";
-  else if (HasQuery)
-    Name = "__clang_contract_desc_query";
-  else
-    Name = "__clang_contract_desc_basic";
-
+static llvm::Constant *
+getOrCreateDescriptorTable(CodeGenModule &CGM,
+                           StringRef Name = "__clang_contract_desc_basic",
+                           ArrayRef<uint8_t> ExtraFieldIDs = {}) {
   // The tables are internal, which getGlobalVariable skips unless asked.
   if (auto *Existing =
           CGM.getModule().getGlobalVariable(Name, /*AllowInternal=*/true))
@@ -356,10 +350,7 @@ static llvm::Constant *getOrCreateDescriptorTable(CodeGenModule &CGM,
   //   [5] unsigned    __column_        (4 bytes)
   //   [6] const char* __comment_       (ptr size)
   //   [7] const char* __message_       (ptr size)
-  // Extended fields after message (handler+query=full):
-  //   [8] void*       __local_handler_ (ptr size)  -- if handler
-  //   [8/9] void*     __query_fn_      (ptr size)  -- if query
-  //   [9/10] const void* __label_ptr_  (ptr size)  -- if handler or query
+  // followed by the extra fields (ptr size each).
 
   const llvm::DataLayout &DL = CGM.getModule().getDataLayout();
   unsigned PtrSize = DL.getPointerSize();
@@ -382,19 +373,10 @@ static llvm::Constant *getOrCreateDescriptorTable(CodeGenModule &CGM,
   // each (8 bytes total). Field 6 onward are PtrSize each.
   // offset(field_i) for i >= 6 = (i - 2) * PtrSize + 8
   unsigned NextField = 8;
-  if (HasLocalHandler) {
-    FieldIDs.push_back(0x04);
+  for (uint8_t FieldID : ExtraFieldIDs) {
+    FieldIDs.push_back(FieldID);
     Offsets.push_back((NextField - 2) * PtrSize + 8);
     ++NextField;
-  }
-  if (HasQuery) {
-    FieldIDs.push_back(0x05);
-    Offsets.push_back((NextField - 2) * PtrSize + 8);
-    ++NextField;
-  }
-  if (HasLocalHandler || HasQuery) {
-    FieldIDs.push_back(0x06);
-    Offsets.push_back((NextField - 2) * PtrSize + 8);
   }
 
   unsigned NumEntries = FieldIDs.size();
@@ -443,18 +425,18 @@ static llvm::Constant *getOrCreateDescriptorTable(CodeGenModule &CGM,
 
 void CodeGenFunction::EmitCxaContractViolationCall(
     ContractKind Kind, ContractEvaluationSemantic Semantic,
-    ContractDetectionMode Mode, llvm::Value *DataBlockPtr, bool IsNoExcept,
-    bool IsPostCapture) {
+    ContractDetectionMode Mode, llvm::Value *DataBlockPtr,
+    ContractViolationCallExtras Extras) {
   bool IsEnforce = isEnforcingContractSemantic(Semantic);
 
-  // The P4298 noexcept semantics in C (an extension): the named
+  // P4299: P4298's noexcept semantics in C (an extension): the named
   // _noexcept entry points live in the C++ runtime, so C reports through the
   // C runtime's __dispatch_with_override_core, which takes the kind, the
   // semantic and the detection mode (and aborts after the handler for
   // noexcept_enforce).
   if (!getLangOpts().CPlusPlus && isNoexceptContractSemantic(Semantic)) {
-    unsigned KindValue =
-        static_cast<unsigned>(getContractAssertionKind(Kind, IsPostCapture));
+    unsigned KindValue = static_cast<unsigned>(
+        getContractAssertionKind(Kind, Extras.IsPostCapture));
     llvm::Type *I8 = Builder.getInt8Ty();
     llvm::FunctionType *FTy = llvm::FunctionType::get(
         VoidTy, {Int8PtrTy, I8, I8, I8}, /*isVarArg=*/false);
@@ -472,8 +454,7 @@ void CodeGenFunction::EmitCxaContractViolationCall(
     return;
   }
 
-  std::string EntryName =
-      GetCxaEntryPointName(Kind, Semantic, Mode, IsPostCapture, IsNoExcept);
+  std::string EntryName = GetCxaEntryPointName(Kind, Semantic, Mode, Extras);
 
   auto &Ctx = getContext();
   CanQualType ArgTypes[1] = {Ctx.VoidPtrTy};
@@ -922,8 +903,8 @@ static CXXTryStmt *BuildContractCatchAllTry(SourceLocation Loc,
 // Build the violation-info global constant (data block) for a contract, with
 // the descriptor-table pointer patched in.  One per data block: the data
 // block is uniqued, and every patched copy of it points at the same basic
-// descriptor table, so a contract emitted more than once (each arm of a
-// dynamic-selection dispatch, say) reuses the first copy.
+// descriptor table, so a contract emitted more than once reuses the first
+// copy.
 static llvm::Constant *
 FinishViolationInfo(CodeGenFunction &CGF,
                     UnnamedGlobalConstantDecl *ViolationGV) {
@@ -936,8 +917,7 @@ FinishViolationInfo(CodeGenFunction &CGF,
     if (llvm::GlobalVariable *Patched = CGM.getModule().getGlobalVariable(
             (OrigGV->getName() + ".patched").str(), /*AllowInternal=*/true))
       return Patched;
-    llvm::Constant *DescTable =
-        getOrCreateDescriptorTable(CGM, /*HasLocalHandler=*/false);
+    llvm::Constant *DescTable = getOrCreateDescriptorTable(CGM);
     llvm::Constant *OrigInit = OrigGV->getInitializer();
     if (auto *OrigStruct = dyn_cast<llvm::ConstantStruct>(OrigInit)) {
       SmallVector<llvm::Constant *, 8> NewFields;
@@ -1061,8 +1041,6 @@ bool CodeGenFunction::EmitImplicitFlowOffReaction(const FunctionDecl *FD) {
 
   // enforce / observe / noexcept_enforce / noexcept_observe: report the
   // violation through the CAK_IMPLICIT entry point.
-  bool IsNoExcept =
-      (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
   bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
   llvm::Constant *Info = FinishViolationInfo(
       *this, getContext().BuildViolationObject(
@@ -1070,8 +1048,7 @@ bool CodeGenFunction::EmitImplicitFlowOffReaction(const FunctionDecl *FD) {
                  "control reached the end of a value-returning function",
                  std::nullopt, FD));
   EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                               ContractDetectionMode::PredicateFailed, Info,
-                               IsNoExcept, /*IsPostCapture=*/false);
+                               ContractDetectionMode::PredicateFailed, Info);
   if (!IsEnforce)
     EmitDefinedReturn();
   return true;
@@ -1177,15 +1154,12 @@ void CodeGenFunction::EmitImplicitCoroutineFlowOffReaction(SourceLocation Loc) {
     return;
   }
 
-  bool IsNoExcept =
-      (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
   llvm::Constant *Info = FinishViolationInfo(
       *this,
       getContext().BuildViolationObject(
           Loc, "control flowed off the end of a coroutine", std::nullopt, FD));
   EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                               ContractDetectionMode::PredicateFailed, Info,
-                               IsNoExcept, /*IsPostCapture=*/false);
+                               ContractDetectionMode::PredicateFailed, Info);
   // enforce/noexcept_enforce: the entry point is noreturn (block terminated).
   // observe/noexcept_observe: the handler returned -- control falls through to
   // the final suspend.
@@ -1228,15 +1202,12 @@ llvm::Value *CodeGenFunction::EmitImplicitIntOpGuard(
   } else if (Sem == CES::Ignore) {
     ViolVal = llvm::Constant::getNullValue(ResTy); // defined (erroneous) 0
   } else {
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this,
         getContext().BuildViolationObject(Loc, Comment, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     if (IsEnforce)
       Builder.CreateUnreachable();
     else
@@ -1277,14 +1248,11 @@ void CodeGenFunction::emitImplicitGuardReaction(ContractEvaluationSemantic Sem,
     // Trap before the guarded access; CreateTrap terminates the block.
     CreateTrap(*this);
   } else {
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this, getContext().BuildViolationObject(Loc, Msg, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     // enforce: the entry point is noreturn (block already terminated). observe:
     // the handler returned -- branch to ContBB to continue.
     if (!IsEnforce)
@@ -1503,14 +1471,11 @@ void CodeGenFunction::EmitCXXAssumeCheck(const Expr *Cond,
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
   } else {
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     llvm::Constant *Info = FinishViolationInfo(
         *this, getContext().BuildViolationObject(
                    Loc, "assumed condition is false", std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     // enforce/noexcept_enforce: the entry point is noreturn (block already
     // terminated).  observe/noexcept_observe: the handler returned -- continue
     // (with the predicate possibly false, so no assume hint below).
@@ -1676,15 +1641,12 @@ llvm::Value *CodeGenFunction::EmitImplicitSignedOverflowOp(
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
   } else {
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this,
         getContext().BuildViolationObject(Loc, Comment, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     // enforce/noexcept_enforce: the entry point is noreturn and already
     // terminated the block.  observe/noexcept_observe: the handler returned --
     // continue with the defined wrapped result (report then proceed).
@@ -1776,15 +1738,12 @@ CodeGenFunction::EmitImplicitInvalidValueGuard(llvm::Value *Loaded, QualType Ty,
   if (Sem == CES::QuickEnforce) {
     CreateTrap(*this);
   } else {
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this, getContext().BuildViolationObject(
                    Loc, "invalid value for its type", std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     if (IsEnforce)
       Builder.CreateUnreachable();
     else
@@ -1833,15 +1792,12 @@ llvm::Value *CodeGenFunction::EmitImplicitSubstitutingGuard(
     CreateTrap(*this);
   } else {
     const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this,
         getContext().BuildViolationObject(Loc, Comment, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     if (IsEnforce)
       Builder.CreateUnreachable();
     else
@@ -1935,15 +1891,12 @@ void CodeGenFunction::EmitImplicitUnconditionalCheck(StringRef Group,
     CreateTrap(*this);
   } else {
     const auto *FD = dyn_cast_or_null<FunctionDecl>(CurFuncDecl);
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this,
         getContext().BuildViolationObject(Loc, Comment, std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     // enforce: the entry point does not return (the insertion point is
     // cleared); observe: continue into the operation.
     if (!IsEnforce)
@@ -1986,15 +1939,12 @@ void CodeGenFunction::EmitImplicitNoreturnCheck() {
     // no valid continuation, as for a pure-virtual call: when an observing
     // handler returns, the program aborts.  A throwing handler unwinds into
     // the caller as an exception from the call.
-    bool IsNoExcept =
-        (Sem == CES::NoexceptEnforce || Sem == CES::NoexceptObserve);
     bool IsEnforce = (Sem == CES::Enforce || Sem == CES::NoexceptEnforce);
     llvm::Constant *Info = FinishViolationInfo(
         *this, getContext().BuildViolationObject(
                    Loc, "a [[noreturn]] function returned", std::nullopt, FD));
     EmitCxaContractViolationCall(ContractKind::Implicit, Sem,
-                                 ContractDetectionMode::PredicateFailed, Info,
-                                 IsNoExcept, /*IsPostCapture=*/false);
+                                 ContractDetectionMode::PredicateFailed, Info);
     // enforce: the entry point does not return (the insertion point is
     // cleared).
     if (!IsEnforce) {
@@ -2419,10 +2369,10 @@ void CodeGenFunction::EmitPostconditionCaptureInit(
   auto ReportWith = [&](ContractEvaluationSemantic S) {
     if (S == Enforce || S == Observe || S == NoexceptEnforce ||
         S == NoexceptObserve) {
-      EmitCxaContractViolationCall(
-          ContractKind::Post, S, ExceptionRaised, ViolationInfo,
-          /*IsNoExcept=*/S == NoexceptEnforce || S == NoexceptObserve,
-          /*IsPostCapture=*/true);
+      ContractViolationCallExtras Extras;
+      Extras.IsPostCapture = true;
+      EmitCxaContractViolationCall(ContractKind::Post, S, ExceptionRaised,
+                                   ViolationInfo, Extras);
       if (HaveInsertPoint() && (S == Observe || S == NoexceptObserve))
         Builder.CreateStore(Builder.getTrue(), FailedFlag);
     } else if (S == QuickEnforce) {
@@ -2798,7 +2748,8 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
         ArmBB = createBasicBlock("contract.dyn.arm");
         SemToBlock[static_cast<int>(Eff)] = ArmBB;
         EmitBlock(ArmBB);
-        emitCheckForSemantic(S, Eff, Continue);
+        ContractDispatchContinue = Continue;
+        emitCheckForSemantic(S, Eff);
       }
       Switch->addCase(llvm::ConstantInt::get(IntTy, R), ArmBB);
     }
@@ -2827,15 +2778,12 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     } else if (Nothrow) {
       llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
       EmitCxaContractViolationCall(Kind, NoexceptEnforce, PredicateFailed,
-                                   DataPtr, /*IsNoExcept=*/true,
-                                   /*IsPostCapture=*/false);
+                                   DataPtr);
       EnsureInsertPoint();
     } else if (getLangOpts().Exceptions) {
       llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
       EmitCxaContractViolationCall(Kind, ContractEvaluationSemantic::Enforce,
-                                   PredicateFailed, DataPtr,
-                                   /*IsNoExcept=*/false,
-                                   /*IsPostCapture=*/false);
+                                   PredicateFailed, DataPtr);
       EnsureInsertPoint();
     } else {
       ContractData->GetSharedEnforceBlock(*this, Kind)
@@ -2857,13 +2805,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
     noteContractPremiseCopy(S, Semantic, /*Dynamic=*/false);
     return;
   }
-  emitCheckForSemantic(S, Semantic, /*ContinueBlock=*/nullptr);
+  emitCheckForSemantic(S, Semantic);
 }
 
-/// Build the per-assertion data block the runtime walks, as a stack copy of
-/// the global block with the label's facet pointers appended.  Returns the
-/// pointer to hand the entry point: the extended block when the label carries
-/// a local handler or a query, and the plain global block otherwise.
+/// P3400: the per-assertion data block of an assertion whose label carries a
+/// local handler or a query, as a stack copy of the global block
+/// \p BasicBlock with the label's facet pointers appended; null for any
+/// other assertion.
 ///
 /// Both detection paths need this -- the predicate-false path and the
 /// exception path -- or a throwing predicate is reported through a block
@@ -2874,13 +2822,13 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
 /// Built at the use site rather than hoisted above the try: both callers are
 /// cold (a violation has already been detected), whereas hoisting would put
 /// the label expression's evaluation on the hot path of every check.
-static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
-                                          const ContractStmt &S,
-                                          llvm::Value *BasicBlock) {
+static llvm::Value *emitLabelFacetDataBlock(CodeGenFunction &CGF,
+                                            const ContractStmt &S,
+                                            llvm::Value *BasicBlock) {
   bool HasLocalHandler = S.hasLocalHandler() && S.getLabelExpr();
   bool HasQuery = S.hasQuery() && S.getLabelExpr();
   if (!HasLocalHandler && !HasQuery)
-    return BasicBlock;
+    return nullptr;
 
   CodeGenModule &CGM = CGF.CGM;
   llvm::Function *HandlerTrampoline =
@@ -2892,7 +2840,7 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
   bool EmitHandler = HandlerTrampoline != nullptr;
   bool EmitQuery = QueryTrampoline != nullptr;
   if (!EmitHandler && !EmitQuery)
-    return BasicBlock;
+    return nullptr;
 
   auto &Builder = CGF.Builder;
   llvm::Value *LabelAddr = CGF.EmitLValue(S.getLabelExpr()).getPointer(CGF);
@@ -2915,8 +2863,21 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
   Address ExtBlock = CGF.CreateTempAlloca(
       ExtBlockTy, CharUnits::fromQuantity(8), "contract.ext.data");
 
+  // The descriptor table names the extra fields: the local handler, the
+  // query function and the label's address, in that order.
+  const char *DescName = "__clang_contract_desc_query";
+  if (EmitHandler && EmitQuery)
+    DescName = "__clang_contract_desc_full";
+  else if (EmitHandler)
+    DescName = "__clang_contract_desc_label";
+  SmallVector<uint8_t, 3> ExtraFieldIDs;
+  if (EmitHandler)
+    ExtraFieldIDs.push_back(0x04);
+  if (EmitQuery)
+    ExtraFieldIDs.push_back(0x05);
+  ExtraFieldIDs.push_back(0x06);
   llvm::Constant *ExtDescTable =
-      getOrCreateDescriptorTable(CGM, EmitHandler, EmitQuery);
+      getOrCreateDescriptorTable(CGM, DescName, ExtraFieldIDs);
   llvm::Value *ExtBlockRaw = ExtBlock.emitRawPointer(CGF);
   const llvm::DataLayout &DL = CGM.getModule().getDataLayout();
 
@@ -2953,6 +2914,18 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
   Builder.CreateDefaultAlignedStore(LabelAddr, LabelField);
 
   return ExtBlockRaw;
+}
+
+/// Build the per-assertion data block the runtime walks, and return the
+/// pointer to hand the entry point: the global block \p BasicBlock, unless
+/// the assertion needs one of its own.
+static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
+                                          const ContractStmt &S,
+                                          llvm::Value *BasicBlock) {
+  // P3400: a label's facets extend a stack copy of the block.
+  if (llvm::Value *Extended = emitLabelFacetDataBlock(CGF, S, BasicBlock))
+    return Extended;
+  return BasicBlock;
 }
 
 // -------------------------------------------------------------------
@@ -3626,9 +3599,13 @@ static bool contractLocalHandlerAlwaysRethrows(CodeGenFunction &CGF,
   return Analysis.walkStmt(Body) == RO_Rethrown;
 }
 
-void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
-                                           ContractEvaluationSemantic Semantic,
-                                           llvm::BasicBlock *ContinueBlock) {
+void CodeGenFunction::emitCheckForSemantic(
+    const ContractStmt &S, ContractEvaluationSemantic Semantic) {
+  // P3595: the dynamic dispatch's continuation for this arm, if any; a check
+  // nested in this one's predicate has none.
+  llvm::BasicBlock *ContinueBlock =
+      std::exchange(ContractDispatchContinue, nullptr);
+
   // P4405 proving hook: in a proof shadow, an assumption.
   // Elsewhere, a terminating check is noted as a premise of this function.
   if (emitContractShadowAssumption(S, Semantic, ContinueBlock != nullptr))
@@ -3650,6 +3627,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   // have been false all along.
   // A semantic that checks nothing emits nothing.
   if (isNonCheckingContractSemantic(Semantic)) {
+    // P3595: the arm rejoins the dispatch.
     if (ContinueBlock)
       Builder.CreateBr(ContinueBlock);
     return;
@@ -3694,8 +3672,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   llvm::BasicBlock *End = createBasicBlock("contract.end");
 
   // The violation's data block, with the basic descriptor-table pointer
-  // patched in; a local handler's extended descriptor is used in the stack
-  // data block instead.
+  // patched in.
   llvm::Constant *ViolationInfo =
       Semantic != ContractEvaluationSemantic::QuickEnforce
           ? BuildContractViolationInfo(*this, S)
@@ -3710,17 +3687,19 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
   CCInfo.ViolationInfoGV = ViolationInfo;
   CurrentContractRAII CurContractRAII(*this, CCInfo);
 
-  // The predicate of a postcondition with captures reports `post' like any
-  // other; `post_capture' is only for an exception from constructing or
-  // destroying a capture (EmitPostconditionCaptureInit), P3098 4.6.1.
-  const bool IsPostCapture = false;
-
   llvm::Value *BranchOn;
-  // If the label's local violation handler answers an evaluation_exception by
-  // rethrowing, catching the predicate's exception only to hand it to that
-  // handler is pure overhead -- let it propagate instead.
-  if (getLangOpts().Exceptions && S.predicateCanThrow() &&
-      !contractLocalHandlerAlwaysRethrows(*this, S, Semantic, IsPostCapture)) {
+  bool GuardPredicate = getLangOpts().Exceptions && S.predicateCanThrow();
+  // P3400: if the label's local violation handler answers an
+  // evaluation_exception by rethrowing, catching the predicate's exception
+  // only to hand it to that handler is pure overhead -- let it propagate
+  // instead.  The predicate of a postcondition with captures reports `post'
+  // like any other; `post_capture' is only for an exception from
+  // constructing or destroying a capture (EmitPostconditionCaptureInit).
+  if (GuardPredicate &&
+      contractLocalHandlerAlwaysRethrows(*this, S, Semantic,
+                                         /*IsPostCapture=*/false))
+    GuardPredicate = false;
+  if (GuardPredicate) {
     // Base P2900 evaluation_exception: a predicate that itself throws is a
     // violation with detection_mode ExceptionRaised.  Evaluate the predicate
     // inside a synthetic catch-all try (emitting both the guarded predicate and
@@ -3749,12 +3728,10 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
     ExitCXXTryStmtWithCatchIR(*Try, [&] {
       if (isEnforcingContractSemantic(Semantic) ||
           isObservingContractSemantic(Semantic)) {
-        // The same block the predicate-false path builds: the label's local
-        // handler and query have to be reachable from here too.
+        // The same data block the predicate-false path builds.
         llvm::Value *DataPtr = emitContractDataBlock(*this, S, ViolationInfo);
-        EmitCxaContractViolationCall(
-            S.getContractKind(), Semantic, ExceptionRaised, DataPtr,
-            /*IsNoExcept=*/isNoexceptContractSemantic(Semantic), IsPostCapture);
+        EmitCxaContractViolationCall(S.getContractKind(), Semantic,
+                                     ExceptionRaised, DataPtr);
       } else if (Semantic == QuickEnforce) {
         CreateTrap(*this);
       } else {
@@ -3782,8 +3759,8 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   // The violation arm is unlikely, as [[unlikely]] would mark it, under every
   // semantic that checks.  The enforce semantics' entry points are noreturn,
-  // which already says as much; observe, noexcept_observe and quick_enforce
-  // (whose trap block is shared) had no hint.
+  // which already says as much; observe and quick_enforce (whose trap block
+  // is shared) had no hint.
   Builder.CreateCondBr(
       BranchOn, End, Violation,
       llvm::MDBuilder(getLLVMContext()).createLikelyBranchWeights());
@@ -3798,10 +3775,8 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
         emitContractDataBlock(*this, S, CurContract()->ViolationInfoGV);
 
     // For the _pf path, call the predicate_false entry point.
-    EmitCxaContractViolationCall(
-        S.getContractKind(), Semantic, PredicateFailed, DataPtr,
-        /*IsNoExcept=*/
-        isNoexceptContractSemantic(Semantic), IsPostCapture);
+    EmitCxaContractViolationCall(S.getContractKind(), Semantic,
+                                 PredicateFailed, DataPtr);
 
     // For observe semantics, emit an observable checkpoint after the
     // entry point returns, then branch to the end block.
@@ -3814,7 +3789,7 @@ void CodeGenFunction::emitCheckForSemantic(const ContractStmt &S,
 
   EmitBlock(End);
 
-  // In the P3595 dynamic dispatch, each arm must rejoin a shared continuation
+  // P3595: in the dynamic dispatch, each arm must rejoin a shared continuation
   // block instead of falling through to subsequent statements.
   if (ContinueBlock)
     Builder.CreateBr(ContinueBlock);
@@ -3842,8 +3817,9 @@ void CodeGenFunction::EmitInterfacePreconditionsAndCaptures(
   for (auto *CS : MD->contracts()) {
     if (CS->getContractKind() == ContractKind::Pre) {
       EmitStmt(CS);
-    } else if (CS->getContractKind() == ContractKind::Post &&
-               CS->hasCaptures()) {
+    }
+    // P3098: and the postconditions' captures, in lexical order with them.
+    if (CS->getContractKind() == ContractKind::Post && CS->hasCaptures()) {
       EmitPostconditionCaptures(CS, MD->getDeclContext());
     }
   }
@@ -3917,7 +3893,8 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
 
   // As EmitCallWithCallSiteContracts, with no parameters to bind: look at
   // the call through the destructor for the state the contract emitters
-  // read, and give this call site captures and selections of its own.
+  // read.
+  // P3098: and give this call site captures and selections of its own.
   SmallVector<std::pair<const Decl *, std::optional<Address>>, 4> SavedDecls;
   SmallVector<std::pair<const ContractStmt *, std::optional<Address>>, 2>
       SavedCaptureFlags, SavedSelections;
@@ -3943,12 +3920,14 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  // D4405: no analysis evaluation is placed in an interface evaluation.
   bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterDtor = [&] {
     CurCodeDecl = Dtor;
     CurFuncDecl = Dtor;
     CXXThisValue = This;
     CXXThisAlignment = CharUnits();
+    // D4405: an interface evaluation.
     InContractInterfaceEvaluation = true;
   };
   auto LeaveDtor = [&] {
@@ -3956,6 +3935,7 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    // D4405: no longer.
     InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
@@ -3978,6 +3958,7 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   if (TerminateOnThrow)
     EHStack.popTerminate();
 
+  // P3098: put back what this call site's captures displaced.
   for (auto &[CS, Flag] : SavedCaptureFlags) {
     ContractData->CaptureInitFailed.erase(CS);
     if (Flag)
@@ -4056,8 +4037,8 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
         LocalDeclMap.insert({OPD, LocalDeclMap.find(PD)->second});
       }
 
-  // Every call site makes its own captures, and its own capture-failure
-  // flags.
+  // P3098: every call site makes its own captures, and its own
+  // capture-failure flags.
   SmallVector<std::pair<const ContractStmt *, std::optional<Address>>, 2>
       SavedCaptureFlags, SavedSelections;
   auto SaveAndErase = [](auto &Map, const ContractStmt *CS, auto &Saved) {
@@ -4084,12 +4065,14 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  // D4405: no analysis evaluation is placed in an interface evaluation.
   bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterMD = [&] {
     CurCodeDecl = MD;
     CurFuncDecl = MD;
     CXXThisValue = ContractThis;
     CXXThisAlignment = CharUnits();
+    // D4405: an interface evaluation.
     InContractInterfaceEvaluation = true;
   };
   auto LeaveMD = [&] {
@@ -4097,6 +4080,7 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    // D4405: no longer.
     InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
@@ -4174,6 +4158,7 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
   if (ScalarResult)
     RV = RValue::get(ScalarResult);
 
+  // P3098: put back what this call site's captures displaced.
   for (auto &[CS, Flag] : SavedCaptureFlags) {
     ContractData->CaptureInitFailed.erase(CS);
     if (Flag)
@@ -4346,8 +4331,6 @@ static bool isContractEvaluationSettled(const ContractStmt &S,
 /// emitted.  Unless its semantic is settled, another translation unit's copy
 /// of the function may evaluate it differently, so facts about this copy's
 /// body may not reach callers that may run another copy (GenerateCode).
-/// P3100's implicit checks are never noted: going past one is undefined
-/// behaviour in every copy.
 void CodeGenFunction::noteContractEvaluation(const ContractStmt &S) {
   // P3400: a settled evaluation leaves the same choice in every copy.
   if (isContractEvaluationSettled(S, CurFuncDecl))

@@ -10475,11 +10475,15 @@ UnnamedGlobalConstantDecl *
 ASTContext::BuildViolationObject(const ContractStmt *CS,
                                  const FunctionDecl *CurDecl) {
   assert(CS);
-  // P3099: message() is null when no diagnostic message was supplied, so "no
-  // message" is distinguishable from an explicit empty message ("").
+  // The violation object's message is null when the assertion has no
+  // message (getUserMessage), so "no message" is distinguishable from an
+  // explicit empty message ("").
   std::string MsgStorage;
   std::optional<StringRef> Message;
-  bool HasMessage = CS->hasMessage() || CS->hasTransformedMessage();
+  bool HasMessage = false;
+  // P3099: the assertion's diagnostic message.
+  if (CS->hasMessage() || CS->hasTransformedMessage())
+    HasMessage = true;
   if (CS->getAttr<ContractMessageAttr>())
     HasMessage = true;
   if (HasMessage) {

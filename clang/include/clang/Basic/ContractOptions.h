@@ -223,7 +223,7 @@ class LangOptions;
 /// ones, and each later one whose flag is in effect.  A contract's
 /// (flag-independent) allowed set is intersected with this when its
 /// semantic is resolved, so a semantic whose flag is off can never be
-/// present -- a label cannot re-add it.
+/// present.
 unsigned gatedContractSemanticsMask(const LangOptions &LangOpts);
 
 /// True if \p S is one of the P4405 semantics, prove and diagnose: the

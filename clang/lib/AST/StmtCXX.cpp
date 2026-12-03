@@ -307,10 +307,11 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
   CS->setCondition(Condition);
   if (Parts.ResultName)
     CS->setResultName(Parts.ResultName);
-  if (Parts.Message)
-    CS->setMessage(Parts.Message);
   if (!Parts.Attrs.empty())
     CS->copyAttrs(Parts.Attrs);
+  // P3099: the diagnostic message.
+  if (Parts.Message)
+    CS->setMessage(Parts.Message);
   // P3400: the label.
   if (Parts.Label)
     CS->setLabel(Parts.Label);
@@ -340,12 +341,14 @@ ContractResultBindingDecl *ContractStmt::getResultName() const {
 }
 
 std::string ContractStmt::getComment(const ASTContext &Ctx) const {
+  // P3400: what the label's compute_comment facet produced.
   if (hasTransformedComment())
     return TransformedComment.str();
   return getSourceText(Ctx);
 }
 
 std::string ContractStmt::getUserMessage(const ASTContext &Ctx) const {
+  // P3099: the assertion's diagnostic message.
   if (hasTransformedMessage())
     return TransformedMessage.str();
   if (hasMessage()) {
@@ -355,13 +358,6 @@ std::string ContractStmt::getUserMessage(const ASTContext &Ctx) const {
   if (auto *A = getAttr<ContractMessageAttr>())
     return A->getMessage().str();
   return {};
-}
-
-std::string ContractStmt::getMessage(const clang::ASTContext &Ctx) const {
-  std::string Msg = getUserMessage(Ctx);
-  if (!Msg.empty())
-    return Msg;
-  return getSourceText(Ctx);
 }
 
 std::string ContractStmt::getSourceText(const ASTContext &Ctx) const {
@@ -462,8 +458,6 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
     return getTransformedSemantic();
   // As resolveSemantic: the translation unit's semantic, which a later
   // paper's resolution replaces.
-  ContractEvaluationSemantic Sem =
-      Ctx.getLangOpts().ContractOpts.DefaultSemantic;
   // P3595: the configuration's semantic for the assertion, within the
   // semantics it may use.
   ContractQuery Q;
@@ -472,7 +466,8 @@ ContractStmt::getSemantic(const ASTContext &Ctx) const {
   Q.AllowedMask =
       getAllowedMask() & gatedContractSemanticsMask(Ctx.getLangOpts());
   Q.LabelAnalysis = getLabelAnalysisSemantic();
-  Sem = Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
+  ContractEvaluationSemantic Sem =
+      Ctx.getLangOpts().ContractOpts.resolveContractSemantic(Q);
   // No valid semantic: the allowed set is empty.  Only a label's
   // allowed_semantics narrows it that far, and Sema diagnoses that
   // (applyLabelFacets); after the error, behave as ignore.
@@ -499,12 +494,10 @@ ContractStmt::resolveSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
   // (resolveCachedSemantic stores it): that configuration is where
   // resolution starts, not the semantic of every assertion.  P2900 gives
   // every assertion the semantic -fcontract-evaluation-semantic names.
-  ContractEvaluationSemantic Sem =
-      Ctx.getLangOpts().ContractOpts.DefaultSemantic;
   // P3595: the configuration decides per assertion instead -- by its kind,
   // groups, location and function, and for a caller-side evaluation
   // separately -- within the semantics the assertion may use; its catch-all
-  // entry is the semantic above.
+  // entry is the translation unit's semantic.
   bool CallerSide = Point == EvaluationPoint::CallerSide;
   bool InConstantEvaluation = Point == EvaluationPoint::ConstantEvaluation;
   llvm::SmallVector<std::string, 1> GroupsStorage;
@@ -513,7 +506,7 @@ ContractStmt::resolveSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
       getAllowedMask() & gatedContractSemanticsMask(Ctx.getLangOpts()),
       getConfigGroups({}, GroupsStorage), CallerSide, InConstantEvaluation);
   ContractResolution Res = Ctx.getLangOpts().ContractOpts.resolveContract(Q);
-  Sem = Res.Semantic;
+  ContractEvaluationSemantic Sem = Res.Semantic;
   // As in getSemantic: no valid semantic has been diagnosed in Sema.
   if (Sem == InvalidContractEvaluationSemantic)
     Sem = ContractEvaluationSemantic::Ignore;

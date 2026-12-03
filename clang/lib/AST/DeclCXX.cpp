@@ -4146,6 +4146,7 @@ void ContractSpecifierDecl::setOwningFunction(DeclContext *FD) {
   setDeclContext(FD);
   for (auto *RND : result_names())
     RND->setDeclContext(FD);
+  // P3098: and its postconditions' captures.
   for (auto *CS : contracts()) {
     if (CS->hasCaptures()) {
       for (auto *D : CS->getCapturesDeclStmt()->decls())

@@ -289,7 +289,7 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/lib/Sema/CheckExprLifetime.cpp : /^        SemaRef\.CheckContractStaticTemporary\(MTE\);$/
 - clang/lib/Sema/SemaExprCXX.cpp : /^  CheckContractAddressTaken\(FullExpr\.get\(\)\); \/\/ D4405$/
 - clang/lib/Sema/SemaDeclCXX.cpp : /^  \/\/ D4405: a default argument that takes the address of a function is$/, /^  CheckContractStaticDestructor\(VD, Destructor\); \/\/ D4405$/
-- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @emitCheckForSemantic:2, @analyzeContractDeadCalls, @EmitContractStmtAsFullStmt:1, @EmitContractStmtAsFullStmt:3, @EmitContractStmtAsFullStmt:5
+- clang/lib/CodeGen/CGContracts.cpp : @getContractImplicitCallSite, @noteContractDestroySite, @DiagnoseImplicitDtorProvingContracts, @getContractFallbackDestroySite, @DiagnosePartialAggregateDtorProvingContracts, @isContractAnalyzedHere, @analyzeContractDeadCalls, /^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/, /^  \/\/ D4405: the analysis evaluation comes first, on its own, ahead of the$/, /^  if \(isContractAnalyzedHere\(S\)\) \{$/, /^  \/\/ An ignore runtime evaluation after an analysis one places no assumption$/
 - clang/lib/CodeGen/CGClass.cpp : /^  \/\/ D4405: an implicit call's analysis evaluations\.$/
 - clang/lib/CodeGen/CGDecl.cpp : /^  \/\/ D4405: its destructor call is diagnosed at the variable\.$/, /^ *analyzeContractDeadCalls\(.*\); \/\/ P4405$/
 - clang/lib/CodeGen/CGExpr.cpp : /^  noteContractDestroySite\(Slot\.getAddress\(\), E\); \/\/ D4405$/, /^ *CGF\.analyzeContractDeadCalls\(Dead\); \/\/ P4405$/
@@ -325,9 +325,9 @@ it; until then only a `-cc1` command line sees it, and the driver line of
 - clang/include/clang/Basic/ContractOptions.h : @TerminatingContractSemanticsMask:1, /^contractAnalysisStronger\(ContractEvaluationSemantic A,$/, @contractAnalysisAllowedMask, @contractRuntimeAllowedMask, /^contractConstantEvaluationSemantic\(ContractEvaluationSemantic S\) \{$/, @ContractOptions:4
 - clang/test/Contracts/p4451-prove.cpp : *
 - clang/test/Contracts/Runnable/p4451-prove-run.cpp : *
-- clang/include/clang/AST/StmtCXX.h : /^  \/\/ analysis_semantic facet gives it \(step 3\), which is the label's and so,$/, /^  bool hasCallerAnalysisSemantic\(\) const \{ return CachedCallerAnalysis != 0; \}$/, /^  ensureAnalysisSemantic\(const ASTContext \&Ctx, const DeclContext \*FnCtx\) const;$/
-- clang/lib/AST/ASTImporter.cpp : #11:8
-- clang/lib/Serialization/ASTWriterStmt.cpp : #0:10
-- clang/lib/Serialization/ASTReaderStmt.cpp : #1:5
-- clang/lib/AST/StmtCXX.cpp : /^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/, /^  \/\/ A runtime semantic set without one \(setTransformedSemantic alone\) had no$/, /^  \/\/ A caller\-side semantic set without one \(setCallerSemantic alone\) had$/
+- clang/include/clang/AST/StmtCXX.h : /^  \/\/ D4405: the semantic of the analysis evaluation, resolved with the$/, /^  \/\/\/ D4405: the semantic of the analysis evaluation, once resolved \(with the$/, /^  \/\/\/ D4405: lazily resolve and cache the semantic of the analysis evaluation$/
+- clang/lib/AST/StmtCXX.cpp : /^  \/\/ A runtime semantic set without one \(setTransformedSemantic alone\) had no$/, /^  \/\/ A caller\-side semantic set without one \(setCallerSemantic alone\) had$/, /^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/
 - libcxx/modules/std/contracts.inc : /^  using std::contracts::controls::always_diagnose_t;$/
+- clang/lib/AST/ASTImporter.cpp : /^  \/\/ D4405: the analysis evaluation's semantics\.$/
+- clang/lib/Serialization/ASTWriterStmt.cpp : /^  \/\/ D4405: the semantic the label's analysis_semantic facet gives\.$/
+- clang/lib/Serialization/ASTReaderStmt.cpp : /^  \/\/ D4405: the semantic the label's analysis_semantic facet gives\.$/

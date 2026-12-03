@@ -71,14 +71,14 @@ TypeResult Parser::ParseTypeName(SourceRange *Range, DeclaratorContext Context,
 
   // Parse the abstract-declarator, if present.
   //
-  // In a trailing-return type, a function-contract-specifier (pre/post, P3400)
-  // can follow the type. A labelled contract such as `pre<lbl>(...)` otherwise
-  // looks like a template-id and is consumed (and annotated) here as part of
-  // the abstract-declarator, dropping the contract and leaving the enclosing
-  // declarator unable to parse it. So do not attempt an abstract-declarator
-  // when a contract introducer follows in a trailing-return context; the
-  // contract belongs to the enclosing declarator (see ParseDeclGroup, which
-  // takes it there).
+  // In a trailing-return type, a function-contract-specifier (pre/post) can
+  // follow the type. Do not attempt an abstract-declarator when a contract
+  // introducer follows in a trailing-return context; the contract belongs to
+  // the enclosing declarator (see ParseDeclGroup, which takes it there).
+  // P3400: a labelled contract such as `pre<lbl>(...)` otherwise looks like a
+  // template-id and is consumed (and annotated) here as part of the
+  // abstract-declarator, dropping the contract and leaving the enclosing
+  // declarator unable to parse it.
   Declarator DeclaratorInfo(DS, ParsedAttributesView::none(), Context);
   if (!((Context == DeclaratorContext::TrailingReturn ||
          Context == DeclaratorContext::TrailingReturnVar) &&
@@ -2236,9 +2236,9 @@ void Parser::ReplayDeclaratorContracts(Declarator &D, Decl *ThisDecl) {
     // A contract on a non-defining function declaration (a prototype, e.g. in
     // a header).  In C its predicates are parsed so an ill-formed one is
     // diagnosed; they attach to this declaration only and are not merged onto
-    // a later definition (P4299 N-1: no cross-declaration contract merge for
-    // C).  In C++ this is where they are attached, and Sema then checks them
-    // against the earlier declarations.
+    // a later definition (no cross-declaration contract merge for C).  In C++
+    // this is where they are attached, and Sema then checks them against the
+    // earlier declarations.
     assert(!FD->isThisDeclarationADefinition() &&
            "a definition replays its contracts in ParseFunctionDefinition");
     ParseLexedFunctionContracts(D.getLateParsedContracts(), ThisDecl,

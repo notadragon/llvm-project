@@ -19748,9 +19748,9 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
   // [dcl.contract.func]: a function's contract assertions are needed when it
   // is odr-used, not only when it is defined; see
   // InstantiateFunctionContractsOnUse.
-  //
-  // Odr-use alone is too narrow, because of pure virtual functions.  A pure
-  // virtual called by unqualified virtual dispatch is deliberately not
+  bool ContractsNeeded = OdrUse == OdrUseContext::Used;
+  // P3097: odr-use alone is too narrow, because of pure virtual functions.
+  // A pure virtual called by unqualified virtual dispatch is deliberately not
   // odr-used: [basic.def.odr] says a function is odr-used when it is "named
   // by a potentially evaluated expression", and excludes a pure virtual from
   // being "named by" one unless the name is explicitly qualified.  So
@@ -19760,18 +19760,18 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
   // instantiate either.
   //
   // [dcl.contract.func] does not currently cover that.  A core issue --
-  // "function contract assertions aren't needed enough" -- proposes adding "in a potentially evaluated expression, the function is
-  // selected by overload resolution" alongside its existing odr-used and
-  // defined bullets.  [except.spec] already carries the equivalent bullet,
-  // which is why the exception specification of the very same pure virtual
-  // *is* resolved at the very same call.  Implemented ahead of the wording
+  // "function contract assertions aren't needed enough" -- proposes adding
+  // "in a potentially evaluated expression, the function is selected by
+  // overload resolution" alongside its existing odr-used and defined
+  // bullets.  [except.spec] already carries the equivalent bullet, which is
+  // why the exception specification of the very same pure virtual *is*
+  // resolved at the very same call.  Implemented ahead of the wording
   // because P3097 does not work for pure virtual functions without it.
   //
   // isOdrUseContext answers "is this a potentially evaluated, non-dependent
   // context", independently of whether the *definition* is needed.  So an
   // unevaluated operand still does not need the contracts -- decltype,
   // sizeof, noexcept and requires-expressions must not instantiate them.
-  bool ContractsNeeded = OdrUse == OdrUseContext::Used;
   if (!ContractsNeeded)
     if (const auto *MD = dyn_cast<CXXMethodDecl>(Func))
       ContractsNeeded =
@@ -21016,10 +21016,12 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
 
   ConstificationInfo ConstTracker;
 
-  // A postcondition capture (P3098) is declared inside its contract assertion
-  // and is not constified, and neither is a lambda's copy of it: every scope
-  // the capture crosses is inside the assertion (CLANG-643).
-  const bool DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
+  // Whether Var is declared inside a contract assertion: then it is not
+  // constified, and neither is a lambda's copy of it, every scope the
+  // capture crosses being inside the assertion.
+  bool DeclaredInContract = false;
+  // P3098: a postcondition capture is (CLANG-643).
+  DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
 
   // That the use is constified does not make the capture const: a use in a
   // lambda's own contract assertion is const by [expr.prim.id.unqual], but

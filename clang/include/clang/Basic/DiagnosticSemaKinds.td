@@ -13431,12 +13431,18 @@ def note_previous_contracts : Note<
   "contract previously specified %select{"
   "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
-  "|with a non-equivalent condition"
-  "|with different captures"
-  "|with a non-equivalent requires clause"
-  "|with a different diagnostic message"
-  "|with a different assertion-control label"
-  "|%select{without|with}3 an assertion-control-specifier}0">;
+  "|with a non-equivalent condition}0">;
+def note_previous_contracts_captures : Note<
+  "contract previously specified with different captures">;
+def note_previous_contracts_requires_clause : Note<
+  "contract previously specified with a non-equivalent requires clause">;
+def note_previous_contracts_message : Note<
+  "contract previously specified with a different diagnostic message">;
+def note_previous_contracts_label : Note<
+  "contract previously specified with a different assertion-control label">;
+def note_previous_contracts_terminating : Note<
+  "contract previously specified %select{without|with}0 an "
+  "assertion-control-specifier">;
 
 def err_contract_postcondition_parameter_type_invalid : Error<
     "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;
@@ -13520,8 +13526,11 @@ def err_contract_control_bad_type : Error<
   "constexpr object">;
 def err_contract_member_access_without_object : Error<
   "cannot access non-static member %0 in the "
-  "%select{precondition of a constructor|postcondition of a destructor|"
-  "postcondition capture initializer of a constructor}1 "
+  "%select{precondition of a constructor|postcondition of a destructor}1 "
+  "because no object is within its lifetime there">;
+def err_contract_capture_member_access_without_object : Error<
+  "cannot access non-static member %0 in the "
+  "%select{postcondition capture initializer of a constructor}1 "
   "because no object is within its lifetime there">;
 
 // P3098 postcondition capture diagnostics

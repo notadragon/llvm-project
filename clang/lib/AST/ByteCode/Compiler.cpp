@@ -7114,11 +7114,11 @@ static bool containsThis(const Stmt *S) {
 }
 
 /// For Context::isPotentialConstantExpr: checks on their own the
-/// postconditions of \p F that name neither the result (there is no return
-/// value) nor a capture (none was bound), with \p F's parameters of unknown
-/// value, as Expr::isPotentialConstantExpr does for the tree evaluator.  One
-/// that names the implicit object is not checked either: there is no object
-/// here, where the tree evaluator has one of unknown value.
+/// postconditions of \p F that do not name the result (there is no return
+/// value), with \p F's parameters of unknown value, as
+/// Expr::isPotentialConstantExpr does for the tree evaluator.  One that names
+/// the implicit object is not checked either: there is no object here, where
+/// the tree evaluator has one of unknown value.
 template <class Emitter>
 bool Compiler<Emitter>::visitPostconditionsAlone(const FunctionDecl *F) {
   const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
@@ -7133,15 +7133,19 @@ bool Compiler<Emitter>::visitPostconditionsAlone(const FunctionDecl *F) {
     for (const ParmVarDecl *PD : Owner->parameters())
       this->Params.insert({PD, {0, false}});
   this->CompilingFunction = F;
-  for (const ContractStmt *S : Contracts->postconditions())
-    if (!S->hasResultName() && !S->hasCaptures() &&
-        !containsThis(S->getCond()) && !visitContractStmt(S))
+  for (const ContractStmt *S : Contracts->postconditions()) {
+    if (S->hasResultName() || containsThis(S->getCond()))
+      continue;
+    // P3098: nor one that names a capture (none was bound).
+    if (S->hasCaptures())
+      continue;
+    if (!visitContractStmt(S))
       return false;
+  }
   return true;
 }
 
-/// Checks the preconditions of \p F and binds its postcondition captures, at
-/// entry to the function.
+/// Checks the preconditions of \p F, at entry to the function.
 template <class Emitter>
 bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
   const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
@@ -7150,10 +7154,11 @@ bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
   for (const ContractStmt *S : Contracts->preconditions())
     if (!visitContractStmt(S))
       return false;
+  // P3098: and binds its postconditions' captures, as
+  // EvaluatePostconditionCaptures in ExprConstant.cpp does.
   for (const ContractStmt *S : Contracts->postconditions()) {
     if (!S->hasCaptures())
       continue;
-    // As EvaluatePostconditionCaptures in ExprConstant.cpp.
     ContractEvaluationSemantic CESem =
         S->ensureCESemantic(Ctx.getASTContext(), F->getDeclContext());
     if (CESem == ContractEvaluationSemantic::Ignore ||

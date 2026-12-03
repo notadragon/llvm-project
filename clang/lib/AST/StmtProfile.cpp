@@ -146,11 +146,11 @@ namespace {
           return;
         }
 
+        // P3098: likewise a postcondition capture.
         if (const auto *Cap = dyn_cast<PostconditionCaptureDecl>(D)) {
-          // Likewise a P3098 postcondition capture: each declaration has its
-          // own, and the capture lists are compared position by position
-          // (by name) by CheckEquivalentContractSequence, so identify a
-          // capture by its type and name.
+          // Each declaration has its own, and the capture lists are compared
+          // position by position (by name) by CheckEquivalentContractSequence,
+          // so identify a capture by its type and name.
           VisitType(Cap->getType());
           ID.AddPointer(Cap->getIdentifier());
           return;
@@ -2568,6 +2568,7 @@ void StmtProfiler::VisitCoyieldExpr(const CoyieldExpr *S) {
 void StmtProfiler::VisitContractStmt(const ContractStmt *S) {
   VisitStmt(S);
   ID.AddInteger(static_cast<unsigned>(S->getContractKind()));
+  // P3099: the diagnostic message.
   ID.AddBoolean(S->hasMessage());
   ID.AddBoolean(S->hasLabel());
   ID.AddBoolean(S->isTerminating());

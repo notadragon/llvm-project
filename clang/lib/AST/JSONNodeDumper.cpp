@@ -985,6 +985,7 @@ void JSONNodeDumper::VisitContractSpecifierDecl(
     const ContractSpecifierDecl *D) {
   JOS.attribute("numPreconditions", llvm::range_size(D->preconditions()));
   JOS.attribute("numPostconditions", llvm::range_size(D->postconditions()));
+  // P3098: whether a postcondition has captures.
   attributeOnlyIfTrue("hasCaptures", D->hasCaptures());
 }
 
@@ -1759,7 +1760,9 @@ void JSONNodeDumper::VisitContractStmt(const ContractStmt *S) {
   JOS.attribute("contractKind", S->getContractKindString());
   JOS.attribute("semantic", contractSemanticName(S->getSemantic(Ctx)));
   attributeOnlyIfTrue("hasResultName", S->hasResultName());
+  // P3400: the label.
   attributeOnlyIfTrue("hasLabel", S->hasLabel());
+  // P4451: whether the assertion is terminating.
   attributeOnlyIfTrue("isTerminating", S->isTerminating());
   attributeOnlyIfTrue("isInvalid", S->isInvalid());
 }

@@ -12,7 +12,7 @@
 +    return;
 +  }
 +
-   emitCheckForSemantic(S, Semantic, /*ContinueBlock=*/nullptr);
+   emitCheckForSemantic(S, Semantic);
  }
  
 @@ -238,6 +246,8 @@

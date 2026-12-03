@@ -1,0 +1,20 @@
+--- a/clang/lib/AST/StmtCXX.cpp
++++ b/clang/lib/AST/StmtCXX.cpp
+@@ -382,2 +382,8 @@
+   // paper's resolution replaces.
++  // P4451: a terminating contract assertion takes a terminating semantic:
++  // enforce, where the translation unit's is not one it allows.
++  if (!(getAllowedMask() &
++        (1u << static_cast<unsigned>(
++             Ctx.getLangOpts().ContractOpts.DefaultSemantic))))
++    return ContractEvaluationSemantic::Enforce;
+   return Ctx.getLangOpts().ContractOpts.DefaultSemantic;
+@@ -403,2 +409,8 @@
+   // every assertion the semantic -fcontract-evaluation-semantic names.
++  // P4451: a terminating contract assertion takes a terminating semantic:
++  // enforce, where the translation unit's is not one it allows.
++  if (!(getAllowedMask() &
++        (1u << static_cast<unsigned>(
++             Ctx.getLangOpts().ContractOpts.DefaultSemantic))))
++    return ContractEvaluationSemantic::Enforce;
+   return Ctx.getLangOpts().ContractOpts.DefaultSemantic;

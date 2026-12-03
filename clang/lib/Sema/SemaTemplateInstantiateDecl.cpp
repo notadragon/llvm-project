@@ -7463,7 +7463,9 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
     return D;
   }
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
-      isa<ContractResultBindingDecl>(D) || isa<PostconditionCaptureDecl>(D) ||
+      isa<ContractResultBindingDecl>(D) ||
+      // P3098: a postcondition capture.
+      isa<PostconditionCaptureDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||
       (ParentDependsOnArgs && (ParentDC->isFunctionOrMethod() ||
                                isa<OMPDeclareReductionDecl>(ParentDC) ||

@@ -47,12 +47,16 @@ void __default_violation_handler(const contract_violation& violation) {
       return {"post(", ")"};
     case assertion_kind::assert:
       return {"contract_assert(", ")"};
+    // P3290: the assert macro's.
     case assertion_kind::cassert:
       return {"assert(", ")"};
+    // P3098: a postcondition's captures'.
     case assertion_kind::post_capture:
       return {"post capture(", ")"};
+    // P3100: an implicit contract assertion's.
     case assertion_kind::implicit:
       return {"implicit(", ")"};
+    // P3290: a manual violation's.
     case assertion_kind::manual:
     default:
       return {"", ""};
@@ -65,7 +69,8 @@ void __default_violation_handler(const contract_violation& violation) {
     // The kind without the empty parentheses: "pre failed".
     std::fprintf(stderr, "%.*s", static_cast<int>(std::strlen(assert_str.first) - 1), assert_str.first);
   else
-    // A manual violation with no comment: say what it is rather than nothing.
+    // A violation of no kind with no comment: say what it is rather than
+    // nothing.
     std::fputs("contract violation", stderr);
   switch (violation.detection_mode()) {
   case _DetectionMode::predicate_false:
@@ -75,9 +80,10 @@ void __default_violation_handler(const contract_violation& violation) {
     std::fputs(" exited via exception", stderr);
     break;
   default:
-    // unspecified: nothing was evaluated (a manual violation).
+    // unspecified: nothing was evaluated.
     break;
   }
+  // P3099: the diagnostic message, unless it repeats the comment.
   const char* msg = violation.message();
   if (msg && msg[0] != '\0' && (!comment || std::strcmp(msg, comment) != 0)) {
     std::fprintf(stderr, ": %s", msg);

@@ -125,11 +125,11 @@ it; until then only a `-cc1` command line sees it.  The `-###` lines of
 - clang/lib/CodeGen/ContractProve.h : @ContractProveOverrideStrategy:0
 - clang/lib/CodeGen/ContractProve.cpp : @ContractProofStrategies:3
 - clang/lib/CodeGen/ContractProveOverride.cpp : *
-- clang/lib/CodeGen/CodeGenFunction.h : #2:2
-- clang/lib/CodeGen/CodeGenFunction.cpp : #9:0
-- clang/lib/CodeGen/CGCall.cpp : #3:1
-- clang/lib/CodeGen/CGContracts.cpp : @EmitContractStmtAsFullStmt:2
+- clang/lib/CodeGen/CodeGenFunction.h : #3:2
 - clang/lib/CodeGen/CGClass.cpp : #0:1, #4:1
 - clang/lib/CodeGen/CGCXX.cpp : /^static bool overridesDestructorWithContracts\(/, #1:1
 - clang/docs/UsersManual.md : #2:1
 - clang/test/Contracts/p4405-override-*.cpp : *
+- clang/lib/CodeGen/CGContracts.cpp : /^  \/\/ D4405: a virtual function's postcondition is analyzed first for each$/
+- clang/lib/CodeGen/CodeGenFunction.cpp : /^  \/\/ D4405: a virtual function's override pairs' obligations at entry\.$/
+- clang/lib/CodeGen/CGCall.cpp : /^  \/\/ D4405: then the obligations of a virtual function's override pairs\.$/

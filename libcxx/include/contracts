@@ -26,14 +26,16 @@ namespace std::contracts {
 
 #include <__config>
 #include <__contracts/abi.h>
-#include <__new/nothrow_t.h>
-#include <__utility/unreachable.h>
-#include <initializer_list>
 #include <source_location>
 #include <version>
-// identification_label is spelled with ranges::range and string_view, as P3400
-// spells it, and a combined label's group_names is a forward range of
-// string_views.
+// P3290: the manual-violation interface.
+#include <__utility/unreachable.h>
+// P4298: its nothrow_t overloads.
+#include <__new/nothrow_t.h>
+// P3400: evaluation_semantic_set, and identification_label, spelled with
+// ranges::range and string_view, as P3400 spells it; a combined label's
+// group_names is a forward range of string_views.
+#include <initializer_list>
 #if defined(__cpp_contracts_labels)
 #  include <__concepts/convertible_to.h>
 #  include <__cstddef/ptrdiff_t.h>
@@ -49,7 +51,7 @@ namespace std::contracts {
 #  pragma GCC system_header
 #endif
 
-// evaluation_semantic_set::erase is a name curses defines as a macro.
+// P3400: evaluation_semantic_set::erase is a name curses defines as a macro.
 _LIBCPP_PUSH_MACROS
 #include <__undef_macros>
 
@@ -65,29 +67,35 @@ enum class assertion_kind : unsigned char {
   pre         = 1,
   post        = 2,
   assert      = 3,
+// P3290: a manual violation's, and the assert macro's.
 #  if defined(__cpp_lib_contracts_api) || defined(_LIBCPP_BUILDING_LIBRARY)
   manual  = 4,
   cassert = 5,
 #  endif
+// P3098: a postcondition's captures'.
 #  if defined(__cpp_contracts_postcondition_captures) || defined(_LIBCPP_BUILDING_LIBRARY)
   post_capture = 6,
 #  endif
-  implicit = 7, // P3100 implicit contract assertion guarding language UB
+  // P3100: an implicit contract assertion guarding language UB.
+  implicit = 7,
 };
 // 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
-// so a dynamic-selection function returning evaluation_semantic by value has a
-// consistent calling-convention ABI across toolchains.
+// so a function returning evaluation_semantic by value has a consistent
+// calling-convention ABI across toolchains.
 enum class evaluation_semantic : __UINT16_TYPE__ {
   unspecified      = 0,
   ignore           = 1,
   observe          = 2,
   enforce          = 3,
   quick_enforce    = 4,
-  assume           = 5, // P3100 "assume" evaluation semantic
+  // P3100: the assume semantic.
+  assume           = 5,
+  // P4298: the noexcept semantics.
   noexcept_observe = 6,
-  noexcept_enforce = 7, // P4298
-  prove            = 8, // P4405
-  diagnose         = 9  // P4405
+  noexcept_enforce = 7,
+  // P4405: the analysis semantics.
+  prove            = 8,
+  diagnose         = 9,
 };
 enum class detection_mode : unsigned char {
   unspecified          = 0,
@@ -244,6 +252,7 @@ public:
     return __p ? *__p : "";
   }
 
+  // P3099: the diagnostic message.
   _LIBCPP_HIDE_FROM_ABI const char* message() const noexcept {
     using namespace __cxxabiv1;
     auto __p = __cxa_find_field_ptr<const char*>(__chain_, CXA_FIELD_MESSAGE);
@@ -277,10 +286,13 @@ public:
   }
 
   _LIBCPP_HIDE_FROM_ABI bool is_terminating() const noexcept {
-    return semantic() == evaluation_semantic::enforce || semantic() == evaluation_semantic::quick_enforce ||
-           semantic() == evaluation_semantic::noexcept_enforce;
+    // P4298: noexcept_enforce terminates too.
+    if (semantic() == evaluation_semantic::noexcept_enforce)
+      return true;
+    return semantic() == evaluation_semantic::enforce || semantic() == evaluation_semantic::quick_enforce;
   }
 
+  // P3400: the label's control object.
   _LIBCPP_HIDE_FROM_ABI void* query_control_object(const void* __key, std::size_t __index = 0) const {
     using namespace __cxxabiv1;
     auto __query_fn  = __cxa_find_field_value<__cxa_query_fn_t>(__chain_, CXA_FIELD_QUERY_FUNCTION, nullptr);
@@ -906,12 +918,14 @@ inline constexpr __enforced_label_t enforced{};
 } // namespace contracts
 _LIBCPP_END_NAMESPACE_STD
 
+// Each extension's declarations follow, under the condition that makes them
+// available.
 #  ifdef __cpp_contracts_labels
 using contract_control namespace std::contracts::controls;
 #  endif
 
 #  ifdef __cpp_lib_contracts_api
-// The default location of a P3290 manual contract violation.
+// The default location of a manual contract violation.
 #    define _LIBCPP_CONTRACTS_DEFAULT_LOCATION std::source_location::current()
 #    ifdef __clang_contracts_violation_information_none
 // -fcontract-violation-information=none: an empty default location, as the
@@ -1012,7 +1026,7 @@ _LIBCPP_HIDE_FROM_ABI inline void handle_observed_contract_violation(
 } // inline namespace __p4298
 #    endif
 
-} // namespace contracts
+} // namespace contracts (the manual-violation interface)
 _LIBCPP_END_NAMESPACE_STD
 #  endif // __cpp_lib_contracts_api
 

@@ -4753,20 +4753,19 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
     // P3098: a postcondition whose capture construction threw under
     // 'observe' must have its predicate skipped entirely, not evaluated
     // against a partially/un-constructed capture.
-    llvm::Value *CaptureFailed =
-        CA->hasCaptures() ? LoadPostconditionCaptureFailed(CA) : nullptr;
-    if (!CaptureFailed) {
+    if (llvm::Value *CaptureFailed =
+            CA->hasCaptures() ? LoadPostconditionCaptureFailed(CA) : nullptr) {
+      llvm::BasicBlock *EvalBB = createBasicBlock("contract.post.eval");
+      llvm::BasicBlock *SkipBB = createBasicBlock("contract.post.skip");
+      Builder.CreateCondBr(CaptureFailed, SkipBB, EvalBB);
+      EmitBlock(EvalBB);
       EmitStmt(CA);
+      if (HaveInsertPoint())
+        Builder.CreateBr(SkipBB);
+      EmitBlock(SkipBB);
       continue;
     }
-    llvm::BasicBlock *EvalBB = createBasicBlock("contract.post.eval");
-    llvm::BasicBlock *SkipBB = createBasicBlock("contract.post.skip");
-    Builder.CreateCondBr(CaptureFailed, SkipBB, EvalBB);
-    EmitBlock(EvalBB);
     EmitStmt(CA);
-    if (HaveInsertPoint())
-      Builder.CreateBr(SkipBB);
-    EmitBlock(SkipBB);
   }
   SubobjectCleanups.ForceCleanup();
   DisableDebugInfo = SavedDisableDebugInfo;

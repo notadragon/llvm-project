@@ -59,6 +59,17 @@ the default semantic), `codegen-debug-info.cpp`,
 compile code (`pch-checked-contract.cpp`, `pch-contract-predicate-can-throw.cpp`,
 `module-pcm-codegen-semantic.cpp`).  The run tests are `1180-p2900-base-tests`'s.
 
+**What a later paper adds to a violation call is a field, not a
+parameter.**  `EmitCxaContractViolationCall` takes the kind, the semantic,
+the detection mode and the data block, and a `ContractViolationCallExtras`
+that each paper extends (P3098's `post_capture`, `4000-p3098`), as
+`ContractStmtParts` is extended (DECISIONS.md E247).  The `_noexcept`
+suffix of P4298's entry points follows from the semantic itself and is
+`4800-p4298`'s.  `getOrCreateDescriptorTable` takes a name and the extra
+fields' identifiers, which a label's facets supply (`4260`), and
+`emitContractDataBlock` hands the entry point the global block unless a
+later paper extends a stack copy of it.
+
 ## Compile gap
 Needs `1100-p2900-base-codegen` for the emission path, the catch-all `try`
 and the shared trap block, and `1000-p2900-base-basic` for the detection
@@ -83,9 +94,9 @@ always `false` here.  The `true` path is P3400's local violation handler,
 the start because threading it through later would touch every caller.
 
 ## Contents
-- clang/lib/CodeGen/CGContracts.cpp : @PredicateFailed:0, @ExceptionRaised, @CurrentContractInfo:1, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @CGContractData:1, @CGContractData:3, @BasicBlock, @BasicBlock:1, @GetCxaEntryPointName:0, @GetCxaEntryPointName:2, @GetCxaEntryPointName:4, @getOrCreateDescriptorTable, @EmitCxaContractViolationCall, @Constant, @BuildContractViolationInfo, @emitContractDataBlock, @emitCheckForSemantic:5, @emitCheckForSemantic:7, @emitCheckForSemantic:12, @emitCheckForSemantic:14, @emitCheckForSemantic:16, @emitCheckForSemantic:18, @emitCheckForSemantic:20, @emitCheckForSemantic:22
+- clang/lib/CodeGen/CGContracts.cpp : @PredicateFailed:0, @ExceptionRaised, @CurrentContractInfo:1, @SharedEnforceBlock, /SharedEnforceBlock\(\) = default/, @BasicBlock, @BasicBlock:1, @Constant, @BuildContractViolationInfo, @emitContractDataBlock, /^    case Enforce: \{$/, /^      return ContractEmissionStyle::Inline;$/, /^    case ContractEmissionStyle::Inline:$/, /^  \/\/ The violation's data block, with the basic descriptor\-table pointer$/, /^  CCInfo\.ViolationInfoGV = ViolationInfo;$/, /^      if \(isEnforcingContractSemantic\(Semantic\) \|\|$/, /^  if \(Style == ContractEmissionStyle::Shared && Semantic == Enforce\) \{$/, /^  \/\/ If we're creating a trap, the violation block will be created once for the$/, /^\/\/ Map \(kind, semantic, mode\) to the entry point name string\.$/, @GetCxaEntryPointName:2, /^  const char \*SemStr;$/, /^    llvm_unreachable\("bad semantic for cxa entry point"\);$/, /^  return Name;$/, /^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/, /^  SharedEnforceBlock &GetSharedEnforceBlock\(CodeGenFunction &CGF,$/, /^\/\/\/ Build the per\-assertion data block the runtime walks, and return the$/, /^  return BasicBlock;$/, /^void CodeGenFunction::EmitCxaContractViolationCall\($/, /^  std::string EntryName = GetCxaEntryPointName\(Kind, Semantic, Mode, Extras\);$/
 - clang/lib/CodeGen/CodeGenFunction.cpp : #3:0
-- clang/lib/CodeGen/CodeGenFunction.h : /^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/, /^  void EmitCxaContractViolationCall\(ContractKind Kind,$/
+- clang/lib/CodeGen/CodeGenFunction.h : /^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/, /^\/\/\/ What a contract\-violation report tells the runtime beyond the kind, the$/, #1:2, /^public:$/
 - clang/test/Contracts/module-pcm-codegen-semantic.cpp : *
 - clang/test/Contracts/codegen-debug-info.cpp : *
 - clang/test/Contracts/contract-check-unlikely-codegen.cpp : *

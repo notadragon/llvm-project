@@ -183,22 +183,23 @@ bool linksCxxOrUnknownInput(const Action &A);
 
 /// Returns true if the C++ contracts feature (-fcontracts) is effectively
 /// enabled for this compilation: explicitly via -fcontracts, implicitly via
-/// C++26 mode, or implicitly via any per-paper C++ contracts sub-flag
-/// (-fcontracts-pNNNN, excluding the C-only -fcontracts-p4299).  An explicit
-/// -fno-contracts suppresses it.  This is the single source of truth for the
-/// contracts implication, shared by the driver's -cc1 forwarding and its link
-/// decision (which cannot observe the cc1-stage LangOpts implication).
+/// C++26 mode, or implicitly via an option for an extension of C++ contracts
+/// that implies it.  An explicit -fno-contracts suppresses it.  This is the
+/// single source of truth for the contracts implication, shared by the
+/// driver's -cc1 forwarding and its link decision (which cannot observe the
+/// cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
-/// Returns true if C contracts (-fcontracts-p4299) are effectively enabled:
+/// P4299: returns true if C contracts (-fcontracts-p4299) are effectively
+/// enabled:
 /// the last of -fcontracts-p4299 and -fno-contracts-p4299 decides; without
 /// either, -fcontracts-p3100, -fcontracts-p4298, -fcontracts-p4405 or the
 /// umbrella -fcontracts-p3850 left on turns them on, as a per-paper option
 /// turns -fcontracts on in C++.
 bool wantsCContracts(const llvm::opt::ArgList &Args);
 
-/// Whether the per-paper contracts flag \p Pos, whose negation is \p Neg, is
-/// in effect: given explicitly, or implied by -fcontracts-p3850 as
+/// P3850: whether the per-paper contracts flag \p Pos, whose negation is
+/// \p Neg, is in effect: given explicitly, or implied by -fcontracts-p3850 as
 /// CompilerInvocation::ParseLangArgs implies it for the LangOptions.
 bool hasContractsPaperFlag(const llvm::opt::ArgList &Args,
                            llvm::opt::OptSpecifier Pos,
@@ -206,9 +207,8 @@ bool hasContractsPaperFlag(const llvm::opt::ArgList &Args,
 
 /// Returns true if the link of action \p JA needs the contracts runtime
 /// (libcontracts), which the objects reference directly: C++ contracts in a
-/// link that may hold C++, P4299 C contracts, or P3100 routing a sanitizer's
-/// reports to the contract-violation handler (which C does too).  Every
-/// toolchain that links a C++ standard library asks this.
+/// link that may hold C++.  Every toolchain that links a C++ standard library
+/// asks this.
 bool needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
                            const llvm::opt::ArgList &Args);
 // Parse -mtls-dialect=. Return true if the target supports both general-dynamic

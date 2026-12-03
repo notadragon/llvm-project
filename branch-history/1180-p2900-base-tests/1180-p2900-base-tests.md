@@ -95,7 +95,7 @@ waiting one commit for its runtime.
 - clang/test/Contracts/Runnable/contract-result-binding-mutation.cpp : *
 - clang/test/Contracts/Runnable/contract-retval-destroyed-on-unwind.cpp : *
 - clang/test/Contracts/Runnable/contracts-runtime.h : *
-- clang/test/Contracts/Runnable/contracts-support.h : *
+- clang/test/Contracts/Runnable/contracts-support.h : #0, /^public:$/, /^   _DetectionMode detection_mode\(\) const noexcept;$/, /^struct _ContractViolationImpl \{$/, /^  std::source_location location = std::source_location::current\(\);$/, /^_DetectionMode contract_violation::detection_mode\(\) const noexcept \{ return __impl_\->mode; \}$/
 - clang/test/Contracts/Runnable/coroutine-contract-parameters.cpp : *
 - clang/test/Contracts/Runnable/decl.contracts.res.cpp : *
 - clang/test/Contracts/Runnable/deducing-this-runtime.cpp : *

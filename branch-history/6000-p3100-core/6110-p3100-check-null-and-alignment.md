@@ -212,7 +212,7 @@ CodeGen one.
 
 - clang/lib/CodeGen/CGContracts.cpp : @EmitImplicitNullDerefGuard, @isP3100NullCheckMade, @EmitP3100MovedSanitizerNullCheck, @isP3100NonNullPointerOperand, @isP3100IndirectionGLValue, @EmitImplicitIndirectionGuard, @EmitImplicitFunctionIndirectionGuard, @EmitImplicitMisalignedGuard
 - clang/lib/CodeGen/CGExpr.cpp : /^(?!\s*$)(?!.*\b[PD]4405\b)(?!.*\bContractProofsAtO0\b)(?!\s*\} else if \(CGM\.getCodeGenOpts\(\)\.isOptimizedBuild\(\))(?!\s*DiagnoseCallerSideProvingContracts\()(?!.*\bFilename(String|Buf)\b)(?!\s*// (The filename is remapped as __FILE__|-ffile-prefix-map implies\), then stripped))/
-- clang/lib/CodeGen/CodeGenFunction.h : #3, #5, #6
+- clang/lib/CodeGen/CodeGenFunction.h : #4, #6, #7
 - clang/lib/CodeGen/CGStmt.cpp : #1
 - clang/lib/CodeGen/CGCXXABI.h : *
 - clang/lib/CodeGen/ItaniumCXXABI.cpp : *

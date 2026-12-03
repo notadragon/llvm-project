@@ -264,6 +264,15 @@ public:
   ~ApplyAtomGroup();
 };
 
+/// What a contract-violation report tells the runtime beyond the kind, the
+/// semantic and the detection mode (CodeGenFunction::
+/// EmitCxaContractViolationCall): each later paper's part is a field of its
+/// own (as ContractStmtParts, DECISIONS.md E247).
+struct ContractViolationCallExtras {
+  // P3098: the violation is of a postcondition's captures (post_capture).
+  bool IsPostCapture = false;
+};
+
 /// CodeGenFunction - This class organizes the per-function state that is used
 /// while generating LLVM code.
 class CodeGenFunction : public CodeGenTypeCache {
@@ -605,10 +614,11 @@ public:
   /// Note an evaluation of \p S in the function being emitted.
   void noteContractEvaluation(const ContractStmt &S);
 
-  /// P3098: true once GenerateCode has pushed a prologue cleanup that calls
-  /// EmitPostContracts ahead of a postcondition capture's destructor
-  /// cleanup. When set, EmitFunctionEpilog's own EmitPostContracts calls are
-  /// skipped -- the cleanup already evaluated every postcondition.
+  /// True once GenerateCode has pushed a prologue cleanup that calls
+  /// EmitPostContracts ahead of the prologue's other cleanups
+  /// (EmitPendingPostContracts). When set, EmitFunctionEpilog's own
+  /// EmitPostContracts calls are skipped -- the cleanup already evaluated
+  /// every postcondition.
   bool PostContractsHandledByPrologueCleanup = false;
 
   /// Return true if a label was seen in the current scope.
@@ -5174,17 +5184,15 @@ public:
 
   void EmitContractStmt(const ContractStmt &S);
 
-  /// Emit a virtual contract wrapper function body (P3097).
-  /// Emits interface pre, vtable dispatch, interface post.
-  /// P3097: emit the preconditions of MD, the static type of a virtual call,
-  /// and initialize its postcondition captures, in lexical order.  Shared by
-  /// the virtual-call wrapper and EmitCallWithCallSiteContracts.
-  void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
-
   /// The predicates of \p FD's contract assertions name the parameters of
   /// the declaration that introduces them (FunctionDecl::getContractsOwner),
   /// which need not be \p FD: make those denote \p FD's, already emitted.
   void MapContractParameters(const FunctionDecl *FD);
+
+  /// P3097: emit the preconditions of MD, the static type of a virtual call,
+  /// and initialize its postcondition captures, in lexical order.  Shared by
+  /// the virtual-call wrapper and EmitCallWithCallSiteContracts.
+  void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
 
   /// P3097: emit a virtual call to MD, a C-variadic member function, with
   /// MD's contracts checked at the call site (DECISIONS.md K12): a wrapper
@@ -5206,13 +5214,15 @@ public:
                                         llvm::Value *This,
                                         llvm::function_ref<void()> EmitCall);
 
-  /// Emit a virtual member call of MD with call-site contract checks; see
-  /// EmitCallWithCallSiteContracts.
+  /// P3097: emit a virtual member call of MD with call-site contract checks;
+  /// see EmitCallWithCallSiteContracts.
   RValue EmitCXXMemberCallWithCallSiteContracts(
       const CXXMethodDecl *MD, const CGCallee &Callee, ReturnValueSlot Slot,
       llvm::Value *This, llvm::Value *ContractThis, const CallExpr *CE,
       llvm::CallBase **CallOrInvoke);
 
+  /// P3097: emit a virtual contract wrapper function body: interface pre,
+  /// vtable dispatch, interface post.
   void EmitVirtualContractWrapperBody(llvm::Function *Fn,
                                       const CXXMethodDecl *MD);
 
@@ -5226,13 +5236,13 @@ public:
                                     ContractEvaluationSemantic Sem,
                                     llvm::Value *DynSel = nullptr);
 
-  /// Emit the captures of postcondition CS at the capture point, whose
-  /// semantic is resolved in DC; for a dynamically selected one, call the
-  /// selector here and record the choice.  Returns whether any capture code
-  /// was emitted.
+  /// P3098: emit the captures of postcondition CS at the capture point,
+  /// whose semantic is resolved in DC; for a dynamically selected one, call
+  /// the selector here and record the choice.  Returns whether any capture
+  /// code was emitted.
   bool EmitPostconditionCaptures(const ContractStmt *CS, const DeclContext *DC);
 
-  /// Call the P3595 selector of S and map its value to the effective
+  /// P3098: call the P3595 selector of S and map its value to the effective
   /// semantic, as an i32 (0 for an invalid selection).
   llvm::Value *EmitDynamicEffectiveSelection(const ContractStmt &S);
 
@@ -5248,16 +5258,17 @@ private:
   void EmitContractStmtAsFullStmt(const ContractStmt &S);
 
   // Emit the per-semantic check body for a single, already-resolved evaluation
-  // semantic (ignore/assume -> nothing, observe/enforce -> violation handler,
-  // quick_enforce -> trap).  Shared by the non-dynamic path (called once with
-  // the compile-time semantic) and the P3595 dynamic dispatch (called once per
-  // switch arm with that arm's effective semantic).  When the current insertion
-  // point is inside a dynamic dispatch arm, ContinueBlock is branched to after
-  // a non-terminating (observe/ignore) body so the arms rejoin; it is null on
-  // the non-dynamic path.
+  // semantic (ignore -> nothing, observe/enforce -> violation handler,
+  // quick_enforce -> trap).
   void emitCheckForSemantic(const ContractStmt &S,
-                            ContractEvaluationSemantic Semantic,
-                            llvm::BasicBlock *ContinueBlock);
+                            ContractEvaluationSemantic Semantic);
+
+  // P3595: the dynamic dispatch calls emitCheckForSemantic once per switch
+  // arm, with that arm's effective semantic, and sets this to the block the
+  // arms rejoin, which the check branches to after a non-terminating
+  // (observe/ignore) body; null on the non-dynamic path.  The check takes it
+  // and clears it, so a check nested in this one's predicate sees none.
+  llvm::BasicBlock *ContractDispatchContinue = nullptr;
 
 public:
   /// Emit a call to a __cxa_contract_violation_* entry point.
@@ -5265,8 +5276,8 @@ public:
   void EmitCxaContractViolationCall(ContractKind Kind,
                                     ContractEvaluationSemantic Semantic,
                                     ContractDetectionMode Mode,
-                                    llvm::Value *DataBlockPtr, bool IsNoExcept,
-                                    bool IsPostCapture);
+                                    llvm::Value *DataBlockPtr,
+                                    ContractViolationCallExtras Extras = {});
 
   /// P3100: emit the implicit contract-assertion reaction for a value-returning
   /// function that can fall off its end ({stmt.return.flow.off}).  Returns true

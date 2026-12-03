@@ -7591,6 +7591,7 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   auto ToCond = importChecked(Err, S->getCond());
   ContractStmtParts Parts;
   Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
+  // P3099: the diagnostic message.
   Parts.Message = importChecked(Err, S->getMessageExpr());
   // P3400: the label.
   Parts.Label = importChecked(Err, S->getLabelExpr());
@@ -7632,6 +7633,7 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
                             ToCtx.backupStr(S->getRecordedFile()),
                             S->getRecordedLine(), S->getRecordedColumn());
+  // P3099: the evaluated diagnostic message.
   if (S->hasTransformedMessage())
     ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
   // P3400: the label's facets, and the comment they produced.

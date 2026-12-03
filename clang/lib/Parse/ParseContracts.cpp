@@ -7,8 +7,7 @@
 //===----------------------------------------------------------------------===//
 //
 //  This file implements parsing for C++ contracts (pre, post, and
-//  contract_assert), including P3400 labels, P3098 postcondition captures, and
-//  P4283 requires-clauses.
+//  contract_assert).
 //
 //===----------------------------------------------------------------------===//
 
@@ -84,9 +83,9 @@ Parser::getContractKeyword(const Token &T) const {
 /// extension (notadragon_wg21 DECISIONS.md E228.5), diagnosed once per
 /// contract assertion as Clang does for the other C++26 features.  The
 /// reserved spellings __pre, __post and __contract_assert are this
-/// implementation's own (__contract_assert from C++11 on), and draw nothing;
-/// neither do C's keywords (P4299).
+/// implementation's own (__contract_assert from C++11 on), and draw nothing.
 void Parser::DiagnoseContractKeywordCompat(const Token &T, ContractKind CK) {
+  // P4299: neither do C's keywords.
   if (!getLangOpts().CPlusPlus)
     return;
   const IdentifierInfo *II = T.getIdentifierInfo();
@@ -384,11 +383,11 @@ bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
 ///     'contract_assert' attribute-specifier-seq[opt] '('
 ///     conditional-expression ')' ';'
 ///
-/// Only the parts it shares with a function-contract-specifier -- the label,
-/// the requires-clause, the predicate and the message -- go through the
-/// helpers that ParseFunctionContractSpecifier uses too.
+/// Only the parts it shares with a function-contract-specifier -- the
+/// predicate, and what an extension adds before or after it -- go through
+/// the helpers that ParseFunctionContractSpecifier uses too.
 StmtResult Parser::ParseContractAssertStatement() {
-  assert((Tok.is(tok::kw_contract_assert) || Tok.is(tok::kw__ContractAssert)) &&
+  assert(getContractKeyword(Tok) == ContractKind::Assert &&
          "Not a contract assert statement");
   // contract_assert is a keyword in C++26 and later, and the extension
   // spelling __contract_assert in every C++11 mode, whether or not contracts
@@ -474,8 +473,8 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   // already given up on -- there is no function chunk to take the parameters
   // and the result type from, so say so and eat the specifier rather than
   // reading a chunk that is not there.  Caching the tokens is how the
-  // specifier's true extent is known: it may carry a label, a requires-clause,
-  // attributes and captures ahead of the predicate.
+  // specifier's true extent is known: it may carry attributes, and whatever
+  // an extension adds, ahead of the predicate.
   //
   // isFunctionDeclarator() asks only about the declarator's CHUNKS, so it is
   // true for `typedef int F(int)` -- that declarator really does have a
@@ -822,8 +821,8 @@ bool Parser::ParseContractResultName(
   return true;
 }
 
-/// Parse a contract assertion's predicate, its P3099 message and the closing
-/// ')' that \p T tracks, and build the assertion from them and the parts
+/// Parse a contract assertion's predicate and the closing ')' that \p T
+/// tracks, and build the assertion from them and the parts
 /// already parsed.  The assertion is invalid if \p IsInvalid (a part already
 /// parsed was) or its predicate is.
 StmtResult Parser::ParseContractPredicateAndFinish(
@@ -840,10 +839,11 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     return Actions.ActOnContractAssertCondition(CondResult.get());
   }();
 
-  ExprResult MessageExpr;
+  // P3099: the diagnostic message.
   if (getLangOpts().ContractsP3099 && Tok.is(tok::comma)) {
     ConsumeToken();
 
+    ExprResult MessageExpr;
     if (isUserGeneratedMessage()) {
       // A non-literal (user-generated) diagnostic message is a constant
       // expression and must be parsed in a ConstantEvaluated context, just as
@@ -859,6 +859,7 @@ StmtResult Parser::ParseContractPredicateAndFinish(
       Diag(Tok, diag::err_expected_string_literal)
           << /*Source='static_assert'*/ 1;
     }
+    Parts.Message = MessageExpr.get();
   }
 
   SourceLocation EndLoc = Tok.getLocation();
@@ -870,7 +871,6 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
   }
 
-  Parts.Message = MessageExpr.get();
   StmtResult Res = Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
                                                CXX11Attrs, Parts);
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {

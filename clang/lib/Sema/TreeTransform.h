@@ -9495,6 +9495,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   Cond = CondRes.get().second;
 
+  // P3099: the diagnostic message.
   if (S->hasMessage()) {
     ExprResult MsgRes = getDerived().TransformExpr(S->getMessageExpr());
     if (MsgRes.isInvalid())
@@ -17005,9 +17006,9 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
             CS->getContractKind(), CS->getKeywordLoc()));
         continue;
       }
-      // A contract whose P4283 requires-clause is not satisfied transforms
-      // away; there is simply nothing to carry over for it.  An invalid one
-      // stays invalid.
+      // A contract the transform discards transforms away (a null statement);
+      // there is simply nothing to carry over for it.  An invalid one stays
+      // invalid.
       if (auto *CStmt = dyn_cast_or_null<ContractStmt>(NewCS.get())) {
         if (CS->isInvalid())
           CStmt->setInvalid();

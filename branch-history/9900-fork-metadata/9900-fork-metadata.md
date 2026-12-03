@@ -62,3 +62,4 @@ series -- so the constraint is machine-checked rather than left to habit.
 - bug-reports/* : *
 - open-issues/* : *
 - branch-history/* : *
+- clang/test/Contracts/README.txt : /^The extensions this branch implements are tested here too \(P3097, P3098,$/

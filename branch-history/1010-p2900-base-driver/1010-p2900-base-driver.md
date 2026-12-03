@@ -67,11 +67,11 @@ Those belong with the bands that introduce their options; dividing this
 entry is left to the stack's buildability work (p2900-upstream M4).
 
 ## Contents
-- clang/include/clang/Driver/CommonArgs.h : *
 - clang/include/clang/Options/Options.td : @contracts
-- clang/lib/Driver/ToolChains/CommonArgs.cpp : *
+- clang/lib/Driver/ToolChains/CommonArgs.cpp : /^#include "clang\/Basic\/LangStandard\.h"$/, /^bool tools::linksCxxOrUnknownInput\(const Action &A\) \{$/, /^bool tools::wantsCxxContracts\(const ArgList &Args\) \{$/, /^  for \(const auto &\[Pos, Neg\] : SubFlags\)$/, /^bool tools::needsContractsRuntime\(const ToolChain &TC, const JobAction &JA,$/, @needsContractsRuntime:3
 - clang/test/Contracts/contracts-inactive.cpp : *
 - clang/test/Contracts/contracts-std-versions.cpp : *
 - clang/test/Contracts/ftm-base.cpp : *
 - clang/test/Contracts/clang-cl-std-latest.cpp : *
 - clang/test/Contracts/fno-contracts-driver-link.cpp : *
+- clang/include/clang/Driver/CommonArgs.h : /^\/\/\/ Whether the inputs of action A, followed down to the source files, include$/, /^\/\/\/ Returns true if the link of action \\p JA needs the contracts runtime$/

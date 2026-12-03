@@ -173,11 +173,10 @@ static ExprResult buildFacetMemberRef(Sema &S, Expr *Obj, QualType ObjTy,
 
 /// The library's std::contracts::contract_violation, or a null QualType when
 /// <contracts> is not in scope.
-///
-/// Facet detection needs the real type.  The concepts ask whether the member
-/// is callable with a `const contract_violation&', and probing with anything
-/// else -- the member's own parameter type, say -- would be circular and would
-/// admit a same-named helper of a different shape as a facet.
+/// P3400: facet detection needs the real type.  The concepts ask whether the
+/// member is callable with a `const contract_violation&', and probing with
+/// anything else -- the member's own parameter type, say -- would be circular
+/// and would admit a same-named helper of a different shape as a facet.
 static QualType getStdContractsTagType(Sema &S, StringRef Name,
                                        SourceLocation Loc) {
   NamespaceDecl *Std = S.getStdNamespace();
@@ -219,56 +218,57 @@ std::optional<ExprResult> Sema::BuildImplicitMemberExprInContract(
   // because no object is within its lifetime at that point.  Only a
   // potentially evaluated reference is: the paragraph's own example has
   // `C() pre(sizeof(b) > 0);  // OK, b is not potentially evaluated`.
-  //
-  // P3098 adds the initializer of a postcondition capture of a
-  // constructor, which runs at entry too.  The captures are parsed ahead of
-  // the predicate's contract scope, so that case has its own flag.
+  if (isUnevaluatedContext())
+    return std::nullopt;
   const ContractScopeRecord *CSR = getCurrentContractEntry();
-  if ((CSR || InPostconditionCaptureInit) && !isUnevaluatedContext()) {
-    const DeclContext *FnDC = getFunctionLevelDeclContext();
-    bool CtorCapture =
-        InPostconditionCaptureInit && isa_and_nonnull<CXXConstructorDecl>(FnDC);
-    bool CtorPre = !InPostconditionCaptureInit && CSR &&
-                   CSR->Kind == ContractKind::Pre &&
-                   isa_and_nonnull<CXXConstructorDecl>(FnDC);
-    bool DtorPost = !InPostconditionCaptureInit && CSR &&
-                    CSR->Kind == ContractKind::Post &&
-                    isa_and_nonnull<CXXDestructorDecl>(FnDC);
-    if (CtorPre || DtorPost || CtorCapture) {
-      // A call is ill-formed only if overload resolution selects a
-      // non-static member function ([over.call.func]/3).  For an overload set
-      // that also has a static member, build the reference as in a static
-      // member function, where resolution diagnoses a non-static selection.
-      bool HasStatic = llvm::any_of(R, [](const NamedDecl *D) {
-        const auto *MD = dyn_cast<CXXMethodDecl>(D->getUnderlyingDecl());
-        if (const auto *FTD =
-                dyn_cast<FunctionTemplateDecl>(D->getUnderlyingDecl()))
-          MD = dyn_cast<CXXMethodDecl>(FTD->getTemplatedDecl());
-        return MD && MD->isStatic();
-      });
-      if (HasStatic) {
-        if (TemplateArgs || TemplateKWLoc.isValid())
-          return BuildTemplateIdExpr(SS, TemplateKWLoc, R,
-                                     /*RequiresADL=*/false, TemplateArgs);
-        return BuildDeclarationNameExpr(SS, R, /*NeedsADL=*/false,
-                                        /*AcceptInvalidDecl=*/false);
-      }
-      Diag(R.getNameLoc(), diag::err_contract_member_access_without_object)
-          << R.getLookupName()
-          << (CtorCapture ? 2
-              : DtorPost  ? 1
-                          : 0);
-      // Recover a data member as an erroneous expression of its type, so the
-      // expression around it keeps its type: a lambda in the predicate that
-      // returns it then deduces the right return type, instead of void and a
-      // second error where the predicate is converted to bool.
-      if (const auto *FD = R.getAsSingle<FieldDecl>())
-        return CreateRecoveryExpr(R.getNameLoc(), R.getNameLoc(), {},
-                                  FD->getType().getNonReferenceType());
-      return ExprResult(ExprError());
-    }
+  const DeclContext *FnDC = getFunctionLevelDeclContext();
+  // Where the reference is, as the diagnostic's %select: a constructor's
+  // precondition (0), a destructor's postcondition (1); -1 where the rule
+  // does not apply.
+  unsigned DiagID = diag::err_contract_member_access_without_object;
+  int Where = -1;
+  if (CSR && CSR->Kind == ContractKind::Pre &&
+      isa_and_nonnull<CXXConstructorDecl>(FnDC))
+    Where = 0;
+  else if (CSR && CSR->Kind == ContractKind::Post &&
+           isa_and_nonnull<CXXDestructorDecl>(FnDC))
+    Where = 1;
+  // P3098 adds the initializer of a postcondition capture of a constructor,
+  // which runs at entry too.  The captures are parsed ahead of the
+  // predicate's contract scope, so that case has its own flag.
+  if (InPostconditionCaptureInit) {
+    Where = isa_and_nonnull<CXXConstructorDecl>(FnDC) ? 0 : -1;
+    DiagID = diag::err_contract_capture_member_access_without_object;
   }
-  return std::nullopt;
+  if (Where < 0)
+    return std::nullopt;
+  // A call is ill-formed only if overload resolution selects a
+  // non-static member function ([over.call.func]/3).  For an overload set
+  // that also has a static member, build the reference as in a static
+  // member function, where resolution diagnoses a non-static selection.
+  bool HasStatic = llvm::any_of(R, [](const NamedDecl *D) {
+    const auto *MD = dyn_cast<CXXMethodDecl>(D->getUnderlyingDecl());
+    if (const auto *FTD =
+            dyn_cast<FunctionTemplateDecl>(D->getUnderlyingDecl()))
+      MD = dyn_cast<CXXMethodDecl>(FTD->getTemplatedDecl());
+    return MD && MD->isStatic();
+  });
+  if (HasStatic) {
+    if (TemplateArgs || TemplateKWLoc.isValid())
+      return BuildTemplateIdExpr(SS, TemplateKWLoc, R,
+                                 /*RequiresADL=*/false, TemplateArgs);
+    return BuildDeclarationNameExpr(SS, R, /*NeedsADL=*/false,
+                                    /*AcceptInvalidDecl=*/false);
+  }
+  Diag(R.getNameLoc(), DiagID) << R.getLookupName() << Where;
+  // Recover a data member as an erroneous expression of its type, so the
+  // expression around it keeps its type: a lambda in the predicate that
+  // returns it then deduces the right return type, instead of void and a
+  // second error where the predicate is converted to bool.
+  if (const auto *FD = R.getAsSingle<FieldDecl>())
+    return CreateRecoveryExpr(R.getNameLoc(), R.getNameLoc(), {},
+                              FD->getType().getNonReferenceType());
+  return ExprResult(ExprError());
 }
 
 bool Sema::isUsingDirectiveInEffect(const UsingDirectiveDecl *UD) {
@@ -2471,13 +2471,14 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
         !Cond->isInstantiationDependent())
       CS->setPredicateCanThrow(canThrow(Cond) != CT_Cannot);
 
-    // Normalize a non-literal (user-generated, P2741-style) diagnostic message
-    // to its evaluated string -- getUserMessage() otherwise only understands a
-    // StringLiteral message and would return empty for a custom message type
-    // (e.g. one with .size()/.data()).  Mirrors static_assert; store the result
-    // where getUserMessage() reads it first, before the compute_message facet
-    // (in populateContractSemanticState) runs.  Only for a non-dependent
-    // message: a dependent one is normalized when the template is instantiated.
+    // P3099: normalize a non-literal (user-generated, P2741-style) diagnostic
+    // message to its evaluated string -- getUserMessage() otherwise only
+    // understands a StringLiteral message and would return empty for a custom
+    // message type (e.g. one with .size()/.data()).  Mirrors static_assert;
+    // store the result where getUserMessage() reads it first, before the
+    // compute_message facet (in populateContractSemanticState) runs.  Only for
+    // a non-dependent message: a dependent one is normalized when the template
+    // is instantiated.
     if (Expr *ME = CS->getMessageExpr())
       if (!isa<StringLiteral>(ME) && !ME->isTypeDependent() &&
           !ME->isValueDependent() && !CS->hasTransformedMessage()) {
@@ -3204,11 +3205,16 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Kind,
     DK_ResultName,
     DK_Cond,
+    // P3098: the captures.
     DK_Captures,
+    // P4283: the requires-clause.
     DK_RequiresClause,
+    // P3099: the diagnostic message.
     DK_Message,
+    // P3400: the label.
     DK_Label,
-    DK_Terminating
+    // P4451: the assertion-control-specifier.
+    DK_Terminating,
   };
   unsigned ContractIndex = 0;
 
@@ -3252,6 +3258,7 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         return DK_Cond;
       if (!HasLambda && !Context.hasSameExpr(OC->getCond(), NC->getCond()))
         return DK_Cond;
+      // P3098: the same captures, in the same order.
       if (OC->hasCaptures() != NC->hasCaptures())
         return DK_Captures;
       if (OC->hasCaptures()) {
@@ -3273,13 +3280,14 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         if (OIt != ODecls.end() || NIt != NDecls.end())
           return DK_Captures;
       }
+      // P4283: equivalent requires-clauses.
       if (OC->hasRequiresClause() != NC->hasRequiresClause())
         return DK_RequiresClause;
       if (OC->hasRequiresClause() &&
           !Context.hasSameExpr(OC->getRequiresClause(),
                                NC->getRequiresClause()))
         return DK_RequiresClause;
-      // Diagnostic-message sameness (P3099) is based on the extracted message
+      // P3099: diagnostic-message sameness is based on the extracted message
       // *text*, not the expression structure (a constexpr message producing
       // different text on different lines is a mismatch).  An empty message
       // is still a message: "" and no message are a mismatch.
@@ -3291,7 +3299,7 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
       if (HasUserMessage(OC) != HasUserMessage(NC) ||
           OC->getUserMessage(Context) != NC->getUserMessage(Context))
         return DK_Message;
-      // Assertion-control label sameness (P3400).
+      // P3400: assertion-control label sameness.
       if (OC->hasLabel() != NC->hasLabel())
         return DK_Label;
       if (OC->hasLabel() &&
@@ -3338,7 +3346,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   auto *OC = OrigContracts[ContractIndex];
   auto *NC = NewContracts[ContractIndex];
 
-  auto GetRangeForNote = [&](const ContractStmt *CS) {
+  // The part of each assertion that differs, which both notes mark.
+  auto GetRangeForNote = [&](const ContractStmt *CS) -> SourceRange {
     switch (DK) {
     case DK_Kind:
       return SourceRange(CS->getBeginLoc(), CS->getBeginLoc());
@@ -3347,35 +3356,78 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                  : CS->getCond()->getSourceRange();
     case DK_Cond:
       return CS->getCond()->getSourceRange();
+    // P3098: the captures.
     case DK_Captures:
       return CS->hasCaptures() ? CS->getCapturesDeclStmt()->getSourceRange()
                                : CS->getCond()->getSourceRange();
+    // P4283: the requires-clause.
     case DK_RequiresClause:
       return CS->hasRequiresClause() ? CS->getRequiresClause()->getSourceRange()
                                      : CS->getCond()->getSourceRange();
+    // P3099: the diagnostic message.
     case DK_Message:
       return CS->hasMessage() ? CS->getMessageExpr()->getSourceRange()
                               : CS->getCond()->getSourceRange();
+    // P3400: the label.
     case DK_Label:
       return CS->hasLabel() ? CS->getLabelExpr()->getSourceRange()
                             : CS->getCond()->getSourceRange();
+    // P4451: the assertion-control-specifier.
     case DK_Terminating:
       return SourceRange(CS->getBeginLoc(), CS->getBeginLoc());
     case DK_OrigMissing:
     case DK_NumContracts:
     case DK_None:
-      llvm_unreachable("unhandled enum value");
+      break;
     }
     llvm_unreachable("unhandled enum value");
   };
 
   Diag(NC->getBeginLoc(), diag::note_mismatched_contract)
       << GetRangeForNote(NC);
-  // The note's %select starts at DK_Kind: the kinds before it are diagnosed
-  // above without one.
-  Diag(OC->getBeginLoc(), diag::note_previous_contracts)
-      << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
-      << OC->isTerminating() << GetRangeForNote(OC);
+
+  // The note saying what the earlier declaration had: one per kind of
+  // difference, each part of an assertion naming its own.
+  switch (DK) {
+  case DK_Kind:
+  case DK_ResultName:
+  case DK_Cond:
+    // The note's %select starts at DK_Kind: the kinds before it are diagnosed
+    // above without one.
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts)
+        << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
+        << GetRangeForNote(OC);
+    break;
+  // P3098: the captures.
+  case DK_Captures:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_captures)
+        << GetRangeForNote(OC);
+    break;
+  // P4283: the requires-clause.
+  case DK_RequiresClause:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_requires_clause)
+        << GetRangeForNote(OC);
+    break;
+  // P3099: the diagnostic message.
+  case DK_Message:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_message)
+        << GetRangeForNote(OC);
+    break;
+  // P3400: the label.
+  case DK_Label:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_label)
+        << GetRangeForNote(OC);
+    break;
+  // P4451: the assertion-control-specifier.
+  case DK_Terminating:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_terminating)
+        << OC->isTerminating() << GetRangeForNote(OC);
+    break;
+  case DK_OrigMissing:
+  case DK_NumContracts:
+  case DK_None:
+    llvm_unreachable("diagnosed above");
+  }
 
   return true;
 }
@@ -4134,16 +4186,14 @@ void Sema::InstantiateContractSpecifier(
 
   LocalInstantiationScope Scope(*this, true);
 
-  // P4283: if every contract is discarded by an unsatisfied requires-clause,
+  // If the substitution discards every contract (SetTransformedContracts),
   // the instantiation's contracts are cleared rather than left alone.  Leaving
   // them would leave the instantiation pointing at the pattern's dependent
   // contract specifier (the placeholder installed at class-template
-  // instantiation), so downstream consumers -- in particular the P3097
-  // virtual interface wrapper -- would emit the pattern's discarded contract
-  // and reference the pattern's parameters (crashing in CodeGen).  A null
-  // specifier makes hasContracts() false, so the wrapper is skipped and no
-  // check is emitted; the on-use re-entry guard
-  // (InstantiateVirtualFunctionContractsOnUse) also treats a null specifier as
+  // instantiation), so downstream consumers would emit the pattern's
+  // discarded contract and reference the pattern's parameters (crashing in
+  // CodeGen).  A null specifier makes hasContracts() false, so no check is
+  // emitted; the on-use re-entry guard also treats a null specifier as
   // "already resolved".
   if (!SetTransformedContracts(
           Instantiation, PatternCSD->contracts(), PatternCSD->getLocation(),
@@ -4165,8 +4215,8 @@ ContractSpecifierDecl *Sema::SetTransformedContracts(
       NewContracts.push_back(
           BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
     // dyn_cast, not ActionResult::getAs, which is a static_cast: a contract
-    // discarded by an unsatisfied P4283 requires-clause comes back as a
-    // NullStmt and must be dropped, not stored as a bogus ContractStmt.
+    // the transform discards comes back as a NullStmt and must be dropped,
+    // not stored as a bogus ContractStmt.
     else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
       NewContracts.push_back(NewCS);
   }
@@ -4424,8 +4474,9 @@ struct RebuildFunctionContracts
   Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
     auto *OldVar = dyn_cast<VarDecl>(D);
     if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
-        isa<ParmVarDecl, PostconditionCaptureDecl, DecompositionDecl>(
-            OldVar))
+        // P3098: a postcondition capture keeps its declaration too.
+        isa<PostconditionCaptureDecl>(OldVar) ||
+        isa<ParmVarDecl, DecompositionDecl>(OldVar))
       return TreeTransform::TransformDefinition(Loc, D);
     DeclContext *NewDC = OldVar->getDeclContext();
     if (NewDC != LocalsOf) {
@@ -4567,8 +4618,8 @@ void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
       Def->setInvalidDecl(true);
       return;
     }
-    // Null when every contract was discarded by an unsatisfied P4283
-    // requires-clause; the rebuild has already cleared the specifier.
+    // Null when the rebuild discarded every contract (SetTransformedContracts);
+    // it has already cleared the specifier.
     if (auto *NewCSD = dyn_cast_if_present<ContractSpecifierDecl>(Res.get())) {
       Def->setContracts(NewCSD);
       if (NewCSD->isInvalidDecl())
@@ -4683,11 +4734,12 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   // declared inside C too, but a statement expression opens no DeclContext,
   // so the proxy above sees a local of the function.  While the contract is
   // being parsed or instantiated, a local variable declared after its keyword
-  // can only be one of the predicate's own.  (The result name and a
-  // postcondition capture follow the keyword too, and are not VarDecls of
-  // this kind.)
+  // can only be one of the predicate's own.  (The result name follows the
+  // keyword too, and is not a VarDecl of this kind.)
   if (AsVar && AsVar->isLocalVarDecl() &&
-      !isa<PostconditionCaptureDecl>(AsVar) && CSR->KeywordLoc.isValid() &&
+      // P3098: nor is a postcondition capture, which follows it too.
+      !isa<PostconditionCaptureDecl>(AsVar) &&
+      CSR->KeywordLoc.isValid() &&
       AsVar->getLocation().isValid() &&
       getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
                                                    AsVar->getLocation()))
@@ -4732,7 +4784,7 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
         NTTP->getType().getNonReferenceType()->isObjectType())
       return CC_ApplyConst;
 
-  // Postcondition captures are not constified (P3098 Section 4.4.1)
+  // P3098: postcondition captures are not constified (Section 4.4.1).
   if (isa<PostconditionCaptureDecl>(VD))
     return CC_None;
 

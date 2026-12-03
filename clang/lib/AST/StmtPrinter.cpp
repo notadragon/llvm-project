@@ -3007,6 +3007,7 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
   if (Node->hasResultName())
     OS << Node->getResultName()->getName() << " : ";
   PrintExpr(Node->getCond());
+  // P3099: then the diagnostic message (if present).
   if (Node->hasMessage()) {
     OS << ", ";
     PrintExpr(Node->getMessageExpr());

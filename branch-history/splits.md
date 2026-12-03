@@ -86,6 +86,7 @@ facility -- or by P4299, since the C keywords carry the same flag --
 whereas `KEYCONTRACTSP3400` is gated on P3400 alone.
 
 - +/^  case KEYCONTRACTSP3400:$/
+- +/^  \/\/ P4299: C's keywords\.  C spells contract_assert _ContractAssert$/
 
 ## clang/include/clang/Basic/DiagnosticGroups.td#0
 
@@ -152,12 +153,13 @@ and its transform near the end are `4600-p4283`'s, P3098's captures
 `4000-p3098`'s, P3400's label `4200-p3400-core`'s, and P4451's terminating
 flag `1500-p4451`'s.
 
-- +/^  \/\/ P4283: the requires-clause is checked first, as constraints are, so that$/
-- +/^  Sema::ContractScopeRAII ContractScope\(getSema\(\), S->getContractKind\(\),$/
-- +/^  \/\/ Transform captures before the condition -- the condition may$/
-- +/^  Expr \*Cond = S->getCond\(\);$/
-- +/^  if \(S->hasLabel\(\)\) \{$/
-- +/^  \/\/ A satisfied requires-clause is kept as substituted, or as .true. where an$/
+- +/^  \/\/ P4283: the requires\-clause is checked first, as constraints are, so that$/
+- +/^  Sema::ContractScopeRAII ContractScope\(getSema\(\), S\->getContractKind\(\),$/
+- +/^  \/\/ Transform captures before the condition \-\- the condition may$/
+- +/^  Expr \*Cond = S\->getCond\(\);$/
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  if \(S\->hasLabel\(\)\) \{$/
+- +/^  \/\/ A satisfied requires\-clause is kept as substituted, or as `true` where an$/
 - +/^  \/\/ P4451: whether the assertion is terminating\.$/
 - +/^  StmtResult Result = getDerived\(\)\.RebuildContractStmt\($/
 
@@ -191,7 +193,6 @@ check to the assume semantic.
 - +/^  if \(LangOpts\.ContractsP4301\)$/
 - +/^  if \(LangOpts\.ContractsP4405\)$/
 - +/^  if \(LangOpts\.ContractOpts\.AllowAssume\)$/
-
 
 ## clang/lib/Frontend/InitPreprocessor.cpp#1
 
@@ -268,6 +269,7 @@ with upstream's unreachable below the new one.
 assertion has no message of its own.  The attribute is `2400-p3595`'s, so
 the fallback is too; the base facility's message is the syntactic one.
 
+- +/^  \/\/ P3099: the assertion's diagnostic message\.$/
 - +/^  if \(auto \*A = getAttr<ContractMessageAttr>\(\)\)$/
 - +/^  return \{\};$/
 
@@ -276,7 +278,8 @@ the fallback is too; the base facility's message is the syntactic one.
 The violation object of a contract carries a message when the assertion
 has one; `[[clang::contract_message]]` is one, and is `2400-p3595`'s.
 
-- +/^  if \(CS->getAttr<ContractMessageAttr>\(\)\)$/
+- +/^  \/\/ P3099: the assertion's diagnostic message\.$/
+- +/^  if \(CS\->getAttr<ContractMessageAttr>\(\)\)$/
 - +/^  if \(HasMessage\) \{$/
 
 ## clang/lib/Sema/SemaContract.cpp#0.0
@@ -306,8 +309,32 @@ Two declarations' contracts differ in their message when one has
 `[[clang::contract_message]]` and the other does not; that test is
 `2400-p3595`'s, with the attribute.
 
-- +/^        if \(C->getAttr<ContractMessageAttr>\(\)\)$/
-- +/^        return C->hasMessage\(\);$/
+- +/^    \/\/ P3098: the captures\.$/#1
+- +/^    \/\/ P4283: the requires\-clause\.$/#1
+- +/^    \/\/ P3099: the diagnostic message\.$/#1
+- +/^    \/\/ P3400: the label\.$/#1
+- +/^    \/\/ P4451: the assertion\-control\-specifier\.$/#1
+- +/^  \};$/#1
+- +/^      \/\/ P3098: the same captures, in the same order\.$/
+- +/^      \/\/ P4283: equivalent requires\-clauses\.$/
+- +/^      \/\/ P3099: diagnostic\-message sameness is based on the extracted message$/
+- +/^        if \(C\->getAttr<ContractMessageAttr>\(\)\)$/
+- +/^        return C\->hasMessage\(\);$/
+- +/^      \/\/ P3400: assertion\-control label sameness\.$/
+- +/^      \/\/ P4451: both have an assertion\-control\-specifier or neither does\.$/
+- +/^    \}$/#3
+- +/^    \/\/ P3098: the captures\.$/#2
+- +/^    \/\/ P4283: the requires\-clause\.$/#2
+- +/^    \/\/ P3099: the diagnostic message\.$/#2
+- +/^    \/\/ P3400: the label\.$/#2
+- +/^    \/\/ P4451: the assertion\-control\-specifier\.$/#2
+- +/^    case DK_OrigMissing:$/
+- +/^  \/\/ P3098: the captures\.$/
+- +/^  \/\/ P4283: the requires\-clause\.$/
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P4451: the assertion\-control\-specifier\.$/
+- +/^  case DK_OrigMissing:$/
 
 ## clang/lib/Sema/SemaContract.cpp#0.43
 
@@ -322,7 +349,8 @@ statement and computes whether its predicate can throw.
 - +/^  \/\/ P4451: a terminating contract assertion may use exactly the semantics$/
 - +/^  \/\/ Populate the dynamic descriptor \+ label facets here, on the shared hook$/
 - +/^  if \(auto \*CS = Res\.getAs<ContractStmt>\(\)\) \{$/
-- +/^    if \(!CurContext->isDependentContext\(\) &&$/
+- +/^    \/\/ P3099: normalize a non\-literal \(user\-generated, P2741\-style\) diagnostic$/
+- +/^    if \(!CurContext\->isDependentContext\(\) &&$/
 - +/^  \}$/
 
 ## clang/lib/Sema/SemaContract.cpp#0.84
@@ -372,7 +400,9 @@ way out, makes the obligations of a virtual function's override pairs
 (`4940-p4405-override`).
 
 - +/^  \/\/ D4405: then the obligations of a virtual function's override pairs\.$/
-- +/^  ContractSpecifierDecl \*CSD = FD \? FD->getContractsInEffect\(\) : nullptr;$/
+- +/^  ContractSpecifierDecl \*CSD = FD \? FD\->getContractsInEffect\(\) : nullptr;$/
+- +/^    \/\/ P3098: a postcondition whose capture construction threw under$/
+- +/^    EmitStmt\(CA\);$/
 - +/^  \/\/ P3100: a \[\[noreturn\]\] function's return is checked after its$/
 - +/^  return RV;$/
 
@@ -463,7 +493,7 @@ replaces, stay with the first piece.
 - +/^          \/\/ D4405: the analysis evaluations of the destructor named\.$/
 - +/^          CGF\.EmitVirtualDtorCallWithContracts\($/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.115
+## clang/lib/CodeGen/CGContracts.cpp#0.116
 
 `emitCheckForSemantic`, the per-semantic check body, is the base
 facility's.  The proof shadow's hook at the top, which emits an earlier
@@ -486,10 +516,13 @@ and stay with `1100`: the shared-block choice naming both blocks, and the
 `else if` the trap branch of the catch body hangs from; `1100`'s Compile gap
 says how its scaffold rewrites them.
 
+- +/^  \/\/ P3595: the dynamic dispatch's continuation for this arm, if any; a check$/
 - +/^  \/\/ P4405 proving hook: in a proof shadow, an assumption\.$/
 - +/^  \/\/ D4405: a runtime evaluation is never prove or diagnose, which apply to$/
 - +/^  \/\/ P3100 "assume" deliberately emits no check today, exactly like "ignore"\.$/
 - +/^  \/\/ A semantic that checks nothing emits nothing\.$/
+- +/^    \/\/ P3595: the arm rejoins the dispatch\.$/
+- +/^    return;$/#2
 - +/^    case Enforce: \{$/
 - +/^    case NoexceptEnforce:$/
 - +/^      return ContractEmissionStyle::Inline;$/
@@ -499,16 +532,20 @@ says how its scaffold rewrites them.
 - +/^    case ContractEvaluationSemantic::End:$/
 - +/^    case ContractEmissionStyle::Inline:$/
 - +/^    case ContractEmissionStyle::Shared:$/
-- +/^  \/\/ The violation's data block, with the basic descriptor-table pointer$/
+- +/^  \/\/ The violation's data block, with the basic descriptor\-table pointer$/
 - +/^  CurrentContractInfo CCInfo\{\};$/
 - +/^  CCInfo\.ViolationInfoGV = ViolationInfo;$/
 - +/^  CurrentContractRAII CurContractRAII\(\*this, CCInfo\);$/
+- +/^  \/\/ P3400: if the label's local violation handler answers an$/
+- +/^  if \(GuardPredicate\) \{$/
 - +/^      if \(isEnforcingContractSemantic\(Semantic\) \|\|$/
 - +/^      \} else if \(Semantic == QuickEnforce\) \{$/
 - +/^  if \(Style == ContractEmissionStyle::Shared && Semantic == Enforce\) \{$/
 - +/^  \/\/ The violation arm is unlikely, as \[\[unlikely\]\] would mark it, under every$/
 - +/^  \/\/ If we're creating a trap, the violation block will be created once for the$/
 - +/^  EmitBlock\(End\);$/
+- +/^  \/\/ P3595: in the dynamic dispatch, each arm must rejoin a shared continuation$/
+- +/^\}$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.14
 
@@ -528,8 +565,10 @@ blocks, one per contract kind, and their accessor are
 
 - +/^  \/\/ One shared enforce block per kind of written contract \(Pre\/Post\/Assert\),$/
 - +/^  std::optional<SharedTrapBlock> TrapBlock;$/
-- +/^$/#4
-- +/^};$/
+- +/^  \/\/ P3098: per\-postcondition i1 flag, true once that postcondition's capture$/
+- +/^  SharedTrapBlock &GetSharedTrapBlock\(CodeGenFunction &CGF\) \{$/
+- +/^  SharedEnforceBlock &GetSharedEnforceBlock\(CodeGenFunction &CGF,$/
+- +/^\};$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.8
 
@@ -556,7 +595,7 @@ enforce blocks, one per contract kind, are
 
 - +/^  EmitIfUsed\(\*this, GetSharedContractViolationTrapBlock\(false\)\);$/
 
-## clang/lib/CodeGen/CodeGenFunction.h#8.0
+## clang/lib/CodeGen/CodeGenFunction.h#9.0
 
 `CodeGenFunction`'s contract-emission declarations: the shared enforce
 block's accessor is `1150-p2900-base-codegen-handler`'s, the rest
@@ -565,6 +604,8 @@ block's accessor is `1150-p2900-base-codegen-handler`'s, the rest
 
 - +/^  llvm::BasicBlock \*GetSharedContractViolationEnforceBlock\(ContractKind Kind,$/
 - +/^  void EmitContractStmt\(const ContractStmt &S\);$/
+- +/^  \/\/\/ P3097: emit the preconditions of MD, the static type of a virtual call,$/
+- +/^  \/\/\/ P3098: emit a postcondition's capture\-construction DeclStmt, converting$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.97
 
@@ -582,7 +623,7 @@ selected semantic is `2400-p3595`'s.
 - +/^  if \(isContractAnalyzedHere\(S\)\) \{$/
 - +/^  \/\/ P3595 dynamic selection: when the contract's runtime semantic is chosen by$/
 - +/^  \/\/ An ignore runtime evaluation after an analysis one places no assumption$/
-- +/^  emitCheckForSemantic\(S, Semantic, \/\*ContinueBlock=\*\/nullptr\);$/
+- +/^  emitCheckForSemantic\(S, Semantic\);$/
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.0
 
@@ -592,7 +633,7 @@ P4405 proving interface is `4900-p4405`'s.
 - +/^#include "ContractProve\.h"$/
 - +/^#include "TargetInfo\.h"$/
 
-## clang/lib/CodeGen/CGContracts.cpp#0.124
+## clang/lib/CodeGen/CGContracts.cpp#0.125
 
 `noteContractEvaluation`, the refinable-body note, is the base facility's:
 every contract evaluation marks its function.  The early exit for an
@@ -651,8 +692,9 @@ facility's four, and one statement per later paper adding its bits.
 
 ## clang/include/clang/Basic/ContractOptions.h#0.28
 
-`isNoexceptContractSemantic`: no standard semantic is one, so the base
-facility's body only says no; `4800-p4298` adds its two.
+`isNoexceptContractSemantic` is `4800-p4298`'s, every piece: nothing in
+the base facility asks it since the `_noexcept` suffix of the entry points
+moved there too (M3c).  The cut is kept so that each piece stays named.
 
 - +/^  \/\/ P4298: noexcept_enforce and noexcept_observe\.$/
 - +/^  return false;$/
@@ -691,15 +733,21 @@ facility's; each later paper adds its semantics under its own flag.
 
 `GetCxaEntryPointName` is the base facility's; P3100's implicit kind is `6000-p3100-core`'s, and the names of P4298's noexcept semantics are `4800-p4298`'s.
 
-- +/^    case ContractKind::Implicit:$/
-- +/^    \}$/
+- +/^  case ContractKind::Implicit:$/
+- +/^  \}$/#1
+- +/^  \/\/ P3098: a postcondition capture's violation has an entry point of its own\.$/
+- +/^  const char \*SemStr;$/
 - +/^  case NoexceptEnforce:$/
 - +/^  default:$/
+- +/^  \/\/ P4298: the noexcept semantics' entry points\.$/
+- +/^  return Name;$/
 
 ## clang/include/clang/AST/StmtCXX.h#2.1
 
 `ContractStmtParts`, the optional parts of an assertion that `Create` and the Sema entry points take: the base facility's fields, and one per later paper (DECISIONS.md E247) -- P3400's label `4200-p3400-core`'s, P3098's captures `4000-p3098`'s, P4283's requires-clause `4600-p4283`'s, P4451's terminating flag `1500-p4451`'s.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  ArrayRef<const Attr \*> Attrs;$/
 - +/^  \/\/ P3400: the label, an assertion\-control expression\.$/
 - +/^  \/\/ P3098: a postcondition's captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
@@ -710,6 +758,8 @@ facility's; each later paper adds its semantics under its own flag.
 
 `ContractStmtShape`, what `CreateEmpty` allocates room for: as `ContractStmtParts`.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  unsigned NumAttrs = 0;$/
 - +/^  \/\/ P3400: the label\.$/
 - +/^  \/\/ P3098: the captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
@@ -719,18 +769,25 @@ facility's; each later paper adds its semantics under its own flag.
 
 `ContractStmt`'s private members.  The base facility's: the predicate, result name, message and attributes, the recorded source, and the resolved runtime and constant-evaluation semantics.  Each later paper's trailing-object slot is a line of its own in `numSubStmts`, `shapeOf` and `getShape` (DECISIONS.md E247), and its state a block of its own: P4451's allowed-semantics mask `1500-p4451`'s, P3595's caller-side semantic `2400-p3595`'s, D4405's analysis semantics `4930-p4405-analysis`'s, P3400's label slot, facet trampolines and transformed comment `4200-p3400-core`'s, P3098's captures slot `4000-p3098`'s, P4283's requires-clause slot `4600-p4283`'s.
 
+- +/^    \/\/ P3099: the diagnostic message\.$/#1
 - +/^    \/\/ P3400: the label\.$/#1
 - +/^    \/\/ P3098: the captures\.$/#1
 - +/^    \/\/ P4283: the requires\-clause\.$/#1
 - +/^    return N;$/
+- +/^    \/\/ P3099: the diagnostic message\.$/#2
+- +/^    Shape\.NumAttrs = Parts\.Attrs\.size\(\);$/
 - +/^    \/\/ P3400: the label\.$/#2
 - +/^    \/\/ P3098: the captures\.$/#2
 - +/^    \/\/ P4283: the requires\-clause\.$/#2
 - +/^    return Shape;$/#1
+- +/^    \/\/ P3099: the diagnostic message\.$/#3
+- +/^    Shape\.NumAttrs = NumAttrs;$/
 - +/^    \/\/ P3400: the label\.$/#3
 - +/^    \/\/ P3098: the captures\.$/#3
 - +/^    \/\/ P4283: the requires\-clause\.$/#3
 - +/^    return Shape;$/#2
+- +/^  \/\/ P3099: the message as a string \(ASTContext storage\): a message that is$/
+- +/^  \/\/ Whether this assertion is invalid: its predicate or its result name$/
 - +/^  \/\/ P4451: the semantics this assertion may be evaluated with \(bit N set$/
 - +/^  \/\/ P3595: the caller\-side semantic, once resolved \(0 = not yet\)\.$/
 - +/^  \/\/ D4405: the semantic of the analysis evaluation, resolved with the$/
@@ -746,14 +803,21 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 - +/^    \/\/ P4283: the requires\-clause\.$/#1
 - +/^    \/\/ P3098: the captures\.$/#1
 - +/^    ResultName,$/
+- +/^    \/\/ P3099: the diagnostic message\.$/#1
+- +/^  \};$/
 - +/^    \/\/ P3400: the label comes first\.$/
 - +/^    \/\/ P4283: the requires\-clause\.$/#2
 - +/^    \/\/ P3098: the captures\.$/#2
 - +/^    if \(K == SubStmtKind::ResultName\)$/
+- +/^    \/\/ P3099: the diagnostic message follows the predicate\.$/
+- +/^    llvm_unreachable\("unknown contract sub\-statement"\);$/
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  void copyAttrs\(ArrayRef<const Attr \*> Attrs\) \{$/
 - +/^  \/\/ P3400: the label\.$/
 - +/^  \/\/ P3098: the captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
 - +/^  \/\/ Record the kind and the shape \(every Has\* bit numTrailingObjects\(\)$/
+- +/^    \/\/ P3099: the diagnostic message\.$/#2
 - +/^    \/\/ P3400: the label, and its local handler and query facets\.$/
 - +/^    \/\/ P3098: the captures\.$/#3
 - +/^    \/\/ P4283: the requires\-clause\.$/#3
@@ -764,6 +828,10 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `ContractStmt`'s public interface.  The base facility's accessors come first; each later paper's follow as blocks of their own, owned as in `#2.4`.  The resolution interface is the base facility's (`getSemantic`, `ensureRuntimeSemantic`, `ensureCESemantic`; DECISIONS.md E248), with D4405's analysis semantics `4930-p4405-analysis`'s and P3595's caller-side semantic and configuration query `2400-p3595`'s.
 
+- +/^  \/\/\/ P3099: the diagnostic message\.$/
+- +/^  \/\/\/ The runtime callee\-side semantic, once resolved \(ensureRuntimeSemantic,$/
+- +/^  \/\/\/ P3099: the message as a string, once evaluated \(see$/
+- +/^  \/\/\/ Whether this assertion is invalid \(see Invalid\)\.$/
 - +/^  \/\/\/ P3400: the label\.$/
 - +/^  \/\/\/ P3098: the captures\.$/
 - +/^  \/\/\/ P4283: the requires\-clause\.$/
@@ -779,6 +847,8 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `ContractStmtBitfields`: the base facility's bits, and each later paper's as lines of their own (DECISIONS.md E247) -- P3400's label and facet bits `4200-p3400-core`'s, P3098's captures bit `4000-p3098`'s, P4283's requires-clause bit `4600-p4283`'s, P4451's terminating bit `1500-p4451`'s.
 
+- +/^    \/\/ P3099: whether the assertion has a diagnostic message\.$/
+- +/^    \/\/ Whether evaluating the predicate can throw, as Sema::canThrow answers$/
 - +/^    \/\/ P3400: whether the assertion has a label, and whether the label has$/
 - +/^    \/\/ P3098: whether the postcondition has captures\.$/
 - +/^    \/\/ P4283: whether the assertion has a requires\-clause\.$/
@@ -789,6 +859,7 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `ContractStmt::Create` is the base facility's; storing each later paper's part is a statement of its own, owned by that paper's commit.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
 - +/^  \/\/ P3400: the label\.$/
 - +/^  \/\/ P3098: the captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
@@ -798,11 +869,13 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
 - +/^  \/\/ P3400: the label\.$/
 - +/^  \/\/ P3098: the captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
 - +/^  \/\/ P3400: the trampolines of the label's local handler and query facets\.$/
 - +/^  if \(Err\)$/
+- +/^  \/\/ P3099: the evaluated diagnostic message\.$/
 - +/^  \/\/ P3400: the label's facets, and the comment they produced\.$/
 - +/^  \/\/ P4451: the allowed semantics, and whether the assertion is terminating\.$/
 - +/^  \/\/ D4405: the analysis evaluation's semantics\.$/
@@ -813,11 +886,13 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
 - +/^  \/\/ P3400: the label and its facets\.$/
 - +/^  \/\/ P3098: the captures\.$/#1
 - +/^  \/\/ P4283: the requires\-clause\.$/#1
 - +/^  \/\/ P4451: terminating\.$/
 - +/^  Record\.push_back\(S\->getAttrs\(\)\.size\(\)\);$/
+- +/^  \/\/ P3099: the diagnostic message, and its evaluated text\.$/
 - +/^  \/\/ P3400: the label, the comment its facet produced, and the trampolines$/
 - +/^  \/\/ P3098: the captures\.$/#2
 - +/^  \/\/ P4283: the requires\-clause\.$/#2
@@ -830,6 +905,7 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 `VisitContractStmt` is the base facility's; each later paper's part of the assertion is a block of its own (DECISIONS.md E247): P3400's `4200-p3400-core`'s, P3098's `4000-p3098`'s, P4283's `4600-p4283`'s, P4451's `1500-p4451`'s, D4405's `4930-p4405-analysis`'s, P3595's `2400-p3595`'s.
 
+- +/^  \/\/ P3099: the diagnostic message, and its evaluated text\.$/
 - +/^  \/\/ P3400: the label, the comment its facet produced, and the trampolines$/
 - +/^  \/\/ P3098: the captures\.$/
 - +/^  \/\/ P4283: the requires\-clause\.$/
@@ -842,6 +918,7 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 
 Reading a `ContractStmt`'s packed bits before creating it: as `#1`.
 
+- +/^      \/\/ P3099: the diagnostic message\.$/
 - +/^      \/\/ P3400: the label and its facets\.$/
 - +/^      \/\/ P3098: the captures\.$/
 - +/^      \/\/ P4283: the requires\-clause\.$/
@@ -859,6 +936,8 @@ Traversing a `ContractStmt`: as `ASTImporter.cpp#11`.
 - +/^  if \(Expr \*Req = S\->getRequiresClause\(\)\)$/
 - +/^  if \(DeclStmt \*Captures = S\->getCapturesDeclStmt\(\)\)$/
 - +/^  if \(S\->hasResultName\(\)\) \{$/
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  ShouldVisitChildren = false;$/
 
 ## clang/lib/AST/StmtPrinter.cpp#1
 
@@ -870,11 +949,14 @@ Printing a `ContractStmt`: as `ASTImporter.cpp#11`.
 - +/^  \/\/ Then any attributes\.\.\.$/
 - +/^  \/\/ Then the P3098 postcondition captures \(if present\), as DeclPrinter$/
 - +/^  OS << "\(";$/
+- +/^  \/\/ P3099: then the diagnostic message \(if present\)\.$/
+- +/^  OS << "\)";$/
 
 ## clang/lib/AST/StmtProfile.cpp#1
 
 Profiling a `ContractStmt`: as `ASTImporter.cpp#11`.
 
+- +/^  \/\/ P3099: the diagnostic message\.$/
 - +/^  ID\.AddBoolean\(S\->hasLabel\(\)\);$/
 - +/^  ID\.AddBoolean\(S\->isTerminating\(\)\);$/
 - +/^\}$/
@@ -886,25 +968,19 @@ Hashing a function's contracts: whether an assertion is terminating is `1500-p44
 - +/^      AddBoolean\(CS\->isTerminating\(\)\);$/
 - +/^      AddStmt\(CS\->getCond\(\)\);$/
 
-## clang/lib/AST/StmtCXX.cpp#1.12
+## clang/lib/AST/StmtCXX.cpp#1.11
 
 `ContractStmt::getSemantic`, the semantic an AST dump shows, is the base facility's: the stored semantic, or else the translation unit's.  P3595's configuration query, which decides it per assertion, is `2400-p3595`'s (DECISIONS.md E248).
 
 - +/^  \/\/ P3595: the configuration's semantic for the assertion, within the$/
-- +/^  return Sem;$/
 
-## clang/lib/AST/StmtCXX.cpp#1.14
+## clang/lib/AST/StmtCXX.cpp#1.13
 
 `ContractStmt::resolveSemantic`, the resolver, is the base facility's: P2900 gives every assertion the translation unit's semantic.  P3595's configuration query, which decides it per assertion instead behind the same interface, is `2400-p3595`'s, and the analysis semantics the same resolution gives `4930-p4405-analysis`'s (DECISIONS.md E248).  The base line the P3595 piece supersedes stays in the working tree as the translation unit's semantic, which the configuration's catch-all entry repeats.
 
 - +/^  \/\/ P3595: the configuration decides per assertion instead \-\- by its kind,$/
 - +/^  \/\/ D4405: the resolution also gives the analysis evaluation's \(callee side\)$/
 - +/^  return Sem;$/
-
-
-
-
-
 
 ## clang/include/clang/AST/StmtCXX.h#2.8
 
@@ -993,6 +1069,8 @@ Parsing a pre or post specifier is the base facility's; the calls parsing its as
 
 `DiagnoseContractKeywordCompat`: P3100's implicit kind is `6000-p3100-core`'s.
 
+- +/^  \/\/ P4299: neither do C's keywords\.$/
+- +/^  const IdentifierInfo \*II = T\.getIdentifierInfo\(\);$/
 - +/^  case ContractKind::Implicit:$/
 - +/^  \}$/
 
@@ -1025,7 +1103,7 @@ Sema's contract-scope state is the base facility's; P3098's capture-initializer 
 - +/^  \/\/\/ True while an assertion\-control expression \(P3400: a contract label\) is$/
 - +/^  const ContractScopeRecord \*$/#1
 
-## clang/lib/AST/StmtCXX.cpp#1.8
+## clang/lib/AST/StmtCXX.cpp#1.7
 
 `ContractKindAsString`: P3100's implicit kind is `6000-p3100-core`'s.
 
@@ -1036,9 +1114,13 @@ Sema's contract-scope state is the base facility's; P3098's capture-initializer 
 
 The `std` module's `<contracts>` exports: one line group per paper (DECISIONS.md E249) -- P2900's names the base facility's, P3400's classifications and labels `4200-p3400-core`'s, P4298's `is_nonthrowing` `4800-p4298`'s, D4405's labels `4930-p4405-analysis`'s, and P4451's `enforced` without P3400 `1500-p4451`'s.
 
+- +/^  using std::contracts::evaluation_semantic_set;$/
+- +/^  using std::contracts::invoke_default_contract_violation_handler;$/
+- +/^  using std::contracts::violation_handled;$/
 - +/^  \/\/ P3400: the semantic classifications\.$/
 - +/^  \/\/ P4298: and whether a semantic lets an exception leave the check\.$/
-- +/^\#if defined\(__cpp_lib_contracts_api\)$/
+- +/^#if defined\(__cpp_lib_contracts_api\)$/
+- +/^\} \/\/ namespace std::contracts$/
 - +/^\/\/ The P3400 labels, under the condition <contracts> declares them\.$/
 
 ## libcxx/modules/std/contracts.inc#0.1
@@ -1054,11 +1136,11 @@ As `#0.0`.
 
 - +/^\/\/ P4451 without P3400: the enforced label alone, under the condition$/
 
-
 ## clang/include/clang/Basic/LangOptions.def#0
 
 The contract language options: the base facility's `Contracts`, and each later paper's option a line of its own in that paper's commit.  P3099's and P4299's stay here for now, because base lines still read them (the message, and C's spelling in `Parser.cpp`).
 
+- +/^LANGOPT\(ContractsP3099    , 1, 0, NotCompatible, "P3099 user\-defined diagnostic messages for contract assertions"\)$/
 - +/^LANGOPT\(ContractsP3290    , 1, 0, NotCompatible, "P3290 contract violation trigger API and assert integration"\)$/
 - +/^LANGOPT\(ContractsP3097    , 1, 0, NotCompatible, "P3097 contract assertions on virtual functions"\)$/
 - +/^LANGOPT\(ContractsP3098    , 1, 0, NotCompatible, "P3098 postcondition captures on contract assertions"\)$/
@@ -1074,7 +1156,7 @@ The contract language options: the base facility's `Contracts`, and each later p
 - +/^LANGOPT\(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing"\)$/
 - +/^LANGOPT\(ContractViolationInformationNone, 1, 0, NotCompatible, "\-fcontract\-violation\-information=none: contract\-violation records carry no location, comment or message"\)$/
 
-## clang/lib/CodeGen/CodeGenFunction.h#8.2
+## clang/lib/CodeGen/CodeGenFunction.h#9.2
 
 `CodeGenFunction`'s contract members: the violation entry-point call is the base facility's; the block of P3100 implicit-assertion guards after it is `6000-p3100-core`'s.
 
@@ -1125,7 +1207,7 @@ shadow's `4920-p4405-shadow`'s, the override shadows'
 - +/^    &ContractProveOverrideStrategy,$/
 - +/^    nullptr,$/
 
-## clang/lib/CodeGen/CodeGenFunction.h#2
+## clang/lib/CodeGen/CodeGenFunction.h#3
 
 The contract emission state is the base facility's; the proof shadow's
 state and helpers in the middle of it are `4920-p4405-shadow`'s, but for
@@ -1157,7 +1239,9 @@ captures after the prologue is the base facility's; the hook ahead of it
 that makes a virtual function's override pairs' obligations at entry is
 `4940-p4405-override`'s.
 
-- +/^  \/\/ Emit preconditions and postcondition capture initializations in$/
+- +/^  \/\/ Emit the preconditions in lexical order\.  A constructor or destructor$/
+- +/^      \/\/ P3098: and the postcondition capture initializations, in lexical$/
+- +/^    \}$/#1
 
 ## clang/docs/UsersManual.md#2.67
 
@@ -1232,7 +1316,7 @@ them.
 P3400's `private:` closing the public bits, then the base facility's
 private constructor and `__all_`.
 
-- +/^  _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set\(unsigned __b\)/
+- +/^  _LIBCPP_HIDE_FROM_ABI constexpr explicit evaluation_semantic_set\(unsigned __b\) : __bits_\(__b\) \{\}$/
 
 ## libcxx/include/contracts#0.21
 
@@ -1279,7 +1363,7 @@ base facility's `handle_*_contract_violation` use, then its empty
 redefinition under `__clang_contracts_violation_information_none`,
 `6995-contract-violation-information`'s.
 
-- +/^\/\/ The default location of a P3290 manual contract violation\.$/
+- +/^#  ifdef __cpp_lib_contracts_api$/
 - +/^#    ifdef __clang_contracts_violation_information_none$/
 
 ## clang/test/Contracts/p4451-diag-no-flag.cpp#0
@@ -1574,3 +1658,413 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 `6980-contracts-format-extensions`'s.
 
 - +/^  FormatTestContractsExtensions\.cpp$/
+
+## clang/include/clang/AST/JSONNodeDumper.h#0
+
+- +/^  void VisitContractResultBindingDecl\(const ContractResultBindingDecl \*D\);$/
+
+## clang/include/clang/AST/RecursiveASTVisitor.h#1
+
+- +/^DEF_TRAVERSE_DECL\(ContractResultBindingDecl, \{\}\)$/
+
+## clang/include/clang/AST/TextNodeDumper.h#0
+
+- +/^  void VisitPostconditionCaptureDecl\(const PostconditionCaptureDecl \*D\);$/
+- +/^  void VisitContractSpecifierDecl\(const ContractSpecifierDecl \*D\);$/
+
+## clang/include/clang/Serialization/ASTBitCodes.h#0
+
+- +/^  \/\/\/ A PostconditionCaptureDecl record\.$/
+- +/^  \/\/\/ A ContractSpecifierDecl record\.$/
+
+## clang/lib/AST/ASTImporter.cpp#0
+
+- +/^    ExpectedDecl VisitContractResultBindingDecl\(ContractResultBindingDecl \*D\);$/
+
+## clang/lib/AST/DeclPrinter.cpp#0
+
+- +/^    void VisitPostconditionCaptureDecl\(PostconditionCaptureDecl \*D\);$/
+- +/^    void VisitContractSpecifierDecl\(ContractSpecifierDecl \*D\);$/
+
+## clang/lib/ASTMatchers/ASTMatchersInternal.cpp#0
+
+- +/^const internal::VariadicDynCastAllOfMatcher<Decl, PostconditionCaptureDecl>$/
+- +/^const internal::VariadicDynCastAllOfMatcher<Decl, ContractSpecifierDecl>$/
+
+## clang/lib/ASTMatchers/Dynamic/Registry.cpp#1
+
+- +/^  REGISTER_MATCHER\(postconditionCaptureDecl\);$/
+- +/^  REGISTER_MATCHER\(contractResultBindingDecl\);$/
+
+## clang/lib/Serialization/ASTCommon.cpp#1
+
+- +/^  case Decl::ContractResultBinding:$/
+
+## clang/lib/Serialization/ASTReaderDecl.cpp#0
+
+- +/^  void VisitContractResultBindingDecl\(ContractResultBindingDecl \*RND\);$/
+
+## clang/lib/Serialization/ASTReaderDecl.cpp#1
+
+- +/^void ASTDeclReader::VisitContractResultBindingDecl\($/
+
+## clang/lib/Serialization/ASTReaderDecl.cpp#11
+
+- +/^  case DECL_POSTCONDITION_CAPTURE:$/
+- +/^  case DECL_CONTRACT_SPECIFIER:$/
+
+## clang/lib/Serialization/ASTWriterDecl.cpp#0
+
+- +/^    void VisitContractResultBindingDecl\(ContractResultBindingDecl \*D\);$/
+
+## clang/lib/Serialization/ASTWriterDecl.cpp#7
+
+- +/^void ASTDeclWriter::VisitContractResultBindingDecl\($/
+
+## clang/tools/libclang/CIndex.cpp#0
+
+- +/^  case Decl::ContractResultBinding:$/
+
+## clang/unittests/ASTMatchers/Dynamic/RegistryTest.cpp#0
+
+- +/^           \/\/ P3098: the postcondition capture matcher\.$/
+- +/^       \}\)$/
+- +/^  \/\/ P3098: the postcondition capture matcher\.$/
+- +/^      \/\*ExpectMatch=\*\/true, \{"\-std=c\+\+26", "\-fcontracts", "\-fcontracts\-p3098"\}\)\);$/
+
+## clang/lib/AST/JSONNodeDumper.cpp#0
+
+- +/^void JSONNodeDumper::VisitContractResultBindingDecl\($/
+- +/^  \/\/ P3098: whether a postcondition has captures\.$/
+- +/^\}$/#3
+
+## clang/lib/AST/TextNodeDumper.cpp#0
+
+- +/^void TextNodeDumper::VisitPostconditionCaptureDecl\($/
+- +/^void TextNodeDumper::VisitContractSpecifierDecl\($/
+- +/^  \/\/ P3098: whether a postcondition has captures\.$/
+- +/^\}$/#3
+
+## clang/include/clang/AST/DeclCXX.h#16.6
+
+- +/^  \/\/\/ P3098: whether a postcondition in this sequence has captures\.$/
+- +/^  \/\/\/ Returns true if this function contract sequence contains result names &$/
+
+## clang/lib/AST/DeclCXX.cpp#14.19
+
+- +/^  \/\/ P3098: and its postconditions' captures\.$/
+- +/^    \}$/
+
+## clang/lib/AST/StmtProfile.cpp#0
+
+- +/^        \/\/ P3098: likewise a postcondition capture\.$/
+
+## clang/lib/Sema/SemaTemplateInstantiateDecl.cpp#13
+
+- +/^      \/\/ P3098: a postcondition capture\.$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.99
+
+- +/^  \/\/ P3400: a label's facets extend a stack copy of the block\.$/
+- +/^  return BasicBlock;$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.31
+
+- +/^  \/\/ P4299: P4298's noexcept semantics in C \(an extension\): the named$/
+- +/^  std::string EntryName = GetCxaEntryPointName\(Kind, Semantic, Mode, Extras\);$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.45
+
+- +/^\/\/ \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-$/#1
+
+## clang/lib/CodeGen/CGContracts.cpp#0.118
+
+- +/^    \/\/ P3098: and the postconditions' captures, in lexical order with them\.$/
+- +/^  \}$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.121
+
+- +/^  \/\/ P3098: and give this call site captures and selections of its own\.$/
+- +/^  const Decl \*SavedCodeDecl = CurCodeDecl;$/
+- +/^  \/\/ D4405: no analysis evaluation is placed in an interface evaluation\.$/
+- +/^  auto EnterDtor = \[&\] \{$/
+- +/^    \/\/ D4405: an interface evaluation\.$/
+- +/^  \};$/#2
+- +/^    \/\/ D4405: no longer\.$/
+- +/^  \};$/#3
+- +/^  \/\/ P3098: put back what this call site's captures displaced\.$/
+- +/^\}$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.122
+
+- +/^  \/\/ P3098: every call site makes its own captures, and its own$/
+- +/^  \/\/ The state the contract emitters read: the function whose contracts$/
+- +/^  \/\/ D4405: no analysis evaluation is placed in an interface evaluation\.$/
+- +/^  auto EnterMD = \[&\] \{$/
+- +/^    \/\/ D4405: an interface evaluation\.$/
+- +/^  \};$/#4
+- +/^    \/\/ D4405: no longer\.$/
+- +/^  \};$/#5
+- +/^  \/\/ P3098: put back what this call site's captures displaced\.$/
+- +/^  for \(auto &\[D, Addr\] : llvm::reverse\(SavedDecls\)\) \{$/
+
+## clang/lib/CodeGen/CGContracts.cpp#0.123
+
+- +/^  \/\/ D4405: the wrapper evaluates MD's contracts, but not their analysis$/
+- +/^  \/\/ The interface contracts are evaluated as in MD's body: for a noexcept$/
+
+## clang/lib/CodeGen/CodeGenFunction.h#9.1
+
+- +/^  \/\/ P3595: the dynamic dispatch calls emitCheckForSemantic once per switch$/
+
+## clang/include/clang/Basic/TokenKinds.def#0
+
+The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag of each later paper's keywords is that paper's.
+
+- +/^\/\/   KEYCONTRACTSP3400 \- This is a keyword if \-fcontracts\-p3400 is enabled$/
+- +/^\/\/   KEYCONTRACTSP4299 \- This is a keyword if \-fcontracts\-p4299 is enabled$/
+
+## clang/include/clang/Driver/CommonArgs.h#0
+
+- +/^\/\/\/ P4299: returns true if C contracts \(\-fcontracts\-p4299\) are effectively$/
+- +/^\/\/\/ P3850: whether the per\-paper contracts flag \\p Pos, whose negation is$/
+- +/^\/\/\/ Returns true if the link of action \\p JA needs the contracts runtime$/
+
+## clang/lib/Driver/ToolChains/CommonArgs.cpp#1.1
+
+- +/^          \/\/ P3097$/
+- +/^          \/\/ P3098$/
+- +/^          \/\/ P3099$/
+- +/^          \/\/ P3100$/
+- +/^          \/\/ P3290$/
+- +/^          \/\/ P3400$/
+- +/^          \/\/ P3850, the umbrella$/
+- +/^          \/\/ P4283$/
+- +/^          \/\/ P4298$/
+- +/^          \/\/ P4299 is C\-only \(\-fcontracts\-p4299\), so it is not here\.$/
+- +/^          \/\/ P4301$/
+- +/^          \/\/ P4405$/
+- +/^          \/\/ P4451$/
+- +/^      \};$/
+
+## clang/lib/Driver/ToolChains/CommonArgs.cpp#1.4
+
+- +/^  \/\/ P4299: C contracts\.$/
+- +/^  \/\/ P3100 routes sanitizer reports to the contract\-violation handler in C as$/
+- +/^  return false;$/
+
+## clang/lib/Parse/ParseStmt.cpp#0
+
+- +/^  \/\/ P4299: C's contract\-assert\-statement\.$/
+- +/^    \/\/ An attribute\-specifier\-seq before the keyword appertains to the$/
+- +/^    \/\/ P4299: C's spelling\.$/
+- +/^    Res = ParseContractAssertStatement\(\);$/
+
+## clang/lib/Parse/Parser.cpp#3
+
+- +/^  \/\/ P4299: and C's\.$/
+- +/^  if \(!D\.getLateParsedContracts\(\)\.empty\(\) && ReplayContracts\) \{$/
+
+## clang/lib/Parse/ParseDecl.cpp#0
+
+- +/^  \/\/ P3400: a labelled contract such as `pre<lbl>\(\.\.\.\)` otherwise looks like a$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.2
+
+- +/^  \/\/ C contracts \(P4299\): keyword tokens$/
+- +/^  \/\/ contract_assert is a keyword only where it is enabled \-\- C\+\+26 and later,$/
+
+## clang/lib/Parse/ParseContracts.cpp#0.19
+
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  SourceLocation EndLoc = Tok\.getLocation\(\);$/
+
+## clang/include/clang/Sema/Sema.h#0
+
+- +/^  \/\/\/ P4451 \[basic\.contract\.control\]: check the assertion\-control\-specifier$/
+- +/^  \/\/\/ P3098: a postcondition capture named \\p Id, initialized by \\p Init\.$/
+- +/^  ContractResultBindingDecl \*$/
+- +/^  \/\/\/ P3400: populate a ContractStmt's label\-facet and P3595$/
+- +/^  \/\/\/ Check the contracts of \\p FD, a function declaration read from an AST$/
+- +/^  \/\/\/ P3400: whether name lookup goes through the using\-directive \\p UD$/
+- +/^  \/\/\/ Whether \\p FD declares the replaceable contract\-violation handler,$/
+- +/^  \/\/\/ P3098: build one element of the expansion of the postcondition capture$/
+- +/^  void ActOnContractsOnFinishFunctionDecl\(FunctionDecl \*FD, bool IsDefinition\);$/
+- +/^  \/\/\/ P3595: at the end of the translation unit, warn on each declaration it$/
+- +/^  \/\/\/$/#1
+- +/^  \/\/\/ P3097: a virtual function needs this for a second reason: its$/
+- +/^  void$/#1
+
+## clang/lib/Sema/SemaContract.cpp#0.7
+
+- +/^\/\/\/ P3400: facet detection needs the real type\.  The concepts ask whether the$/
+- +/^static QualType getStdContractsTagType\(Sema &S, StringRef Name,$/
+
+## clang/lib/Sema/SemaContract.cpp#0.9
+
+- +/^  \/\/ P3098 adds the initializer of a postcondition capture of a constructor,$/
+- +/^  if \(Where < 0\)$/
+
+## clang/lib/Sema/SemaContract.cpp#0.98
+
+- +/^        \/\/ P3098: a postcondition capture keeps its declaration too\.$/
+- +/^        isa<ParmVarDecl, DecompositionDecl>\(OldVar\)\)$/
+
+## clang/lib/Sema/SemaContract.cpp#0.103
+
+- +/^      \/\/ P3098: nor is a postcondition capture, which follows it too\.$/
+- +/^      CSR\->KeywordLoc\.isValid\(\) &&$/
+- +/^  \/\/ P3098: postcondition captures are not constified \(Section 4\.4\.1\)\.$/
+- +/^  \/\/ \-\- a variable declared outside of C \.\.\.$/
+
+## clang/lib/Sema/SemaExpr.cpp#17
+
+- +/^  \/\/ P3097: odr\-use alone is too narrow, because of pure virtual functions\.$/
+- +/^  if \(ContractsNeeded\)$/
+
+## clang/lib/Sema/SemaExpr.cpp#46
+
+- +/^  \/\/ P3098: a postcondition capture is \(CLANG\-643\)\.$/
+- +/^  \/\/ That the use is constified does not make the capture const: a use in a$/
+
+## clang/lib/AST/ByteCode/Compiler.cpp#4.5
+
+- +/^    \/\/ P3098: nor one that names a capture \(none was bound\)\.$/
+- +/^    if \(!visitContractStmt\(S\)\)$/
+
+## clang/lib/AST/ByteCode/Compiler.cpp#4.6
+
+- +/^  \/\/ P3098: and binds its postconditions' captures, as$/
+- +/^  return true;$/
+
+## libcxx/include/contracts#0.1
+
+- +/^\/\/ P3290: the manual\-violation interface\.$/
+- +/^\/\/ P4298: its nothrow_t overloads\.$/
+- +/^\/\/ P3400: evaluation_semantic_set, and identification_label, spelled with$/
+- +/^#if !defined\(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER\)$/
+
+## libcxx/include/contracts#0.2
+
+- +/^\/\/ The interface names std::source_location, so, as in libstdc\+\+, the header is$/
+
+## libcxx/include/contracts#0.4
+
+- +/^\/\/ P3290: a manual violation's, and the assert macro's\.$/
+- +/^\/\/ P3098: a postcondition's captures'\.$/
+- +/^  \/\/ P3100: an implicit contract assertion guarding language UB\.$/
+- +/^\};$/
+
+## libcxx/include/contracts#0.5
+
+- +/^  \/\/ P3100: the assume semantic\.$/
+- +/^  \/\/ P4298: the noexcept semantics\.$/
+- +/^  \/\/ P4405: the analysis semantics\.$/
+- +/^\};$/
+
+## libcxx/include/contracts#0.15
+
+- +/^_LIBCPP_EXPORTED_FROM_ABI void __handle_manual_contract_violation\($/
+
+## libcxx/include/contracts#0.16
+
+- +/^  friend void __handle_manual_contract_violation\($/
+
+## libcxx/include/contracts#0.17
+
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^#  if defined\(__cpp_lib_contracts_report\) \|\| defined\(_LIBCPP_BUILDING_LIBRARY\)$/
+- +/^  _LIBCPP_HIDE_FROM_ABI std::source_location location\(\) const noexcept \{$/
+- +/^    \/\/ P4298: noexcept_enforce terminates too\.$/
+- +/^    return semantic\(\) == evaluation_semantic::enforce \|\| semantic\(\) == evaluation_semantic::quick_enforce;$/
+- +/^  \/\/ P3400: the label's control object\.$/
+
+## libcxx/include/contracts#0.104
+
+- +/^\/\/ P4298: the nothrow_t overloads report the \*noexcept\* evaluation semantics$/
+
+## libcxx/include/contracts#0.106
+
+- +/^\} \/\/ namespace contracts \(the manual\-violation interface\)$/
+
+## libcxx/include/contracts#0.107
+
+- +/^\/\/ No declaration of ::handle_contract_violation: no standard library header$/
+
+## libcxx/include/contracts#0.108
+
+- +/^#endif \/\/ _LIBCPP_CONTRACTS$/
+
+## libcxx/src/contracts.cpp#0.4
+
+- +/^  \/\/ P4301: emit the producer\-supplied report\(\) text, when present, ahead of the$/
+- +/^  \/\/ A location part or comment the violation leaves empty is left out$/
+- +/^    \/\/ P3290: the assert macro's\.$/
+- +/^    \/\/ P3098: a postcondition's captures'\.$/
+- +/^    \/\/ P3100: an implicit contract assertion's\.$/
+- +/^    \/\/ P3290: a manual violation's\.$/
+- +/^    default:$/
+- +/^  \/\/ P3099: the diagnostic message, unless it repeats the comment\.$/
+- +/^  std::fputc\('\\n', stderr\);$/
+
+## libcxx/src/contracts.cpp#0.6
+
+- +/^\} \/\/ end namespace$/
+
+## clang/test/Contracts/README.txt#0.0
+
+- +/^The extensions this branch implements are tested here too \(P3097, P3098,$/
+
+## clang/test/Contracts/README.txt#0.1
+
+- +/^  C\/           Contracts in C \(\-fcontracts\-p4299\)\.$/
+- +/^  Sema\/        Semantic\-analysis tests; those named for a section of the$/
+
+## clang/test/Contracts/Runnable/contracts-support.h#0.10
+
+- +/^   \/\/ P3099: the diagnostic message\.$/
+- +/^   _DetectionMode detection_mode\(\) const noexcept;$/
+
+## clang/test/Contracts/Runnable/contracts-support.h#0.15
+
+- +/^  \/\/ P3099: the diagnostic message\.$/
+- +/^  std::source_location location = std::source_location::current\(\);$/
+
+## clang/test/Contracts/Runnable/contracts-support.h#0.17
+
+- +/^_DetectionMode contract_violation::detection_mode\(\) const noexcept \{ return __impl_\->mode; \}$/
+
+## clang/lib/AST/StmtCXX.cpp#1.4
+
+- +/^  \/\/ P3400: what the label's compute_comment facet produced\.$/
+- +/^  return getSourceText\(Ctx\);$/
+
+## clang/lib/AST/JSONNodeDumper.cpp#1
+
+- +/^  \/\/ P3400: the label\.$/
+- +/^  \/\/ P4451: whether the assertion is terminating\.$/
+- +/^  attributeOnlyIfTrue\("isInvalid", S\->isInvalid\(\)\);$/
+
+## clang/lib/AST/TextNodeDumper.cpp#1
+
+- +/^  \/\/ P4451: whether the assertion is terminating\.$/
+- +/^  if \(S\->isInvalid\(\)\)$/
+
+## libcxx/src/contracts.cpp#0.3
+
+The anonymous namespace of the default handler, divided only so that its two lines can be named apart from the P3290 interface's identical opening (`#0.10`).
+
+- +/^$/
+
+## libcxx/include/contracts#0.3
+
+The namespace opening of the base facility's declarations, divided only so that it can be named apart from the P3290 interface's identical one (`#0.103`).
+
+- +/^namespace contracts \{$/
+
+## clang/lib/CodeGen/CodeGenFunction.h#1
+
+The CodeGen violation call's extra parts: the struct is the base facility's, each later paper's field (DECISIONS.md E247) its own -- P3098's `post_capture` is `4000-p3098`'s.
+
+- +/^  \/\/ P3098: the violation is of a postcondition's captures \(post_capture\)\.$/
+- +/^\};$/

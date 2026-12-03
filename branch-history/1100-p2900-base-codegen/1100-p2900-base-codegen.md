@@ -113,6 +113,14 @@ reaching code generation under the Microsoft ABI as not yet implemented
 same hunk): the layout above, and caller-destroyed parameters, are what the
 checks are placed for.  `codegen-darwin.cpp` covers the Apple variants.
 
+**The P3595 dispatch's continuation is P3595's.**  `emitCheckForSemantic`
+takes the assertion and the semantic only; the dynamic dispatch of
+`2400-p3595` passes the block its arms rejoin through
+`ContractDispatchContinue`, which the check takes and clears.  The
+prologue cleanup that evaluates the postconditions ahead of the
+prologue's other cleanups (`EmitPendingPostContracts`) is this commit's:
+the parameters a callee destroys need it, and P3098's captures reuse it.
+
 ## Compile gap
 Needs `1020-p2900-base-ast` for `ContractStmt`, `1060-p2900-base-sema-core`
 and `1070-p2900-base-sema-predicate-scope` for a predicate that has been
@@ -156,14 +164,14 @@ configuration, rather than failing to build.
 ## Contents
 - clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #4:0, #4:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups
 - clang/lib/CodeGen/CGCXX.cpp : #1:0
-- clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, #3:0, #3:2, #3:4
-- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @PredicateFailed:1, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo:0, @CurrentContractInfo:2, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CGContractData:0, @CGContractData:2, @CGContractData:4, @CurContract, @CurrentContractRAII, @Create, @BasicBlock:0, @EmitContractStmt, @BuildContractCatchAllTry, @EmitContractStmtAsFullStmt:0, @EmitContractStmtAsFullStmt:6, @emitCheckForSemantic:0, @emitCheckForSemantic:4, @emitCheckForSemantic:8, @emitCheckForSemantic:11, @emitCheckForSemantic:13, @emitCheckForSemantic:15, @emitCheckForSemantic:17, @emitCheckForSemantic:19, @emitCheckForSemantic:21, @emitCheckForSemantic:23, @noteContractEvaluation:0, @noteContractEvaluation:2
-- clang/lib/CodeGen/CGDecl.cpp : #0, #1
+- clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, /^llvm::Value \*CodeGenFunction::EmitPostContracts\(llvm::Value \*RV\) \{$/, /^  ContractSpecifierDecl \*CSD = FD \? FD\->getContractsInEffect\(\) : nullptr;$/, /^    EmitStmt\(CA\);$/, /^  return RV;$/
+- clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @PredicateFailed:1, @CodeGen, @ContractEmissionStyle, @CurrentContractInfo:0, @CurrentContractInfo:2, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CurContract, @CurrentContractRAII, @Create, @BasicBlock:0, @EmitContractStmt, @noteContractEvaluation:0, @noteContractEvaluation:2, /^void CodeGenFunction::emitCheckForSemantic\($/, /^  \/\/ A semantic that checks nothing emits nothing\.$/, /^  const auto Style = \[&\]\(\) \{$/, /^    case QuickEnforce:$/, /^    case ContractEvaluationSemantic::End:$/, /^    case ContractEmissionStyle::Shared:$/, /^  CurrentContractInfo CCInfo\{\};$/, /^  CurrentContractRAII CurContractRAII\(\*this, CCInfo\);$/, /^  if \(GuardPredicate\) \{$/, /^      \} else if \(Semantic == QuickEnforce\) \{$/, /^  \/\/ The violation arm is unlikely, as \[\[unlikely\]\] would mark it, under every$/, /^  EmitBlock\(End\);$/, #0:30, /^void CodeGenFunction::EmitContractStmtAsFullStmt\(const ContractStmt &S\) \{$/, /^  emitCheckForSemantic\(S, Semantic\);$/, /^struct CGContractData \{$/, /^  std::optional<SharedTrapBlock> TrapBlock;$/, /^  SharedTrapBlock &GetSharedTrapBlock\(CodeGenFunction &CGF\) \{$/, /^\} \/\/ namespace clang::CodeGen$/, /^\/\/ Build a synthetic try\/catch whose sole handler is a catch\-all with an empty$/
+- clang/lib/CodeGen/CGDecl.cpp : #0
 - clang/lib/CodeGen/CGException.cpp : #1
 - clang/lib/CodeGen/CGStmt.cpp : #0, #3, #6
 - clang/lib/CodeGen/CMakeLists.txt : /^  CGContracts\.cpp$/
-- clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3:1, #4, #6, #7, #9:1, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/
-- clang/lib/CodeGen/CodeGenFunction.h : #0, #1, #2:0, #2:4, #4, #7, #8, /^  llvm::BasicBlock \*GetSharedContractViolationTrapBlock\(bool Create = true\);$/, /^  void EmitContractStmt\(const ContractStmt &S\);$/
+- clang/lib/CodeGen/CodeGenFunction.cpp : #0, #1, #3:1, #4, #6, #7, /^  \/\/ Contracts: another translation unit's copy of a function may evaluate$/, /^  \/\/ Emit the preconditions in lexical order\.  A constructor or destructor$/, /^    \/\/ Ahead of the parameters' destruction \(\[expr\.call\]\) when the callee$/, /^\/\/ The postconditions are evaluated before the cleanups the prologue pushed:$/
+- clang/lib/CodeGen/CodeGenFunction.h : #0, #2, #3:0, #3:4, #5, #8, /^  \/\/\/ Violation blocks shared by the function's contract checks: the trap every$/, /^  void EmitContractStmt\(const ContractStmt &S\);$/, /^private:$/
 - clang/lib/CodeGen/CodeGenModule.cpp : #5, #6
 - clang/lib/CodeGen/CodeGenModule.h : #2
 - clang/test/Contracts/contract-quick-enforce-throwing-predicate-uninit.cpp : *

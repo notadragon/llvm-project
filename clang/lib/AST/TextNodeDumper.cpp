@@ -2683,6 +2683,7 @@ void TextNodeDumper::VisitContractSpecifierDecl(
     const ContractSpecifierDecl *D) {
   OS << " pre " << llvm::range_size(D->preconditions()) << " post "
      << llvm::range_size(D->postconditions());
+  // P3098: whether a postcondition has captures.
   if (D->hasCaptures())
     OS << " captures";
 }
@@ -3458,6 +3459,7 @@ void TextNodeDumper::VisitContractStmt(const ContractStmt *S) {
   OS << ' ' << S->getContractKindString();
   if (Context)
     OS << ' ' << contractSemanticName(S->getSemantic(*Context));
+  // P4451: whether the assertion is terminating.
   if (S->isTerminating())
     OS << " terminating";
   if (S->isInvalid())
