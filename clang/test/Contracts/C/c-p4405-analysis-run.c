@@ -1,5 +1,5 @@
 // RUN: %clang -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=observe -fcontract-analysis-semantic=diagnose -Wno-contract-unproven %libcxx_flags %s -o %t -Xclang -verify && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // D4405 in C: the analysis evaluation never evaluates the predicate, and
 // the runtime evaluations keep their semantic (here observe): each

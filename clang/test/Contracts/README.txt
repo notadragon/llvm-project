@@ -20,9 +20,11 @@ Layout
 
 Substitutions (lit.local.cfg)
   %libcxx_flags   -stdlib=libc++ plus -L and -rpath for the runtimes directory
-                  of this build (lib/<target triple>), which holds libc++ and
-                  libcontracts.  A test that uses it outside Runnable/ says
-                  `REQUIRES: contracts-libcxx`, and `native` as well if it runs
+                  of this build (lib/<target triple>), which holds libc++,
+                  libc++abi (the contracts runtime of a C++ program) and
+                  libcontracts (that of a C program).  A test that uses it
+                  outside Runnable/ says `REQUIRES: contracts-libcxx` (a C
+                  test, `contracts-libcontracts`), and `native` as well if it runs
                   what it built; both lines sit at the end of the file so that
                   they do not move the line numbers other checks rely on.
   %libcxx_libdir  That directory alone.

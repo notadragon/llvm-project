@@ -5,7 +5,7 @@
 // The C accessor stdc_contract_violation_is_terminating must agree with the C++
 // contract_violation::is_terminating() member over the identical data block: a
 // noexcept_enforce (P4298) violation is terminating, and a C handler inspecting
-// it through libcontracts must see that.  C-side mirror of the P4298
+// it through the C accessors must see that.  C-side mirror of the P4298
 // is_terminating classification fix.
 // (GCC mirror: g++.dg/contracts/cpp26/p4299-c-is-terminating-noexcept.C.)
 

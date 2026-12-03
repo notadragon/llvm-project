@@ -21,4 +21,4 @@ int main (void)
   return handled == 1 ? 0 : 1;
 }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

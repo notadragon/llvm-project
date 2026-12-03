@@ -1,15 +1,10 @@
-// RUN: %clang -fcontracts -std=c++26 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t
+// RUN: %clangxx -fcontracts -std=c++26 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t
 // RUN: %t
-// Links only because -fcontracts auto-links libcontracts, which is where the
-// __cxa_contract_violation_*_observe_pf symbols live.
 
-#include "contracts-support.h"
-#include "contracts-runtime.h"
-#include "my_assert.h"
+// The smallest end-to-end run: a precondition, a postcondition and an
+// assertion are each evaluated exactly once, and none is violated.
 
-using namespace std::contracts;
-
-
+#include <contracts>
 
 int count = 0;
 bool counter(bool value) {
@@ -21,5 +16,6 @@ void test(const int x) pre(counter(x)) post(counter(x)) { contract_assert(counte
 
 int main() {
   test(1);
-  if (!(count == 3)) __builtin_abort();
+  if (!(count == 3))
+    __builtin_abort();
 }

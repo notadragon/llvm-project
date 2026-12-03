@@ -32,4 +32,4 @@ int main (void)
 // CHECK: handled
 // CHECK-NOT: survived
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

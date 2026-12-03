@@ -20,4 +20,4 @@ int main(void) {
   return v == 1 && handled == 0 ? 0 : 1;
 }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

@@ -1,14 +1,14 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontracts-p3290 %libcxx_flags -o %t && %t
 
 // P3290: the violation data block behind a manual violation is built in two
-// places -- libcontracts' c_fill_block, for the C API
+// places -- the contracts runtime's, for the C API
 // (stdc_handle_*_contract_violation_explicit), and libc++'s
 // __handle_manual_contract_violation, for the C++ one -- and nothing shares
 // the two (notadragon_wg21 DECISIONS.md E40).  This pins that they agree:
 // the same descriptor, byte for byte (header, entry count, field IDs and
 // offsets), a single block, and every field reading back as passed, both
 // through the offsets libc++'s __cxa_descriptor_table_t::data() locates and
-// through libcontracts' C accessors, whose lookup finds data[] its own way.
+// through the runtime's C accessors.  (libcontracts: contracts-runtime-crosscheck.c.)
 
 #include <contracts>
 #include <cstring>
@@ -93,7 +93,7 @@ void handle_contract_violation(const std::contracts::contract_violation &v) {
     }
   }
 
-  // The same fields through libcontracts' lookup and through libc++'s
+  // The same fields through the runtime's C lookup and through libc++'s
   // accessors.
   check(stdc_contract_violation_comment(&v) == s.comment);
   check(stdc_contract_violation_file(&v) == s.file);

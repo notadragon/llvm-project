@@ -8,8 +8,8 @@
 // handler returns, a handler that THROWS under the noexcept_ semantics must not
 // escape -- it terminates at the barrier.
 //
-// Linkage: see the -enforce companion; the weak ref in libcontracts.so resolves
-// to libc++'s definition at load time (libc++ DT_NEEDEDs libcontracts).
+// Linkage: see the -enforce companion; the barrier and the sanitizer entry
+// point are both libc++abi's.
 //
 // (GCC mirror: g++.dg/ubsan/p3100-float-divide-by-zero-throw-noexcept-observe.C.)
 //

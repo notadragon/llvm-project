@@ -1,5 +1,5 @@
 // RUN: %clang -std=c23 -fcontracts-p3850 -fcontract-evaluation-semantic=noexcept_observe %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // DECISIONS.md E179 (1): on a C input -fcontracts-p3850 implies
 // -fcontracts-p4298, so a noexcept semantic is not downgraded: the handler

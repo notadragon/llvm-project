@@ -19,4 +19,4 @@ int f(int x) _Pre(x > 0) _Post(r : r > 0) {
 // CHECK: = !{!"branch_weights", {{.*}}i32 {{[0-9]+}}, i32 1}
 // CHECK-NOT: branch_weights
 
-// REQUIRES: contracts-libcxx
+// REQUIRES: contracts-libcontracts

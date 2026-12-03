@@ -1,5 +1,5 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe -ffile-prefix-map==FILE-PREFIX %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // -ffile-prefix-map remaps the file name a C contract violation reports, as
 // it does __FILE__: for a precondition, a postcondition and a contract

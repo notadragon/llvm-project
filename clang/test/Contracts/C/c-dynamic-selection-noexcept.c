@@ -45,4 +45,4 @@ int main(void) {
   abort();
 }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

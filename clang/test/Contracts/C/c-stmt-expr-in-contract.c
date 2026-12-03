@@ -16,4 +16,4 @@ int h(int x) _Pre(__extension__({ int t = x; t > 0; }));
 
 int main(void) { return f(1) + g(1) - 2; }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

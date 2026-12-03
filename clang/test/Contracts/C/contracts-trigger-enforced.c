@@ -22,4 +22,4 @@ int main(void) {
 // CHECK: user handler ran
 // CHECK-NOT: returned from the trigger
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

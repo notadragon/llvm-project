@@ -1,5 +1,5 @@
 // RUN: %clang -O2 -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -Wno-contract-unproven %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // P4405 stage 3 in C: with the proof shadow at -O2 the predicate is never
 // evaluated at run time, proven or not.

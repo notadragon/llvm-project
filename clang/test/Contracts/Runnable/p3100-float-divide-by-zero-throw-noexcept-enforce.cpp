@@ -6,11 +6,10 @@
 // via __cxa_contract_violation_sanitizer) must catch the throw and call
 // std::terminate.
 //
-// Linkage: the barrier is defined in libc++ (contracts_abi.cpp) and referenced
-// as a weak undef by the shared libcontracts.so; libc++ DT_NEEDEDs libcontracts,
-// so the weak ref resolves to libc++'s definition at load time with no -Wl,-u
-// needed (unlike GCC's static-archive libstdc++exp).  A routed-only TU therefore
-// still terminates correctly.
+// Linkage: the barrier and the sanitizer entry point are both libc++abi's,
+// which libc++ links, so no -Wl,-u is needed (unlike GCC's static-archive
+// libstdc++exp, reached from libcontracts through a weak reference).  A
+// routed-only TU therefore still terminates correctly.
 //
 // A set_terminate marker prints TERMINATED and exits 0 (the correct path);
 // main wraps the trigger in try/catch and prints ESCAPED if the exception ever

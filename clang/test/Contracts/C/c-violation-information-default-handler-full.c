@@ -1,7 +1,7 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe \
 // RUN:   -fcontract-violation-information=full %libcxx_flags %s -o %t
 // RUN: %t 2>&1 | FileCheck %s --match-full-lines --implicit-check-not={{.}}
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // Under -fcontract-violation-information=full the default violation
 // handler prints the function, file, line and comment, as it always has;

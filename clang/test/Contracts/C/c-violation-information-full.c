@@ -1,7 +1,7 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=observe \
 // RUN:   -fcontract-violation-information=full %libcxx_flags %s -o %t
 // RUN: %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // -fcontract-violation-information=full, the default, given explicitly: a
 // C contract violation carries the file name, function name, line and

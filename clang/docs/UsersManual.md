@@ -4402,16 +4402,17 @@ their order.
 
 #### Running a program that uses contracts
 
-A C++ program that Clang links with contracts enabled (by `-std=c++26` or
-a later standard, `-fcontracts`, or a per-paper option) depends on
-`libcontracts.so.1`, the shared contracts runtime this branch installs
-beside libc++, in `<prefix>/lib/x86_64-unknown-linux-gnu` on x86-64 Linux.
-With `-stdlib=libc++` every C++ program depends on it, whatever the
-options, since libc++'s `libc++.so` names it.  When Clang is installed
-outside the system's library path the dynamic loader does not find it,
-and the program fails to start ("libcontracts.so.1: cannot open shared
-object file"), just as one linked against the installation's
-`libc++.so.1` does.  Any of these makes the directory known:
+A program that Clang links with contracts enabled (by `-std=c++26` or a
+later standard, `-fcontracts`, or a per-paper option) depends on the
+contracts runtime.  With `-stdlib=libc++` that is libc++abi, which libc++
+depends on in any case; otherwise (a C program, or a C++ one linked with
+libstdc++) it is `libcontracts.so.1`, the C contracts runtime this branch
+installs beside libc++, in `<prefix>/lib/x86_64-unknown-linux-gnu` on
+x86-64 Linux.  When Clang is installed outside the system's library path
+the dynamic loader does not find them, and the program fails to start
+("libcontracts.so.1: cannot open shared object file"), just as one linked
+against the installation's `libc++.so.1` does.  Any of these makes the
+directory known:
 
 * `-frtlib-add-rpath` when linking, which adds the installation's runtime
   directories to the program's `RUNPATH`;

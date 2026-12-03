@@ -24,4 +24,4 @@ int main(void) {
   return 1;
 }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

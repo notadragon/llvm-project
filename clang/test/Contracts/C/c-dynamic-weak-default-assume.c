@@ -30,4 +30,4 @@ int main(void) {
   return violations + evaluated;
 }
 
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native

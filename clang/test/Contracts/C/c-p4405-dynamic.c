@@ -1,6 +1,6 @@
 // RUN: %clang -fcontracts-p4299 -fcontracts-p4405 -fcontract-configuration-file=%S/c-p4405-dynamic.json %libcxx_flags %s -o %t -Xclang -verify && %t
 // RUN: %clang -fcontracts-p4299 -fcontract-configuration-file=%S/c-p4405-dynamic.json %libcxx_flags %s -o %t.noflag -Xclang -verify && %t.noflag
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 // expected-no-diagnostics
 
 // P4405 in C: a dynamic selector returning prove (8) or diagnose (9) takes

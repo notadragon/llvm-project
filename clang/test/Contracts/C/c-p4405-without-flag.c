@@ -1,7 +1,7 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-evaluation-semantic=prove %libcxx_flags %s -o %t 2> %t.err
 // RUN: FileCheck %s < %t.err
 // RUN: %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // P4405 in C: the prove semantic without -fcontracts-p4405 is not allowed;
 // the compiler says so, and ignore is used instead, so the predicate is not

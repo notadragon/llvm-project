@@ -1,5 +1,5 @@
 // RUN: %clang -fcontracts-p4299 -fcontract-configuration-file=%S/../Runnable/p3595-dynamic-weak-default-configured.json %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // P3595: the weak default of a dynamic selector returns the semantic the
 // configuration specifies (D3595R1), not that semantic adjusted to the

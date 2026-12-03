@@ -1,5 +1,5 @@
 // RUN: %clang -std=c23 -fcontracts-p3850 -fno-contracts-p3100 -fcontract-evaluation-semantic=observe %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // DECISIONS.md E179 (1): -fcontracts-p3850 turns C contracts on itself, so a
 // C link with it pulls in libcontracts even when -fno-contracts-p3100 turns

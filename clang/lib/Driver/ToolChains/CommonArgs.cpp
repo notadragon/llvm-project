@@ -1110,6 +1110,15 @@ bool tools::linksCxxOrUnknownInput(const Action &A) {
 
 bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
                                   const ArgList &Args) {
+  // libc++ is built on a C++ ABI library that hosts the contract-violation
+  // runtime (libc++abi, or libc++ itself), C entry points included, so a C++
+  // link with libc++ needs nothing more; nor does one under -nostdlib++, which
+  // leaves the C++ runtime, the contracts runtime included, to the user.
+  // libcontracts is for the others.
+  if (TC.getDriver().CCCIsCXX() &&
+      (Args.hasArg(options::OPT_nostdlibxx) ||
+       TC.GetCXXStdlibType(Args) == ToolChain::CST_Libcxx))
+    return false;
   // A link whose inputs are all C sources has no C++ contracts in it, and
   // leaving the option unclaimed there lets it draw the usual "argument
   // unused" warning, as the compile step does.

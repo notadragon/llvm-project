@@ -1,5 +1,5 @@
 // RUN: %clang -fcontracts-p4299 -fcontracts-p4405 -fcontract-evaluation-semantic=diagnose -Wno-contract-unproven %libcxx_flags %s -o %t && %t
-// REQUIRES: contracts-libcxx, native
+// REQUIRES: contracts-libcontracts, native
 
 // P4405 in C: prove and diagnose have no run-time effect -- the predicate is
 // never evaluated and the handler never called.  diagnose is used, with
