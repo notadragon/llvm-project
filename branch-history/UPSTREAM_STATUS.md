@@ -33,6 +33,13 @@ compatible by construction.
   failures with that level's own tests.
 * **Each upstream PR is one squashed commit**, so a PR may contain several
   mapping entries; only PR boundaries need to build.
+* **Generated files.**  libc++'s feature-test-macro generator outputs
+  (`<version>`, the version tests, `FeatureTestMacroTable.md`) are derived:
+  each entry that declares `regenerates: [libcxx-ftm]`
+  (`generators.md`) adds its paper's table entry and `generate` reruns the
+  generator on that commit's tree, as an upstream libc++ PR would.  1160
+  (S6) carries only `__cpp_lib_contracts`; later papers' macros arrive with
+  their papers (P4451's raised value with 1500, S7).
 
 ## Upstream fixes (independent of contracts)
 
@@ -102,7 +109,6 @@ in the stack).
 * **S7, S8 (M6):** build each green; P3097's remaining bytecode-interpreter
   divergences (3 tests, CLANG-617); scaffolds owed for P3098's capture code
   and P4405's interface-evaluation flag under 1600.
-* **Generated libc++ feature-test-macro files** (open: DECISIONS E258).
 * **S1 silently discards contracts** under the driver's `-std=c++26`
   implication (open: DECISIONS E259).
 * **Test volume:** S4, S5 and S6 carry large generated matrix tests (about
