@@ -526,6 +526,19 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   // P4451: the semantics the assertion may be evaluated with.
   Record.push_back(S->getAllowedMask());
 
+  // P3595 dynamic selection: the resolved descriptor + precomputed transform
+  // table are computed in Sema (applyLabelFacets) and cannot be recomputed
+  // lazily on the reader side (codegen has no Sema), so serialize them.
+  Record.push_back(S->isDynamic());
+  if (S->isDynamic()) {
+    Record.AddString(S->getDynName());
+    Record.push_back(static_cast<unsigned>(S->getDynLinkage()));
+    Record.push_back(S->getDynProvideWeak());
+    Record.push_back(static_cast<unsigned>(S->getDynConfiguredSemantic()));
+    for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
+      Record.push_back(static_cast<unsigned>(S->getDynTransform(R)));
+  }
+
   // The predicate's text and the assertion's presumed location, which the
   // violation report carries: an importer generating code for the
   // assertion takes them from here, not from a source file it may not have.

@@ -4865,6 +4865,13 @@ private:
   void emitCheckForSemantic(const ContractStmt &S,
                             ContractEvaluationSemantic Semantic);
 
+  // P3595: the dynamic dispatch calls emitCheckForSemantic once per switch
+  // arm, with that arm's effective semantic, and sets this to the block the
+  // arms rejoin, which the check branches to after a non-terminating
+  // (observe/ignore) body; null on the non-dynamic path.  The check takes it
+  // and clears it, so a check nested in this one's predicate sees none.
+  llvm::BasicBlock *ContractDispatchContinue = nullptr;
+
 public:
   /// Emit a call to a __cxa_contract_violation_* entry point.
   /// The entry point name encodes kind, semantic, and detection mode.

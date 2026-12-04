@@ -1028,6 +1028,19 @@ bool CompilerInstance::ExecuteAction(FrontendAction &Act) {
   llvm::sort(getCodeGenOpts().TocDataVarsUserSpecified);
   llvm::sort(getCodeGenOpts().NoTocDataVars);
 
+  // Parse the contract configuration once, before any input is compiled.
+  // Reading it here goes through the VFS (sandbox-exempt and overlay-aware);
+  // reading during CompilerInvocation parsing would trip the IO sandbox that
+  // guards the argument round-trip.
+  // An AST input's language options come from the file, which may enable
+  // contracts; its evaluation semantic is this command's (CLANG-948).
+  if (getLangOpts().Contracts || getLangOpts().ContractsP4299 ||
+      llvm::any_of(getFrontendOpts().Inputs, [](const FrontendInputFile &F) {
+        return F.getKind().getFormat() == InputKind::Precompiled;
+      }))
+    getLangOpts().ContractOpts.initConfig(getDiagnostics(),
+                                          getVirtualFileSystem());
+
   for (const FrontendInputFile &FIF : getFrontendOpts().Inputs) {
     // Reset the ID tables if we are reusing the SourceManager and parsing
     // regular files.

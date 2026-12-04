@@ -7578,6 +7578,17 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   // P4451: the allowed semantics, and whether the assertion is terminating.
   ToCS->setAllowedMask(S->getAllowedMask());
   ToCS->setTerminating(S->isTerminating());
+  // P3595: the caller-side semantic, and the dynamic selection.
+  if (S->hasCallerSemantic())
+    ToCS->setCallerSemantic(S->getCallerSemantic());
+  if (S->isDynamic()) {
+    uint8_t Table[ContractStmt::NumDynRawSemantics];
+    for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R)
+      Table[R - 1] = static_cast<uint8_t>(S->getDynTransform(R));
+    ToCS->setDynamicInfo(ToCtx.backupStr(S->getDynName()),
+                         S->getDynLinkage(), S->getDynProvideWeak(),
+                         S->getDynConfiguredSemantic(), Table);
+  }
   return ToCS;
 }
 
