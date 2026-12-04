@@ -5,8 +5,8 @@ PRs.  It describes what each PR is, where it comes from, whether it builds
 and passes on its own, and what is still owed before it can be posted.
 Nothing here has been posted; posting is the maintainer's decision.
 
-*Status as of 2026-12-03: `contracts-p3850-working` at `306613a8081c`
-(plus this document), generated `contracts-p3850` at `b57a9a040e4a`, base
+*Status as of 2026-12-03 (M5b): `contracts-p3850-working` at `5a4f574daaed`
+(plus this document), generated `contracts-p3850` at `1fa36d23b4d0`, base
 `upstream/main` `90d1fabfcc3f` (2026-11-23).  Generated SHAs change on every
 `generate`; the refs and entry ids below are the stable names.*
 
@@ -38,7 +38,7 @@ compatible by construction.
   each entry that declares `regenerates: [libcxx-ftm]`
   (`generators.md`) adds its paper's table entry and `generate` reruns the
   generator on that commit's tree, as an upstream libc++ PR would.  1160
-  (S6) carries only `__cpp_lib_contracts`; later papers' macros arrive with
+  (S6a) carries only `__cpp_lib_contracts`; later papers' macros arrive with
   their papers (P4451's raised value with 1500, S7).
 
 ## Upstream fixes (independent of contracts)
@@ -65,12 +65,13 @@ discovered / 49,506 pass / 27 XFAIL / 0 fail.
 
 | PR | Ref | Entries (commits) | Non-test +/- | Status |
 |---|---|---|---|---|
-| S1 options, tokens, parser | `p2900-upstream/S1` | 1000 options/tokens/diagnostics; 1010 driver (`-fcontracts`); 1015 parser + late parsing | +1752/-46 | **green**: 22/22 `--all`, `--clang-full` 0 fail.  Scaffold `1015/parse-only` (owner 1060): predicates are checked and discarded |
+| S1 options, tokens, parser | `p2900-upstream/S1` | 1000 options/tokens/diagnostics; 1010 driver (explicit `-fcontracts` only); 1015 parser + late parsing | +1747/-46 | **green**: `--all` 20/20, `--clang-full` 54,679 discovered / 49,527 pass / 27 XFAIL / 0 fail.  Scaffold `1015/parse-only` (owner 1060): predicates are checked and discarded, and a compilation that generates code is rejected at the first contract (E259) |
 | S2 AST, attachment, serialization | `p2900-upstream/S2` | 1020 AST nodes; 1060 attach/validate/redeclarations; 1062 serialization | +3906/-165 | **green**: `--all` 73 pass / 5 unsupported, `--clang-full` 0 fail.  Scaffolds `1060/codegen-not-yet-implemented` (owner 1100), `1060/constexpr-not-yet-implemented` (owner 1090) |
 | S3 predicate checks, templates, lambdas | `p2900-upstream/S3` | 1065 checks; 1070 predicate scope; 1080 templates; 1085 lambdas | +2385/-96 | **green**: `--all` 191 pass / 9 unsupported, `--clang-full` 0 fail |
 | S4 constant evaluation, `-fcontract-evaluation-semantic` | `p2900-upstream/S4` | 1090 | +2301/-111 | **green**: `--all` 256 pass / 17 unsupported, `--clang-full` 0 fail, bytecode interpreter agrees |
-| S5 CodeGen: ignore and quick_enforce | `p2900-upstream/S5` | 1100 | +983/-20 | **green**: `--all` 277 pass / 17 unsupported, `--clang-full` 0 fail.  Scaffold `1100/not-yet-implemented` (owner 1150): observe/enforce, including the default enforce, are rejected; tests pass `=ignore` / `=quick_enforce`.  Itanium ABI only |
-| S6 observe/enforce, runtime, `<contracts>` | `p2900-upstream/S6` | 1150 observe/enforce CodeGen; 1160 libc++ `<contracts>`; 1180 end-to-end tests; new libc++abi runtime (to come) | +853/-26 so far | **not yet buildable**: libc++ needs the ABI types and the runtime (M5b).  To be split into S6a (libc++abi runtime + `<contracts>`) and S6b (CodeGen + end-to-end tests) |
+| S5 CodeGen: ignore and quick_enforce | `p2900-upstream/S5` | 1100 | +983/-20 | **green**: `--all` 274 pass / 17 unsupported, `--clang-full` 54,973 / 49,804 / 27 XFAIL / 0 fail.  Scaffold `1100/not-yet-implemented` (owner 1170): observe/enforce, including the default enforce, are rejected; tests pass `=ignore` / `=quick_enforce`.  Itanium ABI only |
+| S6a libc++abi runtime, `<contracts>` | `p2900-upstream/S6a` | 1160 libc++ `<contracts>`, `<__contracts/abi.h>`; 1165 libc++abi runtime (EricWF's shared `contracts_runtime.ipp`, credited) | +839/-4 | **green**: libc++abi `contracts/` 8/8 (data blocks built by hand), libc++ `std/contracts` 1/1 and the generated `contracts.version`/`version.version` tests 2/2, x86_64 Linux ABI list matches; `--all` 274 pass / 17 unsupported (no Clang test of its own: those compiling against `<contracts>` need 1170's `contracts-libcxx` probe), `--clang-full` 54,973 / 49,804 / 27 / 0.  Nothing reaches the runtime from compiled code yet |
+| S6b observe/enforce CodeGen, end-to-end tests | `p2900-upstream/S6b` | 1170 observe/enforce CodeGen, handler alias, C++26 driver implication, `__cpp_contracts`; 1180 end-to-end tests | +428/-14 | **green**: `--all` 416/416, none unsupported (the 17 handler-signature, `%libcxx_flags` and run tests unsupported at S4-S6a now run, as do the Runnable and matrix run tests); `--clang-full` 55,098 / 49,946 / 27 / 0; libc++ `std/contracts` 2/2 (`violation_handler.pass.cpp` runs) + version tests 2/2; libc++abi `contracts/` 8/8 |
 | S7 P4451 | `p2900-upstream/S7` | 1500 | +494 | not yet built (M6).  Ref also contains 1200 (clang-format), which is independent and posted separately |
 | S8 P3097 | `p2900-upstream/S8` | 1600 | +555/-6 | not yet built (M6).  Scaffold `1600/no-umbrella-option` (owner 2900) |
 
@@ -80,11 +81,13 @@ in the stack).
 
 ## What a reviewer will meet
 
-* Contracts are enabled by cc1 `-fcontracts`; the driver gate and the
-  language-mode implication are in 1010.
+* Contracts are enabled by `-fcontracts` (1010); the driver enables them
+  for C++26 only from S6b (1170), the first PR whose code runs with the
+  default semantic, and `__cpp_contracts` is first predefined there too.
 * A PR never accepts silently what it cannot yet do: contracts reaching
-  CodeGen are "not yet implemented" until S5 (ignore, quick_enforce) and S6
-  (observe, enforce); constant evaluation of contracts arrives in S4.
+  CodeGen are "not yet implemented" until S5 (ignore, quick_enforce) and
+  S6b (observe, enforce), and at S1 a compilation that generates code is
+  rejected at its first contract; constant evaluation of contracts arrives in S4.
 * `-fcontract-evaluation-semantic={ignore,observe,enforce,quick_enforce}`
   arrives in S4, default `enforce` (the draft's recommended practice).
 * The base names only P2900: later papers' semantics, `ContractStmt`
@@ -100,18 +103,15 @@ in the stack).
 
 ## Owed before posting
 
-* **S6 (M5b):** libc++abi runtime per DECISIONS E260-E271 (EricWF's shared
-  runtime source, hosted by libc++abi, credited); `<contracts>`; the
-  handler alias moved to 1150; the lit feature probing libc++/libc++abi
-  only; abilists; libcontracts re-layered as the runtime for C and
-  clang+libstdc++ links only (E268 D); `__cpp_contracts` first defined at
-  S6 (E270); split into S6a/S6b (E269).
+* **S6a/S6b:** the other platforms' libc++ ABI lists (Apple, Android,
+  AIX, FreeBSD, the no-exceptions Linux list) record the runtime symbols
+  libc++ now refers to; only x86_64 Linux's can be generated here.  The
+  default handler's text is to be agreed with EricWF (E263), and the spec's
+  4.5 vs 8.4 handler-symbol inconsistency raised (E267).
 * **S7, S8 (M6):** build each green; P3097's remaining bytecode-interpreter
   divergences (3 tests, CLANG-617); scaffolds owed for P3098's capture code
   and P4405's interface-evaluation flag under 1600.
-* **S1 silently discards contracts** under the driver's `-std=c++26`
-  implication (open: DECISIONS E259).
-* **Test volume:** S4, S5 and S6 carry large generated matrix tests (about
+* **Test volume:** S4, S5 and S6b carry large generated matrix tests (about
   23k, 16k and 26k test lines); trim to a representative set per PR before
   posting.
 * **Harvested tests and review feedback:** test cases from the competing
