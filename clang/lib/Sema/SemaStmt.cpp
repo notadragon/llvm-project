@@ -843,6 +843,17 @@ bool Sema::checkMustTailAttr(const Stmt *St, const Attr &MTA) {
     CallerType.Func = CallerDecl->getType()->getAs<FunctionProtoType>();
   }
 
+  // Contracts: the postconditions are evaluated after the call returns
+  // ([expr.call]), so it is not in tail position.  Whatever the semantic, so
+  // that whether the program is accepted does not depend on it.
+  if (!CallerDecl->postconditions().empty()) {
+    Diag(St->getBeginLoc(), diag::err_contract_musttail_postcondition);
+    Diag((*CallerDecl->postconditions().begin())->getBeginLoc(),
+         diag::note_contract_postcondition_here);
+    Diag(MTA.getLocation(), diag::note_tail_call_required) << &MTA;
+    return false;
+  }
+
   const Expr *CalleeExpr = CE->getCallee()->IgnoreParens();
   const auto *CalleeBinOp = dyn_cast<BinaryOperator>(CalleeExpr);
   SourceLocation CalleeLoc = CE->getCalleeDecl()

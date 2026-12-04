@@ -8202,6 +8202,9 @@ def err_typecheck_assign_const_method
 def note_typecheck_assign_const_method
     : Note<"member function %q0 is declared const here">;
 
+def err_typecheck_assign_constified : Error<
+    "cannot assign to %select{variable %1|non-static data member}0 because it is considered 'const' inside of a contract">;
+
 def warn_unsigned_always_true_comparison : Warning<
   "result of comparison of %select{%3|unsigned expression}0 %2 "
   "%select{unsigned expression|%3}0 is always %4">,
@@ -13290,6 +13293,9 @@ def err_contract_on_naked_function : Error<
   "naked function %0 cannot have a function-contract-specifier">;
 def err_contract_on_explicit_instantiation : Error<
   "'%0' cannot appear on an explicit instantiation">;
+def err_contract_musttail_postcondition : Error<
+  "cannot perform a tail call from a function with a postcondition">;
+def note_contract_postcondition_here : Note<"postcondition here">;
 def err_contract_violation_handler_invalid : Error<
   "%select{"
   "'::handle_contract_violation' must not be declared 'inline'|"
@@ -13321,6 +13327,17 @@ def note_previous_contracts : Note<
   "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
   "|with a non-equivalent condition}0">;
+def err_contract_postcondition_parameter_type_invalid : Error<
+    "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;
+def note_contract_postcondition_parameter_use : Note<
+    "odr-used in a postcondition here">;
+def err_contract_coroutine_postcondition_param : Error<
+    "parameter %0 is odr-used in a postcondition of a coroutine">;
+def note_contract_coroutine_postcondition_param : Note<
+    "a coroutine copies its parameters at the beginning of the replacement "
+    "body, so a postcondition cannot name one; consider a reference "
+    "parameter">;
+
 def err_contract_result_name_deduced_non_definition : Error<
   "result name %0 cannot appear in a postcondition for a function "
   "declaration with a deduced return type unless it is a definition">;
@@ -13329,6 +13346,14 @@ def note_contract_function_return_type : Note<
 
 def note_contract_context : Note<
   "within contract context introduced here">;
+def note_cxx_this_const_in_contract_introduced_here : Note<
+  "'this' is 'const' within contract introduced here">;
+
+
+def err_contract_member_access_without_object : Error<
+  "cannot access non-static member %0 in the "
+  "%select{precondition of a constructor|postcondition of a destructor}1 "
+  "because no object is within its lifetime there">;
 def err_keyword_not_allowed_in_contract : Error<
     "'%0' cannot be used inside a contract">;
 } // end of contracts issues
