@@ -1016,6 +1016,26 @@ void tools::addSeparateSectionFlags(const llvm::Triple &Triple,
     CmdArgs.push_back("-fdata-sections");
 }
 
+bool tools::wantsCxxContracts(const ArgList &Args) {
+  // An explicit -fno-contracts (as the last of the -f(no-)contracts pair)
+  // suppresses contracts regardless of any implying flag.
+  if (Arg *A =
+          Args.getLastArg(options::OPT_fcontracts, options::OPT_fno_contracts);
+      A && A->getOption().matches(options::OPT_fno_contracts))
+    return false;
+  if (Args.hasArg(options::OPT_fcontracts))
+    return true;
+  // An option for an extension of C++ contracts implies -fcontracts, unless
+  // a later -fno- form cancels it: each one's pair a line of its own.
+  static const std::initializer_list<std::pair<options::ID, options::ID>>
+      SubFlags = {
+      };
+  for (const auto &[Pos, Neg] : SubFlags)
+    if (Args.hasFlag(Pos, Neg, false))
+      return true;
+  return false;
+}
+
 bool tools::isTLSDESCEnabled(const ToolChain &TC,
                              const llvm::opt::ArgList &Args) {
   const llvm::Triple &Triple = TC.getEffectiveTriple();
