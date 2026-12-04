@@ -600,6 +600,14 @@ feature_test_macros = [
             "libcxx_guard": "defined(__clang_contracts_p3290)",
         },
         {
+            "name": "__cpp_lib_contracts_implicit",
+            # P3100
+            "values": {"c++20": 202611},
+            "headers": ["contracts"],
+            "test_suite_guard": "defined(__clang_contracts_p3100)",
+            "libcxx_guard": "defined(__clang_contracts_p3100)",
+        },
+        {
             "name": "__cpp_lib_contracts_labels",
             # P3400
             "values": {"c++20": 202611},

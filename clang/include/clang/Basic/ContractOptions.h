@@ -70,6 +70,8 @@ enum class ContractKind {
   /// contract_assert
   Assert,
 
+  /// P3100 implicit contract assertion guarding core-language UB
+  Implicit,
 };
 
 /// Width of the packed ContractKind field in a serialized ContractStmt.
@@ -80,6 +82,11 @@ inline constexpr unsigned NumContractKindBits = 2;
 static_assert(static_cast<unsigned>(ContractKind::Assert) <
                   (1u << NumContractKindBits),
               "NumContractKindBits is too narrow for ContractKind");
+// P3100: and for an implicit contract assertion.
+static_assert(static_cast<unsigned>(ContractKind::Implicit) <
+                  (1u << NumContractKindBits),
+              "NumContractKindBits is too narrow for ContractKind");
+
 /// std::contracts::assertion_kind, as a violation reports it.
 enum class ContractAssertionKind {
   Pre = 1,
@@ -90,6 +97,8 @@ enum class ContractAssertionKind {
   CAssert = 5,
   // P3098: the initialization of a postcondition's captures.
   PostCapture = 6,
+  // P3100: an implicit contract assertion.
+  Implicit = 7,
 };
 
 /// The assertion kind a violation of a contract of kind \p Kind reports;
@@ -123,6 +132,7 @@ enum class ContractEvaluationSemantic {
   Observe = 2,
   Enforce = 3,
   QuickEnforce = 4,
+  Assume = 5,          // P3100 "assume" evaluation semantic
   NoexceptObserve = 6, // P4298
   NoexceptEnforce = 7, // P4298
   // P4405: no run-time effect; an evaluation is diagnosed at compile time
@@ -174,6 +184,8 @@ inline constexpr unsigned ProvingContractSemanticsMask =
 /// the standard four adds its bit here.
 constexpr unsigned allValidContractSemanticsMask() {
   unsigned Mask = AllContractSemanticsMask;
+  // P3100: assume.
+  Mask |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume);
   // P4298: noexcept_enforce and noexcept_observe.
   Mask |= (1u << static_cast<unsigned>(
                ContractEvaluationSemantic::NoexceptEnforce)) |
@@ -233,6 +245,9 @@ constexpr bool isProvingContractSemantic(ContractEvaluationSemantic S) {
 /// that, like it, checks nothing.
 constexpr bool isNonCheckingContractSemantic(ContractEvaluationSemantic S) {
   if (S == ContractEvaluationSemantic::Ignore)
+    return true;
+  // P3100: an assumption is not checked either.
+  if (S == ContractEvaluationSemantic::Assume)
     return true;
   // P4405: prove and diagnose apply to the analysis evaluation alone.
   if (isProvingContractSemantic(S))
@@ -349,6 +364,8 @@ inline bool contractSemanticFromName(StringRef Name,
     Out = ContractEvaluationSemantic::Enforce;
   else if (Name == "quick_enforce")
     Out = ContractEvaluationSemantic::QuickEnforce;
+  else if (Name == "assume")
+    Out = ContractEvaluationSemantic::Assume;
   else if (Name == "noexcept_enforce")
     Out = ContractEvaluationSemantic::NoexceptEnforce;
   else if (Name == "noexcept_observe")
@@ -375,6 +392,8 @@ inline StringRef contractSemanticName(ContractEvaluationSemantic Semantic) {
     return "enforce";
   case ContractEvaluationSemantic::QuickEnforce:
     return "quick_enforce";
+  case ContractEvaluationSemantic::Assume:
+    return "assume";
   case ContractEvaluationSemantic::NoexceptEnforce:
     return "noexcept_enforce";
   case ContractEvaluationSemantic::NoexceptObserve:
@@ -543,6 +562,12 @@ public:
   /// it: an assertion's semantic is resolved from it once and stored.
   ContractEvaluationSemantic DefaultSemantic =
       ContractEvaluationSemantic::Enforce;
+
+  /// P3100: whether the "assume" evaluation semantic may actually be used.
+  /// Set by -fcontracts-allow-assume.  When false, the query builders omit
+  /// the assume bit from a contract's allowed set, so a resolved "assume" is
+  /// adjusted to "ignore" (see resolveContractSemantic).
+  bool AllowAssume = false;
 
   /// P4298: whether the noexcept semantics are available (-fcontracts-p4298);
   /// without it they are downgraded, and a configuration naming one says so.

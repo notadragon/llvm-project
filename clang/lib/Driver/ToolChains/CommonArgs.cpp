@@ -1050,6 +1050,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
           {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
           // P3099
           {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
+          // P3100
+          {options::OPT_fcontracts_p3100, options::OPT_fno_contracts_p3100},
           // P3290
           {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
           // P3400
@@ -1125,6 +1127,15 @@ bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
     return true;
   // P4299: C contracts.
   if (wantsCContracts(Args))
+    return true;
+  // P3100 routes sanitizer reports to the contract-violation handler in C as
+  // well, whenever a sanitizer is enabled.  -fcontracts-p3850 implies
+  // -fcontracts-p3100, and either reaches -cc1 only with the C++ contracts
+  // options (wantsCxxContracts).
+  if (wantsCxxContracts(Args) &&
+      hasContractsPaperFlag(Args, options::OPT_fcontracts_p3100,
+                            options::OPT_fno_contracts_p3100) &&
+      TC.getSanitizerArgs(Args).hasAnySanitizer())
     return true;
   return false;
 }

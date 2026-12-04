@@ -77,6 +77,8 @@ enum __cxa_assertion_kind_t : __UINT8_TYPE__ {
   CXA_AK_CASSERT = 0x05,
   // P3098: a postcondition's captures'.
   CXA_AK_POST_CAPTURE = 0x06,
+  // P3100: an implicit contract assertion's.
+  CXA_AK_IMPLICIT = 0x07,
 }; // __cxa_assertion_kind_t
 
 enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ {
@@ -248,6 +250,9 @@ _LIBCPP_CONTRACTS_ENTRY_POINTS(post)
 _LIBCPP_CONTRACTS_ENTRY_POINTS(assert)
 // P3098: a postcondition's captures.
 _LIBCPP_CONTRACTS_ENTRY_POINTS(post_capture)
+// P3100: implicit contract assertions.
+_LIBCPP_CONTRACTS_ENTRY_POINTS(implicit)
+
 // P4298: the noexcept semantics' entry points, which are all noexcept.
 #define _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(__kind)                                                     \
   _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##__kind##_noexcept_observe_pf_noexcept(               \
@@ -262,6 +267,9 @@ _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(pre)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(assert)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post_capture)
+// P3100: implicit contract assertions under the noexcept semantics.
+_LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(implicit)
+
 // P4299: the dispatch primitives and the check helpers of the C runtime
 // (libcontracts), which C translation units call; the C++ runtime provides
 // them too, for programs that mix C and C++ and link only the C++ runtime.

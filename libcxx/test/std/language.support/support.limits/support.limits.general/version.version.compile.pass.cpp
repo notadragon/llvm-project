@@ -332,6 +332,10 @@
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_contracts_implicit
+#    error "__cpp_lib_contracts_implicit should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_contracts_labels
 #    error "__cpp_lib_contracts_labels should not be defined before c++20"
 #  endif
@@ -1498,6 +1502,10 @@
 
 #  ifdef __cpp_lib_contracts_api
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_implicit
+#    error "__cpp_lib_contracts_implicit should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_contracts_labels
@@ -2774,6 +2782,10 @@
 
 #  ifdef __cpp_lib_contracts_api
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_implicit
+#    error "__cpp_lib_contracts_implicit should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_contracts_labels
@@ -4341,6 +4353,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3100)
+#    ifndef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts_implicit != 202611L
+#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should not be defined when the requirement 'defined(__clang_contracts_p3100)' is not met!"
 #    endif
 #  endif
 
@@ -6146,6 +6171,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3100)
+#    ifndef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts_implicit != 202611L
+#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should not be defined when the requirement 'defined(__clang_contracts_p3100)' is not met!"
 #    endif
 #  endif
 
@@ -8269,6 +8307,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3100)
+#    ifndef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should be defined in c++26"
+#    endif
+#    if __cpp_lib_contracts_implicit != 202611L
+#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should not be defined when the requirement 'defined(__clang_contracts_p3100)' is not met!"
 #    endif
 #  endif
 
@@ -10950,6 +11001,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3100)
+#    ifndef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should be defined in c++29"
+#    endif
+#    if __cpp_lib_contracts_implicit != 202611L
+#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_implicit
+#      error "__cpp_lib_contracts_implicit should not be defined when the requirement 'defined(__clang_contracts_p3100)' is not met!"
 #    endif
 #  endif
 
