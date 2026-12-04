@@ -534,6 +534,9 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   if (Record.readInt())
     S->setInvalid();
 
+  // P4451: the semantics the assertion may be evaluated with.
+  S->setAllowedMask(Record.readInt());
+
   // The recorded predicate text and presumed location.
   if (Record.readInt()) {
     std::string Text = Record.readString();
@@ -4666,10 +4669,15 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       ContractStmtShape Shape;
       Shape.HasResultName = ContractBits.getNextBit();
       bool PredicateCanThrow = ContractBits.getNextBit();
+      // P4451: terminating.
+      bool IsTerminating = ContractBits.getNextBit();
+
       Shape.NumAttrs = Record[ASTStmtReader::NumStmtFields + 1];
 
       S = ContractStmt::CreateEmpty(Context, CK, Shape);
       cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      // P4451: terminating.
+      cast<ContractStmt>(S)->setTerminating(IsTerminating);
       break;
     }
 

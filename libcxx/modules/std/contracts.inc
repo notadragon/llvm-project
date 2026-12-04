@@ -15,3 +15,10 @@ export namespace std::contracts {
   using std::contracts::invoke_default_contract_violation_handler;
 } // namespace std::contracts
 
+// P4451 without P3400: the enforced label alone, under the condition
+// <contracts> declares it.
+#if defined(__clang_contracts_p4451) && !defined(__cpp_contracts_labels)
+export namespace std::contracts::controls {
+  using std::contracts::controls::enforced;
+} // namespace std::contracts::controls
+#endif // __clang_contracts_p4451 && !__cpp_contracts_labels

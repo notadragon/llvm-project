@@ -8086,6 +8086,11 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   if (RenderCxxContracts)
     Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
 
+  // P4451's terminating contract assertions (-cc1 implies them in C++26).
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4451,
+                    options::OPT_fno_contracts_p4451);
+
   // The default new alignment can be specified using a dedicated option or via
   // a GCC-compatible option that also turns on aligned allocation.
   if (Arg *A = Args.getLastArg(options::OPT_fnew_alignment_EQ,

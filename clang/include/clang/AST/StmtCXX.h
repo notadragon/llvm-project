@@ -1115,6 +1115,10 @@ class SemaContractHelper;
 struct ContractStmtParts {
   DeclStmt *ResultName = nullptr;
   ArrayRef<const Attr *> Attrs;
+  // P4451: whether the assertion has an assertion-control-specifier naming
+  // std::contracts::controls::enforced (without P3400).  Sema's
+  // BuildContractStmt marks the assertion; Create does not read it.
+  bool IsTerminating = false;
 };
 
 /// Which optional parts a ContractStmt has room for: what CreateEmpty
@@ -1233,6 +1237,17 @@ private:
   mutable uint8_t CachedRuntimeSemantic = 0;
   mutable uint8_t CachedCESemantic = 0;
 
+  // P4451: the semantics this assertion may be evaluated with (bit N set
+  // means ContractEvaluationSemantic(N) is allowed); a terminating
+  // assertion's are TerminatingContractSemanticsMask, and P3400's label's
+  // allowed_semantics facet narrows them.  The default, no restriction, is
+  // AllValidContractSemanticsMask.  A member rather than a ContractStmtBits
+  // field, so it has a bit for every semantic value
+  // (NumContractAllowedMaskBits).
+  uint16_t AllowedMask = AllValidContractSemanticsMask;
+  static_assert(NumContractAllowedMaskBits == 16,
+                "AllowedMask holds NumContractAllowedMaskBits bits");
+
 private:
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
@@ -1287,6 +1302,8 @@ private:
     ContractStmtBits.HasResultName = Shape.HasResultName;
     ContractStmtBits.PredicateCanThrow = true;
     NumAttrs = Shape.NumAttrs;
+    // P4451: set later, by setTerminating.
+    ContractStmtBits.IsTerminating = false;
   }
 
   ContractStmt(ContractKind CK, SourceLocation KeywordLoc,
@@ -1373,6 +1390,24 @@ public:
   /// Whether this assertion is invalid (see Invalid).
   bool isInvalid() const { return Invalid; }
   void setInvalid() { Invalid = true; }
+
+  /// P4451: the semantics the assertion may be evaluated with (bit N for
+  /// semantic N): the flag-independent restriction, which a P3400 label may
+  /// narrow, and which may name semantics the flags do not make available
+  /// (gatedContractSemanticsMask is applied at query time).
+  unsigned getAllowedMask() const { return AllowedMask; }
+  void setAllowedMask(unsigned Mask) {
+    AllowedMask = static_cast<uint16_t>(Mask & AllValidContractSemanticsMask);
+  }
+
+  /// P4451: whether this is a terminating contract assertion marked by an
+  /// assertion-control-specifier naming std::contracts::controls::enforced
+  /// (without P3400, under which the specifier is a label instead).  Its
+  /// allowed semantics are those of P3400's
+  /// std::contracts::controls::enforced (TerminatingContractSemanticsMask);
+  /// there is no label object.
+  bool isTerminating() const { return ContractStmtBits.IsTerminating; }
+  void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 
   /// The keyword spelling of a contract kind: pre, post, contract_assert, or
   /// implicit for a check the compiler inserted.

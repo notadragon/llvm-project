@@ -13341,6 +13341,10 @@ def note_previous_contracts : Note<
   "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
   "|with a non-equivalent condition}0">;
+def note_previous_contracts_terminating : Note<
+  "contract previously specified %select{without|with}0 an "
+  "assertion-control-specifier">;
+
 def err_contract_postcondition_parameter_type_invalid : Error<
     "parameter %0 referenced in contract postcondition %select{cannot have an array type|cannot have a function type|must be declared const}1">;
 def note_contract_postcondition_parameter_use : Note<
@@ -13377,6 +13381,14 @@ def note_cxx_this_const_in_contract_introduced_here : Note<
 def err_contract_lambda_decl_ref_not_modifiable_lvalue : Error<
   "cannot assign to a variable captured by %select{reference|copy}0 which was "
   "captured as const because it is inside a contract">;
+def err_contract_terminating_specifier : Error<
+  "assertion-control-specifier must name "
+  "'std::contracts::controls::enforced'%select{|; name lookup finds nothing|"
+  "; name lookup finds another declaration|; name lookup is ambiguous|"
+  ", not a dependent name}0">;
+def note_contract_terminating_declared_by : Note<
+  "no declaration of 'std::contracts::controls::enforced' precedes it; "
+  "'<contracts>' declares it">;
 def err_contract_member_access_without_object : Error<
   "cannot access non-static member %0 in the "
   "%select{precondition of a constructor|postcondition of a destructor}1 "

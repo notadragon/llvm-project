@@ -1044,6 +1044,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
   // a later -fno- form cancels it: each one's pair a line of its own.
   static const std::initializer_list<std::pair<options::ID, options::ID>>
       SubFlags = {
+          // P4451
+          {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
       };
   for (const auto &[Pos, Neg] : SubFlags)
     if (Args.hasFlag(Pos, Neg, false))

@@ -9304,6 +9304,9 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   Cond = CondRes.get().second;
 
+  // P4451: whether the assertion is terminating.
+  Parts.IsTerminating = S->isTerminating();
+
   StmtResult Result = getDerived().RebuildContractStmt(
       S->getContractKind(), S->getKeywordLoc(), Cond, Parts);
   if (auto *CS = dyn_cast_if_present<ContractStmt>(Result.get()))

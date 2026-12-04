@@ -777,6 +777,7 @@ void ODRHash::AddFunctionDecl(const FunctionDecl *Function,
     unsigned NumContracts = 0;
     for (const ContractStmt *CS : Contracts->contracts()) {
       ID.AddInteger(static_cast<unsigned>(CS->getContractKind()));
+      AddBoolean(CS->isTerminating());
       AddStmt(CS->getCond());
       ++NumContracts;
     }

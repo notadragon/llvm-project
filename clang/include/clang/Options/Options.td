@@ -1842,6 +1842,16 @@ def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-seman
   ]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
+defm contracts_p4451 : BoolFOption<"contracts-p4451",
+  LangOpts<"ContractsP4451">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Enable P4451 terminating contract assertions, "
+          "`pre<std::contracts::controls::enforced>`"
+          " (implied by -std=c++26 and later"
+          ")"
+          >,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
 // C '_Defer' TS
 defm defer_ts : BoolFOption<"defer-ts",
   LangOpts<"DeferTS">, DefaultFalse,

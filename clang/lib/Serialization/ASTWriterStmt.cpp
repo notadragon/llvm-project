@@ -511,6 +511,8 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
                              /*BitsWidth=*/NumContractKindBits);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  // P4451: terminating.
+  CurrentPackingBits.addBit(S->ContractStmtBits.IsTerminating);
   Record.push_back(S->getAttrs().size());
 
   Record.AddSourceLocation(S->getKeywordLoc());
@@ -520,6 +522,9 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddStmt(S->getContractResultBindingDeclStmt());
   Record.AddAttributes(S->getAttrs());
   Record.push_back(S->isInvalid());
+
+  // P4451: the semantics the assertion may be evaluated with.
+  Record.push_back(S->getAllowedMask());
 
   // The predicate's text and the assertion's presumed location, which the
   // violation report carries: an importer generating code for the
