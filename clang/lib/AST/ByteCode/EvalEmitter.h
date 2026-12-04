@@ -93,6 +93,8 @@ protected:
                                       const Expr *This,
                                       const Expr *Condition) = 0;
   virtual bool visitFunc(const FunctionDecl *F) = 0;
+  /// P3097: see ByteCodeEmitter::visitInterfaceWrapper.
+  virtual bool visitInterfaceWrapper(const CXXMethodDecl *MD) = 0;
   virtual bool visit(const Expr *E) = 0;
   virtual bool emitBool(bool V, const Expr *E) = 0;
   /// Evaluates a contract predicate to a Bool, destroying its temporaries.

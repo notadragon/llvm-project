@@ -8091,6 +8091,12 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4451,
                     options::OPT_fno_contracts_p4451);
 
+  // P3097's contract assertions on virtual functions (-cc1 implies them in
+  // C++29).
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
+                    options::OPT_fno_contracts_p3097);
+
   // The default new alignment can be specified using a dedicated option or via
   // a GCC-compatible option that also turns on aligned allocation.
   if (Arg *A = Args.getLastArg(options::OPT_fnew_alignment_EQ,

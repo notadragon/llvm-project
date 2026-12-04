@@ -21,7 +21,7 @@ Function::Function(FunctionDeclTy Source, unsigned ArgSize,
     : Source(Source), ParamDescriptors(std::move(ParamDescriptors)),
       ArgSize(ArgSize), Kind(FunctionKind::Normal), IsValid(false),
       IsFullyCompiled(false), HasThisPointer(HasThisPointer), HasRVO(HasRVO),
-      HasBody(false), Defined(false) {
+      HasBody(false), Defined(false), InterfaceWrapper(false) {
 
   if (const auto *F = dyn_cast<const FunctionDecl *>(Source)) {
     Variadic = F->isVariadic();

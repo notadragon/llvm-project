@@ -109,6 +109,12 @@ public:
   /// Returns a function.
   Function *getFunction(const FunctionDecl *F);
 
+  /// P3097: returns the interface wrapper of the virtual function \p F,
+  /// creating it if necessary: a function with F's parameters that checks
+  /// F's contracts around a virtual call of F, for a virtual call whose
+  /// final overrider is another function.
+  Function *getOrCreateInterfaceWrapper(const Function *F);
+
   /// Returns a record or creates one if it does not exist.
   Record *getOrCreateRecord(const RecordDecl *RD);
 
@@ -170,6 +176,9 @@ private:
   llvm::DenseMap<const FunctionDecl *, Function *> Funcs;
   /// List of anonymous functions.
   std::vector<std::unique_ptr<Function>> AnonFuncs;
+  /// P3097: the interface wrappers, by the function they wrap; each is one
+  /// of AnonFuncs.
+  llvm::DenseMap<const Function *, Function *> InterfaceWrappers;
 
   /// Allocator for globals.
   llvm::BumpPtrAllocator Allocator;
