@@ -40,9 +40,31 @@ after them (the rest of P3850: libcontracts, P3595, P3400, P3098, P3099,
 P3100, P4405, ...) is built on top of the same tree, so it stays
 compatible by construction.
 
-* **Refs.**  `generate` writes local branches named in `refs.md`:
-  `p2900-upstream/fix-*` at each upstream fix and `p2900-upstream/S1` ..
-  `S8` at each PR boundary.  They are local only.
+* **Refs.**  `generate` writes branches named in `refs.md`, each pointing
+  at the last commit of one PR in `contracts-p3850`:
+  `p2900-upstream/fix-<name>` at each of the eight upstream fixes, and
+  `p2900-upstream/S1` .. `S5`, `S6a`, `S6b`, `S7`, `S8` at each stack PR
+  boundary.  They are rebuilt (new SHAs) on every `generate` and are
+  published on the bbgithub mirror (`bbgh`) alongside `contracts-p3850`.
+  * **They are cumulative.**  A ref's history holds everything before it,
+    so the ref itself is the tree to build when testing that PR on its own,
+    and one PR's content is the range from the previous ref:
+    `git log --oneline p2900-upstream/S2..p2900-upstream/S3`,
+    `git diff p2900-upstream/S2 p2900-upstream/S3`.  S1's range starts at
+    `p2900-upstream/fix-prefix-map-precedence`, because the eight fixes come
+    first.
+  * **Posting one upstream fix:** each fix is a single commit that depends
+    on no other; cherry-pick that commit (`p2900-upstream/fix-<name>`'s tip)
+    onto upstream `main`.
+  * **Without the refs:** `refs.md` maps each ref name to a mapping entry
+    id; that entry's commit in `contracts-p3850` carries the `subject:` from
+    the entry's frontmatter (`branch-history/<band>/<id>.md`), so
+    `git log --oneline --reverse <upstream-base>..contracts-p3850` and the
+    subjects identify every boundary.
+  * This document and the rest of `branch-history/` are not part of any
+    PR: they belong to the last, fork-only commit of `contracts-p3850`
+    (and are in `contracts-p3850-working`), so read them there, not at a
+    ref.
 * **Scaffolds.**  Where a PR cannot build without something a later PR
   supplies, the mapping carries a scaffold patch
   (`scaffolds/<entry>/<name>.patch`, format in `scaffolds/README.md`) that
