@@ -35,6 +35,25 @@ scope `1060-p2900-base-sema-core` sets up.
   `RebuildContractsWithPlaceholderReturnType` rebuilds a non-template's once
   its deduced return type is known, both through `SetTransformedContracts`.
 
+**Why a deduced-return postcondition is rebuilt rather than parsed late.**
+A postcondition of `auto f() post(r : ...)` names the result before the
+return type is known: the result name's type is the placeholder until the
+body has been parsed and the type deduced ([dcl.contract.res]).  The
+predicate is parsed where it is written, with the result name and every
+expression involving it type-dependent, and is rebuilt through
+`TreeTransform` once the function body is complete -- the same machinery
+template instantiation uses.  Parsing the predicate late instead (caching
+its tokens until after the body) would make the contracts of a function
+with a deduced return type the only ones that depend on token replay after
+the definition, would leave the declaration with no contracts while its
+body is parsed (so nothing could check redeclarations or recursive calls
+against them in the meantime), and would not help a non-defining
+declaration, which cannot name its result until a definition is seen.
+Rebuilding keeps one representation: the specifier the declaration owns
+from the start, made concrete when the type is known; a lambda in the
+predicate stays dependent until then, so its closure type and its captures
+are formed with the deduced type.
+
 These are the rules a reviewer of predicate semantics reads together; the
 declaration-level rules -- attaching, matching redeclarations, rejecting
 contracts where [dcl.contract.func] forbids them -- are 1060's.
@@ -92,3 +111,4 @@ None outward.
 - clang/test/Contracts/Sema/decl.contract.func-params.cpp : *
 - clang/test/Contracts/definition-omits-contracts-diagnostics.cpp : *
 - clang/unittests/AST/ASTImporterTest.cpp : /^TEST_P\(ASTImporterContractsTest, AutoResultName\) \{$/
+- clang/test/Contracts/redecl-post-param-const-imported.cpp : *

@@ -11,8 +11,8 @@ coauthors: ['Eric Fiselier <eric@efcs.ca>']
 `observe` and `enforce`: the violation object, the calls to the `__cxa_`
 violation entry points, and the per-function enforce blocks -- everything
 `1100-p2900-base-codegen` leaves out so that `ignore` and `quick_enforce`
-can land with no runtime and no ABI commitment (DECISIONS.md E227.5).  This
-commit drops `1100`'s "not yet implemented" scaffold (E227.9): from here on
+can land with no runtime and no ABI commitment.  This
+commit drops `1100`'s "not yet implemented" scaffold: from here on
 every semantic is emitted.
 
 `emitCheckForSemantic` gains the two semantics' cases.  Each check that
@@ -63,7 +63,7 @@ compile code (`pch-checked-contract.cpp`, `pch-contract-predicate-can-throw.cpp`
 parameter.**  `EmitCxaContractViolationCall` takes the kind, the semantic,
 the detection mode and the data block, and a `ContractViolationCallExtras`
 that each paper extends (P3098's `post_capture`, `4000-p3098`), as
-`ContractStmtParts` is extended (DECISIONS.md E247).  The `_noexcept`
+`ContractStmtParts` is extended.  The `_noexcept`
 suffix of P4298's entry points follows from the semantic itself and is
 `4800-p4298`'s.  `getOrCreateDescriptorTable` takes a name and the extra
 fields' identifiers, which a label's facets supply (`4260`), and
@@ -74,8 +74,7 @@ later paper extends a stack copy of it.
 `::handle_contract_violation` is reached through a C-linkage alias,
 `__handle_contract_violation`, which `CodeGenModule` emits for a definition
 of it at global scope -- including inside a linkage specification or export
-block, whose redeclaration context is the translation unit (DECISIONS.md
-E267 (a)); the runtime calls the alias when the program defines it and its
+block, whose redeclaration context is the translation unit; the runtime calls the alias when the program defines it and its
 default handler otherwise.  It is here, with the first violation call that
 can reach a handler.
 
@@ -84,8 +83,7 @@ first commit that generates code users can run with the default semantic
 (`enforce`), so it is where the driver starts enabling contracts for C++26
 and every later standard (`tools::wantsCxxContracts` asks the standard
 itself, and clang-cl's `/std:c++latest` and `/std:c++26preview` count as
-C++26), and where `__cpp_contracts` is first predefined (DECISIONS.md E259
-(a), E270 (a)).  Before it, `-fcontracts` must be given explicitly, and a
+C++26), and where `__cpp_contracts` is first predefined.  Before it, `-fcontracts` must be given explicitly, and a
 translation unit cannot tell from the macro that contracts can be compiled.
 The tests are `contracts-std-versions.cpp`, `clang-cl-std-latest.cpp` and
 `ftm-base.cpp`.  The `contracts-libcxx` lit feature, which the tests that
@@ -154,3 +152,7 @@ the start because threading it through later would touch every caller.
 - clang/test/Contracts/ftm-base.cpp : *
 - clang/lib/CodeGen/CodeGenModule.cpp : #8:0
 - clang/test/Contracts/lit.local.cfg : /^if all\($/
+- clang/test/Contracts/violation-handler-not-implicitly-declared.cpp : *
+- clang/test/Contracts/module-importer-evaluation-semantic.cpp : *
+- clang/test/Contracts/codegen-contract-debug-locations.cpp : *
+- clang/test/Contracts/lambda-in-contract-mangling-codegen.cpp : *

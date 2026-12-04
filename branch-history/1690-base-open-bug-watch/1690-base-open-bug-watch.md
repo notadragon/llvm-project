@@ -129,3 +129,8 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/Runnable/non-mce-false-precondition-run.cpp : *
 - clang/test/Contracts/OpenBugs/stmt-expr-local-ref-capture-contract.cpp : *
 - clang/test/Contracts/OpenBugs/module-contract-lambda-not-exposure.cpp : *
+- clang/test/Contracts/OpenBugs/module-predicate-internal-constant.cpp : *
+- clang/test/Contracts/OpenBugs/module-partitions-template-first-declaration-mismatch.cpp : *
+- clang/test/Contracts/OpenBugs/bytecode-base-lifetime-after-destruction.cpp : *
+- clang/test/Contracts/OpenBugs/bytecode-pch-constexpr-violation-rediagnosed.cpp : *
+- clang/test/Contracts/OpenBugs/module-contract-lambda-separate-definition.cpp : *

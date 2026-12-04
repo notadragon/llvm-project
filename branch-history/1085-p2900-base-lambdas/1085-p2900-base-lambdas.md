@@ -41,6 +41,22 @@ here, with the bit; the reader's capture loop advances once after the
 switch, where the bit is restored, so the two upstream `ToCapture++` lines
 it replaces are removed here too.
 
+**A lambda in a contract is numbered with the function's local entities.**
+Its closure type is local to the function, and so is a lambda in the body
+of the function's definition, which may be a different declaration: all the
+declarations of a function now share one mangling-number context
+(`ASTContext::getManglingNumberContext` keys it on the canonical
+declaration), so the body's first lambda is numbered after the predicate's
+rather than given the same number, and with it the same mangled name -- a
+miscompile, the body calling the predicate's call operator.  When the first
+declaration was read from a module or a precompiled header, its contract
+lambdas were numbered in another translation unit: the context reserves
+their numbers (`MangleNumberingContext::reserveManglingNumber`, in the
+Itanium and Microsoft contexts) before it numbers anything here.  Before
+contracts no function had numbered lambdas in more than one declaration,
+so nothing else changes (`contract-lambda-numbering-redeclaration.cpp`,
+`contract-lambda-numbering-across-tus.cpp` and its run test).
+
 ## Compile gap
 Needs the contract scope and constification of `1070-p2900-base-sema-predicate-scope`
 (`getContractConstification`, `isInContract`) and the instantiation of
@@ -140,3 +156,13 @@ None outward.
 - clang/test/Contracts/parse-contract-grammar-lambda.cpp : *
 - clang/test/Contracts/ast-print-lambda-contract.cpp : *
 - clang/unittests/AST/ASTImporterTest.cpp : /^TEST_P\(ASTImporterContractsTest, LambdaCaptureAcrossContract\) \{$/
+- clang/test/Contracts/lambda-contract-declarator-forms.cpp : *
+- clang/test/Contracts/implicit-member-access-structor-edges.cpp : *
+- clang/test/Contracts/result-name-generic-lambda-captures.cpp : *
+- clang/test/Contracts/constification-in-lambdas-matrix.cpp : *
+- clang/test/Contracts/pack-contracts-instantiated-from-generic-lambda.cpp : *
+- clang/test/Contracts/code-completion-lambda-contract.cpp : *
+- clang/include/clang/AST/MangleNumberingContext.h : *
+- clang/lib/AST/ItaniumCXXABI.cpp : *
+- clang/lib/AST/MicrosoftCXXABI.cpp : *
+- clang/lib/AST/ASTContext.cpp : #3, #4

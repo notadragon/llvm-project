@@ -19,8 +19,8 @@ semantic: `ignore` emits nothing and `quick_enforce` traps.
 `EmitContractStmtAsFullStmt` is the entry point for a `contract_assert` in
 statement position.  `observe` and `enforce` -- the violation object, the
 `__cxa_` entry points and the handler call -- are
-`1170-p2900-base-codegen-handler`'s (DECISIONS.md E227.5); until then they
-are rejected at code generation as not yet implemented (E227.9), so
+`1170-p2900-base-codegen-handler`'s; until then they
+are rejected at code generation as not yet implemented, so
 `-fsyntax-only` and constant evaluation are unaffected.
 
 Things a reviewer should look at:
@@ -66,8 +66,7 @@ and `GenerateCode` then skips `TryMarkNoThrow` when the definition is not
 exact (`linkonce_odr`, `weak_odr`, `available_externally`; `weak` was
 already skipped): a copy whose assertion is ignored here may call a
 throwing violation handler there, and callers compiled with "cannot throw"
-would drop their landing pads (CLANG-824, the refinable-body design's
-direction B).  LLVM takes no other fact from an inexact definition, so
+would drop their landing pads.  LLVM takes no other fact from an inexact definition, so
 this is the one Clang-side inference that leaked; implicit checks never
 call `noteContractEvaluation`.  `CodeGenFunction.cpp` has the guard,
 `CGContracts.cpp` the note, `CodeGenFunction.h` the flag; the tests are
@@ -112,6 +111,15 @@ reaching code generation under the Microsoft ABI as not yet implemented
 (`err_contract_codegen_cxx_abi`, after `5000-p4299`'s diagnostic in the
 same hunk): the layout above, and caller-destroyed parameters, are what the
 checks are placed for.  `codegen-darwin.cpp` covers the Apple variants.
+
+**A later-defaulted union copy constructor makes its own copy.**  A union's
+copy or move constructor is otherwise replaced by a copy of the object
+representation at the call, which the AST does not model.  Defaulted on a
+later declaration with contracts it is called instead, so that they are
+evaluated (`isMemcpyEquivalentSpecialMember`), and `EmitConstructorBody`
+emits the copy between its preconditions and its postconditions;
+assignment already copies in its body
+(`Runnable/union-defaulted-copy-contract-run.cpp`).
 
 **The P3595 dispatch's continuation is P3595's.**  `emitCheckForSemantic`
 takes the assertion and the semantic only; the dynamic dispatch of
@@ -183,7 +191,7 @@ configuration to ignore, since the options that configure it are
 - not-yet-implemented : owner 1170-p2900-base-codegen-handler
 
 ## Contents
-- clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #4:0, #4:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups
+- clang/lib/CodeGen/CGClass.cpp : #0:0, #0:2, @completeDestructorRunsBody, /^  \/\/ Contracts: a function-try-block does not cover the preconditions$/, #5:0, #5:2, /^    \/\/ Contracts: the preconditions see the class's own final overriders$/, @EmitDestructorPreconditions, @pushSubobjectEHCleanups, @pushConstructorPostconditionEHCleanups, /^  \/\/ A union's copy or move constructor is otherwise replaced by a copy of the$/
 - clang/lib/CodeGen/CGCXX.cpp : #1:0
 - clang/lib/CodeGen/CGCall.cpp : #0, #1, #2, /^llvm::Value \*CodeGenFunction::EmitPostContracts\(llvm::Value \*RV\) \{$/, /^  ContractSpecifierDecl \*CSD = FD \? FD\->getContractsInEffect\(\) : nullptr;$/, /^    EmitStmt\(CA\);$/, /^  return RV;$/
 - clang/lib/CodeGen/CGContracts.cpp : @MapContractParameters, @checkContractCodeGenABI, /CGContracts\.cpp - Emit LLVM Code/, /^#include "TargetInfo\.h"$/, @clang, @Enforce, @QuickEnforce, @Observe, @Ignore, @PredicateFailed:1, @CodeGen, @ContractEmissionStyle:0, @ContractEmissionStyle:2, @CurrentContractInfo:0, @CurrentContractInfo:2, @CreateTrap, @CreateTrapBlock, @SharedTrapBlock, /SharedTrapBlock\(\) = default/, @CurContract, /^\/\/ Saves and restores the enclosing contract: a contract_assert in a statement$/, @Create, @BasicBlock:0, @EmitContractStmt, @noteContractEvaluation:0, @noteContractEvaluation:2, /^void CodeGenFunction::emitCheckForSemantic\($/, /^  \/\/ A semantic that checks nothing emits nothing\.$/, /^  const auto Style = \[&\]\(\) \{$/, /^    case QuickEnforce:$/, /^    case ContractEvaluationSemantic::End:$/, /^    case ContractEmissionStyle::Shared:$/, /^  CurrentContractInfo CCInfo\{\};$/, /^  CurrentContractRAII CurContractRAII\(\*this, CCInfo\);$/, /^  if \(GuardPredicate\) \{$/, /^      \} else if \(Semantic == QuickEnforce\) \{$/, /^  \/\/ The violation arm is unlikely, as \[\[unlikely\]\] would mark it, under every$/, /^  EmitBlock\(End\);$/, #0:30, /^void CodeGenFunction::EmitContractStmtAsFullStmt\(const ContractStmt &S\) \{$/, /^  emitCheckForSemantic\(S, Semantic\);$/, /^struct CGContractData \{$/, /^  std::optional<SharedTrapBlock> TrapBlock;$/, /^  SharedTrapBlock &GetSharedTrapBlock\(CodeGenFunction &CGF\) \{$/, /^\} \/\/ namespace clang::CodeGen$/, /^\/\/ Build a synthetic try\/catch whose sole handler is a catch\-all with an empty$/
@@ -210,3 +218,14 @@ configuration to ignore, since the options that configure it are
 - clang/test/Contracts/matrix-notional-codegen-quick-enforce*.cpp : *
 - clang/test/Contracts/matrix-notional-codegen-O2-quick-enforce*.cpp : *
 - clang/lib/CodeGen/CGExpr.cpp : /^  if \(const auto \*RND = dyn_cast<ContractResultBindingDecl>\(ND\)\) \{$/
+- clang/test/Contracts/contract-assert-objc-contexts-codegen.mm : *
+- clang/test/Contracts/module-imported-member-template-generic-lambdas.cpp : *
+- clang/test/Contracts/module-imported-member-instantiation-contracts.cpp : *
+- clang/test/Contracts/predicate-immediate-invocation.cpp : *
+- clang/test/Contracts/contract-lambda-numbering-across-tus.cpp : *
+- clang/test/Contracts/contract-lambda-numbering-redeclaration.cpp : *
+- clang/test/Contracts/codegen-ignore-evaluates-nothing.cpp : *
+- clang/test/Contracts/constexpr-dtor-contract-destruction-codegen.cpp : *
+- clang/test/Contracts/musttail-precondition.cpp : *
+- clang/test/Contracts/defaulted-after-declaration-contracts-codegen.cpp : *
+- clang/test/Contracts/module-two-phase-lambda-predicates.cpp : *

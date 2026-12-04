@@ -33,8 +33,7 @@ named predicate defined here -- `isNonCheckingContractSemantic`,
 `isNoexceptContractSemantic` -- rather than comparing against a list, and
 `allValidContractSemanticsMask`, `gatedContractSemanticsMask`,
 `contractSemanticFromName` and `contractSemanticName` likewise know only
-the standard four: each later semantic extends them with lines of its own
-(DECISIONS.md E246).  `InvalidContractEvaluationSemantic` is what a
+the standard four: each later semantic extends them with lines of its own.  `InvalidContractEvaluationSemantic` is what a
 resolution yields when no semantic is valid.
 
 ## Compile gap

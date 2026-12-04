@@ -22,6 +22,19 @@ and a `contract_assert` in a template body goes through it.  Carrying a
 lambda's contracts onto the call operator that `TransformLambdaExpr` builds
 afresh is `1085-p2900-base-lambdas`.
 
+**Contract assertions are never part of the immediate context.**  A
+function's contracts are substituted when its definition is instantiated or
+when it is odr-used, never while its declaration is substituted during
+deduction or overload resolution, so an error in a predicate -- a result
+name of type `void`, a member that does not exist for this `T`, a
+conversion to `bool` that fails -- is a hard error at the point of
+instantiation, not a substitution failure that would quietly remove a
+candidate ([dcl.contract.func]: contract assertions are not part of the
+immediate context).  Nothing about a function's overload set or its
+SFINAE-visible properties may depend on the contents of its contract
+assertions; `result-name-void-instantiation-not-sfinae.cpp` and
+`overload-resolution-ignores-contracts.cpp` pin that.
+
 ## Compile gap
 Needs `1060-p2900-base-sema-core`'s `TransformContractStmt` and
 `1065-p2900-base-sema-checks`'s `InstantiateContractSpecifier`; both precede
@@ -50,3 +63,5 @@ None outward.
 - clang/test/Contracts/parse-contract-basics-template.cpp : *
 - clang/test/Contracts/friend-access-in-predicate.cpp : *
 - clang/test/Contracts/pch-contract-bits.cpp : *
+- clang/test/Contracts/explicit-instantiation-contract.cpp : *
+- clang/test/Contracts/constification-overload-and-instantiation.cpp : *

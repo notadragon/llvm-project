@@ -19,7 +19,7 @@ contracts implies them: the table is empty here, and each later paper's
 commit adds its own line.  The language standard does not enable contracts
 yet: until code can be generated for every semantic, a program has to ask
 for them with `-fcontracts`, and `1170-p2900-base-codegen-handler` adds the
-C++26 implication (DECISIONS.md E259 (a)).
+C++26 implication.
 
 `ConstructJob` forwards the answer for a C++ input: `-fcontracts` when it is
 yes, `-fno-contracts` when the user asked for that explicitly.  Nothing in

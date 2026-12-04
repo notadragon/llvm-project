@@ -43,6 +43,19 @@ contract specifiers" as the first difference, so two modules that define an
 inline function with different contracts no longer merge silently
 (`odr-hash-contracts.cpp`).
 
+**The same header's contracts are the same contracts.**  A predicate
+containing a lambda-expression, written again on a redeclaration, is never
+the same predicate ([dcl.contract.func]: each lambda-expression has its own
+closure type), and declarations merged from different module files are
+compared as in one translation unit, wherever both are visible.  But one
+textual header's declaration, included in the global module fragments of
+two module units, in two header units, or in a module's global module
+fragment and in a translation unit that imports the module, is one token
+sequence and satisfies the one-definition rule: such declarations -- one of
+them read from a module file, from different owning modules, with each
+assertion at the same place in the same file -- are accepted
+(`module-gmf-header-lambda-predicate*.cpp`).
+
 The round-trip tests are the real coverage for all of it -- everything here
 is invisible until something is written out and read back: the
 `clang/test/Contracts/pch-*.cpp` and `module-*.cpp` tests write contracts
@@ -70,7 +83,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/AST/ODRHash.cpp : #0, #1, #2:0, #2:2
 - clang/lib/Serialization/ASTCommon.cpp : /^  case Decl::ContractSpecifier:$/, /^  case Decl::ContractResultBinding:$/
 - clang/lib/Serialization/ASTReaderDecl.cpp : #2, #3, #4, /^  void VisitContractResultBindingDecl\(ContractResultBindingDecl \*RND\);$/, /^void ASTDeclReader::VisitContractResultBindingDecl\($/, /^  case DECL_CONTRACT_RESULT_BINDING:$/, /^  case DECL_CONTRACT_SPECIFIER:$/
-- clang/lib/Serialization/ASTReaderStmt.cpp : #0, /^void ASTStmtReader::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  \/\/ The recorded predicate text and presumed location \(CLANG\-950\)\.$/, /^    case STMT_CXX_CONTRACT: \{$/, /^      Shape\.NumAttrs = Record\[ASTStmtReader::NumStmtFields \+ 1\];$/, /^      break;$/
+- clang/lib/Serialization/ASTReaderStmt.cpp : #0, /^void ASTStmtReader::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  \/\/ The recorded predicate text and presumed location\.$/, /^    case STMT_CXX_CONTRACT: \{$/, /^      Shape\.NumAttrs = Record\[ASTStmtReader::NumStmtFields \+ 1\];$/, /^      break;$/
 - clang/lib/Serialization/ASTWriterDecl.cpp : #1, #2, #3, /^    void VisitContractResultBindingDecl\(ContractResultBindingDecl \*D\);$/, /^void ASTDeclWriter::VisitContractResultBindingDecl\($/
 - clang/test/Contracts/odr-hash-contracts.cpp : *
 - clang/test/Contracts/module-contracts-enabled-mismatch.cpp : *
@@ -84,3 +97,5 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/Serialization/ASTReader.cpp : *
 - clang/include/clang/Serialization/ASTReader.h : *
 - clang/lib/Serialization/ASTWriterStmt.cpp : /^void ASTStmtWriter::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  Record\.push_back\(S\->getAttrs\(\)\.size\(\)\);$/, /^  \/\/ The predicate's text and the assertion's presumed location, which the$/
+- clang/test/Contracts/module-gmf-header-lambda-predicate-declarations.cpp : *
+- clang/test/Contracts/module-partitions-first-declaration-mismatch.cpp : *

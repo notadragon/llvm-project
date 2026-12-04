@@ -126,7 +126,7 @@ it; until then only a `-cc1` command line sees it.  The `-###` lines of
 - clang/lib/CodeGen/ContractProve.cpp : @ContractProofStrategies:3
 - clang/lib/CodeGen/ContractProveOverride.cpp : *
 - clang/lib/CodeGen/CodeGenFunction.h : #3:2
-- clang/lib/CodeGen/CGClass.cpp : #0:1, #4:1
+- clang/lib/CodeGen/CGClass.cpp : #0:1, #5:1
 - clang/lib/CodeGen/CGCXX.cpp : /^static bool overridesDestructorWithContracts\(/, #1:1
 - clang/docs/UsersManual.md : #2:1
 - clang/test/Contracts/p4405-override-*.cpp : *

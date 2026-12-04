@@ -197,7 +197,7 @@ The last piece is P3100's: `__clang_contracts_allow_assume` reflects
 `-fcontracts-allow-assume`, which exists only because P3100 can route a
 check to the assume semantic.
 
-- +/^    \/\/ P3097's value is 202612L \(notadragon_wg21 DECISIONS\.md E222 \(3\)\); there$/
+- +/^    \/\/ P3097's value is 202612L; there is no P3097-only macro, so a client$/
 - +/^    \/\/ P4451R2's wording gives P4451's value as 202611L, which is used as is\.$/
 - +/^    Builder\.defineMacro\("__cpp_contracts", Twine\(CppContracts\) \+ "L"\);$/
 - +/^  if \(LangOpts\.ContractsP3099\)$/
@@ -247,7 +247,7 @@ C++29 needs (piece 4) is `1600-p3097`'s.
 whose diagnostic it is), and C++26 (piece 5, `1500-p4451`); and C++29's
 implication of `-fcontracts-p3097` (piece 6, `1600-p3097`).
 
-- +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order$/
+- +/^  \/\/ -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order,$/
 - +/^  \/\/ P3400 subsumes P4451: -fcontracts-p3400 implies -fcontracts-p4451,$/
 - +/^  \/\/ An explicit -fno-contracts-p4451 turns off only what the umbrella adds:$/
 - +/^  \/\/ Any per-paper C\+\+ contracts sub-flag implies the base -fcontracts feature\.$/
@@ -492,7 +492,7 @@ destructor instead of calling the base-object one, is
 - +/^      \/\/ D4405: an override shadow runs the whole destructor\.$/
 - +/^      return !completeDestructorRunsBody\(Dtor\);$/
 
-## clang/lib/CodeGen/CGClass.cpp#4
+## clang/lib/CodeGen/CGClass.cpp#5
 
 Whether the complete-object destructor calls the base-object one is the
 base facility's (`completeDestructorRunsBody`: a function-try-block, or a
@@ -511,7 +511,7 @@ other than Itanium's that follows it is the base facility's.
 
 - +/^def err_contract_codegen_cxx_abi : Error<$/
 
-## clang/include/clang/Basic/DiagnosticSemaKinds.td#2.6
+## clang/include/clang/Basic/DiagnosticSemaKinds.td#2.7
 
 A one-line definition does not start an anchor piece, so the base
 facility's note for a postcondition's location and P3400's
@@ -988,7 +988,7 @@ More of `ContractStmt`'s private members: P3595's dynamic-selection state is `24
 - +/^  \/\/ P4451: the semantics the assertion may be evaluated with\.$/
 - +/^  \/\/ D4405: the semantic the label's analysis_semantic facet gives\.$/
 - +/^  \/\/ P3595 dynamic selection: restore the descriptor \+ precomputed transform$/
-- +/^  \/\/ The recorded predicate text and presumed location \(CLANG\-950\)\.$/
+- +/^  \/\/ The recorded predicate text and presumed location\.$/
 
 ## clang/lib/Serialization/ASTReaderStmt.cpp#2
 

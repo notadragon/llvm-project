@@ -62,6 +62,25 @@ other C++26 features do; the reserved `__` spellings draw nothing.  An
 attribute-specifier-seq before `contract_assert` appertains to the
 statement ([stmt.pre]); the assertion's own follows the keyword.
 
+**What a user meets at this commit.**  Contracts are enabled only by an
+explicit `-fcontracts` given to the frontend; the driver does not enable
+them for any language mode yet.  Contract syntax is parsed and every
+predicate is checked as a condition, but nothing is attached to a
+declaration yet, so the contracts cannot be honoured: a compilation that
+would generate code reports the first contract assertion as "cannot compile
+this contract assertion yet" rather than compiling the program without its
+contracts, while `-fsyntax-only` and the other actions that generate no
+code are unaffected.  Later commits attach the contracts, evaluate them in
+constant expressions and generate code for them, moving that error to the
+semantics not yet supported.  While code completion is pending, a
+function's contract specifiers are parsed where they are written rather
+than cached, so that completion inside a predicate that is never
+terminated still sees the parameters.
+
+An explicit instantiation cannot have contract specifiers (it declares no
+first declaration, [temp.explicit]); they are diagnosed and dropped, and the
+instantiation is performed.
+
 Re-parsing later means **rebuilding the scopes the contract was written
 in**, which is what `ContractEnterScopeKind` enumerates: the prototype
 scope, the parameter scope, `this`, and the function scope, entered in
@@ -72,8 +91,7 @@ pointer to const is Sema's constification
 
 Two smaller things worth a reviewer's attention:
 
-**Nothing here knows about `<...>` or `requires` after a contract keyword**
-(DECISIONS.md E249).  P4451's assertion-control-specifier -- with P3400, a
+**Nothing here knows about `<...>` or `requires` after a contract keyword**.  P4451's assertion-control-specifier -- with P3400, a
 label -- is parsed and cached by `ParseContractAssertionControlSpecifier`
 and `LateParseContractAssertionControlSpecifier`, which `1500-p4451` adds
 with their calls and `4200-p3400-core` extends with the label; P4283's
@@ -166,6 +184,7 @@ which also pins the diagnostic on a virtual function)
 ## Contents
 - clang/include/clang/Basic/DiagnosticParseKinds.td : #0:4
 - clang/include/clang/Parse/Parser.h : #0, #1, #2, #3, #4, #5, #6, #7, #13, #14, #14:0, #14:3, #14:5, #14:8
+- clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_contract_on_explicit_instantiation\b/
 - clang/include/clang/Sema/DeclSpec.h : *
 - clang/include/clang/Sema/Scope.h : #1, #2, #3, #4, #6, #7, #8, #9, #10, #13
 - clang/lib/Sema/Scope.cpp : #0, #1, #3, #4, #5
@@ -194,3 +213,9 @@ which also pins the diagnostic on a virtual function)
 - clang/test/Contracts/likely-attribute-before-contract-assert.cpp : *
 - clang/test/Contracts/contract-assert-no-recovery-ast.cpp : *
 - clang/test/Contracts/pre-post-cxx98.cpp : *
+- clang/test/Contracts/contract-uncommon-declarators.cpp : *
+- clang/test/Contracts/contract-parse-recovery.cpp : *
+- clang/test/Contracts/c-cc1-fcontracts-identifiers.c : *
+- clang/test/Contracts/contract-assert-objc-contexts.mm : *
+- clang/test/Contracts/code-completion-contract-predicates.cpp : *
+- clang/test/Contracts/code-completion-contract-unterminated.cpp : *

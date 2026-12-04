@@ -219,3 +219,7 @@ commits, not stubbed here.
 - clang/include/clang/Sema/Sema.h : #1, #3, #4, #5:0, #5:2, #5:4
 - clang/lib/Sema/SemaDecl.cpp : #1, #5
 - clang/test/Contracts/result-name-unused-shadow-warnings.cpp : *
+- clang/test/Contracts/redecl-renamed-result-reordered.cpp : *
+- clang/test/Contracts/result-name-structors-and-result-types.cpp : *
+- clang/test/Contracts/delegating-ctor-contracts.cpp : *
+- clang/test/Contracts/contract-standard-attributes.cpp : *

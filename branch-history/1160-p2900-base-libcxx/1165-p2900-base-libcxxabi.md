@@ -15,7 +15,7 @@ dispatch to the contract-violation handler, and the default handler.  It is
 compiled into libc++abi (`cxa_contracts.cpp`), LLVM's C++ ABI library, from
 one implementation in `libcxx/src/support/contracts_runtime.ipp`, which
 libc++ compiles itself when it is built on another ABI library, as it does
-for `operator new` (DECISIONS.md E260 (a)).  Adapted from Eric Fiselier's
+for `operator new`.  Adapted from Eric Fiselier's
 implementation.
 
 **libc++abi never calls up into libc++.**  The dispatch and the default
@@ -33,32 +33,31 @@ from their names and prepend an override block carrying them, so the first
 block that has a field provides it; the universal ones,
 `__cxa_contract_violation` and `__cxa_contract_violation_noexcept`, read
 them from the chain.  All are exported, including those no compiler calls
-yet (E262 (a)); only P2900's three kinds are named here, and later kinds are
-added by their papers (E261 (a)).  After the handler returns, `enforce`
+yet; only P2900's three kinds are named here, and later kinds are
+added by their papers.  After the handler returns, `enforce`
 terminates the program with `std::abort()`, which a `std::terminate`
 handler does not affect; a `quick_enforce` violation that reaches a
-universal entry point traps without calling the handler at all (E265 (a)).
+universal entry point traps without calling the handler at all.
 At a `_noexcept` entry point a handler that exits via an exception
 terminates the program through `std::terminate`, with the exception still
 active.  No field records the evaluation exception: a handler runs inside
-the catch, where `std::current_exception()` is the exception (E264 (b);
-P3819R0 removed `contract_violation::evaluation_exception()`).
+the catch, where `std::current_exception()` is the exception (P3819R0
+removed `contract_violation::evaluation_exception()`).
 
 **How the runtime finds a user's handler.**  The compiler emits a C-linkage
 alias, `__handle_contract_violation`, for a definition of
-`::handle_contract_violation` (E267 (a); `1170-p2900-base-codegen-handler`).
+`::handle_contract_violation` (`1170-p2900-base-codegen-handler`).
 On ELF the runtime refers to it weakly and calls the default handler when
 the program does not define it.  Mach-O's two-level namespace cannot express
 that, so there libc++abi exports a weak default definition the program's
 strong one overrides, as for `operator new`.  On Windows (MinGW, Windows
 Itanium) neither works across a DLL boundary, and the default handler is
-always used, with a FIXME and the libc++abi tests marked XFAIL there (E266
-(a)).
+always used, with a FIXME and the libc++abi tests marked XFAIL there.
 
 **The default handler's text** is "`file:line: kind(comment) failed`", or
 "`exited via exception`" when the predicate's evaluation exited via an
 exception, with the location parts and the comment that the violation
-leaves empty left out (E263 (a)).
+leaves empty left out.
 
 The tests (`libcxxabi/test/contracts/`) build the data block chains by hand,
 as the specification lays them out, so they test the runtime without a

@@ -18,21 +18,34 @@ from -- `EvaluatePreContracts` and `EvaluatePostContracts` bracketing
 `HandleFunctionCall`, and a `Stmt::ContractStmtClass` case in
 `EvaluateStmt` for a `contract_assert` in a statement position.
 
-**`-fcontract-evaluation-semantic=` arrives here** (DECISIONS.md E227.6),
-the first commit whose behaviour depends on the semantic: `ignore`,
-`observe`, `enforce` or `quick_enforce`, the translation unit's evaluation
-semantic, stored in `ContractOptions::DefaultSemantic` and read only by the
-resolver, which stores each assertion's semantic on it (E248).  The
-default is `enforce` (E245): [basic.contract.eval]'s recommended practice
-("By default, evaluations of contract assertions should use the enforce
-semantic"), and what GCC does, so a program means the same under either
-compiler without a flag; `quick_enforce` was the alternative raised in
-review, and remains one flag away.  The driver forwards it with
-`-fcontracts`; the round trip is the marshalling's, except for an AST input
-(`GenerateLangArgs`'s early return and `ParseLangArgs`'s AST-input path),
-which keeps the semantic of the compilation that evaluates its assertions
-rather than the AST file's (CLANG-948).  Each later paper's semantics are
-a line of their own in the value lists.
+**`-fcontract-evaluation-semantic=` arrives here**, the first commit whose
+behaviour depends on the semantic: `ignore`, `observe`, `enforce` or
+`quick_enforce`, the translation unit's evaluation semantic, stored in
+`ContractOptions::DefaultSemantic` and read only by the resolver, which
+stores each assertion's semantic on it.
+
+**The default is `enforce`.**  The evaluation semantic is
+implementation-defined, and the draft's recommended practice
+([basic.contract.eval]) is "By default, evaluations of contract assertions
+should use the enforce semantic."  It is also GCC's default, so a program
+with contracts means the same under either compiler without a flag, and it
+is the one semantic that both reports a violation (calling the
+replaceable violation handler, so that a program can log it) and stops the
+program.  `quick_enforce` -- terminate at once, with no handler and no
+runtime -- was raised in review as a cheaper default; it trades the
+handler away, which is the opposite of what a first-time user of contracts
+expects from a failed check, and it remains one flag away for code that
+wants it.  `observe` and `ignore` would make a contract violation silent or
+non-fatal by default, which the recommended practice argues against.
+
+The driver forwards the flag with `-fcontracts`; the round trip is the
+marshalling's, except for an AST input (`GenerateLangArgs`'s early return
+and `ParseLangArgs`'s AST-input path), which keeps the semantic of the
+compilation that evaluates its assertions rather than the AST file's: the
+semantic is not part of a module file or a precompiled header, and the
+importer's own semantic applies (`module-pcm-codegen-semantic.cpp`,
+`module-importer-semantic-constexpr.cpp`).  Each later paper's semantics
+are a line of their own in the value lists.
 
 Three things worth a reviewer's attention:
 
@@ -126,7 +139,7 @@ reported again by an evaluation whose expression contains that call, so a
 member initializer or default argument still reports for each use.
 `braced-init-narrowing-contract.cpp` and its run test.
 
-**Nor a substitution, a constraint or an array bound (E226, M9).**  A
+**Nor a substitution, a constraint or an array bound.**  A
 caller that needs the value whatever the assertions find -- a converted
 constant expression in a SFINAE context, a constraint's atomic expression,
 an array bound, an `enable_if` or `diagnose_if` condition -- sets
@@ -175,7 +188,7 @@ captures, which a return must not destroy before the postconditions read
 them.  `PredicateRollback` (InterpState) is the interpreter's undo of a
 predicate's modifications: it saves a block the first time a predicate
 writes or frees it and restores it in place, reviving a freed allocation
-and discarding one the predicate leaked (a violation, E232).
+and discarding one the predicate leaked (a violation).
 `clang/test/Contracts/lit.local.cfg`'s `contracts-bytecode` parameter runs
 the directory under the interpreter.
 
@@ -277,7 +290,7 @@ the same function runs.
 - clang/include/clang/Sema/Sema.h : #9
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
-- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract violations found where an evaluation keeps its value \(E226\)\.$/
+- clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract violations found where an evaluation keeps its value\.$/
 - clang/lib/Sema/SemaExpr.cpp : #15, #16
 - clang/lib/Sema/SemaType.cpp : #0
 - clang/test/Contracts/sfinae-contract-report.cpp : *
@@ -312,3 +325,11 @@ the same function runs.
 - clang/test/Contracts/constification-constexpr.cpp : *
 - clang/test/Contracts/lambda-contract-diagnostics-constexpr.cpp : *
 - clang/test/Contracts/constexpr-result-name-in-lambda.cpp : #0
+- clang/test/Contracts/immediate-escalation-contract-assert.cpp : *
+- clang/test/Contracts/constexpr-immediate-invocation-contracts.cpp : *
+- clang/test/Contracts/constexpr-contract-manifestly-constant-contexts.cpp : *
+- clang/test/Contracts/constexpr-structor-lambda-contracts.cpp : *
+- clang/test/Contracts/constexpr-predicate-step-count.cpp : *
+- clang/test/Contracts/pch-constexpr-violation-not-rediagnosed.cpp : *
+- clang/test/Contracts/module-importer-semantic-constexpr.cpp : *
+- clang/test/Contracts/contract-analysis-based-warnings.cpp : *
