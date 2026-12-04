@@ -14131,12 +14131,52 @@ void ASTContext::setClassMaybeNeedsVectorDeletingDestructor(
   MaybeRequireVectorDeletingDtor.insert(RD);
 }
 
+/// Collect the closure types of the lambda-expressions in \p S that are not
+/// nested in another lambda-expression (whose call operator is the context of
+/// those nested in it).
+static void
+collectOutermostLambdas(const Stmt *S,
+                        SmallVectorImpl<const CXXRecordDecl *> &Lambdas) {
+  if (!S)
+    return;
+  if (const auto *LE = dyn_cast<LambdaExpr>(S)) {
+    Lambdas.push_back(LE->getLambdaClass());
+    return;
+  }
+  for (const Stmt *Child : S->children())
+    collectOutermostLambdas(Child, Lambdas);
+}
+
 MangleNumberingContext &
 ASTContext::getManglingNumberContext(const DeclContext *DC) {
   assert(LangOpts.CPlusPlus);  // We don't need mangling numbers for plain C.
   // Reopened namespaces share a mangling context so that declarations in
   // different namespace blocks do not receive duplicate mangling numbers.
   DC = DC->getPrimaryContext();
+  // The declarations of a function share one context too: the closure types
+  // in the function contract specifiers of its first declaration and those in
+  // its definition are local entities of the same function, numbered in
+  // order.  The ones in the contracts may have been numbered in another
+  // translation unit, that of the module or precompiled header declaring the
+  // function; the ones numbered here follow them.  (Reading them may
+  // deserialize declarations, so the context is entered in the map only
+  // afterwards.)
+  if (const auto *FD = dyn_cast<FunctionDecl>(DC)) {
+    FD = FD->getCanonicalDecl();
+    DC = FD;
+    if (LangOpts.Contracts && !MangleNumberingContexts.count(DC))
+      if (const ContractSpecifierDecl *CSD = FD->getContractsInEffect()) {
+        std::unique_ptr<MangleNumberingContext> New =
+            createMangleNumberingContext();
+        SmallVector<const CXXRecordDecl *, 4> Lambdas;
+        for (const ContractStmt *CS : CSD->contracts())
+          collectOutermostLambdas(CS->getCond(), Lambdas);
+        for (const CXXRecordDecl *RD : Lambdas)
+          if (unsigned Number = RD->getLambdaManglingNumber())
+            New->reserveManglingNumber(RD->getLambdaCallOperator(), Number);
+        MangleNumberingContexts.try_emplace(DC, std::move(New));
+      }
+  }
   std::unique_ptr<MangleNumberingContext> &MCtx = MangleNumberingContexts[DC];
   if (!MCtx)
     MCtx = createMangleNumberingContext();
