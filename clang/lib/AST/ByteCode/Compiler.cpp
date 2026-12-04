@@ -7122,6 +7122,9 @@ bool Compiler<Emitter>::visitPostconditionsAlone(const FunctionDecl *F) {
   for (const ContractStmt *S : Contracts->postconditions()) {
     if (S->hasResultName() || containsThis(S->getCond()))
       continue;
+    // P3098: nor one that names a capture (none was bound).
+    if (S->hasCaptures())
+      continue;
     if (!visitContractStmt(S))
       return false;
   }
@@ -7137,6 +7140,19 @@ bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
   for (const ContractStmt *S : Contracts->preconditions())
     if (!visitContractStmt(S))
       return false;
+  // P3098: and binds its postconditions' captures, as
+  // EvaluatePostconditionCaptures in ExprConstant.cpp does.
+  for (const ContractStmt *S : Contracts->postconditions()) {
+    if (!S->hasCaptures())
+      continue;
+    ContractEvaluationSemantic CESem =
+        S->ensureCESemantic(Ctx.getASTContext(), F->getDeclContext());
+    if (CESem == ContractEvaluationSemantic::Ignore ||
+        isProvingContractSemantic(CESem))
+      continue;
+    if (!visitDeclStmt(S->getCapturesDeclStmt()))
+      return false;
+  }
   return true;
 }
 

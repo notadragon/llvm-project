@@ -13359,6 +13359,8 @@ def note_previous_contracts : Note<
   "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
   "|with a non-equivalent condition}0">;
+def note_previous_contracts_captures : Note<
+  "contract previously specified with different captures">;
 def note_previous_contracts_message : Note<
   "contract previously specified with a different diagnostic message">;
 def note_previous_contracts_terminating : Note<
@@ -13420,6 +13422,22 @@ def err_contract_member_access_without_object : Error<
   "cannot access non-static member %0 in the "
   "%select{precondition of a constructor|postcondition of a destructor}1 "
   "because no object is within its lifetime there">;
+def err_contract_capture_member_access_without_object : Error<
+  "cannot access non-static member %0 in the "
+  "%select{postcondition capture initializer of a constructor}1 "
+  "because no object is within its lifetime there">;
+
+// P3098 postcondition capture diagnostics
+def err_contract_postcondition_capture_by_reference : Error<
+  "capture-by-reference not allowed in postcondition captures">;
+def err_contract_postcondition_capture_default : Error<
+  "default capture not allowed in postcondition captures">;
+def err_contract_postcondition_capture_this : Error<
+  "cannot capture 'this' in postcondition captures">;
+def err_contract_postcondition_capture_not_parameter : Error<
+  "only function parameters can be captured by copy in postcondition captures; "
+  "use an init-capture instead">;
+
 def err_keyword_not_allowed_in_contract : Error<
     "'%0' cannot be used inside a contract">;
 } // end of contracts issues

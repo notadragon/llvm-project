@@ -312,6 +312,9 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
   // P3099: the diagnostic message.
   if (Parts.Message)
     CS->setMessage(Parts.Message);
+  // P3098: the captures.
+  if (Parts.Captures)
+    CS->setCaptures(Parts.Captures);
   return CS;
 }
 

@@ -3573,6 +3573,7 @@ ExprResult Sema::BuildDeclarationNameExpr(
   case Decl::Decomposition:
   case Decl::Binding:
   case Decl::OMPCapturedExpr:
+  case Decl::PostconditionCapture:
     // In C, "extern void blah;" is valid and is an r-value.
     if (!getLangOpts().CPlusPlus && !type.hasQualifiers() &&
         type->isVoidType()) {
@@ -20787,6 +20788,9 @@ bool Sema::tryCaptureVariable(ValueDecl *Var, SourceLocation ExprLoc,
   // constified, and neither is a lambda's copy of it, every scope the
   // capture crosses being inside the assertion.
   bool DeclaredInContract = false;
+  // P3098: a postcondition capture is (CLANG-643).
+  DeclaredInContract = isa<PostconditionCaptureDecl>(Var);
+
   // That the use is constified does not make the capture const: a use in a
   // lambda's own contract assertion is const by [expr.prim.id.unqual], but
   // the lambda's by-reference capture is not, and its body may modify the

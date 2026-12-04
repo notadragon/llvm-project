@@ -455,6 +455,7 @@ public:
   void VisitOMPDeclareMapperDecl(OMPDeclareMapperDecl *D);
   void VisitOMPRequiresDecl(OMPRequiresDecl *D);
   void VisitOMPCapturedExprDecl(OMPCapturedExprDecl *D);
+  void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
   void VisitContractResultBindingDecl(ContractResultBindingDecl *RND);
   void VisitContractSpecifierDecl(ContractSpecifierDecl *CSD);
 };
@@ -893,6 +894,12 @@ void ASTDeclReader::VisitValueDecl(ValueDecl *VD) {
     DeferredTypeID = Record.getGlobalTypeID(Record.readInt());
   else
     VD->setType(Record.readType());
+}
+
+void ASTDeclReader::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
+  VisitVarDecl(D);
+  D->setIsParameterCapture(Record.readInt());
+  D->setIsPackExpansion(Record.readInt());
 }
 
 void ASTDeclReader::VisitContractResultBindingDecl(
@@ -4319,6 +4326,9 @@ Decl *ASTReader::ReadDeclRecord(GlobalDeclID ID) {
     break;
   case DECL_CONTRACT_RESULT_BINDING:
     D = ContractResultBindingDecl::CreateDeserialized(Context, ID);
+    break;
+  case DECL_POSTCONDITION_CAPTURE:
+    D = PostconditionCaptureDecl::CreateDeserialized(Context, ID);
     break;
   case DECL_CONTRACT_SPECIFIER:
     D = ContractSpecifierDecl::CreateDeserialized(

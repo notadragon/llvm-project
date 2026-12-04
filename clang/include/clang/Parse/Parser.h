@@ -9270,6 +9270,11 @@ private:
       SourceLocation ExprLoc, ContractResultBindingDecl *RND,
       ParsedAttributes &CXX11Attrs, ContractStmtParts Parts, bool IsInvalid);
 
+  /// Parse a postcondition's capture list into \p Captures.  An ill-formed
+  /// capture is diagnosed and skipped; false only when the list cannot be
+  /// recovered (no closing ']').
+  bool ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures);
+
   /// Cache the tokens of a function-contract-specifier-seq in \p Toks,
   /// stopping after a specifier that fails to cache (already diagnosed).
   void LateParseFunctionContractSpecifierSeq(CachedTokens &Toks);

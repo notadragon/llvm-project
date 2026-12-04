@@ -245,6 +245,7 @@ RegistryMaps::RegistryMaps() {
   REGISTER_MATCHER(isContractAssert);
   REGISTER_MATCHER(isPostcondition);
   REGISTER_MATCHER(isPrecondition);
+  REGISTER_MATCHER(postconditionCaptureDecl);
   REGISTER_MATCHER(contractResultBindingDecl);
   REGISTER_MATCHER(usingType);
   REGISTER_MATCHER(enumConstantDecl);

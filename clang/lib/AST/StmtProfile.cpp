@@ -146,6 +146,16 @@ namespace {
           return;
         }
 
+        // P3098: likewise a postcondition capture.
+        if (const auto *Cap = dyn_cast<PostconditionCaptureDecl>(D)) {
+          // Each declaration has its own, and the capture lists are compared
+          // position by position (by name) by CheckEquivalentContractSequence,
+          // so identify a capture by its type and name.
+          VisitType(Cap->getType());
+          ID.AddPointer(Cap->getIdentifier());
+          return;
+        }
+
         if (const TemplateTypeParmDecl *TTP =
                 dyn_cast<TemplateTypeParmDecl>(D)) {
           ID.AddInteger(TTP->getDepth());

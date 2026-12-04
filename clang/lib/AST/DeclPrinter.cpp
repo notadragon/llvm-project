@@ -80,6 +80,7 @@ namespace {
     void VisitLabelDecl(LabelDecl *D);
     void VisitParmVarDecl(ParmVarDecl *D);
     void VisitContractResultBindingDecl(ContractResultBindingDecl *RND);
+    void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
     void VisitContractSpecifierDecl(ContractSpecifierDecl *D);
     void printContractSpecifierSeq(const ContractSpecifierDecl *D,
                                    const PrintingPolicy &P);
@@ -2079,6 +2080,26 @@ void DeclPrinter::VisitContractResultBindingDecl(
         Policy.CleanUglifiedParameters ? II->deuglifiedName() : II->getName();
   }
   printDeclType(RND->getType(), Name, false);
+}
+
+// As written in a postcondition's capture list: a capture of a parameter as
+// just its name (it carries a synthesized copy-initialization from that
+// parameter, and printing that too would produce `[n = n]`), and any other as
+// an init-capture.
+void DeclPrinter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
+  if (D->isParameterCapture()) {
+    Out << D->getName();
+    if (D->isPackExpansion())
+      Out << "...";
+    return;
+  }
+  if (D->isPackExpansion())
+    Out << "...";
+  Out << D->getName();
+  if (Expr *Init = D->getInit()) {
+    Out << " = ";
+    Init->printPretty(Out, nullptr, Policy, Indentation, "\n", &Context);
+  }
 }
 
 // A function-contract-specifier-seq, its specifiers separated by a space.

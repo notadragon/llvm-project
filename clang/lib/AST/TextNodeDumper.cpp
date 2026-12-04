@@ -2676,10 +2676,22 @@ void TextNodeDumper::VisitContractResultBindingDecl(
   dumpType(D->getType());
 }
 
+void TextNodeDumper::VisitPostconditionCaptureDecl(
+    const PostconditionCaptureDecl *D) {
+  VisitVarDecl(D);
+  if (D->isParameterCapture())
+    OS << " parameter_capture";
+  if (D->isPackExpansion())
+    OS << " pack";
+}
+
 void TextNodeDumper::VisitContractSpecifierDecl(
     const ContractSpecifierDecl *D) {
   OS << " pre " << llvm::range_size(D->preconditions()) << " post "
      << llvm::range_size(D->postconditions());
+  // P3098: whether a postcondition has captures.
+  if (D->hasCaptures())
+    OS << " captures";
 }
 
 void TextNodeDumper::VisitCapturedDecl(const CapturedDecl *D) {

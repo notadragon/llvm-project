@@ -7882,6 +7882,49 @@ static bool EvaluatePreContracts(EvalInfo &Info, const FunctionDecl *Callee,
   return true;
 }
 
+// P3098: bind each postcondition capture in the call frame at entry (before
+// the body runs), so EvaluateContract can read it later when evaluating that
+// postcondition's predicate -- mirroring how a capture is bound in the
+// codegen prologue (CodeGenFunction::GenerateCode). Uses ScopeKind::Call
+// (not the ScopeKind::Block that ordinary body locals get via
+// EvaluateVarDecl) so the value survives the body's own block scopes
+// closing, through to EvaluatePostContracts. ScopeKind::Call cleanups are
+// only actually processed by an explicit CallScopeRAII -- HandleFunctionCall
+// pushes one around this call and EvaluatePostContracts, and destroys it
+// itself before returning, since (unlike a constructor call, which uses
+// CallScopeRAII already) an ordinary function call has no such scope and the
+// callee's CallStackFrame -- and the storage backing this capture -- is
+// gone the instant HandleFunctionCall returns.
+static bool EvaluatePostconditionCaptures(EvalInfo &Info,
+                                          const FunctionDecl *Callee) {
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  for (auto *CS : Contracts->postconditions()) {
+    if (!CS->hasCaptures())
+      continue;
+    // No capture is initialized for a postcondition that is not evaluated:
+    // ignore (a constant evaluation never has prove or diagnose).
+    ContractEvaluationSemantic CESem =
+        CS->ensureCESemantic(Info.Ctx, Callee->getDeclContext());
+    if (CESem == ContractEvaluationSemantic::Ignore ||
+        isProvingContractSemantic(CESem))
+      continue;
+    for (Decl *D : CS->getCapturesDeclStmt()->decls()) {
+      auto *Cap = cast<PostconditionCaptureDecl>(D);
+      LValue Result;
+      APValue &Val = Info.CurrentCall->createTemporary(Cap, Cap->getType(),
+                                                       ScopeKind::Call, Result);
+      const Expr *InitE = Cap->getInit();
+      if (!InitE || !EvaluateInPlace(Val, Info, Result, InitE)) {
+        Val = APValue();
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
                                   APValue &ResultValue,
                                   const LValue *ResultSlot) {
@@ -7949,6 +7992,17 @@ static bool EvaluatePostContracts(EvalInfo &Info, const FunctionDecl *Callee,
   return true;
 }
 
+/// Whether any postcondition of \p Callee has P3098 captures to bind.
+static bool hasPostconditionCaptures(const FunctionDecl *Callee) {
+  ContractSpecifierDecl *Contracts = Callee->getContractsInEffect();
+  if (!Contracts)
+    return false;
+  for (auto *CS : Contracts->postconditions())
+    if (CS->hasCaptures())
+      return true;
+  return false;
+}
+
 /// Evaluate a function call.
 static bool HandleFunctionCall(SourceLocation CallLoc,
                                const FunctionDecl *Callee,
@@ -8012,6 +8066,15 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
   if (!EvaluatePreContracts(Info, Callee, &Frame))
     return false;
 
+  // P3098: postcondition captures must be destroyed (their ScopeKind::Call
+  // cleanup run) before this function returns -- unlike a constructor call,
+  // an ordinary call has no other CallScopeRAII, and the storage backing a
+  // capture lives in this Frame, which is gone the instant this function
+  // returns. See EvaluatePostconditionCaptures.
+  CallScopeRAII CaptureScope(Info);
+  if (!EvaluatePostconditionCaptures(Info, Callee))
+    return false;
+
   StmtResult Ret = {Result, ResultSlot};
   EvalStmtResult ESR = EvaluateStmt(Ret, Info, Body);
 
@@ -8024,6 +8087,8 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
   } else if (ESR == ESR_Returned) {
     ContractsOK = EvaluatePostContracts(Info, Callee, Result, ResultSlot);
   }
+  if (ContractsOK && !CaptureScope.destroy())
+    ContractsOK = false;
   return ContractsOK;
 }
 
@@ -8081,8 +8146,18 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
   // HandleFunctionCall).
   if (!EvaluatePreContracts(Info, Definition, &Frame))
     return false;
+  // P3098: its postcondition captures are bound after the preconditions.
+  std::optional<CallScopeRAII> CaptureScope;
+  if (hasPostconditionCaptures(Definition)) {
+    CaptureScope.emplace(Info);
+    if (!EvaluatePostconditionCaptures(Info, Definition))
+      return false;
+  }
   auto FinishContracts = [&] {
     bool OK = EvaluatePostContracts(Info, Definition, RetVal, nullptr);
+    // P3098: the captures are destroyed after the postconditions.
+    if (OK && CaptureScope && !CaptureScope->destroy())
+      OK = false;
     return OK;
   };
 
@@ -8294,6 +8369,10 @@ static bool HandleConstructorCall(const Expr *E, const LValue &This,
             EvaluateStmt(Ret, Info, Definition->getBody()) != ESR_Failed &&
             EvaluatePostContracts(Info, Definition, RetVal, nullptr) &&
             LifetimeExtendedScope.destroy();
+  // P3098: the capture scope encloses LifetimeExtendedScope, so it is
+  // destroyed last.
+  if (OK && CaptureScope && !CaptureScope->destroy())
+    OK = false;
   return OK;
 }
 
@@ -8434,8 +8513,18 @@ static bool HandleDestructionImpl(EvalInfo &Info, SourceRange CallRange,
   // (see HandleFunctionCall).
   if (!EvaluatePreContracts(Info, Definition, &Frame))
     return false;
+  // P3098: its postcondition captures are bound after the preconditions.
+  std::optional<CallScopeRAII> CaptureScope;
+  if (hasPostconditionCaptures(Definition)) {
+    CaptureScope.emplace(Info);
+    if (!EvaluatePostconditionCaptures(Info, Definition))
+      return false;
+  }
   auto FinishContracts = [&] {
     bool OK = EvaluatePostContracts(Info, Definition, RetVal, nullptr);
+    // P3098: the captures are destroyed after the postconditions.
+    if (OK && CaptureScope && !CaptureScope->destroy())
+      OK = false;
     return OK;
   };
 
@@ -9970,6 +10059,15 @@ public:
         return false;
     }
 
+    // P3098: the interface's postcondition captures are bound after its
+    // preconditions.
+    std::optional<CallScopeRAII> InterfaceCaptureScope;
+    if (Interface && hasPostconditionCaptures(Interface)) {
+      InterfaceCaptureScope.emplace(Info);
+      if (!EvaluatePostconditionCaptures(Info, Interface))
+        return false;
+    }
+
     if (!CheckConstexprFunction(Info, Loc, FD, Definition, Body) ||
         !HandleFunctionCall(Loc, Definition, This, E, Args, Call, Body, Info,
                             Result, ResultSlot))
@@ -9982,6 +10080,10 @@ public:
 
     if (Interface &&
         !EvaluatePostContracts(Info, Interface, Result, ResultSlot))
+      return false;
+
+    // P3098: the interface's captures are destroyed after its postconditions.
+    if (InterfaceCaptureScope && !InterfaceCaptureScope->destroy())
       return false;
 
     return CallScope.destroy();
@@ -24661,6 +24763,9 @@ bool Expr::isPotentialConstantExpr(const FunctionDecl *FD,
                              CallRef());
         for (const ContractStmt *S : Contracts->postconditions()) {
           if (S->hasResultName())
+            continue;
+          // P3098: nor one with captures, none having been bound.
+          if (S->hasCaptures())
             continue;
           if (!EvaluateContract(S, Info, FD))
             break;

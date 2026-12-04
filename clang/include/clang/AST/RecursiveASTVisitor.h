@@ -2306,6 +2306,8 @@ DEF_TRAVERSE_DECL(BindingDecl, {
   }
 })
 
+DEF_TRAVERSE_DECL(PostconditionCaptureDecl, { TRY_TO(TraverseVarHelper(D)); })
+
 DEF_TRAVERSE_DECL(ContractResultBindingDecl, {})
 
 DEF_TRAVERSE_DECL(MSPropertyDecl, { TRY_TO(TraverseDeclaratorHelper(D)); })
@@ -2619,6 +2621,8 @@ DEF_TRAVERSE_STMT(ObjCAutoreleasePoolStmt, {})
 DEF_TRAVERSE_STMT(ContractStmt, {
   // Every part, in source order: the result name is traversed as a decl,
   // not through the DeclStmt that holds it.
+  if (DeclStmt *Captures = S->getCapturesDeclStmt())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Captures);
   if (S->hasResultName()) {
     TRY_TO(TraverseDecl(S->getResultName()));
   }

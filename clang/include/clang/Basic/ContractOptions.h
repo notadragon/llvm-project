@@ -88,6 +88,8 @@ enum class ContractAssertionKind {
   // P3290: the manual trigger and <cassert>'s assert.
   Manual = 4,
   CAssert = 5,
+  // P3098: the initialization of a postcondition's captures.
+  PostCapture = 6,
 };
 
 /// Contract evaluation mode. Determines whether to check contracts, and

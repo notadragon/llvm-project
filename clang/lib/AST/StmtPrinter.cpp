@@ -2973,6 +2973,21 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
       OS << " ";
   }
 
+  // Then the P3098 postcondition captures (if present), as DeclPrinter
+  // prints each.
+  if (DeclStmt *Captures = Node->getCapturesDeclStmt()) {
+    OS << " [";
+    llvm::ListSeparator Sep;
+    for (Decl *D : Captures->decls()) {
+      auto *Cap = dyn_cast<PostconditionCaptureDecl>(D);
+      if (!Cap)
+        continue;
+      OS << Sep;
+      Cap->print(OS, Policy, IndentLevel);
+    }
+    OS << "]";
+  }
+
   OS << "(";
   // A postcondition's result-name introducer is part of the syntax and the
   // predicate does not parse without it.

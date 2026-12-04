@@ -4809,6 +4809,70 @@ Decl *TemplateDeclInstantiator::VisitRecordDecl(RecordDecl *D) {
   llvm_unreachable("There are only CXXRecordDecls in C++");
 }
 
+Decl *TemplateDeclInstantiator::VisitPostconditionCaptureDecl(
+    PostconditionCaptureDecl *D) {
+  // Substitute the initializer up front: an init-capture whose type was
+  // type-dependent must re-deduce its type from the substituted initializer
+  // (see below), so the initializer is needed before the type is finalized.
+  ExprResult NewInit;
+  if (D->hasInit()) {
+    NewInit = SemaRef.SubstExpr(D->getInit(), TemplateArgs);
+    if (NewInit.isInvalid())
+      return nullptr;
+  }
+
+  QualType NewType = SemaRef.SubstType(D->getType(), TemplateArgs,
+                                       D->getLocation(), D->getDeclName());
+  if (NewType.isNull())
+    return nullptr;
+
+  TypeSourceInfo *NewTInfo = SemaRef.SubstType(
+      D->getTypeSourceInfo(), TemplateArgs, D->getLocation(), D->getDeclName());
+
+  // A postcondition init-capture written with a type-dependent initializer --
+  // e.g. [c = x.val] on a dependent parameter x -- carries the <dependent type>
+  // placeholder as its parse-time type (ActOnPostconditionCapture deduces the
+  // type from the initializer, which is dependent here).  SubstType leaves that
+  // placeholder unchanged, so recompute the capture type from the substituted
+  // initializer, mirroring the non-dependent deduction
+  // ActOnPostconditionCapture performs.  Without this the placeholder reaches
+  // CodeGen and asserts
+  // ("Unknown builtin type" in getTypeInfoImpl).  Parameter captures are
+  // unaffected: their type is a template parameter that SubstType resolves.
+  if (!D->isParameterCapture() && NewInit.isUsable() &&
+      NewType->isDependentType()) {
+    NewType = SemaRef.deducePostconditionCaptureType(NewInit.get());
+    NewTInfo =
+        SemaRef.Context.getTrivialTypeSourceInfo(NewType, D->getLocation());
+  }
+
+  auto *NewD = PostconditionCaptureDecl::CreateClone(SemaRef.Context, Owner, D,
+                                                     NewType, NewTInfo);
+
+  // Copy-initialize the capture from the substituted initializer, as
+  // ActOnPostconditionCapture does for a non-dependent one: substitution
+  // drops the implicit conversions, so what comes back is the bare
+  // parameter lvalue, and constant evaluation would bind the capture to a
+  // reference to it rather than to a copy of its value.
+  if (NewInit.isUsable()) {
+    if (NewType->isDependentType()) {
+      NewD->setInit(NewInit.get());
+    } else {
+      ExprResult InitExpr = SemaRef.PerformCopyInitialization(
+          InitializedEntity::InitializeVariable(NewD), D->getLocation(),
+          NewInit.get());
+      if (InitExpr.isInvalid())
+        return nullptr;
+      NewD->setInit(InitExpr.get());
+      if (auto *RD = NewType->getAsCXXRecordDecl())
+        SemaRef.FinalizeVarWithDestructor(NewD, RD);
+    }
+  }
+
+  SemaRef.CurrentInstantiationScope->InstantiatedLocal(D, NewD);
+  return NewD;
+}
+
 Decl *TemplateDeclInstantiator::VisitContractResultBindingDecl(
     ContractResultBindingDecl *D) {
   QualType NewType = SemaRef.SubstType(D->getType(), TemplateArgs,
@@ -7341,6 +7405,8 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
   }
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
       isa<ContractResultBindingDecl>(D) ||
+      // P3098: a postcondition capture.
+      isa<PostconditionCaptureDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||
       (ParentDependsOnArgs && (ParentDC->isFunctionOrMethod() ||
                                isa<OMPDeclareReductionDecl>(ParentDC) ||

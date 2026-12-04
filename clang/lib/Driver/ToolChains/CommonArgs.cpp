@@ -1046,6 +1046,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
       SubFlags = {
           // P3097
           {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
+          // P3098
+          {options::OPT_fcontracts_p3098, options::OPT_fno_contracts_p3098},
           // P3099
           {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
           // P3290
