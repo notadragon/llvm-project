@@ -188,6 +188,8 @@ _LIBCPP_HIDE_FROM_ABI constexpr bool is_continuing(evaluation_semantic __s) {
          __s == evaluation_semantic::prove || __s == evaluation_semantic::diagnose;
 }
 
+enum class violation_handled : int { not_handled = 0, handled = 1 };
+
 // The exported declarations below (and contract_violation, which befriends
 // one and declares another) opt out of the hidden visibility the namespace
 // gives every function.

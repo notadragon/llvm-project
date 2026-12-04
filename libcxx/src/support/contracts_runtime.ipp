@@ -162,6 +162,15 @@ namespace {
 // Call the contract-violation handler: the program's replacement if it has
 // one, otherwise the default handler.
 void call_handler(const violation_t& violation) {
+  // P3400: an assertion with a label that has a local violation handler (a
+  // trampoline the compiler emits, with the address of the label's control
+  // object) calls it first; if it reports that it handled the violation, the
+  // contract-violation handler is not called.
+  if (__cxa_local_handler_fn_t local_handler =
+          __cxa_find_field_value<__cxa_local_handler_fn_t>(violation.chain, CXA_FIELD_LOCAL_HANDLER, nullptr))
+    if (local_handler(__cxa_find_field_value<const void*>(violation.chain, CXA_FIELD_LABEL_PTR, nullptr),
+                      &violation) == 1)
+      return;
 #if defined(_WIN32)
   __contract_invoke_default_handler(&violation);
 #else
