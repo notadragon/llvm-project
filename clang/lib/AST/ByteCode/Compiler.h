@@ -273,6 +273,8 @@ protected:
   bool visitExpr(const Expr *E, bool DestroyToplevelScope) override;
   bool visitLValueExpr(const Expr *E, bool DestroyToplevelScope) override;
   bool visitFunc(const FunctionDecl *F) override;
+  /// P3097: see ByteCodeEmitter::visitInterfaceWrapper.
+  bool visitInterfaceWrapper(const CXXMethodDecl *MD) override;
 
   bool visitDeclAndReturn(const VarDecl *VD, const Expr *Init,
                           bool ConstantContext) override;

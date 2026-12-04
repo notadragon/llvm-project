@@ -24,11 +24,15 @@ void ByteCodeEmitter::compileFunc(const FunctionDecl *FuncDecl,
                                   Function *Func) {
   assert(FuncDecl);
   assert(Func);
-  assert(FuncDecl->isThisDeclarationADefinition());
+  // P3097: an interface wrapper needs only the declaration.
+  assert(FuncDecl->isThisDeclarationADefinition() ||
+         Func->isInterfaceWrapper());
 
   Func->setDefined(true);
   // Lambda static invokers are a special case that we emit custom code for.
   bool IsEligibleForCompilation = Func->isLambdaStaticInvoker() ||
+                                  // P3097: as are interface wrappers.
+                                  Func->isInterfaceWrapper() ||
                                   FuncDecl->isConstexpr() ||
                                   FuncDecl->hasAttr<MSConstexprAttr>();
 
@@ -70,8 +74,10 @@ void ByteCodeEmitter::compileFunc(const FunctionDecl *FuncDecl,
     this->Params.insert({PD, {ParamIndex, Ctx.canClassify(PD->getType())}});
   }
 
-  // Compile the function body.
-  if (!visitFunc(FuncDecl)) {
+  // Compile the function body (P3097: or the interface wrapper's).
+  if (Func->isInterfaceWrapper()
+          ? !visitInterfaceWrapper(cast<CXXMethodDecl>(FuncDecl))
+          : !visitFunc(FuncDecl)) {
     Func->setIsFullyCompiled(true);
     return;
   }
@@ -84,7 +90,11 @@ void ByteCodeEmitter::compileFunc(const FunctionDecl *FuncDecl,
 
   // Set the function's code.
   Func->setCode(FuncDecl, NextLocalOffset, std::move(Code), std::move(SrcMap),
-                std::move(Scopes), FuncDecl->hasBody(), IsValid);
+                std::move(Scopes),
+                FuncDecl->hasBody() ||
+                    // P3097: an interface wrapper's body is its own.
+                    Func->isInterfaceWrapper(),
+                IsValid);
   Func->setIsFullyCompiled(true);
 }
 

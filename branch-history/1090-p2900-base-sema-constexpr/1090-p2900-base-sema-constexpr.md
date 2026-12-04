@@ -210,16 +210,16 @@ violates is accepted silently and then checked -- correctly -- only when
 the same function runs.
 
 ## Contents
-- clang/lib/AST/ByteCode/Compiler.cpp : #0, #1, #2, #3, #4, #4:0, #4:2, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16, #17
+- clang/lib/AST/ByteCode/Compiler.cpp : #0, #1, #2, #3, #4, #4:0, #4:2, #5, #6, #7, #8, #9, #10, #12, #13, #14, #15, #16, #17, #18
 - clang/lib/AST/ByteCode/Block.h : *
-- clang/lib/AST/ByteCode/ByteCodeEmitter.cpp : *
-- clang/lib/AST/ByteCode/ByteCodeEmitter.h : *
+- clang/lib/AST/ByteCode/ByteCodeEmitter.cpp : #0, #5
+- clang/lib/AST/ByteCode/ByteCodeEmitter.h : #1, #2
 - clang/lib/AST/ByteCode/Context.cpp : *
 - clang/lib/AST/ByteCode/Context.h : *
 - clang/lib/AST/ByteCode/DynamicAllocator.cpp : *
 - clang/lib/AST/ByteCode/DynamicAllocator.h : *
 - clang/lib/AST/ByteCode/EvalEmitter.cpp : *
-- clang/lib/AST/ByteCode/EvalEmitter.h : *
+- clang/lib/AST/ByteCode/EvalEmitter.h : #1, #2, #3
 - clang/lib/AST/ByteCode/InitMap.h : *
 - clang/lib/AST/ByteCode/InterpBuiltin.cpp : *
 - clang/lib/AST/ByteCode/InterpState.h : *
@@ -238,9 +238,9 @@ the same function runs.
 - clang/test/Contracts/violation-never-immediate-escalates.cpp : *
 - clang/test/Contracts/constexpr-diagnose-if-speculative.cpp : *
 - clang/test/Contracts/union-defaulted-assign-contract-constexpr.cpp : *
-- clang/lib/AST/ByteCode/Compiler.h : *
+- clang/lib/AST/ByteCode/Compiler.h : #0, #2
 - clang/lib/AST/ByteCode/EvalSettings.h : *
-- clang/lib/AST/ByteCode/Interp.cpp : *
+- clang/lib/AST/ByteCode/Interp.cpp : #0, #1, #2, #3, #4, #7, #8
 - clang/lib/AST/ByteCode/Interp.h : *
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *

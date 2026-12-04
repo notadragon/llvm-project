@@ -10070,17 +10070,20 @@ public:
     // binds its parameters to this call's arguments and encloses the
     // overrider's frame.
     std::optional<CallStackFrame> InterfaceFrame;
-    std::optional<CallScopeRAII> InterfaceCaptureScope;
     if (Interface) {
       InterfaceFrame.emplace(Info, E->getSourceRange(), Interface, This, E,
                              Call);
       if (!EvaluatePreContracts(Info, Interface, &*InterfaceFrame))
         return false;
-      if (hasPostconditionCaptures(Interface)) {
-        InterfaceCaptureScope.emplace(Info);
-        if (!EvaluatePostconditionCaptures(Info, Interface))
-          return false;
-      }
+    }
+
+    // P3098: the interface's postcondition captures are bound after its
+    // preconditions.
+    std::optional<CallScopeRAII> InterfaceCaptureScope;
+    if (Interface && hasPostconditionCaptures(Interface)) {
+      InterfaceCaptureScope.emplace(Info);
+      if (!EvaluatePostconditionCaptures(Info, Interface))
+        return false;
     }
 
     if (!CheckConstexprFunction(Info, Loc, FD, Definition, Body) ||
@@ -10094,8 +10097,11 @@ public:
       return false;
 
     if (Interface &&
-        (!EvaluatePostContracts(Info, Interface, Result, ResultSlot) ||
-         (InterfaceCaptureScope && !InterfaceCaptureScope->destroy())))
+        !EvaluatePostContracts(Info, Interface, Result, ResultSlot))
+      return false;
+
+    // P3098: the interface's captures are destroyed after its postconditions.
+    if (InterfaceCaptureScope && !InterfaceCaptureScope->destroy())
       return false;
 
     return CallScope.destroy();

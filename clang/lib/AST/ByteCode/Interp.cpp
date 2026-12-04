@@ -2083,6 +2083,13 @@ static void compileFunction(InterpState &S, const Function *Func,
                             CodePtr OpPC) {
   const FunctionDecl *Fn = Func->getDecl();
 
+  // P3097: an interface wrapper is compiled from the declaration alone.
+  if (Func->isInterfaceWrapper()) {
+    Compiler<ByteCodeEmitter>(S.getContext(), S.P)
+        .compileFunc(Fn, const_cast<Function *>(Func));
+    return;
+  }
+
   // [C++26] [temp.inst] p5
   // [...] the function template specialization is implicitly instantiated
   // when the specialization is referenced in a context that requires a function
@@ -2557,6 +2564,20 @@ bool CallVirt(InterpState &S, CodePtr OpPC, const Function *Func,
         << Callee;
     S.Note(Callee->getLocation(), diag::note_declared_at);
     return false;
+  }
+
+  // P3097: a virtual call whose final overrider is another function checks
+  // the contracts of the function it names too, around the overrider's: it
+  // calls that function's interface wrapper, whose own virtual call of it,
+  // its source being the function itself, is the one that dispatches.
+  if (S.getLangOpts().ContractsP3097 && VarArgSize == 0 &&
+      Overrider->getCanonicalDecl() != InitialFunction->getCanonicalDecl() &&
+      InitialFunction->hasContractsInEffect()) {
+    const Function *Current = S.Current->getFunction();
+    bool Forwarding = Current && Current->isInterfaceWrapper() &&
+                      S.Current->getSource(OpPC).asDecl() == Current->getDecl();
+    if (!Forwarding)
+      return Call(S, OpPC, S.P.getOrCreateInterfaceWrapper(Func), VarArgSize);
   }
 
   if (Overrider != InitialFunction) {

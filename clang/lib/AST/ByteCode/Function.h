@@ -216,6 +216,11 @@ public:
     return Kind == FunctionKind::LambdaCallOperator;
   }
 
+  /// P3097: whether this function is the interface wrapper of a virtual
+  /// function (Program::getOrCreateInterfaceWrapper), which we generate
+  /// custom byte code for.
+  bool isInterfaceWrapper() const { return InterfaceWrapper; }
+
   /// Returns the parent record decl, if any.
   const CXXRecordDecl *getParentDecl() const {
     if (const auto *MD = dyn_cast_if_present<CXXMethodDecl>(
@@ -333,6 +338,9 @@ private:
   unsigned Immediate : 1;
   LLVM_PREFERRED_TYPE(bool)
   unsigned Constexpr : 1;
+  /// P3097: see isInterfaceWrapper.
+  LLVM_PREFERRED_TYPE(bool)
+  unsigned InterfaceWrapper : 1;
 
 public:
   /// Dumps the disassembled bytecode to \c llvm::errs().

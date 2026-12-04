@@ -2018,6 +2018,20 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 - +/^  \/\/ P3098: a postcondition capture is \(CLANG\-643\)\.$/
 - +/^  \/\/ That the use is constified does not make the capture const: a use in a$/
 
+## clang/lib/AST/ExprConstant.cpp#38
+
+P3097's interface frame and preconditions around a virtual call's
+overrider, then P3098's binding of the interface's postcondition captures.
+
+- +/^    \/\/ P3098: the interface's postcondition captures are bound after its$/
+
+## clang/lib/AST/ExprConstant.cpp#39
+
+P3097's interface postconditions after the overrider's call, then P3098's
+destruction of the interface's captures.
+
+- +/^    \/\/ P3098: the interface's captures are destroyed after its postconditions\.$/
+
 ## clang/lib/AST/ByteCode/Compiler.cpp#4.5
 
 - +/^    \/\/ P3098: nor one that names a capture \(none was bound\)\.$/

@@ -45,6 +45,9 @@ protected:
 
   /// Methods implemented by the compiler.
   virtual bool visitFunc(const FunctionDecl *E) = 0;
+  /// P3097: the body of \p MD's interface wrapper
+  /// (Function::isInterfaceWrapper).
+  virtual bool visitInterfaceWrapper(const CXXMethodDecl *MD) = 0;
   virtual bool visitExpr(const Expr *E, bool DestroyToplevelScope) = 0;
   virtual bool visitLValueExpr(const Expr *E, bool DestroyToplevelScope) = 0;
   virtual bool visitDeclAndReturn(const VarDecl *VD, const Expr *Init,
