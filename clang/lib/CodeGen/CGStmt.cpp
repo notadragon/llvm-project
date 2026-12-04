@@ -171,6 +171,11 @@ void CodeGenFunction::EmitStmt(const Stmt *S, ArrayRef<const Attr *> Attrs) {
   case Stmt::CoreturnStmtClass:
     EmitCoreturnStmt(cast<CoreturnStmt>(*S));
     break;
+  case Stmt::ContractStmtClass:
+    // Not yet implemented: no code is generated for a contract assertion yet,
+    // so one reaching code generation is rejected rather than dropped.
+    CGM.ErrorUnsupported(S, "contract assertion");
+    break;
   case Stmt::CapturedStmtClass: {
     const CapturedStmt *CS = cast<CapturedStmt>(S);
     EmitCapturedStmt(*CS, CS->getCapturedRegionKind());

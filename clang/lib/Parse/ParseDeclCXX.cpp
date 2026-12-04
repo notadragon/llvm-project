@@ -4296,6 +4296,8 @@ bool Parser::DiagnoseSpecifierAfterContract(const Declarator &D,
   SourceLocation ContractLoc;
   if (!D.getLateParsedContracts().empty())
     ContractLoc = D.getLateParsedContracts().front().getLocation();
+  else if (D.getContracts())
+    ContractLoc = D.getContracts()->getBeginLoc();
   else
     return false;
 

@@ -422,9 +422,7 @@ bool Parser::ParseContractResultName(
   if (ReturnTypeResolver)
     ReturnType = ReturnTypeResolver();
 
-  // The result name is declared so that the predicate can name it; nothing
-  // holds it yet.
-  VarDecl *Decl = Actions.ActOnResultNameDeclarator(
+  ContractResultBindingDecl *Decl = Actions.ActOnResultNameDeclarator(
       CK, getCurScope(), ReturnType, IdLoc, Id,
       getCurScope()->getFunctionPrototypeDepth());
   if (!Decl)
@@ -448,6 +446,13 @@ bool Parser::ParseContractResultName(
   }
   if (!ResultNameAttrs.empty())
     Actions.ProcessDeclAttributeList(getCurScope(), Decl, ResultNameAttrs);
+
+  // Only a postcondition can hold a result name.  Sema has already
+  // diagnosed the misplacement above, and the declaration stays in scope so
+  // the predicate still resolves the name instead of producing a spurious
+  // "use of undeclared identifier"; just do not hand it to the statement.
+  if (CK == ContractKind::Post)
+    RND = Decl;
   return true;
 }
 
@@ -478,8 +483,14 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     Cond = Actions.BuildInvalidContractCondition(ExprLoc, EndLoc);
   }
 
-  return Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
-                                     CXX11Attrs, Parts);
+  StmtResult Res = Actions.ActOnContractAssert(CK, KeywordLoc, Cond.get(), RND,
+                                               CXX11Attrs, Parts);
+  if (auto *CS = dyn_cast_if_present<ContractStmt>(Res.get())) {
+    CS->setRParenLoc(T.getCloseLocation());
+    if (IsInvalid)
+      CS->setInvalid();
+  }
+  return Res;
 }
 
 /// ParseFunctionContractSpecifier - Parse one precondition-specifier or
@@ -521,10 +532,17 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   if (!ParseContractResultName(CK, ReturnTypeResolver, ExprLoc, RND, IsInvalid))
     return Invalid();
 
-  ParseContractPredicateAndFinish(CK, KeywordLoc, ScopeOffset, T, ExprLoc, RND,
-                                  CXX11Attrs, Parts, IsInvalid);
-  // Nothing is built from a function-contract-specifier yet.
-  return nullptr;
+  StmtResult Res =
+      ParseContractPredicateAndFinish(CK, KeywordLoc, ScopeOffset, T, ExprLoc,
+                                      RND, CXX11Attrs, Parts, IsInvalid);
+  // dyn_cast, not ActionResult::getAs -- that is a static_cast, so anything
+  // other than a ContractStmt would be stored as a bogus ContractStmt rather
+  // than caught.  Nothing should produce one; treat it as invalid if it does
+  // rather than filing garbage into the specifier.
+  auto *CS = dyn_cast_if_present<ContractStmt>(Res.get());
+  assert((CS || !Res.isUsable()) &&
+         "contract specifier did not produce a ContractStmt");
+  return CS ? CS : Invalid();
 }
 
 void Parser::ParseLexedFunctionContracts(
@@ -621,8 +639,9 @@ void Parser::ParseLexedFunctionContracts(
         ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
                                        ContractScopeOffset::FunctionContext));
   }
-  // Nothing is attached to the function yet.
-  Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
+  ContractSpecifierDecl *Seq =
+      Actions.ActOnFinishContractSpecifierSequence(Contracts, StartLoc);
+  FunctionToPush->setContracts(Seq);
 
   // There could be leftover tokens (e.g. because of an error).
   // Skip through until we reach the original token position.

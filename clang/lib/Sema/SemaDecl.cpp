@@ -20,6 +20,7 @@
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclObjC.h"
 #include "clang/AST/DeclTemplate.h"
+#include "clang/AST/DynamicRecursiveASTVisitor.h"
 #include "clang/AST/EvaluatedExprVisitor.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
@@ -2079,6 +2080,12 @@ static bool ShouldDiagnoseUnusedDecl(const LangOptions &LangOpts,
   if (isa<LabelDecl>(D))
     return true;
 
+  // A result name the predicate never uses is almost always a mistake,
+  // wherever its function is declared.
+  // A name-independent one (`_`) is never diagnosed.
+  if (isa<ContractResultBindingDecl>(D))
+    return !D->getIdentifier()->isPlaceholder();
+
   // Except for labels, we only care about unused decls that are local to
   // functions.
   bool WithinFunction = D->getDeclContext()->isFunctionOrMethod();
@@ -2231,6 +2238,29 @@ void Sema::DiagnoseUnusedDecl(const NamedDecl *D, DiagReceiverTy DiagReceiver) {
   DiagReceiver(DiagLoc, PDiag(DiagID) << D << Hint << SourceRange(DiagLoc));
 }
 
+/// Whether \p PVD is named anywhere in its function's contract assertions.
+/// Those may be another declaration's, naming that declaration's parameters.
+static bool isParamNamedInContracts(const ParmVarDecl *PVD) {
+  const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
+  if (!FD)
+    return false;
+  struct Finder : ConstDynamicRecursiveASTVisitor {
+    const FunctionDecl *FD;
+    const ParmVarDecl *PVD;
+    bool Found = false;
+    Finder(const FunctionDecl *FD, const ParmVarDecl *PVD) : FD(FD), PVD(PVD) {}
+    bool VisitDeclRefExpr(const DeclRefExpr *E) override {
+      const auto *Named = dyn_cast<ParmVarDecl>(E->getDecl());
+      Found = Named && FD->getCorrespondingParam(Named) == PVD;
+      return !Found;
+    }
+  } F(FD, PVD);
+  for (const ContractStmt *CS : FD->contracts())
+    if (!F.TraverseStmt(CS))
+      return true;
+  return false;
+}
+
 void Sema::DiagnoseUnusedButSetDecl(const VarDecl *VD,
                                     DiagReceiverTy DiagReceiver) {
   // If it's not referenced, it can't be set. If it has the Cleanup attribute,
@@ -2294,6 +2324,13 @@ void Sema::DiagnoseUnusedButSetDecl(const VarDecl *VD,
     if (!UnusedCXXCondDecl)
       return;
   }
+
+  // A parameter read in its function's contract assertions is used, but the
+  // count above does not see it: the contracts are parsed in a scope of their
+  // own that re-enters the parameters, and popping it drops their counts.
+  if (const auto *PVD = dyn_cast<ParmVarDecl>(VD);
+      PVD && isParamNamedInContracts(PVD))
+    return;
 
   unsigned DiagID;
   if (isa<ParmVarDecl>(VD))
@@ -4261,6 +4298,9 @@ bool Sema::MergeFunctionDecl(FunctionDecl *New, NamedDecl *&OldD, Scope *S,
     // any of the other checks below, which may update the "de facto" NewQType
     // but do not necessarily update the type of New.
     if (CheckEquivalentExceptionSpec(Old, New))
+      return true;
+
+    if (CheckEquivalentContractSequence(Old, New))
       return true;
 
     // C++11 [dcl.attr.noreturn]p1:
@@ -8685,6 +8725,18 @@ NamedDecl *Sema::getShadowedDeclaration(const BindingDecl *D,
                                                             : nullptr;
 }
 
+NamedDecl *Sema::getShadowedDeclaration(const ContractResultBindingDecl *D,
+                                        const LookupResult &R) {
+  if (!shouldWarnIfShadowedDecl(Diags, R))
+    return nullptr;
+
+  NamedDecl *ShadowedDecl = R.getFoundDecl();
+  return isa<VarDecl, FieldDecl, BindingDecl, ContractResultBindingDecl>(
+             ShadowedDecl)
+             ? ShadowedDecl
+             : nullptr;
+}
+
 void Sema::CheckShadow(NamedDecl *D, NamedDecl *ShadowedDecl,
                        const LookupResult &R) {
   DeclContext *NewDC = D->getDeclContext();
@@ -9779,7 +9831,8 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
         SemaRef.Context, DC, D.getBeginLoc(), NameInfo, R, TInfo, SC,
         SemaRef.getCurFPFeatures().isFPConstrained(), isInline, HasPrototype,
         ConstexprSpecKind::Unspecified,
-        /*TrailingRequiresClause=*/{});
+        /*TrailingRequiresClause=*/{}, /*Contracts=*/{});
+
     if (D.isInvalidType())
       NewFD->setInvalidDecl();
 
@@ -9788,6 +9841,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
 
   ExplicitSpecifier ExplicitSpecifier = D.getDeclSpec().getExplicitSpecifier();
   AssociatedConstraint TrailingRequiresClause(D.getTrailingRequiresClause());
+  ContractSpecifierDecl *Contracts = D.getContracts();
 
   SemaRef.CheckExplicitObjectMemberFunction(DC, D, Name, R);
 
@@ -9801,7 +9855,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
         SemaRef.Context, cast<CXXRecordDecl>(DC), D.getBeginLoc(), NameInfo, R,
         TInfo, ExplicitSpecifier, SemaRef.getCurFPFeatures().isFPConstrained(),
         isInline, /*isImplicitlyDeclared=*/false, ConstexprKind,
-        InheritedConstructor(), TrailingRequiresClause);
+        InheritedConstructor(), TrailingRequiresClause, Contracts);
 
   } else if (Name.getNameKind() == DeclarationName::CXXDestructorName) {
     // This is a C++ destructor declaration.
@@ -9812,7 +9866,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
           SemaRef.Context, Record, D.getBeginLoc(), NameInfo, R, TInfo,
           SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
           /*isImplicitlyDeclared=*/false, ConstexprKind,
-          TrailingRequiresClause);
+          TrailingRequiresClause, Contracts);
       // User defined destructors start as not selected if the class definition is still
       // not done.
       if (Record->isBeingDefined())
@@ -9836,7 +9890,8 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
       return FunctionDecl::Create(
           SemaRef.Context, DC, D.getBeginLoc(), D.getIdentifierLoc(), Name, R,
           TInfo, SC, SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
-          /*hasPrototype=*/true, ConstexprKind, TrailingRequiresClause);
+          /*hasPrototype=*/true, ConstexprKind, TrailingRequiresClause,
+          Contracts);
     }
 
   } else if (Name.getNameKind() == DeclarationName::CXXConversionFunctionName) {
@@ -9855,7 +9910,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
         SemaRef.Context, cast<CXXRecordDecl>(DC), D.getBeginLoc(), NameInfo, R,
         TInfo, SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
         ExplicitSpecifier, ConstexprKind, SourceLocation(),
-        TrailingRequiresClause);
+        TrailingRequiresClause, Contracts);
 
   } else if (Name.getNameKind() == DeclarationName::CXXDeductionGuideName) {
     if (SemaRef.CheckDeductionGuideDeclarator(D, R, SC))
@@ -9881,7 +9936,7 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
     CXXMethodDecl *Ret = CXXMethodDecl::Create(
         SemaRef.Context, cast<CXXRecordDecl>(DC), D.getBeginLoc(), NameInfo, R,
         TInfo, SC, SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
-        ConstexprKind, SourceLocation(), TrailingRequiresClause);
+        ConstexprKind, SourceLocation(), TrailingRequiresClause, Contracts);
     IsVirtualOkay = !Ret->isStatic();
     return Ret;
   } else {
@@ -9893,10 +9948,11 @@ static FunctionDecl *CreateNewFunctionDecl(Sema &SemaRef, Declarator &D,
     // Determine whether the function was written with a
     // prototype. This true when:
     //   - we're in C++ (where every function has a prototype),
-    return FunctionDecl::Create(
-        SemaRef.Context, DC, D.getBeginLoc(), NameInfo, R, TInfo, SC,
-        SemaRef.getCurFPFeatures().isFPConstrained(), isInline,
-        true /*HasPrototype*/, ConstexprKind, TrailingRequiresClause);
+    return FunctionDecl::Create(SemaRef.Context, DC, D.getBeginLoc(), NameInfo,
+                                R, TInfo, SC,
+                                SemaRef.getCurFPFeatures().isFPConstrained(),
+                                isInline, true /*HasPrototype*/, ConstexprKind,
+                                TrailingRequiresClause, Contracts);
   }
 }
 
@@ -10307,6 +10363,15 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
                               MultiTemplateParamsArg TemplateParamListsRef,
                               bool &AddToScope) {
   QualType R = TInfo->getType();
+
+  // A C++ function whose contracts the parser cached, to parse once the
+  // function is declared (so that they can name it): their checks wait for
+  // ActOnLateParsedFunctionContracts.  A member's contracts are late-parsed
+  // at the end of the class instead.
+  llvm::SaveAndRestore ContractsPending(
+      FunctionContractsPending, getLangOpts().CPlusPlus &&
+                                    !D.getLateParsedContracts().empty() &&
+                                    !D.areContractsLateParsed());
 
   assert(R->isFunctionType());
   if (R.getCanonicalType()->castAs<FunctionType>()->getCmseNSCallAttr())
@@ -11126,6 +11191,9 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
     // Perform semantic checking on the function declaration.
     if (!NewFD->isInvalidDecl() && NewFD->isMain())
       CheckMain(NewFD, D.getDeclSpec());
+
+    if (!NewFD->isInvalidDecl())
+      CheckContractViolationHandler(NewFD);
 
     if (!NewFD->isInvalidDecl() && NewFD->isMSVCRTEntryPoint())
       CheckMSVCRTEntryPoint(NewFD);
@@ -12865,6 +12933,8 @@ bool Sema::CheckFunctionDeclaration(Scope *S, FunctionDecl *NewFD,
       CUDA().checkTargetOverload(NewFD, Previous);
     }
   }
+
+  ActOnContractsOnFinishFunctionDecl(NewFD, DeclIsDefn);
 
   if (DeclIsDefn && Context.getTargetInfo().getTriple().isAArch64())
     ARM().CheckSMEFunctionDefAttributes(NewFD);

@@ -128,12 +128,6 @@ class CXXBasePaths;
 class CXXFieldCollector;
 class CodeCompleteConsumer;
 enum class ComparisonCategoryType : unsigned char;
-class ContractResultBindingDecl;
-class ContractSpecifierDecl;
-class ContractStmt;
-/// The parts of a contract assertion beyond its kind and predicate that an
-/// extension of the base facility adds; the base facility adds none.
-struct ContractStmtParts {};
 class ConstraintSatisfaction;
 class DarwinSDKInfo;
 class DeclGroupRef;
@@ -3377,47 +3371,201 @@ public:
   /// Implementations are in SemaContract.cpp
   ///@{
 
-  // Contract assertions are parsed and their predicates checked, but nothing
-  // is built from them yet: a contract is neither attached to its function
-  // nor evaluated.  So the entry points that would build a contract
-  // assertion or a function-contract-specifier-seq return null.
-
 public:
-  /// The statement for a contract_assert, or nothing for a precondition or
-  /// postcondition.
+  /// Build the contract assertion the parser parsed: its result name \p RND
+  /// and attributes \p Attrs, and the rest of its optional parts in \p Parts
+  /// (whose ResultName and Attrs are built here, not read).
   StmtResult ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
                                  Expr *Cond, ContractResultBindingDecl *RND,
                                  ParsedAttributes &Attrs,
                                  ContractStmtParts Parts = {});
 
-  /// Declare the result name \p II of a postcondition in scope \p S, so that
-  /// its predicate can name it.
-  VarDecl *ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
-                                     SourceLocation IDLoc, IdentifierInfo *II,
-                                     unsigned FunctionScopeDepth);
+  ContractResultBindingDecl *
+  ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
+                            SourceLocation IDLoc, IdentifierInfo *II,
+                            unsigned FunctionScopeDepth);
 
-  /// Check the predicate \p Cond of a contract assertion: contextually
-  /// converted to bool, as a condition is.
   ExprResult ActOnContractAssertCondition(Expr *Cond);
+
+  StmtResult BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
+                               Expr *Cond, const ContractStmtParts &Parts);
+
+  /// Check the contracts of \p FD, a function declaration read from an AST
+  /// file and merged with a declaration from another, against those of the
+  /// first declaration.
+  void CheckMergedFunctionContracts(FunctionDecl *FD);
+
+  // Check two function declarations for equivalent contract sequences.
+  // Return true if a diagnostic was issued, false otherwise.
+  bool CheckEquivalentContractSequence(FunctionDecl *OrigDecl,
+                                       FunctionDecl *NewDecl);
+
+  /// [dcl.contract.func]: diagnose a parameter of NewDecl, a redeclaration of
+  /// OldDecl, that is not const although a postcondition of the function
+  /// odr-uses it -- which applies to every declaration, including one that
+  /// does not repeat the postcondition.
+  void CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
+                                        FunctionDecl *NewDecl);
+
+  void CheckLambdaCapturesForContracts(LambdaExpr *LE);
+
+  /// Perform semantic analysis for a contract specifier on the specified
+  /// function. For function templates, these checks should be performed with
+  /// the instantiation of the body, and not the declaration.
+  /// Diagnose a function-contract-specifier on a deleted function, or on
+  /// one defaulted on its first declaration ([dcl.contract.func]).
+  void DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD);
+  void CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
+                              bool IsInstantiation);
+
+  /// [dcl.fct.def.coroutine]: an odr-use of a non-reference parameter in a
+  /// postcondition assertion of a coroutine is ill-formed.  Called once the
+  /// body has been parsed, which is when a function is known to be one.
+  void diagnoseCoroutinePostconditionParams(FunctionDecl *FD);
 
   ContractSpecifierDecl *
   ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
                                        SourceLocation Loc);
 
+  /// For BuildImplicitMemberExpr: an unqualified reference to a non-static
+  /// member \p R names, in a constructor's precondition or postcondition
+  /// capture or a destructor's postcondition, where no object is within its
+  /// lifetime ([over.call.func]/3.1).  Returns what BuildImplicitMemberExpr
+  /// returns -- the reference built as from a static member function, or an
+  /// error -- or nothing when the rule does not apply.
+  std::optional<ExprResult> BuildImplicitMemberExprInContract(
+      const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
+      const TemplateArgumentListInfo *TemplateArgs);
+
+  /// Whether \p FD declares the replaceable contract-violation handler,
+  /// ::handle_contract_violation(const std::contracts::contract_violation&),
+  /// rather than an unrelated overload of that name.
+  bool isReplaceableContractViolationHandler(const FunctionDecl *FD);
+
+  /// Diagnose \p FD if it is a replacement of the contract-violation handler,
+  /// ::handle_contract_violation, that the language does not allow
+  /// ([basic.contract.handler]).
+  void CheckContractViolationHandler(FunctionDecl *FD);
+
+  /// Give \p FD the contracts \p Transform makes of \p Contracts, which
+  /// belong to the specifier at \p Loc: each one transformed, an invalid
+  /// placeholder for one that cannot be, and nothing for one the transform
+  /// discards (a null result that is not an error).  With every contract
+  /// discarded, \p FD has none.  Returns the new specifier, or null.
+  ContractSpecifierDecl *SetTransformedContracts(
+      FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
+      llvm::function_ref<StmtResult(ContractStmt *)> Transform);
+
+  /// Build the invalid placeholder that stands in a contract specifier
+  /// sequence for a contract of kind \p CK, at \p KeywordLoc, that could not
+  /// be built at all, so that the sequence is invalid because it holds an
+  /// invalid contract.
   ContractStmt *BuildInvalidContractStmt(ContractKind CK,
                                          SourceLocation KeywordLoc);
 
   /// Build the condition of a contract assertion whose predicate could not
-  /// be built, spanning \p Begin to \p End.
+  /// be built, spanning \p Begin to \p End: a RecoveryExpr, or, where there
+  /// is none (-fno-recovery-ast), a placeholder `true`.  Never null; the
+  /// assertion it goes into is marked invalid.
   Expr *BuildInvalidContractCondition(SourceLocation Begin,
                                       SourceLocation End);
 
-  void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
+  void ActOnContractsOnFinishFunctionDecl(FunctionDecl *FD, bool IsDefinition);
 
-  /// Entered while the predicate of a contract assertion is parsed.
-  struct ContractScopeRAII {
-    ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,
-                      SourceLocation ContractLoc) {}
+  /// Whether the function being declared has contracts the parser will attach
+  /// once it is declared, so that the declaration-time contract checks wait
+  /// for ActOnLateParsedFunctionContracts.
+  bool FunctionContractsPending = false;
+
+  /// Check the contracts the parser attached to FD, a C++ function declared
+  /// before they were parsed, against its earlier declarations.
+  void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
+  void ActOnContractsOnFinishFunctionBody(FunctionDecl *FD);
+
+  ///
+  DeclResult
+  RebuildContractsWithPlaceholderReturnType(FunctionDecl *Definition);
+
+  /// True while \p Instantiation is still carrying a *pattern's* contract
+  /// specifier as a placeholder, rather than one substituted for it.
+  ///
+  /// The placeholder is installed by VisitCXXMethodDecl from whichever
+  /// declaration of the pattern the class-template instantiation walked --
+  /// the in-class one -- while \p Pattern here is the declaration the
+  /// contracts are being substituted from, which for an out-of-line-defined
+  /// member is the definition, carrying its own re-pointed specifier.  So the
+  /// two are different specifiers on the same redeclaration chain, and the
+  /// question has to be asked of the whole chain rather than of \p Pattern
+  /// alone.  A substituted specifier is freshly built and belongs to no
+  /// chain, so this stays a reliable "not yet done" test.
+  static bool holdsPatternContractSpecifier(const FunctionDecl *Instantiation,
+                                            const FunctionDecl *Pattern);
+
+  void InstantiateContractSpecifier(
+      SourceLocation PointOfInstantiation, FunctionDecl *Instantiation,
+      const FunctionDecl *Pattern,
+      const MultiLevelTemplateArgumentList &TemplateArgs);
+
+  /// [dcl.contract.func]/9: "The function contract assertions of a function
+  /// are considered to be needed ([temp.inst]) when the function is odr-used
+  /// ([basic.def.odr]) or the function is defined."  Instantiating them only
+  /// with the definition therefore misses a declaration-only template that is
+  /// called: its predicate stays dependent and is never checked at all.
+  ///
+  /// So when a function is odr-used, instantiate just its contract specifier
+  /// (not its body) if it is still carrying the dependent pattern copy.
+  /// Idempotent.
+  ///
+  void
+  InstantiateFunctionContractsOnUse(SourceLocation PointOfInstantiation,
+                                    FunctionDecl *Function);
+
+  /// Functions whose contracts are being instantiated right now.
+  ///
+  /// Contract instantiation re-enters itself: substituting a predicate
+  /// odr-uses the functions it calls, and those may have contracts of their
+  /// own.  Two predicates that call each other therefore form a genuine cycle,
+  /// which this breaks -- the inner request returns without doing anything,
+  /// and the outer one it is already inside finishes the job.
+  llvm::SmallPtrSet<const FunctionDecl *, 4> ContractInstantiationsInProgress;
+
+  /// Installs ContractReports as the ASTContext's ContractReportContext.
+  void installContractReportContext();
+
+  /// Emits the diagnostics of a terminating contract violation whose evaluation
+  /// keeps its value -- an array bound, a template argument substitution, a
+  /// constraint -- as real diagnostics, even in the immediate context of a
+  /// substitution, where it would otherwise be a silent substitution failure
+  /// (the semantic never changes the overload selected).  The one place
+  /// that reports such a violation met by a substitution, including one whose
+  /// candidate overload resolution then does not choose.
+  void
+  EmitKeptValueContractDiagnostics(ArrayRef<PartialDiagnosticAt> Diags);
+
+  /// The ASTContext's ContractReportContext; see SemaContract.cpp.
+  std::unique_ptr<ASTContext::ContractReportContext> ContractReports;
+
+  /// Whether the constant evaluations Sema starts give every contract
+  /// assertion the ignore evaluation semantic (EvalProxy::evaluateContracts);
+  /// see IgnoreContractsInConstantEvaluationRAII.
+  bool IgnoreContractsInConstantEvaluation = false;
+
+  /// Gives every contract assertion the ignore evaluation semantic in the
+  /// constant evaluations started meanwhile, if \p Ignore: [expr.const]
+  /// judges whether a variable is constant-initialized "with all contract
+  /// assertions having the ignore evaluation semantic".
+  class IgnoreContractsInConstantEvaluationRAII {
+    Sema &S;
+    bool Old;
+
+  public:
+    IgnoreContractsInConstantEvaluationRAII(Sema &S, bool Ignore = true)
+        : S(S), Old(S.IgnoreContractsInConstantEvaluation) {
+      S.IgnoreContractsInConstantEvaluation = Ignore;
+    }
+    ~IgnoreContractsInConstantEvaluationRAII() {
+      S.IgnoreContractsInConstantEvaluation = Old;
+    }
   };
 
   ///@}
@@ -4170,6 +4318,12 @@ public:
   /// if it doesn't shadow any declaration or shadowing warnings are disabled.
   NamedDecl *getShadowedDeclaration(const BindingDecl *D,
                                     const LookupResult &R);
+
+  /// Return the declaration shadowed by the given result name \p D, or null
+  /// if it doesn't shadow any declaration or shadowing warnings are disabled.
+  NamedDecl *getShadowedDeclaration(const ContractResultBindingDecl *D,
+                                    const LookupResult &R);
+
   /// Diagnose variable or built-in function shadowing.  Implements
   /// -Wshadow.
   ///
@@ -7099,6 +7253,9 @@ public:
     /// example, in a for-range initializer).
     bool InLifetimeExtendingContext = false;
 
+    /// Whether we're currently evaluating the predicate of a contract assertion
+    bool InContractAssertion = false;
+
     /// Whether evaluating an expression for a switch case label.
     bool IsCaseExpr = false;
 
@@ -7173,6 +7330,8 @@ public:
                isPotentiallyEvaluated()) &&
               InDiscardedStatement);
     }
+
+    bool isContractAssertionContext() const { return InContractAssertion; }
   };
 
   const ExpressionEvaluationContextRecord &currentEvaluationContext() const {
@@ -7201,6 +7360,109 @@ public:
     return ExprEvalContexts.back().ExprContext ==
            ExpressionEvaluationContextRecord::ExpressionKind::EK_AttrArgument;
   }
+
+  /// True if the current context is directly the predicate of the innermost
+  /// contract assertion being parsed -- not a lambda or other context nested
+  /// inside it.  (ExpressionEvaluationContextRecord::isContractAssertionContext
+  /// says instead whether an evaluation context was pushed for one.)
+  bool isDirectlyInContractPredicate() const;
+
+  /// True if \p S is within the predicate of a postcondition whose result
+  /// name has a type still to be deduced (an invented placeholder): what the
+  /// predicate does with the result name is type-dependent until its rebuild
+  /// (RebuildContractsWithPlaceholderReturnType), so a lambda there is
+  /// dependent too.
+  bool isInPredicateWithUndeducedResultName(const Scope *S) const;
+
+  /// The same while a template's contract is substituted: true within the
+  /// predicate of a postcondition whose substituted result name still has an
+  /// invented placeholder type, which the specialization's contracts have
+  /// when they are substituted before its return type is deduced.
+  bool isSubstitutingPredicateWithUndeducedResultName() const;
+
+  struct ContractScopeRecord {
+    // The index of this entry within the ContractScopeStack.
+    unsigned Index;
+    ContractKind Kind;
+
+    // Whether this scope was pushed prior to the function declaration
+    // being available, and so the ContextAtPush is not the function itself yet,
+    // but the context in which the function is being declared.
+    ContractScopeOffset ScopeOffset;
+
+    SourceLocation KeywordLoc;
+    DeclContext *ContextAtPush;
+    QualType PreviousCXXThisType;
+    /// The index of the current function scope when the contract was entered
+    /// (0 if there was none).
+    unsigned FunctionIndex;
+
+    sema::FunctionScopeInfo *FunctionScopeAtPush = nullptr;
+    bool AddedConstToCXXThis = false;
+    bool WasInContractContext = false;
+    /// The scope this one displaced -- in ContractScopeIndexMap for
+    /// ContextAtPush, and as FunctionScopeAtPush's ContractScopeIndex -- when
+    /// it is nested in another contract assertion of the same context (a
+    /// contract_assert in a statement expression in a predicate); -1 if none.
+    unsigned PrevIndexForContext = unsigned(-1);
+    unsigned PrevFunctionScopeContractIndex = unsigned(-1);
+    /// Set while a template's postcondition is substituted whose result name
+    /// still has an invented placeholder type: the substituted predicate is
+    /// rebuilt once the return type is deduced
+    /// (RebuildContractsWithPlaceholderReturnType), and a lambda in it is
+    /// dependent until then (isSubstitutingPredicateWithUndeducedResultName).
+    bool UndeducedResultName = false;
+    const DeclContext *getFunctionContext(bool AllowLambda = true) const;
+  };
+
+  SmallVector<ContractScopeRecord, 4> ContractScopeStack;
+  llvm::DenseMap<const DeclContext *, unsigned> ContractScopeIndexMap;
+
+  const ContractScopeRecord *
+  getFirstEnclosingContractScopeForContext(const DeclContext *DC) const;
+  const ContractScopeRecord *
+  getLastEnclosingContractScopeForContext(const DeclContext *DC) const;
+  const ContractScopeRecord *
+  getFirstEnclosedContractScopeForContext(const DeclContext *DC) const;
+
+  void PushContractScope(ContractKind CK, ContractScopeOffset ScopeOffset,
+                         SourceLocation Loc);
+  ContractScopeRecord PopContractScope();
+
+  ArrayRef<ContractScopeRecord> getContractScopes() const;
+
+  struct ContractScopeRAII {
+    ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,
+                      SourceLocation ContractLoc);
+    ~ContractScopeRAII();
+
+  private:
+    ContractScopeRAII(ContractScopeRAII const &) = delete;
+    ContractScopeRAII &operator=(ContractScopeRAII const &) = delete;
+
+    Sema &S;
+  };
+
+  // The contract whose condition is the current expression evaluation context.
+  // or null if we're not inside a contract.
+  const ContractScopeRecord *getCurrentContractEntry() const;
+
+  SourceLocation getCurrentContractKeywordLoc() {
+    assert(getCurrentContractEntry() && "No current contract?");
+    return getCurrentContractEntry()->KeywordLoc;
+  }
+
+  // Return whether to constify the specified variable in the current context.
+  ContractConstification getContractConstification(const ValueDecl *VD);
+
+  /// Return true if the usage of this variable in the current context would
+  /// "cross" a contract boundary. Meaning the variable is declared above the
+  /// contract scope and used below it.
+  bool isUsageAcrossContract(const ValueDecl *VD);
+
+  /// Return the correctly constified 'this' type, accounting for any
+  /// constification contexts that may be in effect.
+  QualType adjustCXXThisTypeForContracts(QualType QT);
 
   /// Increment when we find a reference; decrement when we find an ignored
   /// assignment.  Ultimately the value is 0 if every reference is an ignored
