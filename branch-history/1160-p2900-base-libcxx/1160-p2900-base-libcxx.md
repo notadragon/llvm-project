@@ -71,7 +71,10 @@ DECISIONS.md E269 (a)), and only its end has to build.  `<__contracts/abi.h>`
 names only P2900's kinds, semantics and fields, and P2900's entry points;
 each later paper adds its own.  The run test of the handler
 (`violation_handler.pass.cpp`) needs `observe` code generation and is
-`1180-p2900-base-tests`'s.
+`1180-p2900-base-tests`'s, and the two Clang tests that compile against
+`<contracts>` (`default-handler-noexcept.cpp`,
+`violation-handler-constexpr.cpp`) need the `contracts-libcxx` lit feature,
+so they are `1170-p2900-base-codegen-handler`'s, where it is probed.
 
 `<contracts>`'s `contract_violation` here exposes the base accessors only.
 P3099's `comment()`, P3400's label queries and P4301's `report()` are each
@@ -80,7 +83,6 @@ which is also why `libcxx/include/contracts` appears in five entries rather
 than one.
 
 ## Contents
-- clang/test/Contracts/default-handler-noexcept.cpp : *
 - libcxx/include/CMakeLists.txt : #1, #3
 - libcxx/include/contracts : /#ifndef _LIBCPP_CONTRACTS/, @char, @detection_mode, /__cxa_contract_data_block\* __chain_/, /^_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS$/, /^_LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS$/, @__p4451:1, @contracts:0, @_LIBCPP_BEGIN_NAMESPACE_STD:0, @char:0, @__UINT16_TYPE__:0, @_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS:0, @contract_violation:0, @public:0, /^\/\/ Each extension's declarations follow, under the condition that makes them$/, @contracts:0, @contracts:4, @_LIBCPP_PUSH_MACROS:1, @char:0, @char:4, @__UINT16_TYPE__:0, @__UINT16_TYPE__:4, @contract_violation:0, @public:0, @public:3, @public:5, /^#endif \/\/ _LIBCPP_CONTRACTS$/, @_LIBCPP_BEGIN_NAMESPACE_STD:0, @_LIBCPP_BEGIN_NAMESPACE_STD:1, /^\/\/ No declaration of ::handle_contract_violation: no standard library header$/
 - libcxx/include/module.modulemap.in : #1
@@ -99,7 +101,6 @@ than one.
 - libcxx/utils/libcxx/test/features/misc.py : *
 - libcxx/utils/libcxx/test/params.py : *
 - libcxx/modules/std/contracts.inc : /^\/\/ \-\*\- C\+\+ \-\*\-$/, /^  using std::contracts::invoke_default_contract_violation_handler;$/, /^\} \/\/ namespace std::contracts$/
-- clang/test/Contracts/violation-handler-constexpr.cpp : *
 - libcxx/src/CMakeLists.txt : /^  contracts\.cpp$/
 - libcxx/lib/abi/x86_64-unknown-linux-gnu.libcxxabi.v1.stable.exceptions.nonew.abilist : #4:1, #5
 - libcxx/include/__contracts/abi.h : /^\/\/ Part of the LLVM Project, under the Apache License v2\.0 with LLVM Exceptions\.$/, /^namespace __cxxabiv1 \{$/, /^\/\/ The source location of an assertion\.  This has the layout of the data$/, /^enum __cxa_detection_mode_t : __UINT8_TYPE__ \{$/, /^\/\/ Vendor IDs \(4 bits, packed into the descriptor table header\)\.$/, /^\/\/ Descriptor data entry\.  For a standard field \(ID < 0x40\), 'offset' is a$/, /^\/\/ Descriptor table: which fields a data block has and where to find them\.$/, /^\/\/ Data block: one node of the chain describing a violation\.  The runtime walks$/, /^\/\/ Chain walking: walks the chain head to tail, looking in each block's$/, /^\/\/ Typed convenience: the value of a scalar field\.$/, /^\/\/ Typed convenience: the address of a structured field\.$/, /^\/\/ The entry points the compiler calls, and the default handler\.  Each entry$/, /^\/\/ The default contract\-violation handler: prints a diagnostic for the$/, /^\/\/ The universal entry points: the kind, semantic and detection mode are read$/, /^_LIBCPP_CONTRACTS_ENTRY_POINTS\(pre\)$/, /^\/\/ The ABI encodings of the std::contracts enumerations\.  Each has fixed$/, /^\}; \/\/ __cxa_assertion_kind_t$/, /^enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ \{$/, /^\}; \/\/ __cxa_evaluation_semantic_t$/, /^\/\/ Field IDs\.  Each ID identifies both a logical field and its encoding; the$/, /^  \/\/ Extended fields \(>= 0x40\): a direct pointer, not an offset\.$/, /^\} \/\/ extern "C"$/

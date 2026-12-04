@@ -90,7 +90,10 @@ translation unit cannot tell from the macro that contracts can be compiled.
 The tests are `contracts-std-versions.cpp`, `clang-cl-std-latest.cpp` and
 `ftm-base.cpp`.  The `contracts-libcxx` lit feature, which the tests that
 link and run a program require, is probed here too: before this commit no
-program with contracts can be run.
+program with contracts can be run.  The tests that compile against libc++'s
+`<contracts>` require it as well, and so first run here; the two of
+`1160-p2900-base-libcxx`'s (`default-handler-noexcept.cpp`,
+`violation-handler-constexpr.cpp`) are carried here.
 
 ## Compile gap
 Needs `1100-p2900-base-codegen` for the emission path, the catch-all `try`
@@ -146,6 +149,8 @@ the start because threading it through later would touch every caller.
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : /^#include "clang\/Basic\/LangStandard\.h"$/, /^  \/\/ C\+\+26 and later enable contracts: ask the standard, so that a new one,$/
 - clang/test/Contracts/contracts-std-versions.cpp : *
 - clang/test/Contracts/clang-cl-std-latest.cpp : *
+- clang/test/Contracts/default-handler-noexcept.cpp : *
+- clang/test/Contracts/violation-handler-constexpr.cpp : *
 - clang/test/Contracts/ftm-base.cpp : *
 - clang/lib/CodeGen/CodeGenModule.cpp : #8:0
 - clang/test/Contracts/lit.local.cfg : /^if all\($/
