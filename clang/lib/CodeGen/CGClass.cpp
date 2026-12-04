@@ -861,6 +861,24 @@ void CodeGenFunction::EmitConstructorBody(FunctionArgList &Args) {
   // initializers.
   EmitCtorPrologue(Ctor, CtorType, Args);
 
+  // A union's copy or move constructor is otherwise replaced by a copy of the
+  // object representation at the call, which the AST does not model.  Once
+  // defaulted on a later declaration with contracts it is called, so that
+  // they are evaluated, and makes that copy itself, between its preconditions
+  // and its postconditions.
+  if (Ctor->getParent()->isUnion() && Ctor->isDefaulted() &&
+      Ctor->isCopyOrMoveConstructor() && Ctor->hasContractsInEffect()) {
+    const VarDecl *SrcVD =
+        Args[CGM.getCXXABI().getSrcArgforCopyCtor(Ctor, Args)];
+    QualType SrcTy = Ctor->getParamDecl(0)->getType().getNonReferenceType();
+    Address Src = makeNaturalAddressForPointer(
+        Builder.CreateLoad(GetAddrOfLocalVar(SrcVD)), SrcTy);
+    CanQualType DestTy = getContext().getCanonicalTagType(Ctor->getParent());
+    EmitAggregateCopyCtor(MakeAddrLValue(LoadCXXThisAddress(), DestTy),
+                          MakeAddrLValue(Src, SrcTy),
+                          AggValueSlot::DoesNotOverlap);
+  }
+
   // Emit the body of the statement.
   if (IsTryBody)
     EmitStmt(cast<CXXTryStmt>(Body)->getTryBlock());
