@@ -5,18 +5,31 @@ PRs.  It describes what each PR is, where it comes from, whether it builds
 and passes on its own, and what is still owed before it can be posted.
 Nothing here has been posted; posting is the maintainer's decision.
 
-*Status as of 2026-12-04 (M6b): `contracts-p3850-working` at the commit
-carrying this document (code identical to the installed `79151395545c`),
-generated `contracts-p3850` at `37054f8609d1` (S1 `db1b6875c871`, S8
-`3598b79db934`), base `upstream/main` `90d1fabfcc3f` (2026-11-23).
-Generated SHAs change on every `generate`; the refs and entry ids below are
-the stable names.  M6b's `--clang-full` per level (Contracts tests in
-brackets): S1 54,685 / 49,533 / 27 XFAIL / 0 fail (26), S2 54,765 / 49,608
-(83), S3 54,905 / 49,744 (210), S4 54,986 / 49,817 (283), S5 55,018 /
-49,849 (315), S6b 55,167 / 50,015 (481, none unsupported), S7 55,182 /
-50,030 (496), S8 55,231 / 50,079 (545), each 27 XFAIL and 0 fail.  S6a was
-not rebuilt: M6b changed only its entries' Rationales, and S5 and S6b
-around it are green.*
+*Status as of 2026-12-04 (M6d): `contracts-p3850-working` at the commit
+carrying this document (code identical to the installed `759ff549a959`),
+base `upstream/main` `90d1fabfcc3f` (2026-11-23).  Generated SHAs change on
+every `generate`; the refs and entry ids below are the stable names.*
+
+*Verification, honestly stated: the stack levels were last built and fully
+tested at M6b (`-working` `366ca7558b26`; S7 and S8 also at M6a), with
+these `--clang-full` results per level (Contracts tests in brackets): S1
+54,685 / 49,533 / 27 XFAIL / 0 fail (26), S2 54,765 / 49,608 (83), S3
+54,905 / 49,744 (210), S4 54,986 / 49,817 (283), S5 55,018 / 49,849 (315),
+S6b 55,167 / 50,015 (481), S7 55,182 / 50,030 (496), S8 55,231 / 50,079
+(545).  The M6d commits -- `3ec4681b463e` (the bytecode interpreter does not
+re-report a stored initializer's observed violations; 1090, S4),
+`63b202c169f5` (a postcondition check carries the postcondition's debug
+location; 1100, S5, and its observe/enforce test in S6b), `9fa9c5958e38`
+(internal constants [basic.def.odr] allows in predicates across module
+files; 1060/1062, S2), `e901f01c6f37` (test comments reworded with line
+counts kept; every level), `759ff549a959` (tracker triage) -- were verified
+on `-working` only: `--all` 2200 / 2160 / 40 XFAIL / 0, `--clang-full`
+58,224 / 53,032 / 67 XFAIL / 0, `--libcxx std/contracts` 10/10,
+`--libcxxabi contracts` 8/8, `--bytecode` 70 failures + 3 XPASS watch tests
+(all triaged in open-issues/clang-617, none P2900).  The stack levels were
+not rebuilt after them (the Space expired); the M6d changes reach S2 (code),
+S4 and S5 (code) and every level's tests, so each level needs a rebuild and
+`--clang-full` before posting.*
 
 ## How the PRs are produced
 
@@ -108,6 +121,9 @@ in the stack).
   than copying the specifier.
 * CodeGen is Itanium-ABI only; the Microsoft ABI gets a "not yet
   implemented" error.
+* A postcondition check carries the postcondition's own debug location,
+  in the function's subprogram, not the return's (DECISIONS.md E273; 1100,
+  M6d).
 
 ## Owed before posting
 
@@ -138,20 +154,19 @@ in the stack).
   libstdc++ links, the user-handler alias), before S6a; (2) the default
   evaluation semantic (`enforce`, the draft's recommended practice), before
   S4.
-* **Test comments:** source comments in the stack no longer cite this
-  fork's trackers or decision records, but many test files still do
-  (`CLANG-NNN`, `E2NN`, "GCC mirror" notes): reword them before posting,
-  changing no line count (several tests are line-number sensitive).
+* **Test comments:** done (M6d): the stack's tests no longer cite this
+  fork's trackers, decision records or the other forks' mirrors (the
+  open-bug watch tests and later papers' tests keep theirs); line counts
+  unchanged.
+* **Stack levels after M6d:** rebuild S1..S8 and run `--clang-full` at
+  each (see the status note above); not done.
 * **Commit messages:** each entry's `## Rationale` becomes its commit
   message; they no longer cite this fork's decision records or trackers
   (M6b), but review them for upstream tone before posting.
 * **Open issues in the stack's area:** CLANG-935 (deferred), CLANG-966
   (contract-specifier contents and TU-locality, no change for now),
-  CLANG-967 (an internal-linkage constant in a predicate is a mismatch
-  across header units and global module fragments), CLANG-968 (function
-  templates' first declarations across partitions not compared), CLANG-971
-  (the bytecode interpreter reports a PCH variable's observed violation
-  again), CLANG-972 (an importer merges a contract lambda with the body
+  CLANG-968 (function templates' first declarations across partitions not
+  compared), CLANG-972 (an importer merges a contract lambda with the body
   lambda of a separate definition in the same interface), CLANG-970 (stock: the bytecode interpreter does not end a base
   subobject's lifetime), and the task CLANG-969 (`ASTStructuralEquivalence`
   ignores contracts).  Others belong to later papers.
