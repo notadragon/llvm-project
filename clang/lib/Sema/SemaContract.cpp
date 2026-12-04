@@ -561,6 +561,27 @@ static bool isSamePredicateUpToInternalConstants(ASTContext &Ctx,
   return Same;
 }
 
+void Sema::CheckMergedFunctionContracts(FunctionDecl *FD) {
+  // [dcl.contract.func]: a declaration that is not a first declaration has
+  // no function-contract-specifier-seq or the same as a first declaration
+  // reachable from it; across translation units a diagnostic is required
+  // only for declarations attached to a named module.  Declarations from
+  // different module files merged into one entity are checked as in one
+  // translation unit wherever both have contracts: named modules, header
+  // units, global module fragments.  Two from the same module file were
+  // checked when it was built.
+  if (!getLangOpts().Contracts || FD->isInvalidDecl() ||
+      FD->getTemplatedKind() != FunctionDecl::TK_NonTemplate)
+    return;
+  FunctionDecl *Canon = FD->getCanonicalDecl();
+  if (Canon == FD || !FD->hasContracts() || !Canon->hasContracts() ||
+      Canon->isInvalidDecl() ||
+      FD->getOwningModule() == Canon->getOwningModule())
+    return;
+  if (CheckEquivalentContractSequence(Canon, FD))
+    FD->setInvalidDecl();
+}
+
 bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                            FunctionDecl *NewDecl) {
   // If the new declaration doesn't contain any contracts, that's fine, they can
