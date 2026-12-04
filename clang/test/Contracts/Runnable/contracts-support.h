@@ -43,6 +43,8 @@ public:
 
    std::source_location location() const noexcept;
    const char* comment() const noexcept;
+   // P3099: the diagnostic message.
+   const char* message() const noexcept;
    _DetectionMode detection_mode() const noexcept;
    assertion_kind kind() const noexcept;
    evaluation_semantic semantic() const noexcept;
@@ -79,6 +81,8 @@ struct _ContractViolationImpl {
   evaluation_semantic semantic  = evaluation_semantic::enforce;
   _DetectionMode mode           = _DetectionMode::predicate_false;
   const char* comment           = nullptr;
+  // P3099: the diagnostic message.
+  const char* message           = nullptr;
   std::source_location location = std::source_location::current();
 
   contract_violation __create_violation()  {
@@ -88,6 +92,8 @@ struct _ContractViolationImpl {
 
 std::source_location contract_violation::location() const noexcept { return __impl_->location; }
 const char* contract_violation::comment() const noexcept { return __impl_->comment; }
+// P3099: the diagnostic message.
+const char* contract_violation::message() const noexcept { return __impl_->message ? __impl_->message : ""; }
 _DetectionMode contract_violation::detection_mode() const noexcept { return __impl_->mode; }
 assertion_kind contract_violation::kind() const noexcept { return __impl_->kind; }
 evaluation_semantic contract_violation::semantic() const noexcept { return __impl_->semantic; }

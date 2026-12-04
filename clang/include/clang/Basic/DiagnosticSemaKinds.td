@@ -13359,6 +13359,8 @@ def note_previous_contracts : Note<
   "as '%sub{select_contract_kind}1'"
   "|%select{without|with}2 result name"
   "|with a non-equivalent condition}0">;
+def note_previous_contracts_message : Note<
+  "contract previously specified with a different diagnostic message">;
 def note_previous_contracts_terminating : Note<
   "contract previously specified %select{without|with}0 an "
   "assertion-control-specifier">;

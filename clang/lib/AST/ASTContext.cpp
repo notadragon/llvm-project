@@ -10418,6 +10418,9 @@ ASTContext::BuildViolationObject(const ContractStmt *CS,
   std::string MsgStorage;
   std::optional<StringRef> Message;
   bool HasMessage = false;
+  // P3099: the assertion's diagnostic message.
+  if (CS->hasMessage() || CS->hasTransformedMessage())
+    HasMessage = true;
   if (CS->getAttr<ContractMessageAttr>())
     HasMessage = true;
   if (HasMessage) {

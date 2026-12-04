@@ -309,6 +309,9 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
     CS->setResultName(Parts.ResultName);
   if (!Parts.Attrs.empty())
     CS->copyAttrs(Parts.Attrs);
+  // P3099: the diagnostic message.
+  if (Parts.Message)
+    CS->setMessage(Parts.Message);
   return CS;
 }
 
@@ -333,6 +336,13 @@ std::string ContractStmt::getComment(const ASTContext &Ctx) const {
 }
 
 std::string ContractStmt::getUserMessage(const ASTContext &Ctx) const {
+  // P3099: the assertion's diagnostic message.
+  if (hasTransformedMessage())
+    return TransformedMessage.str();
+  if (hasMessage()) {
+    if (auto *SL = dyn_cast<StringLiteral>(getMessageExpr()))
+      return SL->getString().str();
+  }
   if (auto *A = getAttr<ContractMessageAttr>())
     return A->getMessage().str();
   return {};

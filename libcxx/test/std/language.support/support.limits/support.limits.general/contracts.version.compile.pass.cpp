@@ -28,6 +28,10 @@
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_contracts_message
+#    error "__cpp_lib_contracts_message should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_replaceable_contract_violation_handler
 #    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
 #  endif
@@ -42,6 +46,10 @@
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_contracts_message
+#    error "__cpp_lib_contracts_message should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_replaceable_contract_violation_handler
 #    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
 #  endif
@@ -54,6 +62,10 @@
 
 #  ifdef __cpp_lib_contracts_api
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_message
+#    error "__cpp_lib_contracts_message should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_replaceable_contract_violation_handler
@@ -89,6 +101,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_message)
+#    ifndef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts_message != 202611L
+#      error "__cpp_lib_contracts_message should have the value 202611L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
 #    endif
 #  endif
 
@@ -137,6 +162,19 @@
 #    endif
 #  endif
 
+#  if defined(__cpp_contracts_message)
+#    ifndef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts_message != 202611L
+#      error "__cpp_lib_contracts_message should have the value 202611L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
 #  if defined(__cpp_contracts) && defined(__ELF__)
 #    ifndef __cpp_lib_replaceable_contract_violation_handler
 #      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++23"
@@ -182,6 +220,19 @@
 #    endif
 #  endif
 
+#  if defined(__cpp_contracts_message)
+#    ifndef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should be defined in c++26"
+#    endif
+#    if __cpp_lib_contracts_message != 202611L
+#      error "__cpp_lib_contracts_message should have the value 202611L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
 #  if defined(__cpp_contracts) && defined(__ELF__)
 #    ifndef __cpp_lib_replaceable_contract_violation_handler
 #      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++26"
@@ -224,6 +275,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_message)
+#    ifndef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should be defined in c++29"
+#    endif
+#    if __cpp_lib_contracts_message != 202611L
+#      error "__cpp_lib_contracts_message should have the value 202611L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_message
+#      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
 #    endif
 #  endif
 

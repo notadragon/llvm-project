@@ -2623,6 +2623,9 @@ DEF_TRAVERSE_STMT(ContractStmt, {
     TRY_TO(TraverseDecl(S->getResultName()));
   }
   TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(S->getCond());
+  // P3099: the diagnostic message.
+  if (Expr *Msg = S->getMessageExpr())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Msg);
   ShouldVisitChildren = false;
 })
 

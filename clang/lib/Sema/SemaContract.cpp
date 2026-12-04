@@ -451,6 +451,24 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
         !Cond->isInstantiationDependent())
       CS->setPredicateCanThrow(canThrow(Cond) != CT_Cannot);
 
+    // P3099: normalize a non-literal (user-generated, P2741-style) diagnostic
+    // message to its evaluated string -- getUserMessage() otherwise only
+    // understands a StringLiteral message and would return empty for a custom
+    // message type (e.g. one with .size()/.data()).  Mirrors static_assert;
+    // store the result where getUserMessage() reads it first, before the
+    // compute_message facet (in populateContractSemanticState) runs.  Only for
+    // a non-dependent message: a dependent one is normalized when the template
+    // is instantiated.
+    if (Expr *ME = CS->getMessageExpr())
+      if (!isa<StringLiteral>(ME) && !ME->isTypeDependent() &&
+          !ME->isValueDependent() && !CS->hasTransformedMessage()) {
+        std::string Str;
+        if (EvaluateAsString(ME, Str, Context,
+                             StringEvaluationContext::StaticAssert,
+                             /*ErrorOnInvalidMessage=*/true))
+          CS->setTransformedMessage(Context.backupStr(Str));
+      }
+
   }
 
   return Res;
@@ -1213,6 +1231,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Kind,
     DK_ResultName,
     DK_Cond,
+    // P3099: the diagnostic message.
+    DK_Message,
     // P4451: the assertion-control-specifier.
     DK_Terminating,
   };
@@ -1260,8 +1280,18 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
           !isSamePredicateUpToInternalConstants(Context, OrigDecl, NewDecl,
                                                 OC->getCond(), NC->getCond()))
         return DK_Cond;
+      // P3099: diagnostic-message sameness is based on the extracted message
+      // *text*, not the expression structure (a constexpr message producing
+      // different text on different lines is a mismatch).  An empty message
+      // is still a message: "" and no message are a mismatch.
+      auto HasUserMessage = [](const ContractStmt *C) {
         if (C->getAttr<ContractMessageAttr>())
           return true;
+        return C->hasMessage();
+      };
+      if (HasUserMessage(OC) != HasUserMessage(NC) ||
+          OC->getUserMessage(Context) != NC->getUserMessage(Context))
+        return DK_Message;
       // P4451: both have an assertion-control-specifier or neither does.
       if (OC->isTerminating() != NC->isTerminating())
         return DK_Terminating;
@@ -1313,6 +1343,10 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                  : CS->getCond()->getSourceRange();
     case DK_Cond:
       return CS->getCond()->getSourceRange();
+    // P3099: the diagnostic message.
+    case DK_Message:
+      return CS->hasMessage() ? CS->getMessageExpr()->getSourceRange()
+                              : CS->getCond()->getSourceRange();
     // P4451: the assertion-control-specifier.
     case DK_Terminating:
       return SourceRange(CS->getBeginLoc(), CS->getBeginLoc());
@@ -1337,6 +1371,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     // above without one.
     Diag(OC->getBeginLoc(), diag::note_previous_contracts)
         << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
+        << GetRangeForNote(OC);
+    break;
+  // P3099: the diagnostic message.
+  case DK_Message:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_message)
         << GetRangeForNote(OC);
     break;
   // P4451: the assertion-control-specifier.

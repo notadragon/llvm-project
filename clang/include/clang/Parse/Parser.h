@@ -3418,6 +3418,11 @@ private:
   ///
   Decl *ParseStaticAssertDeclaration(SourceLocation &DeclEnd);
 
+  /// Whether the message from the current token to the closing ')' is a
+  /// user-generated message (an expression) rather than a sequence of string
+  /// literals: a static_assert's, or a contract assertion's (P3099).
+  bool isUserGeneratedMessage();
+
   /// ParseNamespaceAlias - Parse the part after the '=' in a namespace
   /// alias definition.
   ///

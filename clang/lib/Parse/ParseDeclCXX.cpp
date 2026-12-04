@@ -912,6 +912,18 @@ static FixItHint getStaticAssertNoMessageFixIt(const Expr *AssertExpr,
   return FixItHint::CreateInsertion(EndExprLoc, ", \"\"");
 }
 
+bool Parser::isUserGeneratedMessage() {
+  if (!getLangOpts().CPlusPlus11)
+    return false;
+  for (unsigned I = 0;; ++I) {
+    const Token &T = GetLookAheadToken(I);
+    if (T.is(tok::r_paren))
+      return false;
+    if (!tokenIsLikeStringLiteral(T, getLangOpts()) || T.hasUDSuffix())
+      return true;
+  }
+}
+
 Decl *Parser::ParseStaticAssertDeclaration(SourceLocation &DeclEnd) {
   assert(Tok.isOneOf(tok::kw_static_assert, tok::kw__Static_assert) &&
          "Not a static_assert declaration");
@@ -959,20 +971,7 @@ Decl *Parser::ParseStaticAssertDeclaration(SourceLocation &DeclEnd) {
       return nullptr;
     }
 
-    bool ParseAsExpression = false;
-    if (getLangOpts().CPlusPlus11) {
-      for (unsigned I = 0;; ++I) {
-        const Token &T = GetLookAheadToken(I);
-        if (T.is(tok::r_paren))
-          break;
-        if (!tokenIsLikeStringLiteral(T, getLangOpts()) || T.hasUDSuffix()) {
-          ParseAsExpression = true;
-          break;
-        }
-      }
-    }
-
-    if (ParseAsExpression) {
+    if (isUserGeneratedMessage()) {
       AssertMessage = ParseConstantExpressionInExprEvalContext();
       if (Tok.is(tok::r_paren)) {
         DiagCompat(Tok, diag_compat::static_assert_user_generated_message);

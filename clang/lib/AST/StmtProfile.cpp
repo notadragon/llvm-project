@@ -2555,6 +2555,8 @@ void StmtProfiler::VisitCoyieldExpr(const CoyieldExpr *S) {
 void StmtProfiler::VisitContractStmt(const ContractStmt *S) {
   VisitStmt(S);
   ID.AddInteger(static_cast<unsigned>(S->getContractKind()));
+  // P3099: the diagnostic message.
+  ID.AddBoolean(S->hasMessage());
   ID.AddBoolean(S->isTerminating());
 }
 

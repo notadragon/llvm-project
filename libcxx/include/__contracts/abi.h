@@ -100,6 +100,8 @@ enum __cxa_field_id_t : __UINT8_TYPE__ {
   CXA_FIELD_ASSERTION_KIND      = 0x07,
   CXA_FIELD_EVALUATION_SEMANTIC = 0x08,
   CXA_FIELD_DETECTION_MODE      = 0x09,
+  // P3099: the diagnostic message.
+  CXA_FIELD_MESSAGE = 0x03,
   // Extended fields (>= 0x40): a direct pointer, not an offset.
   CXA_FIELD_EXTENDED = 0x40,
   // 0x40 - 0x7F: vendor-specific extensions.

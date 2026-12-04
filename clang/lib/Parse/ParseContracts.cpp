@@ -656,6 +656,29 @@ StmtResult Parser::ParseContractPredicateAndFinish(
     return Actions.ActOnContractAssertCondition(CondResult.get());
   }();
 
+  // P3099: the diagnostic message.
+  if (getLangOpts().ContractsP3099 && Tok.is(tok::comma)) {
+    ConsumeToken();
+
+    ExprResult MessageExpr;
+    if (isUserGeneratedMessage()) {
+      // A non-literal (user-generated) diagnostic message is a constant
+      // expression and must be parsed in a ConstantEvaluated context, just as
+      // static_assert does (ParseStaticAssertDeclaration).  The enclosing
+      // contract-specifier context is PotentiallyEvaluated, so enter the
+      // constant-evaluated context here.
+      EnterExpressionEvaluationContext ConstantEvaluated(
+          Actions, Sema::ExpressionEvaluationContext::ConstantEvaluated);
+      MessageExpr = ParseConstantExpressionInExprEvalContext();
+    } else if (tokenIsLikeStringLiteral(Tok, getLangOpts()))
+      MessageExpr = ParseUnevaluatedStringLiteralExpression();
+    else {
+      Diag(Tok, diag::err_expected_string_literal)
+          << /*Source='static_assert'*/ 1;
+    }
+    Parts.Message = MessageExpr.get();
+  }
+
   SourceLocation EndLoc = Tok.getLocation();
 
   T.consumeClose();
