@@ -59,6 +59,14 @@ whole directory under the interpreter (measured at the M6a head): 71
 failures before, 68 after, none P3097 (the three passing `OpenBugs/` watch
 tests below are unchanged).
 
+## State after M6d-Clang (2026-12-04)
+
+The whole directory under the interpreter: 70 failures + the same three
+XPASS watch tests.  M6b's new tests add two, both upstream defects
+(`function-contract-evaluation.cpp`, CLANG-962;
+`constexpr-structor-lambda-contracts.cpp`, CLANG-970; rows below), and
+CLANG-971's fix (M6d) adds none.
+
 Left, triaged (run 2026-12-02 at the M2h head); none is P2900:
 
 | cause | scope | tests |
@@ -67,7 +75,8 @@ Left, triaged (run 2026-12-02 at the M2h head); none is P2900:
 | ~~the interface contracts of a virtual call are not evaluated~~ (fixed in M6a-Clang) | P3097 | 3: `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`, `p4451-callerside-virtual-constexpr.cpp` |
 | fold checks (CLANG-753 shapes) | P3100 | 6: `p3100-null-unaccessed-indirection-codegen.cpp`, `Runnable/p3100-null-unaccessed-indirection-fold.cpp`, `p3100-mptr-null-{data,fn}-constexpr.cpp`, `p3100-pure-virtual-direct-constexpr.cpp`, `p3100-remainder-overflow-comment.cpp` |
 | core-language undefined behaviour the interpreter accepts or diagnoses differently; no `-fcontracts` in any of them (upstream interpreter, or this branch's CLANG-1 fix, which is tree-evaluator only) | other, not contracts | 13: `constexpr-double-destroy`, `-dynamic-cast-past-end-downcast`, `-dynamic-cast-typeid-outside-lifetime`, `-heap-after-dtor`, `-modify-new-const`, `-null-data-member-pointer-address`, `-null-indirection-no-read`, `-object-lifetime`, `-ptrmem-cast-unrelated-base`, `-ptrmem-object-lacks-member`, `-pure-virtual-direct-call`, `-vbase-conversion-destroyed-named`, `-virtual-call-base-mem-init` |
-| the program aborts at run time (exit -6) through upstream CLANG-962 (`bug-reports/`), not ours | other, upstream | 22: the Runnable P3099/P3400/P3290 message tests, `p3097-capture-message.cpp`, `lambda-test.cpp`, `contract-result-binding-mutation.cpp`, and `p3400-label-{late-parsed,prvalue-template,stateful-facet}.cpp` (same signature) |
+| the program aborts at run time (exit -6) through upstream CLANG-962 (`bug-reports/`), not ours | other, upstream | 23: the Runnable P3099/P3400/P3290 message tests, `p3097-capture-message.cpp`, `lambda-test.cpp`, `contract-result-binding-mutation.cpp`, `function-contract-evaluation.cpp` (M6b; CLANG-962's external-linkage form), and `p3400-label-{late-parsed,prvalue-template,stateful-facet}.cpp` (same signature) |
+| a destructor does not end a base subobject's lifetime, upstream CLANG-970 (`bug-reports/`), not ours | other, upstream | 1: `constexpr-structor-lambda-contracts.cpp` (M6b), whose `-DBASE` RUN lines are meant for the tree evaluator only and `--bytecode` adds the interpreter to them |
 
 Three `OpenBugs/` watch tests pass under the interpreter
 (`constexpr-dynamic-cast-vbase-construction.cpp`,

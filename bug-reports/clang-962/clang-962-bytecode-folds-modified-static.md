@@ -37,3 +37,23 @@ The Runnable P3099/P3400/P3290/P3097 message tests (and `lambda-test.cpp`,
 `contract-result-binding-mutation.cpp`) abort when the Contracts directory
 is run under the interpreter (`bin/clang/test.sh --bytecode`); they are not
 contracts divergences.
+
+## An external-linkage variable, after a failed fold
+
+Measured 2026-12-04 (M6d) with trunk clang (`../compilers/clang-trunk`) and
+this branch at -O0: an external-linkage variable is folded the same way
+once an earlier condition in the function failed to fold, and no contract
+is involved:
+
+    int Global = 7;
+    const int *GlobalAddr = nullptr;
+    int &ret_ref();
+    void fail();
+    void g() {
+      if (!(&ret_ref() == &Global)) fail();
+      if (!(GlobalAddr == &Global)) fail();  // folded: fail() called
+    }
+
+Without the first `if`, the second is emitted as a load and a compare.
+`Runnable/function-contract-evaluation.cpp` fails this way under the
+interpreter (its `GlobalAddr == &Global` after `&ret_ref() == &Global`).
