@@ -1371,8 +1371,7 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
 
   // [basic.link]p14 ignores only the function-body of a non-inline function,
   // and a function-contract-specifier is not part of it, so the contract
-  // assertions are checked for every function (notadragon_wg21 DECISIONS.md
-  // E235, CLANG-956).
+  // assertions are checked for every function.
   if (const ContractSpecifierDecl *Contracts = FD->getContracts())
     IsExposure |=
         checkContractExposure(FD, Contracts, Diag && !FD->isDependentContext());

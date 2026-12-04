@@ -591,7 +591,7 @@ public:
   /// For the narrowing check of a braced initializer, when isCXX11ConstantExpr
   /// found this source not constant: evaluate it again in a constant context,
   /// where a contract predicate that is false or not a core constant
-  /// expression does not end the evaluation (E225).  Succeeds, setting
+  /// expression does not end the evaluation.  Succeeds, setting
   /// \p Result, only if the evaluation completes and met such a contract
   /// violation: the source is then a constant, and the violation is reported --
   /// under observe as a warning, under a terminating semantic as the errors
@@ -654,10 +654,11 @@ public:
     bool SkippedContract = false;
 
     /// Set by the caller of a manifestly constant evaluation whose value the
-    /// program needs whatever its contract assertions find: an array bound
-    /// (M9), and an evaluation that decides a template argument substitution
-    /// or a constraint (E226; a contract never makes an expression
-    /// non-constant, E225).  A terminating contract violation of a completed
+    /// program needs whatever its contract assertions find: an array bound,
+    /// and an evaluation that decides a template argument substitution or a
+    /// constraint (a contract never makes an expression non-constant, so the
+    /// semantic never changes which overload or specialization is chosen).
+    /// A terminating contract violation of a completed
     /// evaluation is then reported as an error at once, through
     /// ASTContext::ContractReportContext, and the evaluation keeps its value
     /// instead of failing.
@@ -666,8 +667,8 @@ public:
     /// Set by a manifestly constant evaluation that completed and failed
     /// only because of a contract violation under a terminating semantic.  The
     /// violation is diagnosed, but a contract never makes an expression
-    /// non-constant (E225): such an immediate invocation does not make the
-    /// enclosing function immediate-escalating (E243).
+    /// non-constant: such an immediate invocation does not make the
+    /// enclosing function immediate-escalating.
     bool ContractViolationFailed = false;
 
     /// Diag - If this is non-null, it will be filled in with a stack of notes

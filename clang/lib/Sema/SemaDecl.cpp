@@ -2080,8 +2080,8 @@ static bool ShouldDiagnoseUnusedDecl(const LangOptions &LangOpts,
   if (isa<LabelDecl>(D))
     return true;
 
-  // A result name the predicate never uses is almost always a mistake
-  // (notadragon_wg21 DECISIONS.md E229), wherever its function is declared.
+  // A result name the predicate never uses is almost always a mistake,
+  // wherever its function is declared.
   // A name-independent one (`_`) is never diagnosed.
   if (isa<ContractResultBindingDecl>(D))
     return !D->getIdentifier()->isPlaceholder();
@@ -2328,8 +2328,7 @@ void Sema::DiagnoseUnusedButSetDecl(const VarDecl *VD,
 
   // A parameter read in its function's contract assertions is used, but the
   // count above does not see it: the contracts are parsed in a scope of their
-  // own that re-enters the parameters, and popping it drops their counts
-  // (CLANG-633).
+  // own that re-enters the parameters, and popping it drops their counts.
   if (const auto *PVD = dyn_cast<ParmVarDecl>(VD);
       PVD && isParamNamedInContracts(PVD))
     return;

@@ -324,7 +324,7 @@ public:
 
 /// Undoes what a contract predicate modifies during constant evaluation, as
 /// PredicateRollback in ExprConstant.cpp does for the tree evaluator
-/// (DECISIONS.md E8): the predicate is evaluated for real, and each block of
+///: the predicate is evaluated for real, and each block of
 /// the enclosing evaluation is saved the first time the predicate is about
 /// to modify or deallocate it, and restored in place when the predicate's
 /// evaluation ends.  Blocks created during the predicate -- the locals of the
@@ -347,7 +347,7 @@ public:
   /// Deallocates the dynamic allocations made during the predicate that are
   /// still live, and returns how many there were, with the first one's
   /// allocating expression in \p First: a predicate that leaks an
-  /// allocation is not a core constant expression (DECISIONS.md E232).
+  /// allocation is not a core constant expression.
   unsigned discardNewAllocations(const Expr **First = nullptr);
 
 private:

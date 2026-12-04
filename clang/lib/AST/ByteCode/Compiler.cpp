@@ -6449,7 +6449,7 @@ bool Compiler<Emitter>::VisitBuiltinCallExpr(const CallExpr *E,
 
 static bool isTrivialMemoryOperation(const CXXMethodDecl *MD) {
   // A union's assignment defaulted on a later declaration may have contracts,
-  // which a call evaluates around the copy (CLANG-930).
+  // which a call evaluates around the copy.
   if (!MD || !MD->isDefaulted() || MD->hasContractsInEffect())
     return false;
   if (!MD->isCopyAssignmentOperator() && !MD->isMoveAssignmentOperator())
@@ -8330,7 +8330,7 @@ bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
     const RecordDecl *RD = MD->getParent();
 
     // A defaulted union assignment copies the object representation; with
-    // contracts it does so between them (CLANG-930).
+    // contracts it does so between them.
     bool UnionAssignment =
         RD->isUnion() &&
         (MD->isCopyAssignmentOperator() || MD->isMoveAssignmentOperator());
@@ -9097,7 +9097,7 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
       // evaluateValue() evaluated the initializer and reported its contract
       // violations, which did not stop it being constant; evaluating it again
       // here meets the same ones, which are not this evaluation's (an observe
-      // warning would repeat, CLANG-617).
+      // warning would repeat).
       if constexpr (std::is_same_v<Emitter, EvalEmitter>) {
         size_t ViolationsBefore = this->getNumContractViolations();
         bool Revisited = revisit(VD, IsConstexprUnknown);

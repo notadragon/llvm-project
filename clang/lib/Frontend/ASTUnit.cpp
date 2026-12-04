@@ -520,7 +520,7 @@ public:
     // The contract evaluation semantics stay those of the command reading
     // the file: they are a property of the translation unit that evaluates
     // the assertions -- one compiling a module file to code, say -- not of
-    // the file (CLANG-948).
+    // the file.
     ContractOptions ContractOpts = std::move(LangOpts.ContractOpts);
     LangOpts = NewLangOpts;
     LangOpts.ContractOpts = std::move(ContractOpts);

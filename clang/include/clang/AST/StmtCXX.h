@@ -1257,7 +1257,7 @@ private:
   // The predicate's source text and the presumed location of the assertion,
   // as recorded in the AST file it was read from (ASTContext storage).  The
   // violation report built from it needs no source file, which an importer
-  // of a module need not have (CLANG-950).
+  // of a module need not have.
   StringRef RecordedSourceText;
   StringRef RecordedFile;
   unsigned RecordedLine = 0;

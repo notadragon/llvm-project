@@ -10491,7 +10491,7 @@ ASTContext::BuildViolationObject(const ContractStmt *CS,
     Message = MsgStorage;
   }
   // An assertion read from an AST file carries its location, which needs
-  // no source file to report (CLANG-950).
+  // no source file to report.
   if (CS->hasRecordedSource())
     return BuildViolationObject(CS->getRecordedFile(), CS->getRecordedLine(),
                                 CS->getRecordedColumn(), CS->getComment(*this),

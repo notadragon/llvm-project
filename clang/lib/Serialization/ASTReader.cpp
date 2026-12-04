@@ -11557,7 +11557,7 @@ void ASTReader::FinishedDeserializing() {
 
       diagnoseOdrViolations();
 
-      // Contracts of declarations merged across module files (CLANG-949).
+      // Contracts of declarations merged across module files.
       while (!PendingMergedContractChecks.empty()) {
         auto Checks = std::move(PendingMergedContractChecks);
         PendingMergedContractChecks.clear();

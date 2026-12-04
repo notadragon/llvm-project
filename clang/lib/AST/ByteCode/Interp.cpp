@@ -4041,9 +4041,9 @@ static void recordContractViolation(InterpState &S, const ContractStmt *CS,
 ///   continues past the predicate, whose failure is undone -- the stack, the
 ///   diagnostics, the evaluation status.
 ///
-/// In every case what the predicate modifies is undone (PredicateRollback,
-/// DECISIONS.md E8), and a predicate that leaks a dynamic allocation is not a
-/// core constant expression (E232).
+/// In every case what the predicate modifies is undone (PredicateRollback),
+/// and a predicate that leaks a dynamic allocation is not a
+/// core constant expression.
 bool evaluateContractPredicate(InterpState &S, const ContractStmt *CS,
                                bool NonTerminating,
                                llvm::function_ref<bool(bool &Result)> Run,

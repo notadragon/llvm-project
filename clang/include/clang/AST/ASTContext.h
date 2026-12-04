@@ -1462,7 +1462,7 @@ public:
   /// The contract violations the narrowing check of a braced initializer has
   /// reported, keyed with the location of the outermost call that reached
   /// them, so the construct the initializer belongs to does not report them
-  /// again (E225).
+  /// again.
   mutable llvm::DenseSet<ReportedContractViolationKey>
       NarrowingReportedContractViolations;
 
@@ -1478,8 +1478,8 @@ public:
     /// evaluation runs in -- the innermost template being substituted into
     /// or instantiated, and its arguments -- so that a contract violation is
     /// reported once per (assertion, template, arguments): once however
-    /// often one signature is substituted, once for each specialization
-    /// (E226).  Two argument lists of one template are the same context
+    /// often one signature is substituted, once for each specialization.
+    /// Two argument lists of one template are the same context
     /// where both have an argument (explicitly specified arguments, then the
     /// deduced ones).  0 outside any template, which covers every
     /// specialization: an expression evaluated where its template is

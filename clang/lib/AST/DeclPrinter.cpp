@@ -835,7 +835,7 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
 
     if (CDecl) {
       // The ctor-initializer is printed after the contract specifiers, which
-      // belong to the declarator (CLANG-947).
+      // belong to the declarator.
     } else if (!ConversionDecl && !isa<CXXDestructorDecl>(D)) {
       if (FT && FT->hasTrailingReturn()) {
         if (!GuideDecl)

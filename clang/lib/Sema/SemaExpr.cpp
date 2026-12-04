@@ -19120,7 +19120,7 @@ ExprResult Sema::CheckForImmediateInvocation(ExprResult E, FunctionDecl *Decl) {
       return true;
     }
     // A contract violation does not make the invocation non-constant, and so
-    // never escalates (DECISIONS.md E243): the invocation is diagnosed where
+    // never escalates: the invocation is diagnosed where
     // it is.
     return Eval.ContractViolationFailed;
   };
@@ -20244,7 +20244,7 @@ static bool isVariableCapturable(CapturingScopeInfo *CSI, ValueDecl *Var,
 
   // A result name has no variable behind it for a block (or a captured
   // statement) to hold, unlike a lambda's capture, which copies or refers to
-  // the returned object (CLANG-944).
+  // the returned object.
   if (!IsLambda && isa<ContractResultBindingDecl>(Var)) {
     if (Diagnose) {
       S.Diag(Loc, diag::err_contract_result_name_capture_not_lambda)

@@ -579,8 +579,7 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
 
   // The predicate's text and the assertion's presumed location, which the
   // violation report carries: an importer generating code for the
-  // assertion takes them from here, not from a source file it may not have
-  // (CLANG-950).
+  // assertion takes them from here, not from a source file it may not have.
   StringRef File;
   unsigned Line = 0, Column = 0;
   std::string Text;

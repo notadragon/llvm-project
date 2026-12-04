@@ -1501,7 +1501,7 @@ ExprResult Parser::ParseLambdaExpressionAfterIntroducer(
     assert(D.getContracts() && "a lambda's contracts are parsed eagerly");
 
     // [expr.prim.lambda.general]: the requires-clause precedes the contract
-    // specifiers, as for a function (CLANG-957).  Written after them it gets
+    // specifiers, as for a function.  Written after them it gets
     // the ordering diagnostic a function gets rather than "expected body of
     // lambda expression".  The call operator has been declared already, so
     // the clause is parsed for its diagnostics and dropped, unevaluated.

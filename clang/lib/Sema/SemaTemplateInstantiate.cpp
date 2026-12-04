@@ -1798,7 +1798,7 @@ namespace {
       // rebuilt with the deduced type, as in a function that is not a
       // template (Sema::isInPredicateWithUndeducedResultName): a by-copy
       // capture of the result name would otherwise give it a member of
-      // undeduced type (CLANG-965; notadragon_wg21 DECISIONS.md E231).
+      // undeduced type.
       if (getSema().isSubstitutingPredicateWithUndeducedResultName())
         return CXXRecordDecl::LambdaDependencyKind::LDK_AlwaysDependent;
       if (auto TypeAlias =

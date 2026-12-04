@@ -9355,7 +9355,7 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
       return StmtError();
     Parts.ResultName = cast_or_null<DeclStmt>(NewResultName.get());
     // A result name whose type is still to be deduced makes a lambda in the
-    // predicate dependent until the rebuild (CLANG-965).
+    // predicate dependent until the rebuild.
     if (Parts.ResultName && Parts.ResultName->isSingleDecl())
       if (auto *RND = dyn_cast<ContractResultBindingDecl>(
               Parts.ResultName->getSingleDecl());

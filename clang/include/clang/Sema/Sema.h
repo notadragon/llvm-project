@@ -3450,7 +3450,7 @@ public:
 
   /// Check the contracts of \p FD, a function declaration read from an AST
   /// file and merged with a declaration from another, against those of the
-  /// first declaration (CLANG-949).
+  /// first declaration.
   void CheckMergedFunctionContracts(FunctionDecl *FD);
 
   // Check two function declarations for equivalent contract sequences.
@@ -3619,7 +3619,7 @@ public:
   /// keeps its value -- an array bound, a template argument substitution, a
   /// constraint -- as real diagnostics, even in the immediate context of a
   /// substitution, where it would otherwise be a silent substitution failure
-  /// (E226: the semantic never changes the overload selected).  The one place
+  /// (the semantic never changes the overload selected).  The one place
   /// that reports such a violation met by a substitution, including one whose
   /// candidate overload resolution then does not choose.
   void
@@ -7472,7 +7472,7 @@ public:
   /// The same while a template's contract is substituted: true within the
   /// predicate of a postcondition whose substituted result name still has an
   /// invented placeholder type, which the specialization's contracts have
-  /// when they are substituted before its return type is deduced (CLANG-965).
+  /// when they are substituted before its return type is deduced.
   bool isSubstitutingPredicateWithUndeducedResultName() const;
 
   /// True while the initializer of a postcondition capture (P3098) is being

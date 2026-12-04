@@ -4407,7 +4407,7 @@ public:
   /// Discards the heap allocations made during the predicate that are still
   /// live, and returns how many there were, with the first one's allocating
   /// expression in \p First: a predicate that leaks an allocation is not a
-  /// core constant expression (DECISIONS.md E232).
+  /// core constant expression.
   unsigned discardNewAllocations(const Expr **First = nullptr) {
     unsigned N = 0;
     for (auto It = Info.HeapAllocs.begin(); It != Info.HeapAllocs.end();) {
@@ -6340,7 +6340,7 @@ static bool EvaluateContract(const ContractStmt *S, EvalInfo &Info,
   Info.EvalStatus.Diag = &Why;
   bool Evaluated = EvaluatePredicate();
   // A predicate that leaks an allocation is not a core constant expression;
-  // the allocation is discarded with the predicate's other effects (E232).
+  // the allocation is discarded with the predicate's other effects.
   const Expr *Leaked = nullptr;
   if (unsigned Leaks = Rollback.discardNewAllocations(&Leaked)) {
     if (Evaluated)
@@ -6404,10 +6404,10 @@ namespace {
 /// that only want to know whether an expression folds, code generation among
 /// them.  For such an evaluation a recorded violation only makes it fail,
 /// silently: the expression is evaluated at run time, where its assertions
-/// are checked (CLANG-862, CLANG-920).
+/// are checked.
 ///
 /// The narrowing check of a braced initializer is manifest too, but keeps the
-/// value: its evaluation passes through finishNarrowing() (E225).  A
+/// value: its evaluation passes through finishNarrowing().  A
 /// construct that is manifestly constant-evaluated itself -- a constexpr
 /// variable, a template argument -- then evaluates the same call again; a
 /// violation the narrowing check reported is not reported again by an
@@ -6417,8 +6417,8 @@ namespace {
 /// expression of the construct using it, still reports for each use.
 ///
 /// An evaluation whose caller needs its value whatever the assertions find
-/// (EvalStatus::ContractViolationKeepsValue: an array bound, M9; a template
-/// argument substitution or a constraint, E226) reports a terminating violation
+/// (EvalStatus::ContractViolationKeepsValue: an array bound; a template
+/// argument substitution or a constraint) reports a terminating violation
 /// as an error at once, through the ASTContext's ContractReportContext -- so
 /// that Sema does not trap it as a substitution failure -- and keeps its
 /// value.  Every report is identified by the template substitution or
@@ -6589,7 +6589,7 @@ private:
 /// Runs an evaluation of the bytecode interpreter set up in \p Settings and
 /// reports the contract violations it recorded as ContractViolationReport does
 /// for the tree evaluator's, with the same \p Outer and \p Manifest: both
-/// evaluators must report alike (CLANG-617).
+/// evaluators must report alike.
 template <typename Fn>
 static bool InterpContractReport(const ASTContext &Ctx,
                                  interp::EvalSettings &Settings,
@@ -8055,7 +8055,7 @@ static bool HandleFunctionCall(SourceLocation CallLoc,
     unsigned ExplicitOffset = MD->isExplicitObjectMemberFunction() ? 1 : 0;
     assert(ObjectArg);
     // A union's assignment defaulted on a later declaration may have
-    // contracts, which are checked around the copy (CLANG-930).
+    // contracts, which are checked around the copy.
     if (!EvaluatePreContracts(Info, Callee, &Frame))
       return false;
     APValue RHSValue;
@@ -23578,7 +23578,7 @@ static bool EvaluateDestruction(const ASTContext &Ctx, SemaProxy *SProxy,
   // not a core constant expression) is reported as in any other constant
   // evaluation when the destruction must be constant.  Otherwise it only
   // makes the destruction non-constant, silently: the object is destroyed at
-  // run time, where the assertion is evaluated (CLANG-862).
+  // run time, where the assertion is evaluated.
   ContractViolationReport Report(Info, Loc, MustBeConstant);
   if (!HandleDestruction(Info, Loc, Base, DestroyedValue, Type) ||
       EStatus.HasSideEffects)
@@ -24744,7 +24744,7 @@ bool Expr::EvaluateWithSubstitution(APValue &Value, ASTContext &Ctx,
   // resolution or a diagnostic: a contract violation found evaluating it is
   // reported, as in any constant expression that is part of the declaration,
   // but does not decide it -- the condition keeps its value, so the semantic
-  // never changes the overload selected (E226; DECISIONS.md E251).
+  // never changes the overload selected.
   Info.EvalStatus.ContractViolationKeepsValue = true;
   ContractViolationReport Report(Info, this, /*Manifest=*/true);
   // FIXME: Missing ExprWithCleanups in enable_if conditions?

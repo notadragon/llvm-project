@@ -2667,7 +2667,7 @@ bool Parser::ParseCXXMemberDeclaratorBeforeInitializer(
   //
   // A member function declared through a function type alias (`ft m
   // pre(...);`) has no function chunk, so ParseFunctionDeclarator never saw
-  // it; its contracts are a complete-class context all the same (E228.1).
+  // it; its contracts are a complete-class context all the same.
   if (isFunctionContractKeyword(Tok) &&
       DeclaratorInfo.getContext() == DeclaratorContext::Member &&
       declaresFunctionThroughTypedef(DeclaratorInfo))
@@ -3351,7 +3351,7 @@ Parser::DeclGroupPtrTy Parser::ParseCXXClassMemberDeclaration(
               DeclSpec::SCS_typedef)
         HandleMemberFunctionDeclDelays(DeclaratorInfo, ThisDecl);
     }
-    // A member function declared through a function type alias (E228.1)
+    // A member function declared through a function type alias
     // names no parameter, so it has no default arguments or
     // exception-specification to delay, only its contracts.
     if (ThisDecl && !DeclaratorInfo.isFunctionDeclarator() &&

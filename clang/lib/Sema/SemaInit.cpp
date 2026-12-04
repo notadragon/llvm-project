@@ -10010,7 +10010,7 @@ static void DiagnoseNarrowingInInitList(Sema &S,
 
   // C++11 [dcl.init.list]p7: Check whether this is a narrowing conversion.
   // A source whose only non-constant part is a contract predicate is a
-  // constant, and its contract violations are reported here (E225).
+  // constant, and its contract violations are reported here.
   APValue ConstantValue;
   QualType ConstantType;
   SmallVector<PartialDiagnosticAt, 2> ContractDiags;
@@ -10018,7 +10018,7 @@ static void DiagnoseNarrowingInInitList(Sema &S,
       S, *SCS, PostInit, ConstantValue, ConstantType, &ContractDiags);
   // Not trapped in the immediate context of a substitution: the contract
   // violation does not make the source non-constant, so it is no substitution
-  // failure (E226).
+  // failure.
   S.EmitKeptValueContractDiagnostics(ContractDiags);
   switch (NK) {
   case NK_Not_Narrowing:

@@ -350,8 +350,8 @@ Retry:
   // P4299: C's contract-assert-statement.
   case tok::kw__ContractAssert:
     // An attribute-specifier-seq before the keyword appertains to the
-    // statement, as before any statement ([stmt.pre]); the caller attaches it
-    // (CLANG-938).  The assertion's own attributes go after the keyword.
+    // statement, as before any statement ([stmt.pre]); the caller attaches it.
+    // The assertion's own attributes go after the keyword.
     ProhibitAttributes(GNUAttrs);
     SemiError = "contract_assert";
     // P4299: C's spelling.

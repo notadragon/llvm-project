@@ -151,8 +151,7 @@ static KeywordStatus getKeywordStatusHelper(const LangOptions &LangOpts,
     return LangOpts.Coroutines ? KS_Enabled : KS_Unknown;
   case KEYCONTRACTS:
     // A keyword in C++26 and later whether or not contracts are enabled, and
-    // in every C++ mode with -fcontracts (notadragon_wg21 DECISIONS.md
-    // E227.8).
+    // in every C++ mode with -fcontracts.
     return (LangOpts.CPlusPlus && (LangOpts.Contracts || LangOpts.CPlusPlus26))
                ? KS_Enabled
                : KS_Unknown;

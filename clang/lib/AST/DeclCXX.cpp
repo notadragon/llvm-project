@@ -2798,8 +2798,7 @@ bool CXXMethodDecl::isMemcpyEquivalentSpecialMember(
     return true;
 
   // We *must* emit a memcpy for a defaulted union copy or move op -- unless it
-  // has contracts, which a call evaluates around the copy its body makes
-  // (CLANG-930).
+  // has contracts, which a call evaluates around the copy its body makes.
   if (Parent->isUnion() && isDefaulted() && !hasContractsInEffect())
     return true;
 

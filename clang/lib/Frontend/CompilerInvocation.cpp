@@ -4284,7 +4284,7 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     // The contract evaluation semantic is a property of the translation unit
     // that evaluates the assertions -- for an AST input, the one compiling it
     // to code -- not of the AST file, whose language options ASTUnit adopts
-    // except for it (CLANG-948).
+    // except for it.
     if (const Arg *A = Args.getLastArg(OPT_fcontract_evaluation_semantic_EQ)) {
       ContractEvaluationSemantic Sem;
       if (contractSemanticFromName(A->getValue(), Sem))
@@ -5054,8 +5054,8 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.ContractsP4405 =
         Args.hasFlag(OPT_fcontracts_p4405, OPT_fno_contracts_p4405, true);
   }
-  // -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order
-  // (notadragon_wg21 DECISIONS.md E175), even with -fno-contracts-p3400.
+  // -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order,
+  // even with -fno-contracts-p3400.
   if (Opts.ContractsP3850)
     Opts.ContractsP4451 =
         Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
@@ -5085,16 +5085,15 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
       (Opts.ContractsP4405 && Opts.CPlusPlus))
     Opts.Contracts = true;
   // P4451R2 is part of C++26: with contracts on, -std=c++26 and every later
-  // standard imply -fcontracts-p4451 unless -fno-contracts-p4451 turns it off
-  // (notadragon_wg21 DECISIONS.md E220 (2)).  Only the language mode does:
-  // -fcontracts with an earlier standard leaves it off.
+  // standard imply -fcontracts-p4451 unless -fno-contracts-p4451 turns it off.
+  // Only the language mode does: -fcontracts with an earlier standard leaves
+  // it off.
   if (Opts.Contracts && Opts.CPlusPlus26)
     Opts.ContractsP4451 =
         Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
   // C++29 adds P3097: with contracts on, -std=c++2d and every later standard
-  // imply -fcontracts-p3097 unless -fno-contracts-p3097 turns it off
-  // (notadragon_wg21 DECISIONS.md E222 (2)), again from the language mode
-  // alone.
+  // imply -fcontracts-p3097 unless -fno-contracts-p3097 turns it off, again
+  // from the language mode alone.
   if (Opts.Contracts && Opts.CPlusPlus29)
     Opts.ContractsP3097 =
         Args.hasFlag(OPT_fcontracts_p3097, OPT_fno_contracts_p3097, true);

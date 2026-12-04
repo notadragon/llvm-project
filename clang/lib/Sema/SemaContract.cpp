@@ -63,14 +63,14 @@ public:
     // holding the predicate, so an attribute that looks inside the statement
     // -- [[clang::nomerge]] looks for calls -- sees what the assertion will
     // hold.  An on-stack shell with no storage for its children was walked
-    // past its end there (CLANG-937).
+    // past its end there.
     Expr *StandIn = Cond ? Cond : S.BuildInvalidContractCondition(Loc, Loc);
     ContractStmt *Dummy = ContractStmt::Create(S.Context, CK, Loc, StandIn);
     // [dcl.attr.likelihood]: the likelihood attributes apply to labels and
     // statements, and this attribute-specifier-seq appertains to the
     // contract assertion, not to a statement (one written before
     // contract_assert does, and does not come here).  So they are ignored
-    // with a warning (notadragon_wg21 DECISIONS.md E236), as an attribute
+    // with a warning, as an attribute
     // that cannot apply is elsewhere.
     SmallVector<ParsedAttr *, 1> Likelihood;
     for (ParsedAttr &A : Attrs)
@@ -288,7 +288,7 @@ bool Sema::isReplaceableContractViolationHandler(const FunctionDecl *FD) {
   // function, whose parameter-type-list is exactly
   // (const std::contracts::contract_violation&).  A function of that name
   // with any other parameter list is an overload, a different function, and
-  // the name is not reserved (notadragon_wg21 DECISIONS.md E239, CLANG-958).
+  // the name is not reserved.
   if (FD->getNumParams() != 1 || FD->isVariadic())
     return false;
   QualType ParmTy = FD->getParamDecl(0)->getType();
@@ -321,7 +321,7 @@ void Sema::CheckContractViolationHandler(FunctionDecl *FD) {
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 2;
 
   // Its exception specification is free: noexcept and noexcept(false) are
-  // both a replacement (E239).
+  // both a replacement.
   QualType RetTy = FD->getReturnType();
   if (!RetTy->isVoidType())
     Diag(Loc, diag::err_contract_violation_handler_invalid) << 3;
@@ -2827,7 +2827,7 @@ Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType RetType,
         }
       }
       // Anything else it hides draws -Wshadow, as a structured binding's
-      // would (notadragon_wg21 DECISIONS.md E229, CLANG-955).
+      // would.
       if (PrevDecl && !New->isInvalidDecl())
         if (NamedDecl *Shadowed = getShadowedDeclaration(New, R))
           CheckShadow(New, Shadowed, R);
@@ -3092,10 +3092,9 @@ void Sema::CheckMergedFunctionContracts(FunctionDecl *FD) {
   // reachable from it; across translation units a diagnostic is required
   // only for declarations attached to a named module.  Declarations from
   // different module files merged into one entity are checked as in one
-  // translation unit wherever both have contracts (notadragon_wg21
-  // DECISIONS.md E233, CLANG-949): named modules, header units, global
-  // module fragments.  Two from the same module file were checked when it
-  // was built.
+  // translation unit wherever both have contracts: named modules, header
+  // units, global module fragments.  Two from the same module file were
+  // checked when it was built.
   if (!getLangOpts().Contracts || FD->isInvalidDecl() ||
       FD->getTemplatedKind() != FunctionDecl::TK_NonTemplate)
     return;
@@ -3438,7 +3437,7 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
 /// one -- may leave the parameter unnamed, where the declaration whose
 /// postcondition names it does not: then take the name from another
 /// declaration of FD, or of the template it was instantiated from
-/// (CLANG-640: the diagnostic printed "(null)").
+/// (rather than printing "(null)" in the diagnostic).
 static const IdentifierInfo *getParamNameForDiag(const FunctionDecl *FD,
                                                  unsigned Idx) {
   auto NameIn = [&](const FunctionDecl *D) -> const IdentifierInfo * {
@@ -3582,7 +3581,7 @@ struct PostconditionOdrUseVisitor : RecursiveASTVisitor<Derived> {
     // `(s.m, true)` does not odr-use `s` either.  A `->` operand is a prvalue,
     // which is evaluated, and a volatile member is loaded: the lvalue-to-
     // rvalue conversion wraps it, as it wraps a volatile parameter, so neither
-    // reaches here (CLANG-637).
+    // reaches here.
     if (auto *ME = dyn_cast<MemberExpr>(S))
       if (!ME->isArrow() && isa<FieldDecl>(ME->getMemberDecl()))
         return TraverseDiscardedValue(ME->getBase());
@@ -3870,7 +3869,7 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
                                             FunctionDecl *NewDecl) {
   // The contracts in effect, not OldDecl's own: a redeclaration that omits
   // them carries none, and the rule binds every declaration after the one
-  // that introduced them, however many come between (CLANG-924).
+  // that introduced them, however many come between.
   ContractSpecifierDecl *CSD = OldDecl->getContractsInEffect();
   if (!CSD || CSD->isInvalidDecl())
     return;
@@ -3889,7 +3888,7 @@ void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
         T.isConstQualified())
       continue;
     // The redeclaration may leave the parameter unnamed; then name it as the
-    // postcondition does (CLANG-640).
+    // postcondition does.
     const IdentifierInfo *Name =
         P->getIdentifier() ? P->getIdentifier() : Use.Parm->getIdentifier();
     Diag(P->getTypeSpecStartLoc(),
@@ -3997,7 +3996,7 @@ void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
     return;
 
   // [temp.deduct.guide]: a deduction guide is not a function, and its
-  // grammar has no function-contract-specifier-seq (CLANG-939).
+  // grammar has no function-contract-specifier-seq.
   if (isa<CXXDeductionGuideDecl>(FD)) {
     Diag(FD->getContracts()->getLocation(),
          diag::err_contract_on_deduction_guide);
@@ -4177,7 +4176,7 @@ void Sema::InstantiateContractSpecifier(
   // ([dcl.contract.func]), so an immediate invocation in them never makes the
   // function immediate-escalating ([expr.const]): one that is not a constant
   // expression is ill-formed, in a specialization as in a non-template
-  // function (DECISIONS.md E243).
+  // function.
   llvm::SaveAndRestore NotEscalating(
       currentEvaluationContext().InImmediateEscalatingFunctionContext, false);
   Sema::CXXThisScopeRAII ThisScope(
@@ -4272,7 +4271,7 @@ Sema::BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
 Expr *Sema::BuildInvalidContractCondition(SourceLocation Begin,
                                           SourceLocation End) {
   // ContractStmt requires a condition, and CreateRecoveryExpr makes none
-  // under -fno-recovery-ast (CLANG-942: the assertion in setCondition).
+  // under -fno-recovery-ast.
   ExprResult Recovery = CreateRecoveryExpr(Begin, End, {}, Context.BoolTy);
   if (Recovery.isUsable())
     return Recovery.get();
@@ -4376,7 +4375,7 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
 
   // A naked function has no prologue or epilogue in which a contract
   // assertion could be evaluated, and its parameters cannot be named
-  // outside inline assembly (CLANG-940).  Checked here, where the
+  // outside inline assembly.  Checked here, where the
   // declaration's attributes are known, for the declaration introducing the
   // contracts and for any later one that adds the attribute.
   if (const auto *NA = FD->getAttr<NakedAttr>()) {
@@ -4471,7 +4470,7 @@ struct RebuildFunctionContracts
   /// then reach code generation undeduced.  A local of a lambda in the
   /// predicate gets one in the copy of the lambda's call operator, being
   /// built now; kept, it would be a variable of the original lambda, which
-  /// the copy could name only by capturing it (CLANG-943).
+  /// the copy could name only by capturing it.
   Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
     auto *OldVar = dyn_cast<VarDecl>(D);
     if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
@@ -4900,7 +4899,7 @@ struct LambdaCaptureChecker : RecursiveASTVisitor<LambdaCaptureChecker> {
   DenseSet<const ValueDecl *> NamedOutsideContracts;
 
   // Within an unevaluated operand, where `this` is not odr-used and so
-  // captures nothing (CLANG-941).  A DeclRefExpr or MemberExpr says so
+  // captures nothing.  A DeclRefExpr or MemberExpr says so
   // itself (NOUR_Unevaluated); a CXXThisExpr does not.
   unsigned UnevaluatedDepth = 0;
 
@@ -5032,9 +5031,9 @@ public:
     // with a capture-default, odr-use or not -- a constant named without an
     // odr-use too, though Clang forms no capture for it.  Named only in
     // contract assertions, it is captured only for them, which is
-    // ill-formed as for any other capture (notadragon_wg21 DECISIONS.md
-    // E242, CLANG-959).  The body is visited without nested lambdas, so a
-    // reference to an enclosing variable here is one this lambda captures.
+    // ill-formed as for any other capture.  The body is visited without
+    // nested lambdas, so a reference to an enclosing variable here is one this
+    // lambda captures.
     // Judged on instantiation in a template, where whether the reference is
     // an odr-use can depend on the arguments.
     if (E->isNonOdrUse() != NOUR_None && E->refersToEnclosingVariableOrCapture() &&
@@ -5117,8 +5116,8 @@ void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
 
 bool Sema::isInPredicateWithUndeducedResultName(const Scope *S) const {
   // A by-copy capture of such a result name would give a non-dependent
-  // closure type a member of undeduced type (CLANG-921), and a generic
-  // lambda's call would be instantiated with it (CLANG-946).  Every lambda in
+  // closure type a member of undeduced type, and a generic
+  // lambda's call would be instantiated with it.  Every lambda in
   // the predicate is made dependent, whether or not it names the result
   // name: which it does is known only once the lambda is complete.
   for (; S; S = S->getParent()) {
@@ -5666,9 +5665,9 @@ void Sema::CheckContractAddressTaken(Expr *FullExpr) {
   }
 }
 
-// Contract violations found where an evaluation keeps its value (E226).
+// Contract violations found where an evaluation keeps its value.
 namespace {
-/// Sema's ASTContext::ContractReportContext (E226).
+/// Sema's ASTContext::ContractReportContext.
 class SemaContractReportContext final
     : public ASTContext::ContractReportContext {
   Sema &S;
@@ -5776,7 +5775,7 @@ void Sema::EmitKeptValueContractDiagnostics(
   // A contract violation in a constant evaluation that is part of a
   // declaration is always reported: never a substitution failure, never
   // suppressed, whether or not overload resolution then selects the
-  // candidate (E226).
+  // candidate.
   NonSFINAEContext NonSFINAE(*this);
   for (const PartialDiagnosticAt &D : Diags)
     Diag(D.first, D.second);

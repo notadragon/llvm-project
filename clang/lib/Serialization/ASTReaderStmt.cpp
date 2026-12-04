@@ -586,7 +586,7 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
                       DynProvideWeak, DynConfigured, Table);
   }
 
-  // The recorded predicate text and presumed location (CLANG-950).
+  // The recorded predicate text and presumed location.
   if (Record.readInt()) {
     std::string Text = Record.readString();
     std::string File = Record.readString();

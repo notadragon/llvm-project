@@ -267,7 +267,7 @@ public:
 /// What a contract-violation report tells the runtime beyond the kind, the
 /// semantic and the detection mode (CodeGenFunction::
 /// EmitCxaContractViolationCall): each later paper's part is a field of its
-/// own (as ContractStmtParts, DECISIONS.md E247).
+/// own (as in ContractStmtParts).
 struct ContractViolationCallExtras {
   // P3098: the violation is of a postcondition's captures (post_capture).
   bool IsPostCapture = false;
@@ -5195,7 +5195,7 @@ public:
   void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
 
   /// P3097: emit a virtual call to MD, a C-variadic member function, with
-  /// MD's contracts checked at the call site (DECISIONS.md K12): a wrapper
+  /// MD's contracts checked at the call site: a wrapper
   /// cannot pass the variadic arguments on.  ARGS are the evaluated call
   /// arguments; MD's parameters are bound to them for the checks, and
   /// CONTRACTTHIS is the object pointer the contracts see.
@@ -5207,7 +5207,7 @@ public:
                                        const CallExpr *CE,
                                        llvm::CallBase **CallOrInvoke);
 
-  /// P3097 (DECISIONS.md K8): a virtually dispatched call of DTOR, the
+  /// P3097: a virtually dispatched call of DTOR, the
   /// static type's destructor, evaluates DTOR's contracts around the call
   /// that EMITCALL emits, as for any virtual call; THIS is the object.
   void EmitVirtualDtorCallWithContracts(const CXXDestructorDecl *Dtor,

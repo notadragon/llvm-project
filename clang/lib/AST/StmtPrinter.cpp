@@ -2586,7 +2586,7 @@ void StmtPrinter::VisitLambdaExpr(LambdaExpr *Node) {
   }
 
   // The function contract specifiers, which a lambda may have with or
-  // without a parameter list (CLANG-947).
+  // without a parameter list.
   if (const ContractSpecifierDecl *Contracts =
           Node->getCallOperator()->getContracts())
     for (const ContractStmt *Contract : Contracts->contracts()) {

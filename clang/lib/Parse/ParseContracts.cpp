@@ -49,7 +49,7 @@ Parser::getContractKeyword(const Token &T) const {
 
   // pre and post are identifiers with special meaning in every C++ mode
   // with contracts enabled, as contract_assert is a keyword in every one
-  // (notadragon_wg21 DECISIONS.md E250): the grammar needs nothing from
+  //: the grammar needs nothing from
   // C++11.
   if (!getLangOpts().CPlusPlus || T.isNot(tok::identifier))
     return std::nullopt;
@@ -80,7 +80,7 @@ Parser::getContractKeyword(const Token &T) const {
 
 /// Contracts are a C++26 feature, so each use of a standard spelling --
 /// pre, post or contract_assert -- before C++26 (with -fcontracts) is an
-/// extension (notadragon_wg21 DECISIONS.md E228.5), diagnosed once per
+/// extension, diagnosed once per
 /// contract assertion as Clang does for the other C++26 features.  The
 /// reserved spellings __pre, __post and __contract_assert are this
 /// implementation's own (__contract_assert from C++11 on), and draw nothing.
@@ -189,8 +189,8 @@ bool Parser::LateParseAngleBracketedTokens(CachedTokens &Toks) {
 /// P4451: cache the assertion-control-specifier (P3400: the label) at '<'
 /// in \p Toks for the re-parse, which checks it where a label would be
 /// resolved.  Without the flag that gives it a meaning, diagnose it here
-/// instead, before anything wrong inside it (CLANG-648: a label with no '>'
-/// reported only the missing '>'), and drop its tokens once consumed, so the
+/// instead, before anything wrong inside it (a label with no '>' would
+/// report only the missing '>'), and drop its tokens once consumed, so the
 /// re-parse neither sees nor diagnoses it again.  It must still be consumed:
 /// leaving the cached token stream starting at '<' is what the re-parse
 /// cannot make sense of -- a late-parsed (member function) contract then
@@ -230,7 +230,7 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
 
   // A specifier that fails to cache before its predicate has been diagnosed
   // here; drop what was cached of it, or its replay would diagnose it a
-  // second time (CLANG-638).
+  // second time.
   const size_t Start = Toks.size();
   auto Fail = [&] {
     Toks.truncate(Start);
@@ -685,7 +685,7 @@ bool Parser::ParseContractAssertionControlSpecifier(ContractStmtParts &Parts) {
   // bury the real problem under unrelated parse errors.  Mirrors the P4283
   // requires-clause handling and GCC's "assertion-control labels require
   // %<-fcontracts-p3400%>".  The missing flag is diagnosed before anything
-  // wrong inside it (CLANG-648).  Not parsed as an expression, which would
+  // wrong inside it.  Not parsed as an expression, which would
   // report the names in it as undeclared on top of the missing flag;
   // skipped as the late-parse cache skips it.
   if (isTerminatingSpecifier()) {
@@ -797,7 +797,7 @@ bool Parser::ParseContractResultName(
     IsInvalid = true;
 
   // [[maybe_unused]] is what a result name is given in practice: it keeps
-  // -Wunused quiet about one the predicate does not use (E229).  It is
+  // -Wunused quiet about one the predicate does not use.  It is
   // applied here because the attribute's subject list, which the usual
   // processing checks, names no result name.  Anything else goes through
   // that processing, which diagnoses what does not apply to it.
@@ -938,7 +938,7 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   EnterExpressionEvaluationContext EC(
       Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
   // A precondition or postcondition is not the function-body: an immediate
-  // invocation in it never makes the function immediate-escalating (E243).
+  // invocation in it never makes the function immediate-escalating.
   Actions.currentEvaluationContext().InImmediateEscalatingFunctionContext =
       false;
 
@@ -1166,13 +1166,13 @@ void Parser::ParseLexedFunctionContracts(
   // late-parsed path, which is the one a member function's contracts actually
   // take.
   //
-  // Nor does a static member function ([expr.prim.this]/1, CLANG-922): with
+  // Nor does a static member function ([expr.prim.this]/1): with
   // no `this` scope, `this` and an implied member access in its predicates
   // draw the diagnostics its body would, and an unevaluated reference to a
   // non-static member stays valid.
   //
   // `this` is enabled in every C++ mode: a member function's contract may
-  // name it in C++98 too (E250), where no other part of a declaration can.
+  // name it in C++98 too, where no other part of a declaration can.
   std::optional<Sema::CXXThisScopeRAII> ThisScope;
   if ((ScopesToEnter & ContractEnterScopeKind::CES_CXXThis) &&
       !(Method && (Method->isExplicitObjectMemberFunction() ||

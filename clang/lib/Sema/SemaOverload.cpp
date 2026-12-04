@@ -397,7 +397,7 @@ static const Expr *IgnoreNarrowingConversion(ASTContext &Ctx,
 /// \param ContractDiags If given (a braced initializer's narrowing check), a
 ///        source whose only non-constant part is a contract predicate is a
 ///        constant, judged on its value; its contract violations are reported,
-///        the terminating ones as errors appended here (E225).
+///        the terminating ones as errors appended here.
 NarrowingKind StandardConversionSequence::getNarrowingKind(
     ASTContext &Ctx, const Expr *Converted, APValue &ConstantValue,
     QualType &ConstantType, bool IgnoreFloatToIntegralConversion,
@@ -6711,8 +6711,8 @@ static ExprResult BuildConvertedConstantExpression(Sema &S, Expr *From,
   QualType PreNarrowingType;
   // A source whose only non-constant part is a contract predicate is a
   // constant, judged on its value, and its contract violations are reported
-  // here (E225), so the semantic never decides whether a template argument
-  // narrows (E226).
+  // here, so the semantic never decides whether a template argument
+  // narrows.
   SmallVector<PartialDiagnosticAt, 2> ContractDiags;
   NarrowingKind NK = SCS->getNarrowingKind(
       S.Context, Result.get(), PreNarrowingValue, PreNarrowingType,
@@ -6840,7 +6840,7 @@ Sema::EvaluateConvertedConstantExpression(Expr *E, QualType T, APValue &Value,
     Kind = ConstantExprKind::Normal;
 
   // A contract violation neither makes an array bound non-constant (M9) nor
-  // fails a substitution (E226).
+  // fails a substitution.
   Eval.ContractViolationKeepsValue =
       CCE == CCEKind::ArrayBound || isSFINAEContext();
 

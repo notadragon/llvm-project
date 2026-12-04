@@ -2333,7 +2333,7 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
   // The paths below that declare the function consume its cached contracts;
   // the others abandon the declaration after an error, which stands for its
   // contracts too.  Drop what they leave, which has nothing to attach to and
-  // must not reach Declarator::clear (CLANG-638).
+  // must not reach Declarator::clear.
   llvm::scope_exit DropUnattachedContracts{
       [&] { D.getLateParsedContracts().clear(); }};
 

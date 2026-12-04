@@ -566,7 +566,7 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
     // goes through the contract wrapper, which evaluates the interface
     // contracts around the vtable dispatch.  A wrapper cannot pass variadic
     // arguments on, so for a variadic function the interface contracts are
-    // checked at the call site instead (DECISIONS.md K12).
+    // checked at the call site instead.
     // The P4405 analysis evaluations need no wrapper: they are at the call
     // (preconditions) and in MD's body.
     bool AnyActive =
