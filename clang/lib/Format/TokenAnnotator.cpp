@@ -706,6 +706,8 @@ private:
         !IsCppStructuredBinding && !InsideInlineASM && !CppArrayTemplates &&
         IsCpp && !IsCpp11AttributeSpecifier && !IsCSharpAttributeSpecifier &&
         Contexts.back().CanBeExpression && Left->isNot(TT_LambdaLSquare) &&
+        // P3098: a capture list after a label's '>' is no message send.
+        Left->isNot(TT_ContractCaptureLSquare) &&
         CurrentToken->isNoneOf(tok::l_brace, tok::r_square) &&
         // Do not consider '[' after a comma inside a braced initializer the
         // start of an ObjC method expression. In braced initializer lists,
@@ -5240,6 +5242,27 @@ TokenAnnotator::contractSpaceRequiredBefore(const FormatToken &Left,
   // The keyword and an attribute-specifier-seq.
   if (LeftIsKeyword && Right.is(TT_AttributeLSquare))
     return true;
+  // P3400/P4451: the predicate's '(' follows a label as it follows the
+  // keyword.
+  if (Right.is(TT_ContractLParen) && Left.is(TT_TemplateCloser) &&
+      Left.MatchingParen && Left.MatchingParen->Previous &&
+      Left.MatchingParen->Previous->isOneOf(TT_ContractSpecifierKeyword,
+                                            TT_ContractAssertKeyword)) {
+    return Style.SpaceBeforeParensOptions.AfterContractKeywords ||
+           spaceRequiredBeforeParens(Right);
+  }
+  // P3098: a capture list is set apart from the keyword and the predicate.
+  if (Right.is(TT_ContractCaptureLSquare) || Left.is(TT_ContractCaptureRSquare))
+    return true;
+  // P4283: so is a requires-clause, from what precedes it and from the
+  // predicate after it.  A parenthesized constraint follows `requires` as in
+  // any requires-clause.
+  if (Left.is(TT_ContractRequiresClause) && Right.is(tok::l_paren)) {
+    return Style.SpaceBeforeParensOptions.AfterRequiresInClause ||
+           spaceRequiredBeforeParens(Right);
+  }
+  if (Right.isOneOf(TT_ContractRequiresClause, TT_ContractLParen))
+    return true;
   return std::nullopt;
 }
 
@@ -6545,6 +6568,12 @@ bool TokenAnnotator::canBreakBefore(const AnnotatedLine &Line,
       return true;
     if (Left.isOneOf(TT_ContractSpecifierKeyword, TT_ContractAssertKeyword) ||
         Right.is(TT_ContractLParen)) {
+      return false;
+    }
+    // P3098, P4283: nor around a capture list or a requires-clause's
+    // keyword.
+    if (Right.isOneOf(TT_ContractCaptureLSquare, TT_ContractRequiresClause) ||
+        Left.isOneOf(TT_ContractCaptureRSquare, TT_ContractRequiresClause)) {
       return false;
     }
   }
