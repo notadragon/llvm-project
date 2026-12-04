@@ -777,6 +777,47 @@ void CodeGenFunction::EmitAsanPrologueOrEpilogue(bool Prologue) {
   }
 }
 
+bool CodeGenFunction::completeDestructorRunsBody(
+    const CXXDestructorDecl *Dtor) {
+  if (isa_and_nonnull<CXXTryStmt>(Dtor->getBody()))
+    return true;
+  // Contracts: a destructor's postconditions are evaluated after every
+  // subobject, virtual bases included, is destroyed ([expr.call]); the
+  // base-object variant destroys no virtual base, so it cannot evaluate them
+  // for a complete object.  The complete-object variant then runs the body
+  // and evaluates the contract assertions itself.
+  return Dtor->getParent()->getNumVBases() &&
+         !Dtor->postconditions().empty();
+}
+
+bool CodeGenFunction::structorVariantDelegates() const {
+  // Only the function being generated; another function's contracts emitted
+  // here (a call-site check) are not affected.
+  if (!CurCodeDecl || CurCodeDecl != CurGD.getDecl())
+    return false;
+  // As EmitDestructorBody: the deleting variants call the complete one, and
+  // the complete one calls the base one unless the body is a
+  // function-try-block.
+  if (const auto *Dtor = dyn_cast<CXXDestructorDecl>(CurGD.getDecl())) {
+    switch (CurGD.getDtorType()) {
+    case Dtor_Deleting:
+    case Dtor_VectorDeleting:
+      return true;
+    case Dtor_Complete:
+      return !completeDestructorRunsBody(Dtor);
+    default:
+      return false;
+    }
+  }
+  // As EmitConstructorBody: the complete variant calls the base one when
+  // delegation is valid.
+  if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(CurGD.getDecl()))
+    return CurGD.getCtorType() == Ctor_Complete &&
+           IsConstructorDelegationValid(Ctor) &&
+           CGM.getTarget().getCXXABI().hasConstructorVariants();
+  return false;
+}
+
 /// EmitConstructorBody - Emits the body of the current constructor.
 void CodeGenFunction::EmitConstructorBody(FunctionArgList &Args) {
   EmitAsanPrologueOrEpilogue(true);
@@ -816,6 +857,24 @@ void CodeGenFunction::EmitConstructorBody(FunctionArgList &Args) {
   // Emit the constructor prologue, i.e. the base and member
   // initializers.
   EmitCtorPrologue(Ctor, CtorType, Args);
+
+  // A union's copy or move constructor is otherwise replaced by a copy of the
+  // object representation at the call, which the AST does not model.  Once
+  // defaulted on a later declaration with contracts it is called, so that
+  // they are evaluated, and makes that copy itself, between its preconditions
+  // and its postconditions.
+  if (Ctor->getParent()->isUnion() && Ctor->isDefaulted() &&
+      Ctor->isCopyOrMoveConstructor() && Ctor->hasContractsInEffect()) {
+    const VarDecl *SrcVD =
+        Args[CGM.getCXXABI().getSrcArgforCopyCtor(Ctor, Args)];
+    QualType SrcTy = Ctor->getParamDecl(0)->getType().getNonReferenceType();
+    Address Src = makeNaturalAddressForPointer(
+        Builder.CreateLoad(GetAddrOfLocalVar(SrcVD)), SrcTy);
+    CanQualType DestTy = getContext().getCanonicalTagType(Ctor->getParent());
+    EmitAggregateCopyCtor(MakeAddrLValue(LoadCXXThisAddress(), DestTy),
+                          MakeAddrLValue(Src, SrcTy),
+                          AggValueSlot::DoesNotOverlap);
+  }
 
   // Emit the body of the statement.
   if (IsTryBody)
@@ -1456,6 +1515,19 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
   // If the body is a function-try-block, enter the try before
   // anything else.
   bool isTryBody = isa_and_nonnull<CXXTryStmt>(Body);
+  // Contracts: a function-try-block does not cover the preconditions
+  // ([expr.call]: they precede the function body), so they are evaluated
+  // here, ahead of it, with the vtable pointers and the subobjects' EH
+  // cleanups the body's own come too late to provide (as below).
+  if (isTryBody && !structorVariantDelegates() &&
+      !Dtor->preconditions().empty()) {
+    RunCleanupsScope PreconditionScope(*this);
+    pushSubobjectEHCleanups(Dtor->getParent(), DtorType == Dtor_Complete);
+    if (!CodeGenUtils::canSkipVTablePointerInitialization(getContext(), Dtor))
+      InitializeVTablePointers(Dtor->getParent());
+    EmitDestructorPreconditions(Dtor);
+    PreconditionScope.ForceCleanup();
+  }
   if (isTryBody)
     EnterCXXTryStmt(*cast<CXXTryStmt>(Body), true);
   EmitAsanPrologueOrEpilogue(false);
@@ -1485,7 +1557,10 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
     // Enter the cleanup scopes for virtual bases.
     EnterDtorCleanups(Dtor, Dtor_Complete);
 
-    if (!isTryBody) {
+    // (Not initialized here: the case below is entered by a fallthrough.)
+    bool DelegateToBase;
+    DelegateToBase = !completeDestructorRunsBody(Dtor);
+    if (DelegateToBase) {
       QualType ThisTy = Dtor->getFunctionObjectParameterType();
       EmitCXXDestructorCall(Dtor, Dtor_Base, /*ForVirtualBase=*/false,
                             /*Delegating=*/false, LoadCXXThisAddress(), ThisTy);
@@ -1510,6 +1585,12 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
         CXXThisValue = Builder.CreateLaunderInvariantGroup(LoadCXXThis());
       InitializeVTablePointers(Dtor->getParent());
     }
+
+    // Contracts: the preconditions see the class's own final overriders
+    // ([class.cdtor]), and a violation handler exiting via an exception
+    // destroys the subobjects ([except.ctor]) through the cleanups above.
+    if (!isTryBody)
+      EmitDestructorPreconditions(Dtor);
 
     if (isTryBody)
       EmitStmt(cast<CXXTryStmt>(Body)->getTryBlock());
@@ -2545,6 +2626,62 @@ void CodeGenFunction::EmitDelegatingCXXConstructorCall(
     EHStack.pushCleanup<CallDelegatingCtorDtor>(
         EHCleanup, ClassDecl->getDestructor(), ThisPtr, Type);
   }
+}
+
+void CodeGenFunction::EmitDestructorPreconditions(
+    const CXXDestructorDecl *Dtor) {
+  if (!Dtor->hasContractsInEffect() || structorVariantDelegates())
+    return;
+  for (ContractStmt *CS : Dtor->preconditions())
+    EmitStmt(CS);
+}
+
+void CodeGenFunction::pushSubobjectEHCleanups(const CXXRecordDecl *RD,
+                                              bool ForCompleteObject) {
+  // As EnterDtorCleanups, EH-only and without the sanitizer poisoning.
+  if (!getLangOpts().Exceptions || RD->isUnion())
+    return;
+  if (ForCompleteObject)
+    for (const CXXBaseSpecifier &Base : RD->vbases()) {
+      const auto *BaseDecl = Base.getType()->castAsCXXRecordDecl();
+      if (!BaseDecl->hasTrivialDestructor())
+        EHStack.pushCleanup<CallBaseDtor>(EHCleanup, BaseDecl,
+                                          /*BaseIsVirtual=*/true);
+    }
+  for (const CXXBaseSpecifier &Base : RD->bases()) {
+    if (Base.isVirtual())
+      continue;
+    const auto *BaseDecl = Base.getType()->castAsCXXRecordDecl();
+    if (!BaseDecl->hasTrivialDestructor())
+      EHStack.pushCleanup<CallBaseDtor>(EHCleanup, BaseDecl,
+                                        /*BaseIsVirtual=*/false);
+  }
+  for (const FieldDecl *Field : RD->fields()) {
+    QualType::DestructionKind DtorKind = Field->getType().isDestructedType();
+    if (!DtorKind || !needsEHCleanup(DtorKind))
+      continue;
+    // Anonymous union members do not have their destructors called.
+    const RecordType *RT = Field->getType()->getAsUnionType();
+    if (RT && RT->getDecl()->isAnonymousStructOrUnion())
+      continue;
+    EHStack.pushCleanup<DestroyField>(EHCleanup, Field, getDestroyer(DtorKind),
+                                      /*useEHCleanupForArray=*/true);
+  }
+}
+
+void CodeGenFunction::pushConstructorPostconditionEHCleanups(
+    const CXXConstructorDecl *Ctor, CXXCtorType Type) {
+  const CXXRecordDecl *RD = Ctor->getParent();
+  if (!Ctor->isDelegatingConstructor()) {
+    pushSubobjectEHCleanups(RD, Type == Ctor_Complete);
+    return;
+  }
+  // As EmitDelegatingCXXConstructorCall: the target constructor completed the
+  // object, so its destructor is invoked ([except.ctor]).
+  if (getLangOpts().Exceptions && !RD->hasTrivialDestructor())
+    EHStack.pushCleanup<CallDelegatingCtorDtor>(
+        EHCleanup, RD->getDestructor(), LoadCXXThisAddress(),
+        Type == Ctor_Complete ? Dtor_Complete : Dtor_Base);
 }
 
 void CodeGenFunction::EmitCXXDestructorCall(const CXXDestructorDecl *DD,

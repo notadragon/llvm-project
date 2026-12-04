@@ -33,10 +33,13 @@
 #include "clang/Basic/Builtins.h"
 #include "clang/Basic/CodeGenOptions.h"
 #include "clang/Basic/DiagnosticFrontend.h"
+#include "clang/Basic/SourceManager.h"
 #include "clang/Basic/TargetBuiltins.h"
 #include "clang/Basic/TargetInfo.h"
 #include "clang/CodeGen/CGFunctionInfo.h"
 #include "clang/CodeGenUtils/FunctionUtils.h"
+#include "clang/Frontend/FrontendDiagnostic.h"
+#include "clang/Lex/Lexer.h"
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/ADT/StringExtras.h"
@@ -480,6 +483,7 @@ void CodeGenFunction::FinishFunction(SourceLocation EndLoc) {
     }
   }
 
+  EmitIfUsed(*this, GetSharedContractViolationTrapBlock(false));
   EmitIfUsed(*this, EHResumeBlock);
   EmitIfUsed(*this, TerminateLandingPad);
   EmitIfUsed(*this, TerminateHandler);
@@ -745,6 +749,51 @@ static llvm::Constant *getPrologueSignature(CodeGenModule &CGM,
     if (!MD->isStatic())
       return nullptr;
   return CGM.getTargetCodeGenInfo().getUBSanFunctionSignature(CGM);
+}
+
+namespace {
+/// Destroys the returned object when an exception escapes the function after
+/// that object has been initialized -- [except.ctor]/2.  The object lives in
+/// the caller's storage, so no scope cleanup of the callee's covers it.
+///
+/// Only fires once the object exists, which LiveFlag records; before the
+/// return statement runs there is nothing to destroy, and a named return value
+/// is still owned by its own variable's cleanup.
+struct DestroyReturnValueOnUnwind final : EHScopeStack::Cleanup {
+  Address Loc;
+  QualType Ty;
+  llvm::Value *LiveFlag;
+
+  DestroyReturnValueOnUnwind(Address loc, QualType ty, llvm::Value *liveFlag)
+      : Loc(loc), Ty(ty), LiveFlag(liveFlag) {}
+
+  void Emit(CodeGenFunction &CGF, Flags flags) override {
+    llvm::BasicBlock *RunBB = CGF.createBasicBlock("retval.destroy");
+    llvm::BasicBlock *DoneBB = CGF.createBasicBlock("retval.live.done");
+
+    llvm::Value *Live = CGF.Builder.CreateFlagLoad(LiveFlag, "retval.live");
+    CGF.Builder.CreateCondBr(Live, RunBB, DoneBB);
+
+    CGF.EmitBlock(RunBB);
+    CodeGenFunction::destroyCXXObject(CGF, Loc, Ty);
+    CGF.EmitBranch(DoneBB);
+
+    CGF.EmitBlock(DoneBB);
+  }
+};
+} // namespace
+
+llvm::Value *
+CodeGenFunction::EmitPostContractsWithRetvalCleanup(llvm::Value *RV) {
+  if (!ReturnValueLiveFlag)
+    return EmitPostContracts(RV);
+
+  RunCleanupsScope Scope(*this);
+  EHStack.pushCleanup<DestroyReturnValueOnUnwind>(EHCleanup, ReturnValue,
+                                                  FnRetTy, ReturnValueLiveFlag);
+  RV = EmitPostContracts(RV);
+  Scope.ForceCleanup();
+  return RV;
 }
 
 void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
@@ -1308,6 +1357,54 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
 
   PrologueCleanupDepth = EHStack.stable_begin();
 
+  // A postcondition is checked after the returned object has been initialized
+  // ([stmt.return]/5), so a violation handler that throws unwinds past a live
+  // object in the caller's storage that no scope cleanup of ours covers.
+  // Record whether that object exists, so EmitPostContractsWithRetvalCleanup
+  // can destroy it.  The analogue of GCC's current_retval_sentinel.
+  //
+  // Only the flag is created here, not a cleanup.  A cleanup live across the
+  // body would make EHScopeStack::requiresLandingPad() true from function
+  // entry -- it skips only lifetime markers, not cleanups that are provably
+  // inactive -- turning every potentially-throwing call in the function into
+  // an invoke with a landing pad, to run a cleanup whose flag is still false
+  // there.  The cleanup this flag guards is pushed in the epilogue instead,
+  // after the body is emitted, where it costs nothing.
+  //
+  // Gated on the function actually having a postcondition, so nothing changes
+  // for code that has none.  That deliberately leaves the wider
+  // [except.ctor]/2 case unfixed -- an ordinary local's destructor throwing
+  // after the returned object was initialized, with no contracts involved,
+  // which Clang has never handled.  Fixing that needs the cleanup live across
+  // the body, so it needs the landing-pad cost dealt with first (gate on the
+  // body containing a potentially-throwing destructor, as GCC does).  Tracked
+  // separately; it is a core-language bug, not a contracts one.
+  //
+  // Skipped for a thunk or an implicitly-generated forwarding body (a
+  // lambda's static __invoke, say): those have no return statement of their
+  // own to set the flag.
+  if (getLangOpts().Exceptions && ReturnValue.isValid() &&
+      !RetTy->isVoidType() && !CurFuncIsThunk && CurCodeDecl &&
+      !CurCodeDecl->isImplicit()) {
+    const auto *ContractFD = dyn_cast<FunctionDecl>(CurCodeDecl);
+    bool HasPostcondition = false;
+    if (ContractFD)
+      for (const auto *CS : ContractFD->contracts())
+        if (CS->getContractKind() == ContractKind::Post)
+          HasPostcondition = true;
+
+    if (HasPostcondition)
+      if (const auto *RD = RetTy->getAsCXXRecordDecl())
+        if (RD->hasDefinition() && !RD->hasTrivialDestructor()) {
+          llvm::Value *Zero = Builder.getFalse();
+          RawAddress Flag = CreateTempAlloca(Zero->getType(), CharUnits::One(),
+                                             "retval.live");
+          EnsureInsertPoint();
+          Builder.CreateStore(Zero, Flag);
+          ReturnValueLiveFlag = Flag.getPointer();
+        }
+  }
+
   // Emit OpenMP specific initialization of the device functions.
   if (getLangOpts().OpenMP && CurCodeDecl)
     CGM.getOpenMPRuntime().emitFunctionProlog(*this, CurCodeDecl);
@@ -1320,6 +1417,11 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
   }
 
   EmitFunctionProlog(*CurFnInfo, CurFn, Args);
+
+  // The function's contract assertions may name another declaration's
+  // parameters.
+  if (FD)
+    MapContractParameters(FD);
 
   if (const CXXMethodDecl *MD = dyn_cast_if_present<CXXMethodDecl>(D);
       MD && !MD->isStatic()) {
@@ -1504,6 +1606,31 @@ QualType CodeGenFunction::BuildFunctionArgList(GlobalDecl GD,
   return ResTy;
 }
 
+namespace {
+// The postconditions are evaluated before the cleanups the prologue pushed:
+// the destruction of the parameters the callee destroys ([expr.call]; a
+// [[clang::trivial_abi]] class), and of any other object the prologue
+// creates. Their cleanups are already on the EHScopeStack by the time the
+// prologue finishes. Pushing this cleanup right after them means it runs
+// (LIFO) before them on every normal exit path -- explicit return, implicit
+// fallthrough, or an early return buried in the body -- without
+// restructuring FinishFunction/EmitFunctionEpilog, which only runs once they
+// have run. Being normal-only, it does not run during exceptional unwinding
+// (the body-throws path must destroy them without evaluating predicates).
+struct EmitPendingPostContracts final : EHScopeStack::Cleanup {
+  void Emit(CodeGenFunction &CGF, Flags flags) override {
+    const auto *FD = dyn_cast_or_null<FunctionDecl>(CGF.CurCodeDecl);
+    llvm::Value *RV = nullptr;
+    if (FD && CGF.ReturnValue.isValid() &&
+        !CodeGenFunction::hasAggregateEvaluationKind(FD->getReturnType()))
+      RV = CGF.Builder.CreateLoad(CGF.ReturnValue);
+    // As the plain epilogue does: the returned object is live, and a handler
+    // that throws must destroy it ([except.ctor]/2).
+    CGF.EmitPostContractsWithRetvalCleanup(RV);
+  }
+};
+} // end anonymous namespace
+
 void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
                                    const CGFunctionInfo &FnInfo) {
   assert(Fn && "generating code for null Function");
@@ -1593,16 +1720,32 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   // Emit the standard function prologue.
   StartFunction(GD, ResTy, Fn, FnInfo, Args, Loc, BodyRange.getBegin());
 
-  // Not yet implemented: no code is generated for a function's contract
-  // assertions yet, so a function that has any is rejected rather than
-  // compiled without them.  A specialization whose contracts are not
-  // instantiated yet has them on its pattern.
-  const FunctionDecl *ContractFD = FD;
-  if (!FD->hasContractsInEffect())
-    if (const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern())
-      ContractFD = Pattern;
-  for (const ContractStmt *CS : ContractFD->contracts())
-    CGM.ErrorUnsupported(CS, "contract assertion");
+  // Emit the preconditions in lexical order.  A constructor or destructor
+  // variant that delegates to another evaluates none of them: the variant
+  // running the body does.
+  if (FD->hasContractsInEffect() && !structorVariantDelegates()) {
+    // Whether postcondition evaluation must be ordered ahead of cleanups the
+    // prologue pushed (EmitPendingPostContracts above).
+    bool PostsBeforePrologueCleanups = false;
+    for (auto *CS : FD->contracts()) {
+      if (CS->getContractKind() == ContractKind::Pre) {
+        // A destructor's come later (EmitDestructorPreconditions).
+        if (!isa<CXXDestructorDecl>(FD))
+          EmitStmt(CS);
+      }
+    }
+    // Ahead of the parameters' destruction ([expr.call]) when the callee
+    // destroys them -- a [[clang::trivial_abi]] class -- whose cleanups the
+    // prologue has pushed.
+    if (!FD->postconditions().empty() &&
+        EHStack.stable_begin() != PrologueCleanupDepth &&
+        !EHStack.containsOnlyNoopCleanups(PrologueCleanupDepth))
+      PostsBeforePrologueCleanups = true;
+    if (PostsBeforePrologueCleanups) {
+      EHStack.pushCleanup<EmitPendingPostContracts>(NormalCleanup);
+      PostContractsHandledByPrologueCleanup = true;
+    }
+  }
 
   // Save parameters for coroutine function.
   if (Body && isa_and_nonnull<CoroutineBodyStmt>(Body))
@@ -1714,6 +1857,15 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
                                   Identifier, {}, /*local=*/true);
     Fn->setPersonalityFn(cast<llvm::Constant>(PersonalityRoutine.getCallee()));
   }
+
+  // Contracts: another translation unit's copy of a function may evaluate
+  // its contract assertions with other semantics ([basic.contract.eval]), and
+  // one of them may call a violation handler that throws where this copy
+  // calls none.  So when the program may use another TU's definition
+  // (linkonce_odr, weak_odr, available_externally, weak), what this body
+  // shows about throwing must not reach the callers: no nounwind from it.
+  if (CurFnHoldsUnsettledContract && !CurFn->hasExactDefinition())
+    return;
 
   // If we haven't marked the function nothrow through other means, do
   // a quick pass now to see if we can.

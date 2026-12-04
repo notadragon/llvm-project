@@ -923,6 +923,10 @@ void CodeGenFunction::EmitCoroutineBody(const CoroutineBodyStmt &S) {
   auto &TI = CGM.getContext().getTargetInfo();
   unsigned NewAlign = TI.getNewAlign() / TI.getCharWidth();
 
+  // Contracts: a precondition whose evaluation may throw has a landing pad
+  // ahead of the coroutine state, which creates the exception slots there.
+  bool EHSlotsBeforeCoroBegin = ExceptionSlot || EHSelectorSlot;
+
   auto *EntryBB = Builder.GetInsertBlock();
   auto *AllocBB = createBasicBlock("coro.alloc");
   auto *InitBB = createBasicBlock("coro.init");
@@ -1113,6 +1117,17 @@ void CodeGenFunction::EmitCoroutineBody(const CoroutineBodyStmt &S) {
     // shouldn't change the AST.
     Ret->setRetValue(PreviousRetValue);
   }
+  // Contracts: keep slots used before llvm.coro.begin out of the coroutine
+  // frame.  CoroSplit would otherwise copy the ramp's slot into the frame at
+  // coro.begin, a landing pad after it (the promise constructor's) would
+  // write the frame's copy, and the resume of the exception would read the
+  // ramp's stale slot.  Neither slot is live across a suspend point.
+  if (EHSlotsBeforeCoroBegin)
+    for (llvm::Value *Slot : {ExceptionSlot, (llvm::Value *)EHSelectorSlot})
+      if (auto *AI = dyn_cast_or_null<llvm::AllocaInst>(Slot))
+        AI->setMetadata(llvm::LLVMContext::MD_coro_outside_frame,
+                        llvm::MDNode::get(CGM.getLLVMContext(), {}));
+
   // LLVM require the frontend to mark the coroutine.
   CurFn->setPresplitCoroutine();
 
