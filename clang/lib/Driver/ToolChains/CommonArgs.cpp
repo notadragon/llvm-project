@@ -1060,6 +1060,7 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
           {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
           // P4298
           {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
+          // P4299 is C-only (-fcontracts-p4299), so it is not here.
           // P4405
           {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
           // P4451
@@ -1069,6 +1070,20 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
     if (Args.hasFlag(Pos, Neg, false))
       return true;
   return false;
+}
+
+bool tools::wantsCContracts(const ArgList &Args) {
+  if (Arg *A = Args.getLastArg(options::OPT_fcontracts_p4299,
+                               options::OPT_fno_contracts_p4299))
+    return A->getOption().matches(options::OPT_fcontracts_p4299);
+  return Args.hasFlag(options::OPT_fcontracts_p3100,
+                      options::OPT_fno_contracts_p3100, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p3850,
+                      options::OPT_fno_contracts_p3850, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p4298,
+                      options::OPT_fno_contracts_p4298, false) ||
+         Args.hasFlag(options::OPT_fcontracts_p4405,
+                      options::OPT_fno_contracts_p4405, false);
 }
 
 bool tools::hasContractsPaperFlag(const ArgList &Args, OptSpecifier Pos,
@@ -1105,6 +1120,9 @@ bool tools::needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
   // leaving the option unclaimed there lets it draw the usual "argument
   // unused" warning, as the compile step does.
   if (linksCxxOrUnknownInput(JA) && wantsCxxContracts(Args))
+    return true;
+  // P4299: C contracts.
+  if (wantsCContracts(Args))
     return true;
   return false;
 }

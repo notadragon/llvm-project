@@ -251,6 +251,27 @@ _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(pre)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(assert)
 _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post_capture)
+// P4299: the dispatch primitives and the check helpers of the C runtime
+// (libcontracts), which C translation units call; the C++ runtime provides
+// them too, for programs that mix C and C++ and link only the C++ runtime.
+_LIBCPP_CONTRACTS_RUNTIME_VIS void
+__contract_dispatch_core(const __cxxabiv1::__cxa_contract_data_block* __chain, __UINT8_TYPE__ __semantic);
+_LIBCPP_CONTRACTS_RUNTIME_VIS void __contract_dispatch_core_noexcept(
+    const __cxxabiv1::__cxa_contract_data_block* __chain, __UINT8_TYPE__ __semantic) noexcept;
+_LIBCPP_CONTRACTS_RUNTIME_VIS void
+__dispatch_with_override_core(void* __data, __UINT8_TYPE__ __kind, __UINT8_TYPE__ __semantic, __UINT8_TYPE__ __mode);
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_enforce(
+    const char* __comment, const char* __file, const char* __func, unsigned __line, unsigned char __kind);
+_LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_observe(
+    const char* __comment, const char* __file, const char* __func, unsigned __line, unsigned char __kind);
+_LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_noexcept(
+    const char* __comment,
+    const char* __file,
+    const char* __func,
+    unsigned __line,
+    unsigned char __kind,
+    unsigned char __semantic);
+
 } // extern "C"
 
 #endif // _LIBCPP_CONTRACTS_ABI_H

@@ -297,6 +297,7 @@ PUNCTUATOR(greatergreatergreater, ">>>")
 //   KEYCONTRACTS - This is a keyword in C++26 and later, and in any C++
 //                  mode if support for C++ contracts is enabled
 //   KEYCONTRACTSP3400 - This is a keyword if -fcontracts-p3400 is enabled
+//   KEYCONTRACTSP4299 - This is a keyword if -fcontracts-p4299 is enabled
 //   BOOLSUPPORT - This is a keyword if 'bool' is a built-in type
 //   HALFSUPPORT - This is a keyword if 'half' is a built-in type
 //   WCHARSUPPORT - This is a keyword if 'wchar_t' is a built-in type
@@ -443,6 +444,11 @@ CXX20_KEYWORD(requires              , 0)
 KEYWORD(contract_assert             , KEYCONTRACTS)
 ALIAS("__contract_assert"        , contract_assert      , KEYCXX11)
 KEYWORD(contract_control            , KEYCONTRACTSP3400)
+
+// C contracts keywords (P4299)
+KEYWORD(_Pre                        , KEYCONTRACTSP4299)
+KEYWORD(_Post                       , KEYCONTRACTSP4299)
+KEYWORD(_ContractAssert             , KEYCONTRACTSP4299)
 
 // Not a CXX20_KEYWORD because it is disabled by -fno-char8_t.
 KEYWORD(char8_t                     , CHAR8SUPPORT)
