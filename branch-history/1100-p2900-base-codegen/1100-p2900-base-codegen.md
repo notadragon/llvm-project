@@ -51,7 +51,12 @@ epilogue and leave its `ret` using a value from the erased block (the test,
 new declaration kinds: a contract specifier and a result name never appear
 in a declaration statement, and a postcondition capture is emitted as the
 local variable it is.  `CGDebugInfo` needs nothing (`codegen-debug-info.cpp`,
-also `1170`'s).  `GetAddrOfUnnamedGlobalConstantDecl` gains a name
+also `1170`'s).  The epilogue emits the postconditions with debug info
+disabled, since the function's lexical scopes may have ended, but each
+check is given its postcondition's location in the function's subprogram,
+so a debugger stepping into a violated postcondition lands on the
+`post(...)` rather than the `return`
+(`codegen-postcondition-debug-location.cpp`).  `GetAddrOfUnnamedGlobalConstantDecl` gains a name
 parameter, defaulted to the old `.constant`; its one other caller, naming the
 violation object, is `1170`'s -- the declaration's hunk also carries
 `checkContractCodeGenABI`, so it cannot be divided.
@@ -213,6 +218,7 @@ configuration to ignore, since the options that configure it are
 - clang/test/Contracts/dtor-pre-virtual-call-vptr-codegen.cpp : *
 - clang/test/Contracts/codegen-microsoft-abi.cpp : *
 - clang/test/Contracts/codegen-darwin.cpp : *
+- clang/test/Contracts/codegen-postcondition-debug-location.cpp : *
 - clang/test/Contracts/matrix-notional-codegen-ignore*.cpp : *
 - clang/test/Contracts/matrix-notional-codegen-O2-ignore*.cpp : *
 - clang/test/Contracts/matrix-notional-codegen-quick-enforce*.cpp : *

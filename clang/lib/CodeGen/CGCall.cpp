@@ -4742,6 +4742,16 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
   // back on.
   bool SavedDisableDebugInfo = DisableDebugInfo;
   disableDebugInfo();
+  // Each check carries the location of its own postcondition, not that of
+  // the return, so that a debugger stepping into a violated postcondition
+  // lands on it.  Debug info is disabled above (the epilogue may run after
+  // the function's lexical scopes have ended), so set the location directly,
+  // in the function's own scope.
+  llvm::DebugLoc SavedDebugLoc = Builder.getCurrentDebugLocation();
+  llvm::DISubprogram *PostScope =
+      !SavedDisableDebugInfo && CGM.getModuleDebugInfo() && CurFn
+          ? CurFn->getSubprogram()
+          : nullptr;
   // Contracts: a violation handler exiting via an exception from a
   // constructor's postcondition destroys the constructed subobjects
   // ([except.ctor]), whose own cleanups are gone by now.
@@ -4750,6 +4760,17 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
       Ctor && CurCodeDecl == CurGD.getDecl())
     pushConstructorPostconditionEHCleanups(Ctor, CurGD.getCtorType());
   for (auto *CA : FD->postconditions()) {
+    if (PostScope) {
+      PresumedLoc PLoc = getContext()
+                             .getFullLoc(CA->getBeginLoc())
+                             .getExpansionLoc()
+                             .getPresumedLoc();
+      if (PLoc.isValid())
+        Builder.SetCurrentDebugLocation(llvm::DILocation::get(
+            getLLVMContext(), PLoc.getLine(),
+            CGM.getCodeGenOpts().DebugColumnInfo ? PLoc.getColumn() : 0,
+            PostScope));
+    }
     // P3098: a postcondition whose capture construction threw under
     // 'observe' must have its predicate skipped entirely, not evaluated
     // against a partially/un-constructed capture.
@@ -4768,6 +4789,8 @@ llvm::Value *CodeGenFunction::EmitPostContracts(llvm::Value *RV) {
     EmitStmt(CA);
   }
   SubobjectCleanups.ForceCleanup();
+  if (PostScope)
+    Builder.SetCurrentDebugLocation(SavedDebugLoc);
   DisableDebugInfo = SavedDisableDebugInfo;
 
   // The result binding names the return slot -- OVEBind above bound it to

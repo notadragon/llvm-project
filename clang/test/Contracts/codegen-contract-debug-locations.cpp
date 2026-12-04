@@ -10,8 +10,8 @@
 // The check of a precondition, and its call of the violation handler, carry
 // the source location of the assertion, so that stepping through a function
 // goes from the precondition to the body; the body keeps its own.  A
-// postcondition is checked in the function's epilogue, at the location of
-// the return.  Inlining a function with contracts (-O2) leaves no debug
+// postcondition's check, in the epilogue, carries its own location, not the
+// return's.  Inlining a function with contracts (-O2) leaves no debug
 // location attached to the wrong subprogram (the module verifies).
 
 int work(int);
@@ -35,8 +35,12 @@ int g(const int x) { return inlined(x); }
 // CHECK: contract.violation:
 // CHECK-NEXT: call void @{{.*}}, !dbg ![[PRE]]
 // CHECK: call {{.*}} @_Z4worki({{.*}}, !dbg ![[BODY:[0-9]+]]
-// CHECK: br i1 %{{.*}}, label %contract.end{{.*}}, label %contract.violation{{.*}}, !dbg ![[RET:[0-9]+]]
+// CHECK: br i1 %{{.*}}, label %contract.end{{.*}}, label %contract.violation{{.*}}, !dbg ![[POST:[0-9]+]]
+// CHECK: contract.violation{{[0-9]+}}:
+// CHECK-NEXT: call void @{{.*}}, !dbg ![[POST]]
+// CHECK: ret i32 %{{.*}}, !dbg ![[RET:[0-9]+]]
 //
 // CHECK-DAG: ![[PRE]] = !DILocation(line: 26, column: 5,
 // CHECK-DAG: ![[BODY]] = !DILocation(line: 29, column: 10,
+// CHECK-DAG: ![[POST]] = !DILocation(line: 27, column: 5,
 // CHECK-DAG: ![[RET]] = !DILocation(line: 29, column: 3,
