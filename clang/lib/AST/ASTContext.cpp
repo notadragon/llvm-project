@@ -68,6 +68,7 @@
 #include "clang/Basic/TargetInfo.h"
 #include "clang/Basic/XRayLists.h"
 #include "clang/Lex/MacroInfo.h"
+#include "clang/Lex/Preprocessor.h"
 #include "llvm/ADT/APFixedPoint.h"
 #include "llvm/ADT/APInt.h"
 #include "llvm/ADT/APSInt.h"
@@ -10350,6 +10351,145 @@ CreateSystemZBuiltinVaListDecl(const ASTContext *Context) {
   return Context->buildImplicitTypedef(VaListTagArrayType, "__builtin_va_list");
 }
 
+/// The fields of __builtin_contract_violation_info_t, in order: the
+/// __cxa_contract_data_block wire format of the __cxa_contract_violation ABI.
+/// File, function, line and column are laid out as source_location::__impl
+/// and __cxa_source_location are, and the descriptor's source_location field
+/// points at them.
+enum ViolationInfoField : unsigned {
+  VIF_Descriptor, // const void *: the descriptor table
+  VIF_Next,       // const void *: the next block, null
+  VIF_File,       // const char *
+  VIF_Function,   // const char *
+  VIF_Line,       // unsigned
+  VIF_Column,     // unsigned
+  VIF_Comment,    // const char *
+  VIF_Message,    // const char *, null for no message
+  VIF_Count
+};
+
+static RecordDecl *
+CreateBuiltinContractViolationRecordDecl(const ASTContext *Context) {
+  RecordDecl *ViolationInfoT =
+      Context->buildImplicitRecord("__builtin_contract_violation_info_t");
+  ViolationInfoT->startDefinition();
+
+  QualType ConstStrLiteralTy =
+      Context->getPointerType(Context->getConstType(Context->CharTy));
+  QualType ConstVoidPtrTy =
+      Context->getPointerType(Context->getConstType(Context->VoidTy));
+  using Pt = std::pair<QualType, const char *>;
+  // Indexed by ViolationInfoField.
+  std::array<std::pair<QualType, const char *>, VIF_Count> FieldInfo = {
+      Pt{ConstVoidPtrTy, "__descriptor_"},
+      Pt{ConstVoidPtrTy, "__next_"},
+      Pt{ConstStrLiteralTy, "__file_"},
+      Pt{ConstStrLiteralTy, "__function_"},
+      Pt{Context->UnsignedIntTy, "__line_"},
+      Pt{Context->UnsignedIntTy, "__column_"},
+      Pt{ConstStrLiteralTy, "__comment_"},
+      Pt{ConstStrLiteralTy, "__message_"}};
+  const auto NumFields = FieldInfo.size();
+
+  // Create fields
+  for (unsigned i = 0; i < NumFields; ++i) {
+    FieldDecl *Field = FieldDecl::Create(
+        const_cast<ASTContext &>(*Context), ViolationInfoT, SourceLocation(),
+        SourceLocation(), &Context->Idents.get(FieldInfo[i].second),
+        FieldInfo[i].first,
+        /*TInfo=*/nullptr,
+        /*BitWidth=*/nullptr,
+        /*Mutable=*/false, ICIS_NoInit);
+    Field->setAccess(AS_public);
+    ViolationInfoT->addDecl(Field);
+  }
+  ViolationInfoT->completeDefinition();
+
+  return ViolationInfoT;
+}
+
+UnnamedGlobalConstantDecl *
+ASTContext::BuildViolationObject(const ContractStmt *CS,
+                                 const FunctionDecl *CurDecl) {
+  assert(CS);
+  // The violation object's message is null when the assertion has no
+  // message (getUserMessage), so "no message" is distinguishable from an
+  // explicit empty message ("").
+  std::string MsgStorage;
+  std::optional<StringRef> Message;
+  bool HasMessage = false;
+  if (HasMessage) {
+    MsgStorage = CS->getUserMessage(*this);
+    Message = MsgStorage;
+  }
+  // An assertion read from an AST file carries its location, which needs
+  // no source file to report.
+  if (CS->hasRecordedSource())
+    return BuildViolationObject(CS->getRecordedFile(), CS->getRecordedLine(),
+                                CS->getRecordedColumn(), CS->getComment(*this),
+                                Message, CurDecl);
+  PresumedLoc PLoc = getSourceManager().getPresumedLoc(
+      getSourceManager().getExpansionRange(CS->getBeginLoc()).getEnd());
+  return BuildViolationObject(PLoc.getFilename(), PLoc.getLine(),
+                              PLoc.getColumn(), CS->getComment(*this), Message,
+                              CurDecl);
+}
+
+// The violation object for an assertion at a presumed location: the source
+// file it names, its line and column.
+UnnamedGlobalConstantDecl *ASTContext::BuildViolationObject(
+    StringRef File, unsigned Line, unsigned Column, StringRef Comment,
+    std::optional<StringRef> Message, const FunctionDecl *CurDecl) {
+  auto &Ctx = *this;
+
+  auto MakeStringLiteral = [&](StringRef Tmp) {
+    using LValuePathEntry = APValue::LValuePathEntry;
+    StringLiteral *Res = Ctx.getPredefinedStringLiteralFromCache(Tmp);
+    // Decay the string to a pointer to the first character.
+    LValuePathEntry Path[1] = {LValuePathEntry::ArrayIndex(0)};
+    return APValue(Res, CharUnits::Zero(), Path, /*OnePastTheEnd=*/false);
+  };
+
+  auto MakeNullPtr = [&]() {
+    return APValue((const Expr *)nullptr, CharUnits::Zero(),
+                   ArrayRef<APValue::LValuePathEntry>(),
+                   /*OnePastTheEnd=*/false);
+  };
+
+  assert(std::distance(getBuiltinContractViolationRecordDecl()->field_begin(),
+                       getBuiltinContractViolationRecordDecl()->field_end()) ==
+             VIF_Count &&
+         "violation info fields out of sync with ViolationInfoField");
+
+  APValue Value(APValue::UninitStruct(), 0, VIF_Count);
+  // The descriptor is patched by CodeGen; the chain is a single block.
+  Value.getStructField(VIF_Descriptor) = MakeNullPtr();
+  Value.getStructField(VIF_Next) = MakeNullPtr();
+  SmallString<256> Path(File);
+  clang::Preprocessor::processPathForFileMacro(Path, Ctx.getLangOpts(),
+                                               Ctx.getTargetInfo());
+  Value.getStructField(VIF_File) = MakeStringLiteral(Path);
+  // PrettyFunction name, matching GCC's cxx_printable_name.
+  Value.getStructField(VIF_Function) = MakeStringLiteral(
+      CurDecl && !isa<TranslationUnitDecl>(CurDecl)
+          ? StringRef(PredefinedExpr::ComputeName(
+                PredefinedIdentKind::PrettyFunction, CurDecl))
+          : "");
+  Value.getStructField(VIF_Line) =
+      APValue(Ctx.MakeIntValue(Line, Ctx.UnsignedIntTy));
+  Value.getStructField(VIF_Column) =
+      APValue(Ctx.MakeIntValue(Column, Ctx.UnsignedIntTy));
+  Value.getStructField(VIF_Comment) = MakeStringLiteral(Comment);
+  // Null for no message (see above).
+  Value.getStructField(VIF_Message) =
+      Message ? MakeStringLiteral(*Message) : MakeNullPtr();
+  QualType QT =
+      Ctx.getBuiltinContractViolationRecordType().getUnqualifiedType();
+  UnnamedGlobalConstantDecl *GV = Ctx.getUnnamedGlobalConstantDecl(QT, Value);
+
+  return GV;
+}
+
 static TypedefDecl *CreateHexagonBuiltinVaListDecl(const ASTContext *Context) {
   // typedef struct __va_list_tag {
   RecordDecl *VaListTagDecl;
@@ -10473,6 +10613,16 @@ TypedefDecl *ASTContext::getBuiltinVaListDecl() const {
   }
 
   return BuiltinVaListDecl;
+}
+
+RecordDecl *ASTContext::getBuiltinContractViolationRecordDecl() const {
+  if (!BuiltinContractViolationRecordDecl) {
+    BuiltinContractViolationRecordDecl =
+        CreateBuiltinContractViolationRecordDecl(this);
+    assert(BuiltinContractViolationRecordDecl->isImplicit());
+  }
+
+  return BuiltinContractViolationRecordDecl;
 }
 
 Decl *ASTContext::getVaListTagDecl() const {

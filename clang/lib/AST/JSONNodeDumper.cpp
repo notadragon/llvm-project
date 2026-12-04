@@ -968,6 +968,18 @@ void JSONNodeDumper::VisitVarDecl(const VarDecl *VD) {
                   createPointerRepresentation(Instance));
 }
 
+void JSONNodeDumper::VisitContractResultBindingDecl(
+    const ContractResultBindingDecl *D) {
+  VisitNamedDecl(D);
+  JOS.attribute("type", createQualType(D->getType()));
+}
+
+void JSONNodeDumper::VisitContractSpecifierDecl(
+    const ContractSpecifierDecl *D) {
+  JOS.attribute("numPreconditions", llvm::range_size(D->preconditions()));
+  JOS.attribute("numPostconditions", llvm::range_size(D->postconditions()));
+}
+
 void JSONNodeDumper::VisitFieldDecl(const FieldDecl *FD) {
   VisitNamedDecl(FD);
   JOS.attribute("type", createQualType(FD->getType()));
@@ -1733,6 +1745,13 @@ void JSONNodeDumper::VisitIfStmt(const IfStmt *IS) {
   attributeOnlyIfTrue("isConstexpr", IS->isConstexpr());
   attributeOnlyIfTrue("isConsteval", IS->isConsteval());
   attributeOnlyIfTrue("constevalIsNegated", IS->isNegatedConsteval());
+}
+
+void JSONNodeDumper::VisitContractStmt(const ContractStmt *S) {
+  JOS.attribute("contractKind", S->getContractKindString());
+  JOS.attribute("semantic", contractSemanticName(S->getSemantic(Ctx)));
+  attributeOnlyIfTrue("hasResultName", S->hasResultName());
+  attributeOnlyIfTrue("isInvalid", S->isInvalid());
 }
 
 void JSONNodeDumper::VisitSwitchStmt(const SwitchStmt *SS) {

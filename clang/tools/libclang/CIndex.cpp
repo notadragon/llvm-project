@@ -7345,6 +7345,8 @@ CXCursor clang_getCursorDefinition(CXCursor C) {
   case Decl::OpenACCDeclare:
   case Decl::OpenACCRoutine:
   case Decl::CXXExpansionStmt:
+  case Decl::ContractResultBinding:
+  case Decl::ContractSpecifier:
     return C;
 
   // Declaration kinds that don't make any sense here, but are

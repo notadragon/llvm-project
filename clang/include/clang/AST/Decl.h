@@ -59,6 +59,8 @@ namespace clang {
 class ASTContext;
 struct ASTTemplateArgumentListInfo;
 class CompoundStmt;
+class ContractStmt;
+class ContractSpecifierDecl;
 class DependentFunctionTemplateSpecializationInfo;
 class EnumDecl;
 class Expr;
@@ -71,6 +73,7 @@ class Module;
 class NamespaceDecl;
 class ParmVarDecl;
 class RecordDecl;
+class ContractResultBindingDecl;
 class SemaProxy;
 class Stmt;
 class StringLiteral;
@@ -82,6 +85,7 @@ class TypeAliasTemplateDecl;
 class UnresolvedSetImpl;
 class VarTemplateDecl;
 enum class ImplicitParamKind;
+enum class ContractKind;
 struct UsualDeleteParams;
 
 // Holds a constraint expression along with a pack expansion index, if
@@ -781,11 +785,13 @@ struct QualifierInfo {
 /// Contains type source information through TypeSourceInfo.
 class DeclaratorDecl : public ValueDecl {
   // A struct representing a TInfo, a trailing requires-clause and a syntactic
-  // qualifier, to be used for the (uncommon) case of out-of-line declarations
-  // and constrained function decls.
+  // qualifier, to be used for the (uncommon) case of out-of-line declarations,
+  // constrained function decls or functions with pre/post conditions.
   struct ExtInfo : public QualifierInfo {
     TypeSourceInfo *TInfo = nullptr;
     AssociatedConstraint TrailingRequiresClause;
+    /// The function contract specifiers (pre/post) of a FunctionDecl, if any.
+    ContractSpecifierDecl *Contracts = nullptr;
   };
 
   llvm::PointerUnion<TypeSourceInfo *, ExtInfo *> DeclInfo;
@@ -803,6 +809,14 @@ protected:
                  DeclarationName N, QualType T, TypeSourceInfo *TInfo,
                  SourceLocation StartL)
       : ValueDecl(DK, DC, L, N, T), DeclInfo(TInfo), InnerLocStart(StartL) {}
+
+  /// Function contract specifiers are kept in the (rarely allocated) ExtInfo
+  /// so that a function without them does not pay for them.  Only
+  /// FunctionDecl exposes them.
+  ContractSpecifierDecl *getContractsImpl() const {
+    return hasExtInfo() ? getExtInfo()->Contracts : nullptr;
+  }
+  void setContractsImpl(ContractSpecifierDecl *CSD);
 
 public:
   friend class ASTDeclReader;
@@ -2222,6 +2236,7 @@ private:
     LazyDeclStmtPtr Body;
     /// Information about a future defaulted function definition.
     DefaultedOrDeletedFunctionInfo *DefaultedOrDeletedInfo;
+    ///
   };
 
   unsigned ODRHash;
@@ -2311,7 +2326,8 @@ protected:
                const DeclarationNameInfo &NameInfo, QualType T,
                TypeSourceInfo *TInfo, StorageClass S, bool UsesFPIntrin,
                bool isInlineSpecified, ConstexprSpecKind ConstexprKind,
-               const AssociatedConstraint &TrailingRequiresClause);
+               const AssociatedConstraint &TrailingRequiresClause,
+               ContractSpecifierDecl *Contracts = nullptr);
 
   using redeclarable_base = Redeclarable<FunctionDecl>;
 
@@ -2347,12 +2363,14 @@ public:
          TypeSourceInfo *TInfo, StorageClass SC, bool UsesFPIntrin = false,
          bool isInlineSpecified = false, bool hasWrittenPrototype = true,
          ConstexprSpecKind ConstexprKind = ConstexprSpecKind::Unspecified,
-         const AssociatedConstraint &TrailingRequiresClause = {}) {
+         const AssociatedConstraint &TrailingRequiresClause = {},
+         ContractSpecifierDecl *Contracts = nullptr) {
+
     DeclarationNameInfo NameInfo(N, NLoc);
     return FunctionDecl::Create(C, DC, StartLoc, NameInfo, T, TInfo, SC,
                                 UsesFPIntrin, isInlineSpecified,
                                 hasWrittenPrototype, ConstexprKind,
-                                TrailingRequiresClause);
+                                TrailingRequiresClause, Contracts);
   }
 
   static FunctionDecl *
@@ -2360,7 +2378,8 @@ public:
          const DeclarationNameInfo &NameInfo, QualType T, TypeSourceInfo *TInfo,
          StorageClass SC, bool UsesFPIntrin, bool isInlineSpecified,
          bool hasWrittenPrototype, ConstexprSpecKind ConstexprKind,
-         const AssociatedConstraint &TrailingRequiresClause);
+         const AssociatedConstraint &TrailingRequiresClause,
+         ContractSpecifierDecl *Contracts = nullptr);
 
   static FunctionDecl *CreateDeserialized(ASTContext &C, GlobalDeclID ID);
 
@@ -3321,6 +3340,48 @@ public:
       return FPT->getFunctionEffects();
     return {};
   }
+
+  /// Set the function level contracts for this function. Update the specifier
+  /// decl and it's children to have this declaration as a declaration context.
+  void setContracts(ContractSpecifierDecl *CSD);
+
+  /// Whether this declaration itself is written with a
+  /// function-contract-specifier-seq.  Use hasContractsInEffect() to ask
+  /// whether the function has contract assertions.
+  bool hasContracts() const { return getContractsImpl() != nullptr; }
+
+  /// The contract specifiers written on this declaration, if any.
+  ContractSpecifierDecl *getContracts() const { return getContractsImpl(); }
+
+  /// The function contract assertions of the function, as this declaration
+  /// sees them: its own if it is written with them, otherwise those of the
+  /// declaration that introduces them ([dcl.contract.func]: the first
+  /// declaration, or for an explicit specialization the first declaration of
+  /// that specialization).  The specifier is not copied onto the declarations
+  /// that omit it: its predicates name the parameters of the declaration that
+  /// owns it (getContractsOwner()), which constant evaluation and code
+  /// generation map to the parameters of the declaration being evaluated by
+  /// position.
+  ContractSpecifierDecl *getContractsInEffect() const;
+  bool hasContractsInEffect() const { return getContractsInEffect(); }
+
+  /// The declaration whose parameters the predicates of
+  /// getContractsInEffect() name, or null if there are none.
+  const FunctionDecl *getContractsOwner() const;
+
+  /// The parameter of this declaration that corresponds to \p PVD, a
+  /// parameter of another declaration of the same function (such as the
+  /// owner of the contracts in effect), or \p PVD itself otherwise.
+  const ParmVarDecl *getCorrespondingParam(const ParmVarDecl *PVD) const;
+
+  using ContractRange = llvm::iterator_range<llvm::filter_iterator<
+      ArrayRef<ContractStmt *>::iterator, bool (*)(const ContractStmt *)>>;
+
+  // Convenience functions to get the preconditions and postconditions in
+  // effect (getContractsInEffect()).
+  ArrayRef<ContractStmt *> contracts() const;
+  ContractRange preconditions() const;
+  ContractRange postconditions() const;
 
   // Implement isa/cast/dyncast/etc.
   static bool classof(const Decl *D) { return classofKind(D->getKind()); }

@@ -22,7 +22,10 @@
 namespace clang {
 
 class VarDecl;
+class FunctionDecl;
 class CXXExpansionStmtDecl;
+class ContractResultBindingDecl;
+class UnnamedGlobalConstantDecl;
 
 /// CXXCatchStmt - This represents a C++ catch block.
 ///
@@ -1102,6 +1105,385 @@ public:
     return T->getStmtClass() == CXXExpansionStmtInstantiationClass;
   }
 };
+class SemaContractHelper;
+
+/// The optional parts of a contract assertion: what ContractStmt::Create
+/// stores beyond its kind, keyword and predicate, and what the Sema functions
+/// that build one pass along.  A part that is absent is null (or empty).
+/// Each part a later paper gives an assertion is a field of its own here, so
+/// that adding one changes no signature.
+struct ContractStmtParts {
+  DeclStmt *ResultName = nullptr;
+  ArrayRef<const Attr *> Attrs;
+};
+
+/// Which optional parts a ContractStmt has room for: what CreateEmpty
+/// allocates for an AST reader to fill in.
+struct ContractStmtShape {
+  bool HasResultName = false;
+  unsigned NumAttrs = 0;
+};
+
+/// A contract assertion: a precondition or postcondition of a function, held
+/// by the function's ContractSpecifierDecl, a contract_assert statement, or
+/// an implicit assertion the compiler inserted.  Its parts -- the predicate
+/// and the optional ones of ContractStmtParts -- are trailing objects,
+/// present as the Has* bits say.
+class ContractStmt final
+    : public Stmt,
+      private llvm::TrailingObjects<ContractStmt, Stmt *, const Attr *> {
+
+  friend class ASTStmtReader;
+  friend TrailingObjects;
+  friend class SemaContractHelper;
+
+private:
+
+  // A Note on attributes:
+  //
+  // Where an attribute-specifier-seq may appear depends on the contract kind,
+  // and the two kinds do not agree.
+  //
+  // A precondition-specifier and a postcondition-specifier admit exactly one
+  // position, after the keyword ([dcl.contract.func]):
+  //
+  //   pre [[#2]] ( ... )
+  //
+  // An assertion-statement is a statement ([stmt.contract.assert]), and a
+  // statement admits a leading attribute-specifier-seq, so contract_assert
+  // admits both:
+  //
+  //   [[#1]] contract_assert [[#2]] ( ... )
+  //
+  // Unlike most statements, contracts will have meaningful attributes. For
+  // example, one which overrides the message in diagnostics.
+  //
+  // Because these attributes apply directly to the contract and its semantics
+  // we store them directly in the contract statement. This is different from
+  // other statements, which use AttributedStmt to wrap the statement.
+  // However, the wrapping behavior makes it non-trivial for a contract to
+  // access its attributes.
+  //
+  // NOTE: We should consider only storing attributes of the form [[#2]] here.
+  // That is the only form pre and post have, and it is the form that
+  // pertains to the contract rather than to the statement carrying it.
+
+  /// The number of sub-statements an assertion of shape \p Shape holds: the
+  /// predicate, and each optional part that is present.
+  static unsigned numSubStmts(const ContractStmtShape &Shape) {
+    unsigned N = 1 + Shape.HasResultName;
+    return N;
+  }
+
+  /// The shape of an assertion built from \p Parts.
+  static ContractStmtShape shapeOf(const ContractStmtParts &Parts) {
+    ContractStmtShape Shape;
+    Shape.HasResultName = Parts.ResultName != nullptr;
+    Shape.NumAttrs = Parts.Attrs.size();
+    return Shape;
+  }
+
+  /// This assertion's shape, as its bits record it.
+  ContractStmtShape getShape() const {
+    ContractStmtShape Shape;
+    Shape.HasResultName = ContractStmtBits.HasResultName;
+    Shape.NumAttrs = NumAttrs;
+    return Shape;
+  }
+
+  unsigned numTrailingObjects(OverloadToken<Stmt *>) const {
+    return numSubStmts(getShape());
+  }
+
+  Stmt **getStmtPtr() { return getTrailingObjects<Stmt *>(); }
+
+  unsigned numTrailingObjects(OverloadToken<const Attr *>) const {
+    return NumAttrs;
+  }
+
+  const Attr **getAttrPtr() { return getTrailingObjects<const Attr *>(); }
+
+  SourceLocation KeywordLoc;
+  SourceLocation RParenLoc;
+
+  // The number of attributes, which are trailing objects after the
+  // sub-statements.
+  unsigned NumAttrs = 0;
+
+  // The predicate's source text and the presumed location of the assertion,
+  // as recorded in the AST file it was read from (ASTContext storage).  The
+  // violation report built from it needs no source file, which an importer
+  // of a module need not have.
+  StringRef RecordedSourceText;
+  StringRef RecordedFile;
+  unsigned RecordedLine = 0;
+  unsigned RecordedColumn = 0;
+  bool HasRecordedSource = false;
+
+  // Whether this assertion is invalid: its predicate or its result name
+  // could not be built, or nothing of it could (an invalid placeholder,
+  // Sema::BuildInvalidContractStmt).  The specifier sequence holding it is
+  // invalid exactly when one of its assertions is.
+  bool Invalid = false;
+
+  // The evaluation semantics, once resolved: 0 = not yet resolved;
+  // otherwise a ContractEvaluationSemantic enum value.  A semantic is
+  // resolved once for each kind of evaluation, stored here, and used from
+  // here (resolveCachedSemantic).
+  mutable uint8_t CachedRuntimeSemantic = 0;
+  mutable uint8_t CachedCESemantic = 0;
+
+private:
+  ArrayRef<Stmt *> getSubStmts() const {
+    return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
+                          numTrailingObjects(OverloadToken<Stmt *>{}));
+  }
+
+  MutableArrayRef<Stmt *> getSubStmts() {
+    return llvm::MutableArrayRef(getTrailingObjects<Stmt *>(),
+                                 numTrailingObjects(OverloadToken<Stmt *>{}));
+  }
+
+  // The sub-statements are stored in source order, so that they are the
+  // assertion's children in that order: each optional one has a slot only
+  // when its bit says it is present.
+  enum class SubStmtKind {
+    ResultName,
+    Cond,
+  };
+
+  unsigned getSubStmtIndex(SubStmtKind K) const {
+    unsigned I = 0;
+    if (K == SubStmtKind::ResultName)
+      return I;
+    I += ContractStmtBits.HasResultName;
+    if (K == SubStmtKind::Cond)
+      return I;
+    llvm_unreachable("unknown contract sub-statement");
+  }
+
+  Stmt *&getSubStmt(SubStmtKind K) { return getSubStmts()[getSubStmtIndex(K)]; }
+
+  void setResultName(DeclStmt *D) {
+    assert(hasResultName() && "no result name decl");
+    getSubStmt(SubStmtKind::ResultName) = D;
+  }
+
+  void setCondition(Expr *E) {
+    assert(E && "no condition");
+    getSubStmt(SubStmtKind::Cond) = E;
+  }
+
+  void copyAttrs(ArrayRef<const Attr *> Attrs) {
+    assert(Attrs.size() == NumAttrs && "wrong number of attributes");
+    std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
+  }
+
+  // Record the kind and the shape (every Has* bit numTrailingObjects()
+  // consults) before the first trailing-object access, because the offset
+  // of the const Attr * array is a function of the Stmt * count.
+  void initBits(ContractKind CK, const ContractStmtShape &Shape) {
+    ContractStmtBits.ContractKind = static_cast<unsigned>(CK);
+    ContractStmtBits.HasResultName = Shape.HasResultName;
+    ContractStmtBits.PredicateCanThrow = true;
+    NumAttrs = Shape.NumAttrs;
+  }
+
+  ContractStmt(ContractKind CK, SourceLocation KeywordLoc,
+               const ContractStmtShape &Shape)
+      : Stmt(ContractStmtClass), KeywordLoc(KeywordLoc) {
+    initBits(CK, Shape);
+  }
+
+  ContractStmt(EmptyShell Empty, ContractKind Kind,
+               const ContractStmtShape &Shape)
+      : Stmt(ContractStmtClass, Empty) {
+    initBits(Kind, Shape);
+    if (NumAttrs != 0)
+      std::fill_n(getAttrPtr(), NumAttrs, nullptr);
+  }
+
+public:
+  static ContractStmt *Create(const ASTContext &C, ContractKind Kind,
+                              SourceLocation KeywordLoc, Expr *Condition,
+                              const ContractStmtParts &Parts = {});
+
+  static ContractStmt *CreateEmpty(const ASTContext &C, ContractKind Kind,
+                                   const ContractStmtShape &Shape);
+
+  bool hasResultName() const { return ContractStmtBits.HasResultName; }
+
+  DeclStmt *getContractResultBindingDeclStmt() const {
+    return hasResultName()
+               ? static_cast<DeclStmt *>(
+                     getSubStmts()[getSubStmtIndex(SubStmtKind::ResultName)])
+               : nullptr;
+  }
+
+  ContractResultBindingDecl *getResultName() const;
+
+  Expr *getCond() { return static_cast<Expr *>(getSubStmt(SubStmtKind::Cond)); }
+  const Expr *getCond() const {
+    return const_cast<ContractStmt *>(this)->getCond();
+  }
+
+  /// The runtime callee-side semantic, once resolved (ensureRuntimeSemantic,
+  /// or set where a semantic is decided otherwise).
+  bool hasTransformedSemantic() const { return CachedRuntimeSemantic != 0; }
+  ContractEvaluationSemantic getTransformedSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedRuntimeSemantic);
+  }
+  void setTransformedSemantic(ContractEvaluationSemantic S) {
+    CachedRuntimeSemantic = static_cast<uint8_t>(S);
+  }
+
+  /// The callee-side semantic in constant evaluation, once resolved (see
+  /// ensureCESemantic).
+  bool hasCESemantic() const { return CachedCESemantic != 0; }
+  ContractEvaluationSemantic getCESemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCESemantic);
+  }
+  void setCESemantic(ContractEvaluationSemantic S) {
+    CachedCESemantic = static_cast<uint8_t>(S);
+  }
+
+  /// Whether evaluating the predicate can throw (Sema::canThrow, computed
+  /// when the contract is built; conservatively true until then).
+  bool predicateCanThrow() const { return ContractStmtBits.PredicateCanThrow; }
+  void setPredicateCanThrow(bool V = true) {
+    ContractStmtBits.PredicateCanThrow = V;
+  }
+
+  /// The source text and presumed location recorded for this assertion in
+  /// the AST file it was read from, if any (see RecordedSourceText).
+  bool hasRecordedSource() const { return HasRecordedSource; }
+  void setRecordedSource(StringRef Text, StringRef File, unsigned Line,
+                         unsigned Column) {
+    RecordedSourceText = Text;
+    RecordedFile = File;
+    RecordedLine = Line;
+    RecordedColumn = Column;
+    HasRecordedSource = true;
+  }
+  StringRef getRecordedSourceText() const { return RecordedSourceText; }
+  StringRef getRecordedFile() const { return RecordedFile; }
+  unsigned getRecordedLine() const { return RecordedLine; }
+  unsigned getRecordedColumn() const { return RecordedColumn; }
+
+  /// Whether this assertion is invalid (see Invalid).
+  bool isInvalid() const { return Invalid; }
+  void setInvalid() { Invalid = true; }
+
+  /// The keyword spelling of a contract kind: pre, post, contract_assert, or
+  /// implicit for a check the compiler inserted.
+  static StringRef ContractKindAsString(ContractKind Kind);
+
+  /// Return the source text of the predicate expression.
+  std::string getSourceText(const ASTContext &Ctx) const;
+
+  /// Return the predicate source text (for contract_violation::comment()).
+  std::string getComment(const ASTContext &Ctx) const;
+
+  /// The message the user supplied for this assertion, which diagnostics of
+  /// its violation show and the violation object carries, or the empty
+  /// string if none.  A standard contract assertion has none; a message is
+  /// an extension, and each kind of message is a statement of its own here.
+  std::string getUserMessage(const ASTContext &Ctx) const;
+
+  /// Return the kind of the contract: pre, post, contract_assert, or implicit.
+  ContractKind getContractKind() const {
+    return static_cast<ContractKind>(ContractStmtBits.ContractKind);
+  }
+
+  StringRef getContractKindString() const {
+    return ContractStmt::ContractKindAsString(getContractKind());
+  }
+
+  /// The semantic of the runtime evaluation, for an AST dump: the stored one
+  /// once it has been resolved, and otherwise what resolution would give,
+  /// without storing it.
+  ContractEvaluationSemantic getSemantic(const ASTContext &Ctx) const;
+
+  // A contract assertion's evaluation semantic is resolved once for each
+  // kind of evaluation, when it is first needed, stored on the assertion,
+  // and read from there by every consumer (constant evaluation, code
+  // generation).  Nothing branches on the translation unit's semantic as if
+  // it applied to every assertion: that is only where resolution starts
+  // (resolveSemantic), and later papers decide the semantic per assertion.
+
+  /// The semantic of the runtime evaluation, resolved and stored on first
+  /// use.
+  ContractEvaluationSemantic
+  ensureRuntimeSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// The semantic of a constant evaluation, resolved and stored on first
+  /// use.
+  ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
+                                              const DeclContext *FnCtx) const;
+
+private:
+  /// The evaluation of the assertion a semantic is resolved for.
+  enum class EvaluationPoint {
+    Runtime,
+    ConstantEvaluation,
+  };
+
+  /// The semantic of the evaluation \p Point of this assertion in function
+  /// context \p FnCtx: the one \p Cache holds, or else the one
+  /// resolveSemantic decides, stored in \p Cache.
+  ContractEvaluationSemantic resolveCachedSemantic(const ASTContext &Ctx,
+                                                   const DeclContext *FnCtx,
+                                                   EvaluationPoint Point,
+                                                   uint8_t &Cache) const;
+
+  /// The resolver: decide the semantic of the evaluation \p Point of this
+  /// assertion in function context \p FnCtx.  Called only by
+  /// resolveCachedSemantic, which stores what it decides.
+  ContractEvaluationSemantic resolveSemantic(const ASTContext &Ctx,
+                                             const DeclContext *FnCtx,
+                                             EvaluationPoint Point) const;
+
+public:
+  ArrayRef<const Attr *> getAttrs() const {
+    return llvm::ArrayRef(getTrailingObjects<const Attr *>(), NumAttrs);
+  }
+  // Access attributes of a particular type.
+  template <class T> const T *getAttr() const;
+
+  SourceLocation getKeywordLoc() const { return KeywordLoc; }
+  SourceLocation getBeginLoc() const LLVM_READONLY { return KeywordLoc; }
+  SourceLocation getExpressionLoc() const LLVM_READONLY {
+    return getCond()->getBeginLoc();
+  }
+  SourceLocation getEndLoc() const LLVM_READONLY {
+    // The closing parenthesis, when the parser recorded it; otherwise the
+    // last sub-statement ends the range, which stops short of it.
+    if (RParenLoc.isValid())
+      return RParenLoc;
+    return getSubStmts().back()->getEndLoc();
+  }
+
+  /// The closing parenthesis of the predicate (or of the message).
+  SourceLocation getRParenLoc() const { return RParenLoc; }
+  void setRParenLoc(SourceLocation L) { RParenLoc = L; }
+
+  /// The parts of the assertion that are present, in source order.
+  child_range children() { return getSubStmts(); }
+  const_child_range children() const { return getSubStmts(); }
+
+  static bool classof(const Stmt *T) {
+    return T->getStmtClass() == ContractStmtClass;
+  }
+};
+
+template <class T> const T *ContractStmt::getAttr() const {
+  for (auto *A : getAttrs()) {
+    if (const T *TA = dyn_cast<T>(A)) {
+      return TA;
+    }
+  }
+  return nullptr;
+}
 
 }  // end namespace clang
 

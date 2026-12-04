@@ -2048,6 +2048,18 @@ void DeclaratorDecl::setTrailingRequiresClause(const AssociatedConstraint &AC) {
   getExtInfo()->TrailingRequiresClause = AC;
 }
 
+void DeclaratorDecl::setContractsImpl(ContractSpecifierDecl *CSD) {
+  if (!hasExtInfo()) {
+    // Clearing absent contracts allocates nothing.
+    if (!CSD)
+      return;
+    auto *SavedTInfo = cast<TypeSourceInfo *>(DeclInfo);
+    DeclInfo = new (getASTContext()) ExtInfo;
+    getExtInfo()->TInfo = SavedTInfo;
+  }
+  getExtInfo()->Contracts = CSD;
+}
+
 void DeclaratorDecl::setTemplateParameterListsInfo(
     ASTContext &Context, ArrayRef<TemplateParameterList *> TPLists) {
   assert(!TPLists.empty());
@@ -3088,7 +3100,8 @@ FunctionDecl::FunctionDecl(Kind DK, ASTContext &C, DeclContext *DC,
                            TypeSourceInfo *TInfo, StorageClass S,
                            bool UsesFPIntrin, bool isInlineSpecified,
                            ConstexprSpecKind ConstexprKind,
-                           const AssociatedConstraint &TrailingRequiresClause)
+                           const AssociatedConstraint &TrailingRequiresClause,
+                           ContractSpecifierDecl *Contracts)
     : DeclaratorDecl(DK, DC, NameInfo.getLoc(), NameInfo.getName(), T, TInfo,
                      StartLoc),
       DeclContext(DK), redeclarable_base(C), Body(), ODRHash(0),
@@ -3124,6 +3137,8 @@ FunctionDecl::FunctionDecl(Kind DK, ASTContext &C, DeclContext *DC,
 
   if (TrailingRequiresClause)
     setTrailingRequiresClause(TrailingRequiresClause);
+  if (Contracts)
+    setContracts(Contracts);
 }
 
 void FunctionDecl::getNameForDiagnostic(
@@ -3819,6 +3834,81 @@ FunctionDecl::setPreviousDeclaration(FunctionDecl *PrevDecl) {
 }
 
 FunctionDecl *FunctionDecl::getCanonicalDecl() { return getFirstDecl(); }
+
+void FunctionDecl::setContracts(ContractSpecifierDecl *CSD) {
+  setContractsImpl(CSD);
+  if (CSD)
+    CSD->setOwningFunction(this);
+}
+
+ContractSpecifierDecl *FunctionDecl::getContractsInEffect() const {
+  if (ContractSpecifierDecl *Own = getContracts())
+    return Own;
+
+  // [dcl.contract.func]: the function contract assertions of a function are
+  // introduced by its first declaration.
+  const FunctionDecl *First = getFirstDecl();
+  if (First == this)
+    return nullptr;
+
+  // [temp.expl.spec]p12: those of a template have no effect on an explicit
+  // specialization, whose own are introduced by the first declaration of the
+  // specialization that has them -- not by a declaration an implicit
+  // instantiation of the enclosing class template made for the member, which
+  // carries the template's.  An explicit specialization of a member template
+  // of a class template specialization is not marked by its specialization
+  // kind, but its chain starts the same way, with the member template the
+  // class specialization instantiated.  As
+  // Sema::ActOnContractsOnFinishFunctionDecl.
+  const FunctionTemplateDecl *FirstFTD = First->getDescribedFunctionTemplate();
+  if (getTemplateSpecializationKind() == TSK_ExplicitSpecialization ||
+      (getDescribedFunctionTemplate() && FirstFTD &&
+       FirstFTD->isMemberSpecialization())) {
+    for (const FunctionDecl *P = getPreviousDecl(); P;
+         P = P->getPreviousDecl()) {
+      const auto *Cls =
+          dyn_cast<ClassTemplateSpecializationDecl>(P->getLexicalDeclContext());
+      if (Cls && Cls->getSpecializationKind() == TSK_ImplicitInstantiation)
+        continue;
+      if (ContractSpecifierDecl *CSD = P->getContracts())
+        return CSD;
+    }
+    return nullptr;
+  }
+  return First->getContracts();
+}
+
+const FunctionDecl *FunctionDecl::getContractsOwner() const {
+  const ContractSpecifierDecl *CSD = getContractsInEffect();
+  return CSD ? dyn_cast<FunctionDecl>(CSD->getDeclContext()) : nullptr;
+}
+
+const ParmVarDecl *
+FunctionDecl::getCorrespondingParam(const ParmVarDecl *PVD) const {
+  const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
+  unsigned Idx = PVD->getFunctionScopeIndex();
+  if (!FD || FD == this || FD->getNumParams() != getNumParams() ||
+      Idx >= getNumParams() || FD->getParamDecl(Idx) != PVD ||
+      !declaresSameEntity(FD, this))
+    return PVD;
+  return getParamDecl(Idx);
+}
+
+ArrayRef<ContractStmt *> FunctionDecl::contracts() const {
+  if (auto *CSD = getContractsInEffect())
+    return CSD->contracts();
+  return {};
+}
+
+FunctionDecl::ContractRange FunctionDecl::postconditions() const {
+  return llvm::make_filter_range(contracts(),
+                                 ContractSpecifierDecl::IsPostconditionPred);
+}
+
+FunctionDecl::ContractRange FunctionDecl::preconditions() const {
+  return llvm::make_filter_range(contracts(),
+                                 ContractSpecifierDecl::IsPreconditionPred);
+}
 
 /// Returns a value indicating whether this function corresponds to a builtin
 /// function.
@@ -5735,10 +5825,11 @@ FunctionDecl::Create(ASTContext &C, DeclContext *DC, SourceLocation StartLoc,
                      TypeSourceInfo *TInfo, StorageClass SC, bool UsesFPIntrin,
                      bool isInlineSpecified, bool hasWrittenPrototype,
                      ConstexprSpecKind ConstexprKind,
-                     const AssociatedConstraint &TrailingRequiresClause) {
+                     const AssociatedConstraint &TrailingRequiresClause,
+                     ContractSpecifierDecl *Contracts) {
   FunctionDecl *New = new (C, DC) FunctionDecl(
       Function, C, DC, StartLoc, NameInfo, T, TInfo, SC, UsesFPIntrin,
-      isInlineSpecified, ConstexprKind, TrailingRequiresClause);
+      isInlineSpecified, ConstexprKind, TrailingRequiresClause, Contracts);
   New->setHasWrittenPrototype(hasWrittenPrototype);
   return New;
 }

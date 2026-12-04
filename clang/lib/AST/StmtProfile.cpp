@@ -135,6 +135,17 @@ namespace {
           return;
         }
 
+        if (const auto *RND = dyn_cast<ContractResultBindingDecl>(D)) {
+          // Pointer equality cannot be used on result names either, since the
+          // result name on different declarations should be considered
+          // equivalent.
+          // FIXME: We may need to compare more than just the type and
+          // identifier.
+          VisitType(RND->getType());
+          ID.AddInteger(RND->getFunctionScopeDepth());
+          return;
+        }
+
         if (const TemplateTypeParmDecl *TTP =
                 dyn_cast<TemplateTypeParmDecl>(D)) {
           ID.AddInteger(TTP->getDepth());
@@ -2539,6 +2550,11 @@ void StmtProfiler::VisitDependentCoawaitExpr(const DependentCoawaitExpr *S) {
 
 void StmtProfiler::VisitCoyieldExpr(const CoyieldExpr *S) {
   VisitExpr(S);
+}
+
+void StmtProfiler::VisitContractStmt(const ContractStmt *S) {
+  VisitStmt(S);
+  ID.AddInteger(static_cast<unsigned>(S->getContractKind()));
 }
 
 void StmtProfiler::VisitOpaqueValueExpr(const OpaqueValueExpr *E) {

@@ -2585,6 +2585,15 @@ void StmtPrinter::VisitLambdaExpr(LambdaExpr *Node) {
     }
   }
 
+  // The function contract specifiers, which a lambda may have with or
+  // without a parameter list.
+  if (const ContractSpecifierDecl *Contracts =
+          Node->getCallOperator()->getContracts())
+    for (const ContractStmt *Contract : Contracts->contracts()) {
+      OS << ' ';
+      Contract->printPretty(OS, Helper, Policy, IndentLevel, NL, Context);
+    }
+
   // Print the body.
   OS << ' ';
   if (Policy.TerseOutput || Policy.SuppressLambdaBody)
@@ -2935,6 +2944,40 @@ void StmtPrinter::VisitDependentCoawaitExpr(DependentCoawaitExpr *S) {
 void StmtPrinter::VisitCoyieldExpr(CoyieldExpr *S) {
   OS << "co_yield ";
   PrintExpr(S->getOperand());
+}
+
+// C++ contracts
+
+void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
+  // Print the contract keyword -- a contract_assert as a statement of its
+  // own...
+  if (Node->getContractKind() == ContractKind::Assert)
+    Indent();
+  OS << Node->getContractKindString();
+
+  // Then any attributes...
+  // FIXME: We assume any attributes appear in this position rather than at the
+  // start of the statement.
+  llvm::ArrayRef<const Attr *> Attrs = Node->getAttrs();
+  for (const auto *Attr : Attrs) {
+    OS << " ";
+    Attr->printPretty(OS, Policy);
+    if (Attr == Attrs.back())
+      OS << " ";
+  }
+
+  OS << "(";
+  // A postcondition's result-name introducer is part of the syntax and the
+  // predicate does not parse without it.
+  if (Node->hasResultName())
+    OS << Node->getResultName()->getName() << " : ";
+  PrintExpr(Node->getCond());
+  OS << ")";
+  if (Node->getContractKind() == ContractKind::Assert) {
+    OS << ";";
+    if (Policy.IncludeNewlines)
+      OS << NL;
+  }
 }
 
 // Obj-C

@@ -1728,6 +1728,12 @@ DEF_TRAVERSE_DECL(FriendDecl, {
   }
 })
 
+DEF_TRAVERSE_DECL(ContractSpecifierDecl, {
+  for (auto *C : D->contracts()) {
+    TRY_TO(TraverseStmt(C));
+  }
+})
+
 DEF_TRAVERSE_DECL(FriendTemplateDecl, {
   const TemplateName Template = D->getFriendTemplateName();
   if (D->getFriendType())
@@ -2300,6 +2306,8 @@ DEF_TRAVERSE_DECL(BindingDecl, {
   }
 })
 
+DEF_TRAVERSE_DECL(ContractResultBindingDecl, {})
+
 DEF_TRAVERSE_DECL(MSPropertyDecl, { TRY_TO(TraverseDeclaratorHelper(D)); })
 
 DEF_TRAVERSE_DECL(MSGuidDecl, {})
@@ -2382,6 +2390,11 @@ bool RecursiveASTVisitor<Derived>::TraverseFunctionHelper(FunctionDecl *D) {
           D->getTrailingRequiresClause()) {
     TRY_TO(TraverseStmt(
         const_cast<Expr *>(TrailingRequiresClause.ConstraintExpr)));
+  }
+
+  // Visit any contracts attached to the function declaration.
+  if (auto *Contracts = D->getContracts()) {
+    TRY_TO(TraverseDecl(Contracts));
   }
 
   if (CXXConstructorDecl *Ctor = dyn_cast<CXXConstructorDecl>(D)) {
@@ -2603,6 +2616,15 @@ DEF_TRAVERSE_STMT(ObjCAtThrowStmt, {})
 DEF_TRAVERSE_STMT(ObjCAtTryStmt, {})
 DEF_TRAVERSE_STMT(ObjCForCollectionStmt, {})
 DEF_TRAVERSE_STMT(ObjCAutoreleasePoolStmt, {})
+DEF_TRAVERSE_STMT(ContractStmt, {
+  // Every part, in source order: the result name is traversed as a decl,
+  // not through the DeclStmt that holds it.
+  if (S->hasResultName()) {
+    TRY_TO(TraverseDecl(S->getResultName()));
+  }
+  TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(S->getCond());
+  ShouldVisitChildren = false;
+})
 
 DEF_TRAVERSE_STMT(CXXForRangeStmt, {
   if (!getDerived().shouldVisitImplicitCode()) {

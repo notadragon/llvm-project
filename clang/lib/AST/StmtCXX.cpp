@@ -14,6 +14,11 @@
 #include "clang/AST/ExprCXX.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
+#include "clang/AST/DeclCXX.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Lex/Lexer.h"
+#include "llvm/ADT/StringExtras.h"
 
 using namespace clang;
 
@@ -288,3 +293,118 @@ SourceLocation CXXExpansionStmtInstantiation::getBeginLoc() const {
 SourceLocation CXXExpansionStmtInstantiation::getEndLoc() const {
   return Parent->getExpansionPattern()->getEndLoc();
 }
+
+ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
+                                   SourceLocation KeywordLoc, Expr *Condition,
+                                   const ContractStmtParts &Parts) {
+  assert((Parts.ResultName == nullptr || Kind == ContractKind::Post) &&
+         "Only a postcondition can have a result name declaration");
+  ContractStmtShape Shape = shapeOf(Parts);
+  void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
+                             numSubStmts(Shape), Shape.NumAttrs),
+                         alignof(ContractStmt));
+  auto *CS = new (Mem) ContractStmt(Kind, KeywordLoc, Shape);
+  CS->setCondition(Condition);
+  if (Parts.ResultName)
+    CS->setResultName(Parts.ResultName);
+  if (!Parts.Attrs.empty())
+    CS->copyAttrs(Parts.Attrs);
+  return CS;
+}
+
+ContractStmt *ContractStmt::CreateEmpty(const ASTContext &C, ContractKind Kind,
+                                        const ContractStmtShape &Shape) {
+  void *Mem = C.Allocate(totalSizeToAlloc<Stmt *, const Attr *>(
+                             numSubStmts(Shape), Shape.NumAttrs),
+                         alignof(ContractStmt));
+  return new (Mem) ContractStmt(EmptyShell(), Kind, Shape);
+}
+
+ContractResultBindingDecl *ContractStmt::getResultName() const {
+  if (!hasResultName())
+    return nullptr;
+  DeclStmt *D = getContractResultBindingDeclStmt();
+  assert(D);
+  return cast<ContractResultBindingDecl>(D->getSingleDecl());
+}
+
+std::string ContractStmt::getComment(const ASTContext &Ctx) const {
+  return getSourceText(Ctx);
+}
+
+std::string ContractStmt::getUserMessage(const ASTContext &Ctx) const {
+  return {};
+}
+
+std::string ContractStmt::getSourceText(const ASTContext &Ctx) const {
+  if (hasRecordedSource())
+    return RecordedSourceText.str();
+  auto &SM = Ctx.getSourceManager();
+  auto Begin = hasResultName() ? getResultName()->getBeginLoc()
+                               : getCond()->getBeginLoc();
+  auto End = getCond()->getEndLoc();
+  CharSourceRange ExprRange = Lexer::getAsCharRange(
+      SM.getExpansionRange(SourceRange(Begin, End)), SM, Ctx.getLangOpts());
+  std::string AssertStr =
+      Lexer::getSourceText(ExprRange, SM, Ctx.getLangOpts()).str();
+  return AssertStr;
+}
+
+StringRef ContractStmt::ContractKindAsString(ContractKind K) {
+  switch (K) {
+  case ContractKind::Assert:
+    return "contract_assert";
+  case ContractKind::Pre:
+    return "pre";
+  case ContractKind::Post:
+    return "post";
+  }
+  llvm_unreachable("Unknown contract kind");
+}
+
+ContractEvaluationSemantic
+ContractStmt::getSemantic(const ASTContext &Ctx) const {
+  // A dump shows the stored semantic, and otherwise what resolution would
+  // give, without storing it: dumping an assertion decides nothing for it.
+  if (hasTransformedSemantic())
+    return getTransformedSemantic();
+  // As resolveSemantic: the translation unit's semantic, which a later
+  // paper's resolution replaces.
+  return Ctx.getLangOpts().ContractOpts.DefaultSemantic;
+}
+
+ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
+    const ASTContext &Ctx, const DeclContext *FnCtx, EvaluationPoint Point,
+    uint8_t &Cache) const {
+  if (Cache != 0)
+    return static_cast<ContractEvaluationSemantic>(Cache);
+  ContractEvaluationSemantic Sem = resolveSemantic(Ctx, FnCtx, Point);
+  Cache = static_cast<uint8_t>(Sem);
+  return Sem;
+}
+
+ContractEvaluationSemantic
+ContractStmt::resolveSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
+                              EvaluationPoint Point) const {
+  // The one place the semantic of an assertion is decided from the
+  // translation unit's configuration, and only here, once per evaluation
+  // (resolveCachedSemantic stores it): that configuration is where
+  // resolution starts, not the semantic of every assertion.  P2900 gives
+  // every assertion the semantic -fcontract-evaluation-semantic names.
+  return Ctx.getLangOpts().ContractOpts.DefaultSemantic;
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureRuntimeSemantic(const ASTContext &Ctx,
+                                    const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::Runtime,
+                               CachedRuntimeSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCESemantic(const ASTContext &Ctx,
+                               const DeclContext *FnCtx) const {
+  return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::ConstantEvaluation,
+                               CachedCESemantic);
+}
+
