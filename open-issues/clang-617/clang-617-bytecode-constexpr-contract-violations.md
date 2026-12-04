@@ -3,7 +3,9 @@
 **Status:** Open, for later papers only.  Deferred by the user 2026-09-30;
 un-deferred 2026-12-01 (notadragon_wg21 DECISIONS.md E228.8); scoped by E252
 (a), 2026-12-02: every P2900 divergence closed for stack PR S4 (done in
-M2h-Clang); P3097's before S8; P3100's and P4405's with their papers.
+M2h-Clang); P3097's before S8 (done in M6a-Clang); P3100's and P4405's with
+their papers.  What remains: P4405, P3100, core-language UB the interpreter
+handles differently (not contracts), and the upstream CLANG-962 aborts.
 **Kind:** defect.
 **Affects:** measured 2026-09-30 on the branch install at `58e651a5964d`, with
 `-fexperimental-new-constant-interpreter`.  The tree evaluator (the default)
@@ -42,12 +44,27 @@ being no object).  `bytecode-constexpr-contract-reporting.cpp` runs
 `p2900-constexpr-potential-postcondition.cpp` under the interpreter.  The
 whole directory under the interpreter: 76 failures before, 71 after.
 
+## State after M6a-Clang (2026-12-03)
+
+Fixed for P3097 (E252): a virtual call whose final overrider is another
+function now checks the interface contracts under the interpreter too.
+`CallVirt` calls the named function's interface wrapper
+(`Program::getOrCreateInterfaceWrapper`), whose byte code
+(`Compiler::visitInterfaceWrapper`) checks its preconditions, forwards the
+arguments to the dispatching virtual call and checks its postconditions.
+`p3097-bytecode-interface-contracts.cpp` runs forwarding shapes and
+`constexpr-virtual-interface-contracts.cpp` / `p3097-enforce-constexpr.cpp`
+under both evaluators.  The P3097 row of the table below is closed.  The
+whole directory under the interpreter (measured at the M6a head): 71
+failures before, 68 after, none P3097 (the three passing `OpenBugs/` watch
+tests below are unchanged).
+
 Left, triaged (run 2026-12-02 at the M2h head); none is P2900:
 
 | cause | scope | tests |
 |---|---|---|
 | the in-call analysis fold (`evaluateInContractCall`) gives every parameter an unknown value under the interpreter, so it proves less | P4405 | 27: the `p4405-*` analysis/fold/prove/nested/unreachable tests and `Runnable/p4405-fold-not-evaluated.cpp` |
-| the interface contracts of a virtual call are not evaluated | P3097 (before S8) | 3: `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`, `p4451-callerside-virtual-constexpr.cpp` |
+| ~~the interface contracts of a virtual call are not evaluated~~ (fixed in M6a-Clang) | P3097 | 3: `constexpr-virtual-interface-contracts.cpp`, `p3097-enforce-constexpr.cpp`, `p4451-callerside-virtual-constexpr.cpp` |
 | fold checks (CLANG-753 shapes) | P3100 | 6: `p3100-null-unaccessed-indirection-codegen.cpp`, `Runnable/p3100-null-unaccessed-indirection-fold.cpp`, `p3100-mptr-null-{data,fn}-constexpr.cpp`, `p3100-pure-virtual-direct-constexpr.cpp`, `p3100-remainder-overflow-comment.cpp` |
 | core-language undefined behaviour the interpreter accepts or diagnoses differently; no `-fcontracts` in any of them (upstream interpreter, or this branch's CLANG-1 fix, which is tree-evaluator only) | other, not contracts | 13: `constexpr-double-destroy`, `-dynamic-cast-past-end-downcast`, `-dynamic-cast-typeid-outside-lifetime`, `-heap-after-dtor`, `-modify-new-const`, `-null-data-member-pointer-address`, `-null-indirection-no-read`, `-object-lifetime`, `-ptrmem-cast-unrelated-base`, `-ptrmem-object-lacks-member`, `-pure-virtual-direct-call`, `-vbase-conversion-destroyed-named`, `-virtual-call-base-mem-init` |
 | the program aborts at run time (exit -6) through upstream CLANG-962 (`bug-reports/`), not ours | other, upstream | 22: the Runnable P3099/P3400/P3290 message tests, `p3097-capture-message.cpp`, `lambda-test.cpp`, `contract-result-binding-mutation.cpp`, and `p3400-label-{late-parsed,prvalue-template,stateful-facet}.cpp` (same signature) |
