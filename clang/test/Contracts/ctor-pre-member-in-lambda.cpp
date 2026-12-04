@@ -5,8 +5,8 @@
 // ([expr.prim.id.general]), so it is ill-formed.  The member is recovered as
 // an erroneous expression of its type, so the lambda's return type is still
 // deduced as bool and nothing follows from the one error.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ctor-pre-member-in-lambda.C
+
+
 
 struct S {
   int m;

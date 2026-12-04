@@ -10646,7 +10646,7 @@ TEST_P(ASTImporterContractsTest, AutoResultName) {
   EXPECT_TRUE(RND->getType()->isIntegerType());
 }
 
-// A lambda capture made across a contract keeps that mark (CLANG-656).
+// A lambda capture made across a contract keeps that mark.
 TEST_P(ASTImporterContractsTest, LambdaCaptureAcrossContract) {
   Decl *FromTU =
       getTuDecl("int foo(int x) __pre([&] { return x > 0; }()) { return x; }",

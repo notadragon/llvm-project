@@ -4,7 +4,7 @@
 // of a lambda whose return type is deduced is valid.  The generic lambda is
 // dependent until the postcondition is rebuilt with the deduced type; called
 // before that, its instantiation looked for the result name in the wrong
-// scope (CLANG-946).
+// scope.
 
 auto lam = [](const int v) post(r : [r](auto q) { return r == q; }(v)) {
   return v;

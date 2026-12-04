@@ -3,7 +3,7 @@
 // RUN: %t
 
 // P3097 x templates: contracts on a virtual member function of a class template,
-// checked across dispatch for each instantiation.  (GCC mirror: p3097-template.C)
+// checked across dispatch for each instantiation.
 //
 // This requires that a virtual function's contracts be instantiated on
 // odr-use, independent of its definition.  An inline virtual member that is

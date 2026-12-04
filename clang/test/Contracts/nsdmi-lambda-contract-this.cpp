@@ -3,8 +3,8 @@
 // A this-capturing lambda whose precondition names a member, in a default
 // member initializer of a class template: the precondition reads the member
 // of the object being initialized.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/nsdmi-lambda-contract-this.C
+
+
 
 #include <contracts>
 

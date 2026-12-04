@@ -9,11 +9,11 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -Winvalid-constexpr -fsyntax-only -verify=common -fexperimental-new-constant-interpreter %S/p2900-constexpr-potential-postcondition.cpp
 
 // The bytecode constant interpreter reports the contract violations of a
-// constant evaluation as the tree evaluator does (DECISIONS.md M7-M9;
-// CLANG-617): a not-constant predicate is a violation reported once the
+// constant evaluation as the tree evaluator does: a not-constant
+// predicate is a violation reported once the
 // evaluation completes, every violation is reported at its own assertion, an
 // observe warning is issued once -- for a const local read again in a later
-// evaluation too -- what a predicate modifies is undone (E8), and a
+// evaluation too -- what a predicate modifies is undone, and a
 // postcondition the body does not reach is still checked when deciding whether
 // a function can be constant.  These are the tree evaluator's own tests, run
 // under the interpreter; `bin/clang/test.sh --bytecode` (lit parameter

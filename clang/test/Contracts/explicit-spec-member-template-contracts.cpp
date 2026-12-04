@@ -2,13 +2,13 @@
 
 // An explicit specialization of a member template of a class template
 // specialization is a function template of its own: its contracts are its
-// first declaration's, not the primary member template's (CLANG-621: they
-// were compared with the primary's), and its later redeclarations get the
+// first declaration's, not the primary member template's (they are not
+// compared with the primary's), and its later redeclarations get the
 // ordinary checks.  A definition without contracts keeps its declaration's,
 // in terms of its own parameters
 // (explicit-spec-member-template-contracts-constexpr.cpp).
-// (GCC mirror: g++.dg/contracts/cpp26/member-template-spec-contracts.C,
-// GCC-627.)
+
+
 
 template<typename T>
 struct A {

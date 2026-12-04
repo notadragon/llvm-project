@@ -7,7 +7,7 @@
 // whether the conversion narrows, and the contract violation -- a predicate that
 // is not constant, or is false -- is diagnosed as for an array bound, an error
 // under a terminating semantic (term-) and a warning under observe (obs-),
-// once (E225).  A value that does not fit is a narrowing error as well.  A
+// once.  A value that does not fit is a narrowing error as well.  A
 // conversion that cannot narrow (the same type, widening, an int list, an
 // aggregate's int and long members, float to double) needs nothing from the
 // value and is not diagnosed where the construct is not manifestly
@@ -21,9 +21,9 @@
 // generation, whose folds are not manifestly constant-evaluated and report
 // nothing.  Runnable/braced-init-narrowing-contract-run.cpp runs the observe
 // case.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/braced-init-narrowing-contract.C
-// (and its -quick-enforce.C and -observe.C)
+
+
+
 
 namespace std {
 template <class E> class initializer_list {
@@ -111,6 +111,6 @@ int nc_static_1(const R &r) { static char x{nc_static(r, 0)}; return x; } // ter
 // Not constant for another reason: no contract diagnostic, and narrowing.
 char other(int k) { char x{nc_fits(R{k}, k)}; return x; } // expected-error {{non-constant-expression cannot be narrowed from type 'int' to 'char' in initializer list}}
 
-// An array bound (M9), not a braced initializer, for comparison.
+// An array bound, not a braced initializer, for comparison.
 constexpr int f_bound(int o) pre(o < 1) { return o; } // term-error {{contract failed during execution of constexpr function}} obs-warning {{contract failed during execution of constexpr function}}
 int bound() { char a[f_bound(7)]; return sizeof a; }

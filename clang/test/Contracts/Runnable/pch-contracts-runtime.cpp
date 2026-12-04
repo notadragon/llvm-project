@@ -23,10 +23,10 @@
 // instantiated only after the PCH, a member function's and a lambda's, and
 // eight more function templates (so that losing a template's contracts
 // cannot pass by chance).  VIOLATE=0 satisfies every check; each other value
-// fails one, which traps.  (EDG shape: pch/runtime.)
+// fails one, which traps.
 //
-// GCC: gcc/testsuite/g++.dg/pch/contract-runtime.C, which compares the
-// assembly built with and without the PCH (GCC-646).
+// The run with VIOLATE=0 prints "end", which FileCheck requires; each
+// other run must crash.
 
 // CHECK: end
 

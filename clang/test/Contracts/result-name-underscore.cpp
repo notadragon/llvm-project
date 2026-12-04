@@ -4,10 +4,10 @@
 // a result binding), and [basic.scope.contract] only restricts a
 // result-name-introducer that is not name-independent; so it may share the
 // name of a parameter "_".  A lambda's, which may also share the name of an
-// init-capture "_", is result-name-underscore-lambda.cpp.  (From the EDG
-// M16b shapes.)
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-shadows-parameter.C
+// init-capture "_", is result-name-underscore-lambda.cpp.
+
+
+
 
 // expected-no-diagnostics
 

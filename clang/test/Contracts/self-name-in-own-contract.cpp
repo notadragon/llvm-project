@@ -5,8 +5,8 @@
 // declarator, so a function can be named in its own contracts.  The parser
 // caches a function's contracts and parses them once it is declared; Sema
 // then checks them against its earlier declarations as it would have.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/self-name-in-own-contract.C
+
+
 
 int rec(int x) pre(x == 0 || rec(x - 1) >= 0);
 int rec2(int x) pre(x == 0 || rec2(x - 1) >= 0) { return x; }

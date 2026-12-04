@@ -1,16 +1,16 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // Two friend declarations of the same function whose contracts disagree are
-// diagnosed, as every other redeclaration is (CLANG-12: they were accepted
-// silently; a friend's contracts are parsed at the end of the class, after
-// its declaration was merged, and were never compared).  The fix is
-// CLANG-639's (qualified-friend-member-contract-mismatch.cpp).  The
-// namespace-scope control is contract-redecl-mismatch-namespace-control.cpp.
+// diagnosed, as every other redeclaration is.  A friend's contracts are parsed
+// at the end of the class, after its declaration was merged, and are compared
+// then.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-friend-deferred-mismatch.C
-// in the gnu_gcc fork, xfailed there (GCC-27, deferred: GCC discards the
-// second friend declaration's deferred contracts before it could compare
-// them).
+// The second friend declaration's deferred contracts must be kept until they
+// have been compared with the first's.
+//
+// The qualified-member form is qualified-friend-member-contract-mismatch.cpp;
+// the namespace-scope control is
+// contract-redecl-mismatch-namespace-control.cpp.
 
 struct C {
   friend int f(int x) pre(x > 0); // expected-note {{contract previously specified with a non-equivalent condition}}

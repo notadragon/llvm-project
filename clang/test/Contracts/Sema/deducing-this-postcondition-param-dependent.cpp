@@ -20,8 +20,8 @@
 //
 // This is not specific to deducing this: deduced_ordinary and InClassTemplate
 // below have no explicit object parameter at all.
-//
-// GCC mirror: g++.dg/contracts/cpp26/deducing-this-postcondition-param.C
+
+
 
 struct S {
   int x = 0;

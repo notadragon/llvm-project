@@ -8,7 +8,7 @@
 // the contract scope walk asserted on meeting the local class.  The error
 // names the function in both, as it does for a function body.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/local-class-in-predicate-lambda.C
+// Covered: two preconditions and two contract_asserts, one of them nested.
 
 void f1(int x) pre([&] { struct Q { int m() { return x; } }; return true; }()); // expected-error {{reference to local variable 'x' declared in enclosing function 'f1'}} expected-note {{'x' declared here}}
 void f2(int x) pre([&] { struct Q { int m() { return x; } }; return Q{}.m() > 0; }()) {} // expected-error {{reference to local variable 'x' declared in enclosing function 'f2'}} expected-note {{'x' declared here}}

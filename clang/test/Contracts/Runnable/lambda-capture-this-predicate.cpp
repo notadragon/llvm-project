@@ -6,9 +6,9 @@
 // default, nested lambdas, in a precondition and a postcondition; an
 // ordinary member function is the control.  The tests report the value the
 // predicate saw, since reading the wrong object need not make the check
-// fire.  GCC read the closure as the enclosing class (GCC-10).
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/lambda-capture-this-predicate.C
+// fire.
+
+
 
 #include <contracts>
 #include <cstdio>

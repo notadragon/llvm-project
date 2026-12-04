@@ -5,8 +5,8 @@
 // A function's preconditions and postconditions are not its function-body,
 // so an immediate invocation in them does not make it immediate-escalating;
 // a call to a consteval function with a non-constant argument there is
-// ill-formed, in a template specialization as in a plain constexpr function
-// (DECISIONS.md E243 item 1a; CLANG-927).  The second RUN line pins that
+// ill-formed, in a template specialization as in a plain constexpr
+// function.  The second RUN line pins that
 // nothing reaches CodeGen ('not' fails on a crash).  A call in the body
 // still escalates.
 

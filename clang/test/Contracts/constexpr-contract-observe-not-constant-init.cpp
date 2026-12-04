@@ -4,9 +4,9 @@
 // constant-initialized, under observe.  The evaluation completes, so the
 // predicate is a contract violation reported as a warning, and the variable
 // is still constant-initialized (usable in a constant expression).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-observe-not-constant-init.C,
-// an expected pass there too.
+
+
+
 
 constexpr int f(const int &v)
   pre(v > 0) // expected-warning {{}}

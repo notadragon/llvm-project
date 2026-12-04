@@ -21,8 +21,8 @@
 // that the contract survived intact.  Predicates are written so that a wrong
 // answer differs from the right one: 10 <= 5 is false, 10 <= 20 is true.
 //
-// GCC accepts all of this already; the guard is mirrored as
-// g++.dg/contracts/cpp26/contract-dependent-predicate-temporary.C.
+// The controls at the end -- a trivially destructible temporary, a
+// non-dependent predicate, and a non-template -- must keep working.
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts \
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t

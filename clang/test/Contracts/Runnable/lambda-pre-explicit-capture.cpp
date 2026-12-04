@@ -3,10 +3,10 @@
 
 // A precondition on a lambda naming one of the lambda's explicit captures:
 // by reference, by copy, and an init-capture; a by-reference capture tracks
-// its referent; pre and post together; controls.  GCC ICEd on the
-// precondition (PR c++/126038); a regression pin here.
+// its referent; pre and post together; controls.  This is a regression
+// pin for a precondition that names a capture.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/pr126038.C
+// The program runs under the observe semantic.
 
 #include <contracts>
 #include <cstdio>
@@ -45,7 +45,7 @@ main ()
 {
   int a = 1, b = 2;
 
-  /* GCC's reported case: a by-reference capture named in the
+  /* The basic case: a by-reference capture named in the
      precondition, with a by-copy capture used in the body.  */
   auto by_ref = [&a, b] (int v) pre (v > a) { return v + b; };
   check_eq ("by-reference capture in a precondition", by_ref (5), 7);

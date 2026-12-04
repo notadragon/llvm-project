@@ -4,8 +4,8 @@
 // one keeps the contract: the definition inherits it from the
 // specialization's own earlier declaration (not from a declaration the
 // template's instantiation made).
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/explicit-spec-contract-dropped.C
+
+
 
 #include <contracts>
 

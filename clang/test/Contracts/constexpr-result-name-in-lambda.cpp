@@ -5,7 +5,7 @@
 // can be constant-evaluated: it reads the capture, not a result slot in its
 // own frame.  The explicit-capture shape is result-name-explicit-capture.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-in-lambda.C
+// The postcondition holds, so fl(4) is a constant expression.
 
 constexpr int fl(const int x) post(r : [&] { return r == x; }()) { return x; }
 static_assert(fl(4) == 4);

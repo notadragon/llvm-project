@@ -5,11 +5,11 @@
 // destructor call then delete or the end of its scope; a trivial destructor
 // called twice) and writing to an object after its destruction, and accepts
 // reconstructing a destroyed object with std::construct_at, a store that
-// starts a union member's lifetime, and a destroyed subobject or array
-// element reconstructed ([basic.life]).  Not contracts-specific; from the EDG
-// fork's sema/constexpr_object_lifetime (EDG-44).
+// starts a union member's lifetime, and a destroyed subobject or array element
+// reconstructed ([basic.life]).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-object-lifetime.C
+// None of this is specific to contracts, but constant evaluation of contract
+// predicates relies on the same lifetime tracking.
 
 #include <memory>
 struct S { float f = 0; constexpr ~S() {} };

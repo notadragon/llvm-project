@@ -7,8 +7,8 @@
 // used to be skipped when the potential captures were resolved, so the
 // capture was never made and instantiation failed ("reference to local
 // variable declared in enclosing function"), for the valid cases too.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/generic-lambda-contract-capture.C
+
+
 
 int only(int x) {
   auto l = [&](auto a) { contract_assert(x > a); return a; };

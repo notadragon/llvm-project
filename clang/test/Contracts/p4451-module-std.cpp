@@ -29,9 +29,9 @@
 // -fcontracts-p4451 alone, -fcontracts-p3400 alone (the label, found through
 // the exported contract_control directive) and both, the std modules built
 // with the same options.
-//
-// Mirror: gcc/testsuite/g++.dg/modules/contract-p4451-std.C and
-// contract-p4451-std-compat.C (and their -p3400 and -both variants)
+
+
+
 
 #ifdef COMPAT
 import std.compat;

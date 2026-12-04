@@ -5,10 +5,10 @@
 // result is returned in a register (an empty class, a scalar, a small POD),
 // and in memory (a large POD, and [dcl.contract.res] Example 2's class with
 // a non-trivial copy constructor, for which &r must be the returned object).
-// The empty-class half of Example 2 "can fail" and is not asserted on.  GCC
-// ICEd on the empty class (PR c++/125574); a regression pin here.
+// The empty-class half of Example 2 "can fail" and is not asserted on.
+// The empty class is a regression pin.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/pr125574.C
+// The program runs under the observe semantic.
 
 #include <contracts>
 #include <cstdio>
@@ -58,13 +58,13 @@ refuse (const Empty &)
   return false;
 }
 
-/* Binding the result to a reference parameter (GCC's ICE).  */
+/* Binding the result to a reference parameter.  */
 Empty by_ref () post (r : look (r)) { return {}; }
 
 /* A member call on the result needs the address just the same.  */
 Empty by_member () post (r : r.tag () == 7) { return {}; }
 
-/* GCC's reported shape: two postconditions, only one addressing r.  */
+/* Two postconditions, only one addressing r.  */
 Empty two_posts () post (r : true) post (r : look (r)) { return {}; }
 
 /* The check must be real, not vacuously true.  */

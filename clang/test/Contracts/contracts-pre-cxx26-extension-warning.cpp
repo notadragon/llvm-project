@@ -8,8 +8,8 @@
 
 // Contracts are a C++26 feature, so with -fcontracts before C++26 each
 // contract assertion written with a standard spelling draws a
-// -Wc++26-extensions warning (notadragon_wg21 DECISIONS.md E228.5;
-// CLANG-953), once, wherever it is parsed -- late at the end of a class, or
+// -Wc++26-extensions warning, once, wherever it is parsed -- late at the
+// end of a class, or
 // replayed after a function's declaration (a lambda's, parsed where it is
 // written, is lambda-contract-pre-cxx26-extension-warning.cpp).  In C++26 it is a
 // -Wpre-c++26-compat warning, off by default, as for Clang's other C++26

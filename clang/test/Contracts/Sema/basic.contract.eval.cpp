@@ -5,14 +5,14 @@
 // expected-no-diagnostics
 
 // [basic.contract.eval] - Example #1: the array bound depends on the
-// evaluation semantic of the contract_assert.  Under enforce, observe and
-// quick_enforce the assertion is evaluated during constant evaluation, but
-// what its predicate modifies is then undone (the evaluation without side
-// effects the wording permits), so i is not incremented: the bound is 1, as
-// under ignore.  Either way the bound is a constant expression, so -Wvla
-// stays quiet.
-// (GCC mirror: g++.dg/contracts/cpp26/basic-contract-eval-example-enforce.C
-// and basic-contract-eval-example-ignore.C)
+// evaluation semantic of the contract_assert.
+//
+// Under enforce, observe and quick_enforce the assertion is evaluated
+// during constant evaluation, but what its predicate modifies is then
+// undone (the evaluation without side effects the wording permits), so i
+// is not incremented: the bound is 1, as under ignore.
+//
+// Either way the bound is a constant expression, so -Wvla stays quiet.
 constexpr int f(int i) {
   contract_assert((++const_cast<int &>(i), true));
   return i;

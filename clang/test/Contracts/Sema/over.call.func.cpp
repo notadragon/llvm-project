@@ -1,9 +1,9 @@
-// [over.call.func]/p3.1 and [expr.prim.id.general]: an unqualified reference to a
-// non-static member (which forms an implied 'this' access) in a constructor
-// precondition or a destructor postcondition is ill-formed, because no object is
-// within its lifetime at that point. Qualified access (this->m), constructor
-// postconditions, and ordinary member functions are unaffected.
-// (GCC mirror: g++.dg/contracts/cpp26/over.call.func.p3.1.C.)
+// [over.call.func]/p3.1 and [expr.prim.id.general]: an unqualified reference
+// to a non-static member (which forms an implied 'this' access) in a
+// constructor precondition or a destructor postcondition is ill-formed,
+// because no object is within its lifetime at that point. Qualified access
+// (this->m), constructor postconditions, and ordinary member functions are
+// unaffected.
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 struct S {

@@ -5,12 +5,12 @@
 // is checked in constant evaluation: the holding calls are constant, and
 // each violation is diagnosed at the violated predicate (for g, the one
 // repeated on the definition).  contract-classtemplate-pack-member-fold.cpp
-// has the run-time checks.  Mirrored from the EDG front end (EDG-124 in the
-// edgcpp_compiler fork).
+// has the run-time checks.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-classtemplate-pack-member-fold-constexpr.C
-// in the gnu_gcc fork; tests/tests/contracts/constexpr/class_pack_member_fold.sft.cpp
-// in the edgcpp_compiler fork.
+// f's definition names its pack differently and does not repeat the
+// precondition, so the check has to use the declaration's predicate with
+// the definition's parameters.  g's definition repeats its postcondition,
+// which is where its violation is reported.
 
 template <class... T> struct Z {
   constexpr int f(const T... t) const pre(((t > 0) && ...)); // expected-error {{contract failed during execution of constexpr function}}

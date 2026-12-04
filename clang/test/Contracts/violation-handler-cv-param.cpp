@@ -4,10 +4,10 @@
 // reference to const std::contracts::contract_violation"
 // ([basic.contract.handler]).  A function of that name taking a reference to
 // const volatile has another parameter-type-list, so it is an overload, not
-// a declaration of the handler, and is valid (notadragon_wg21 DECISIONS.md
-// E239, CLANG-958).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/violation-handler-cv-param.C
+// a declaration of the handler, and is valid: defining it draws no
+// diagnostic.
+
+
 
 #include <contracts>
 

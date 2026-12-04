@@ -6,8 +6,8 @@
 // the CRTP downcast, and each instantiation's own derived class answers it;
 // a virtual call through the base checks that interface predicate around the
 // final overrider's own, for each of two derived classes.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3097-crtp.C
+
+
 
 #include <contracts>
 #include <cstdlib>

@@ -12,8 +12,8 @@
 // the return slot and binds the result name there, so the predicate's write
 // lands in the slot correctly -- but the epilogue has already materialised
 // the value it is about to return, and returning that copy discards the
-// write.  The slot must be re-read after the postconditions have run.  GCC
-// makes the same mutations observable.
+// write.  The slot must be re-read after the postconditions have run, so
+// the mutations are observable.
 //
 // This file covers results returned directly.  A CLASS-typed result is still
 // bound to a copy and its mutations are still lost; that gap is pinned
@@ -38,7 +38,7 @@ int assignment() post(r : (const_cast<int &>(r) = 42, true)) { return 0; }
 
 // The mutation performed inside a called function taking `const &'.  This is
 // the spelling that reaches the binding through a reference parameter, which
-// on the GCC side was a distinct bug (the binding denoted a second object).
+// must still denote the returned object rather than a second one.
 static bool bump(const int &r) {
   const_cast<int &>(r) += 10;
   return true;
@@ -61,7 +61,7 @@ int no_result_name() post(true) { return 77; }
 // and destructor calls, so the counts are pinned, not just the address.
 //
 // (Example 2's `A' row permits a temporary for a result the implementation
-// returns by other means, and both compilers do introduce one for a
+// returns by other means, and Clang does introduce one for a
 // TRIVIALLY-copyable class -- where it costs no constructor call and is
 // unobservable except that a mutation through it is lost.  That is what
 // contract-result-binding-mutation-class.cpp pins.)

@@ -1,8 +1,8 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe %s %libcxx_flags -o %t && %t | FileCheck %s
 
 // Contracts on friend declarations and static members are in a complete-class
-// context: they may name a private member declared later.  Mirror of GCC's
-// g++.dg/contracts/cpp26/contracts-friend1.C.
+// context: they may name a private member declared later.  Each is checked at
+// run time, on a definition and on a separate declaration.
 
 #include <contracts>
 #include <cstdio>

@@ -4,7 +4,7 @@
 // variable, or a lambda's by-copy capture, of the enclosing function is
 // ill-formed.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-outer-local.C
+// Covered: a local of the function, and a by-copy capture of a lambda.
 
 int f() {
   int local = 5; // expected-note {{'local' declared here}}

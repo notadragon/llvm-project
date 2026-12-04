@@ -1,7 +1,7 @@
 // A throwing violation handler invoked from a contract_assert propagates from
 // the assertion-statement, so a try-block enclosing the contract_assert in the
 // same (potentially-throwing) function catches it.
-// (GCC mirror: g++.dg/contracts/cpp26/basic.contract.eval.p17-3.C.)
+// The program runs under the observe semantic.
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

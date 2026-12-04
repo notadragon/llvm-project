@@ -12,8 +12,8 @@
 // specifier is the P3400 label, so the labels differ, and two spellings of
 // it are the same expression) and both.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-redecl.C (and its
-// -p3400 and -both variants)
+// The p4451 and p3400 -verify prefixes mark the diagnostics that depend
+// on which label the specifier names.
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

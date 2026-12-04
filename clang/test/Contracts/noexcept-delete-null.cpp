@@ -4,12 +4,12 @@
 // A delete-expression invokes the destructor and the deallocation function,
 // so it is potentially-throwing when the destructor is ([except.spec]/6),
 // whatever the value of its operand: a null pointer constant operand does
-// not make it non-throwing.  (Stock GCC says noexcept for that, GCC-683 /
-// PR65174.)  It bears on contracts because a predicate that can throw is
-// evaluated under the evaluation_exception handling
+// not make it non-throwing.  It bears on contracts because a predicate
+// that can throw is evaluated under the evaluation_exception handling
 // (predicate-throw-delete.cpp).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-noexcept-delete-null.C
+// Covered: a pointer variable, a constexpr null pointer, null pointer
+// casts, and an array delete.
 
 struct D { ~D() noexcept(false); };
 D *p;

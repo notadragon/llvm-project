@@ -5,11 +5,11 @@
 // copies of a mutable lambda can be modified; a lambda capturing a value
 // parameter in a postcondition, implicitly or explicitly, odr-uses it, so it
 // must be const (sizeof does not); and an implicit capture needs a
-// capture-default, including from a nested lambda.  (EDG-1/2/39 shapes.)
+// capture-default, including from a nested lambda.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-declaration-entities-errors.C,
-// which leaves out the two *this rows: GCC accepts them, a separate defect
-// with its own watch test.
+// The valid uses are Runnable/lambda-declaration-entities.cpp and
+// lambda-declaration-entities-constexpr.cpp, which check them at run time
+// and in constant evaluation.
 
 struct S {
   int m;

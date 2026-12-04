@@ -3,9 +3,9 @@
 // RUN:   2>&1 | FileCheck %s
 
 // In constant evaluation, every non-terminating (observe) contract violation is
-// reported, not just the first.  No Clang bug found (Clang has no single-slot
-// masking; the GCC defect this mirrors did not reproduce).
-// (GCC mirror: g++.dg/contracts/cpp26/contract-constexpr-multi-observe.C.)
+// reported, not just the first.  This guards against an evaluator that
+// keeps only one pending violation.
+// The diagnostics are matched with FileCheck.
 
 #include <contracts>
 

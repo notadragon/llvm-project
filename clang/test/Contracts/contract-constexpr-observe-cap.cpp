@@ -2,12 +2,12 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -fsyntax-only \
 // RUN:   2>&1 | FileCheck %s
 
-// Constant-evaluation observe-violation reporting volume.  KNOWN DIVERGENCE from
-// GCC: GCC caps the reported observe violations at 8
-// per evaluation and summarises the rest ("and N more contract violation not
-// shown"); Clang applies no such cap -- it reports every violation.  This test
-// pins Clang's actual behaviour (all nine reported, no summary line).
-// (GCC mirror: g++.dg/contracts/cpp26/contract-constexpr-observe-cap.C.)
+// Constant-evaluation observe-violation reporting volume.  Clang applies no
+// cap to the observe violations it reports for one evaluation, and so never
+// summarises the rest with a note like "and N more contract violation not
+// shown"; it reports every violation.  This test pins that behaviour: all
+// nine are reported, and there is no summary line, so a cap added later
+// would have to update this test.
 
 #include <contracts>
 

@@ -8,10 +8,10 @@
 // capturing it too -- and it conflicts only with the parameters and
 // init-captures of the lambda itself, not with the enclosing function's.  A
 // function declared at block scope is the same: its result name conflicts
-// with its own parameters, not the enclosing function's.  (From the EDG M16b
-// shapes.)
+// with its own parameters, not the enclosing function's.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-lambda-enclosing-scope.C
+// Only a result name that matches the lambda's own parameter or
+// init-capture is diagnosed.
 
 int q() {
   int r = 1;

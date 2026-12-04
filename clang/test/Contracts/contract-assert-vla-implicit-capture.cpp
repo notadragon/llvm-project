@@ -1,10 +1,10 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -Wno-vla-cxx-extension -fsyntax-only -verify %s
 
-// A VLA named only in a contract_assert inside a default-capturing lambda
-// is captured only by the contract assertion: diagnosed, as for any other
-// local entity.
+// A VLA named only in a contract_assert inside a default-capturing lambda is
+// captured only by the contract assertion: diagnosed, as for any other local
+// entity.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/contract-assert-vla-implicit-capture.C
+// A VLA also used outside the contract assertion is not diagnosed.
 
 void v(int n) {
   int a[n];
@@ -47,9 +47,9 @@ void explicit_capture(int n) {
   l();
 }
 
-// A use outside the contract assertion that comes after the one inside it
-// (GCC-670: GCC's name lookup found the VLA's capture proxy and diagnosed
-// these): used outside, so not diagnosed.
+// A use outside the contract assertion that comes after the one inside it:
+// the VLA is used outside, so it is not diagnosed, though the contract
+// assertion has already named it.
 void after(int n) {
   int a[n];
   auto l = [&] {

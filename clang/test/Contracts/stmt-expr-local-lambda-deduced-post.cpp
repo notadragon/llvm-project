@@ -8,7 +8,7 @@
 // initialization.  The explicit return type and the precondition are in
 // stmt-expr-local-lambda-pre.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/stmt-expr-local-lambda-deduced-post.C
+// Copy-, direct- and list-initialization and auto are covered.
 
 void f() {
   auto l1 = [](int x) post(r: ({ int z = r; z > 0; })) { return x; };

@@ -11,7 +11,7 @@
 // them reads an object outside its lifetime: a contract violation, as a
 // predicate that is not a core constant expression.  (The bytecode
 // interpreter does not end a base subobject's lifetime when the object is
-// destroyed, an upstream defect independent of contracts, CLANG-970; the
+// destroyed, a defect independent of contracts; the
 // base case runs with the tree evaluator only.)
 
 namespace delegating {

@@ -2,7 +2,7 @@
 
 // A block in a postcondition cannot capture the result name: unlike a
 // lambda's capture, which copies or refers to the returned object, a block
-// holds a variable, and a result name has none (CLANG-944: this crashed).
+// holds a variable, and a result name has none.
 // A lambda may, and a block naming something else is fine.
 
 int b1() post(r : ^{ return r > 0; }()) { return 1; } // expected-error {{result name 'r' cannot be captured by a block}} \

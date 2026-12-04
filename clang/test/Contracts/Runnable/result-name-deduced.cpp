@@ -4,10 +4,10 @@
 // checked at run time against the deduced result: a function, a member, a
 // function template, a lambda naming a capture and a generic lambda.  The
 // predicate never sees a declaration of the same name in the body (hidden,
-// lam).  (EDG-9 shapes.)
+// lam).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-deduced-run.C;
-// the constant-evaluation half is ../result-name-deduced.cpp.
+// The constant-evaluation half is ../result-name-deduced.cpp.
+
 
 #include <contracts>
 #include <cstdlib>

@@ -8,7 +8,7 @@
 // accepted.  <contracts> declares controls::enforced alone, with none of
 // P3400's library, of a type that is not P3400's.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-diag-other.C
+// Only -fcontracts-p4451 is given, not -fcontracts-p3400.
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

@@ -7,8 +7,8 @@
 // a template definition and a lambda.  The enclosing function's locals are
 // still usable afterwards.
 //
-// Mirror of gnu_gcc's contract-wrapper-defined-mid-parse.C (GCC defined the
-// wrapper in place and lost the enclosing function's context, GCC-199).
+// Defining a wrapper in place must not lose the enclosing function's
+// context.
 
 // One class per context, so that each has a wrapper of its own to define.
 template <int N> struct B {

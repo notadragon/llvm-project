@@ -2,7 +2,7 @@
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 
-// Mirror of g++.dg/contracts/cpp26/contract-declarator-positions-run.C, for
+// Run-time checks of contract declarator positions, for
 // the rows that ask WHICH parameter a contract predicate's name resolves to.
 //
 // A function-contract-specifier-seq follows the complete declarator, so it
@@ -23,9 +23,9 @@
 // parameter-declaration-clause is a separate parameter scope and does not
 // reach here at all.
 //
-// This is PR127572 on the GCC side: stock g++ checks the classic
-// spelling, drops both trailing-return spellings, and resolves d1's predicate
-// against the return type's parameter.  Clang has all three right; this file
+// The checks cover the classic spelling and both trailing-return
+// spellings, and that d1's predicate resolves to the function's own
+// parameter, not the return type's; this file
 // is the regression pin.
 
 #include <contracts>

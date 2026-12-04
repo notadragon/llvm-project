@@ -14,8 +14,8 @@
 // variable is not an assertion-control object), once per specialization
 // (the instantiation notes are not checked).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-lookup-templates.C (and
-// its -p3400 and -both variants)
+// Each RUN line verifies one configuration's diagnostics: p4451 for
+// -fcontracts-p4451 alone, p3400 for -fcontracts-p3400 alone and both.
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

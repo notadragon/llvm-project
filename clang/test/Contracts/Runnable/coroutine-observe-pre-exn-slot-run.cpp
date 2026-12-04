@@ -6,7 +6,7 @@
 // into the coroutine frame at llvm.coro.begin.  When the promise constructor
 // then threw, its landing pad stored the exception into the frame's copy,
 // and the final resume reloaded the ramp's own, stale slot: _Unwind_Resume
-// received garbage (CLANG-934).  A slot used before coro.begin is kept out
+// received garbage.  A slot used before coro.begin is kept out
 // of the frame (coroutine-pre-exn-slot-codegen.cpp checks the IR).
 // scribble_stack makes a stale value deterministic.  The exception reaches
 // the caller's handler.

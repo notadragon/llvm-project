@@ -34,7 +34,7 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-ignore-errors-not-constant.C
+// Each cell names its construct and the semantic it is checked under.
 
 bool rt ();
 

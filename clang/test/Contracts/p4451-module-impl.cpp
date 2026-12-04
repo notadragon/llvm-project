@@ -22,8 +22,8 @@
 // assertion-control-specifier, unqualified or qualified, is rejected.  Under -fcontracts-p4451 alone,
 // -fcontracts-p3400 alone (the label is undeclared) and both.
 //
-// Mirror: gcc/testsuite/g++.dg/modules/contract-p4451-impl_{a,b,c}.C (and
-// their -p3400 and -both variants)
+// The implementation unit is verified with no prefix, the importer with
+// the configuration's own (p4451 or p3400).
 
 //--- m.cppm
 export module p4451m;

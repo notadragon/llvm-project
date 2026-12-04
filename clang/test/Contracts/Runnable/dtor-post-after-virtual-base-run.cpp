@@ -3,15 +3,15 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -Xclang -mno-constructor-aliases %s %libcxx_flags -o %t.na && %t.na
 
 // A destructor's postconditions are evaluated on normal exit from the
-// destructor ([expr.call]), after every subobject has been destroyed: for a
-// complete object, its virtual bases too (CLANG-925).  The complete-object
-// destructor of a class with virtual bases and a postcondition runs the body
-// itself rather than calling the base-object one, which destroys no virtual
-// base.  As a base subobject the virtual base is not the destructor's to
-// destroy: the most derived class destroys it afterwards ([class.dtor]).
-// dtor-post-after-virtual-base-codegen.cpp checks the IR.
+// destructor ([expr.call]), after every subobject has been destroyed: for
+// a complete object, its virtual bases too.  The complete-object
+// destructor of a class with virtual bases and a postcondition runs the
+// body itself rather than calling the base-object one, which destroys no
+// virtual base.  As a base subobject the virtual base is not the
+// destructor's to destroy: the most derived class destroys it afterwards
+// ([class.dtor]).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/dtor-post-after-virtual-base.C
+// dtor-post-after-virtual-base-codegen.cpp checks the IR.
 
 int vbase_gone = 0, member_gone = 0, pres = 0, posts = 0;
 int seen_vbase = -1, seen_member = -1;

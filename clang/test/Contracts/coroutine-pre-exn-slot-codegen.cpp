@@ -2,7 +2,7 @@
 
 // A coroutine's precondition whose evaluation may throw has a landing pad
 // ahead of llvm.coro.begin, which creates the exception slots there.  They
-// are kept out of the coroutine frame (CLANG-934): CoroSplit would otherwise
+// are kept out of the coroutine frame: CoroSplit would otherwise
 // copy them into it at coro.begin, and a later landing pad writing the
 // frame's copy would leave the resume of the exception reading the ramp's
 // stale slot.  Runnable/coroutine-observe-pre-exn-slot-run.cpp runs it.

@@ -3,7 +3,7 @@
 // A naked function has no prologue or epilogue in which to evaluate a
 // contract assertion, and its parameters cannot be named outside inline
 // assembly, so a function contract specifier on one is diagnosed
-// (CLANG-940: CodeGen hit an unreachable) -- on the declaration that
+// -- on the declaration that
 // introduces them, or on a later one that adds the attribute.
 
 __attribute__((naked)) void f(int x) pre(x > 0) { // expected-error {{naked function 'f' cannot have a function-contract-specifier}}

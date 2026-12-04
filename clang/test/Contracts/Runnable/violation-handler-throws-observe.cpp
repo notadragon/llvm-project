@@ -2,7 +2,7 @@
 // semantic on a function that is not noexcept, the exception propagates out of
 // the contracted function as if thrown at the point of the assertion, so it is
 // catchable by the caller.
-// (GCC mirror: g++.dg/contracts/cpp26/throwing-violation-handler.cc driver.)
+// main exits successfully only if the handler's exception is caught.
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

@@ -5,7 +5,7 @@
 // With -fcontracts, pre and post introduce function contract specifiers in
 // every C++ language mode, as contract_assert introduces an assertion
 // statement (contract-assert-cxx98.cpp): the grammar needs nothing from
-// C++11 (notadragon_wg21 DECISIONS.md E250).  Before C++26 each is an
+// C++11.  Before C++26 each is an
 // extension.  A member function's may name its members and `this`.
 // Without -fcontracts, pre and post are ordinary identifiers.
 

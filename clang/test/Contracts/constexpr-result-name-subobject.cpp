@@ -4,8 +4,8 @@
 // constructed in place into a subobject -- a member, an array element --
 // designates that subobject: o and arr are constant, and the violated o2 is
 // not.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-result-name-subobject.C
+
+
 
 struct S { int v; };
 constexpr S make(const int x) post(r : r.v == x) { return S{x}; }

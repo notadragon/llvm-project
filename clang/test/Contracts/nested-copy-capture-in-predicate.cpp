@@ -3,12 +3,12 @@
 // In a contract predicate, a by-copy capture made by a mutable lambda that
 // is itself inside a lambda in the predicate names the inner closure's
 // member, whose type is the captured entity's (int), so it can be modified
-// ([expr.prim.id.unqual]: the capture rule applies before constification;
-// notadragon_wg21 DECISIONS.md E32), also when the enclosing lambda captured
+// ([expr.prim.id.unqual]: the capture rule applies before
+// constification), also when the enclosing lambda captured
 // the entity by reference and so saw it as const.  A namespace-scope
 // variable is not captured, so it stays const and stays an error.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/nested-copy-capture-in-predicate.C
+
+
 
 int f(int p)
   pre([&] { return [=]() mutable { return ++p; }(); }() > 0) { // ok

@@ -8,7 +8,7 @@
 // ([except.ctor]); for a delegating constructor, the whole object, through
 // its destructor.  So are they when it exits from a destructor's
 // precondition: the destructor invocations that would follow its body are
-// performed.  A function-try-block covers neither (CLANG-933).
+// performed.  A function-try-block covers neither.
 
 #include <contracts>
 

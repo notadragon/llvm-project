@@ -4,8 +4,8 @@
 // the name that initializes a lambda's by-copy capture of it: a capture of a
 // class whose only copy constructor takes a non-const reference has no
 // viable constructor, whether the capture is explicit or implicit, in a
-// function contract specifier or a contract_assert (notadragon_wg21
-// DECISIONS.md E240: reject; our GCC agrees).
+// function contract specifier or a contract_assert, so it is
+// rejected.
 
 struct M {
   M();

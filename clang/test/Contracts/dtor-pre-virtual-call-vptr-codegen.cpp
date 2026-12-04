@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-unknown-linux-gnu -fcxx-exceptions -fexceptions -emit-llvm -o - %s | FileCheck %s
 
 // A virtual call in a destructor's precondition resolves to the destructor's
-// own class's final overrider ([class.cdtor]; CLANG-931): the vtable pointer
+// own class's final overrider ([class.cdtor]): the vtable pointer
 // is set to the class's vtable before the precondition, and is not elided for
 // an empty body.  Runnable/dtor-pre-virtual-call-vptr-run.cpp runs it.
 

@@ -4,7 +4,7 @@
 // evaluation_exception try/catch, so the exception reaches the violation
 // handler instead of escaping the function.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-not-detected.C
+// The handler counts evaluation_exception reports; nothing escapes f.
 
 #include <contracts>
 #include <new>

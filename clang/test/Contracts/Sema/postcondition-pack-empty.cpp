@@ -1,28 +1,28 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // [dcl.contract.func]: a non-reference value parameter odr-used in a
-// postcondition must be declared const.  Mirror of GCC's
-// g++.dg/contracts/cpp26/dcl.contract.res.p1-pack-empty.C, which is a guard
-// here rather than a fix: GCC carried this property from a template's
-// parameters to an instantiation's by walking the two parameter lists in
-// lockstep, which does not survive a function parameter pack -- a pack fills
-// one slot in the pattern but expands to N in the instantiation.  A pack that
-// expanded to NOTHING ran the walk off the end of the shorter list and
-// crashed the compiler (with or without a postcondition -- any contract
-// specifier started the walk), and a parameter written after a pack was
-// paired with a pack element instead of itself, so a well-formed program was
-// rejected with the wrong parameter named.
+// postcondition must be declared const.  That property has to carry from a
+// template's parameters to an instantiation's, which is easy to get wrong
+// when there is a function parameter pack: a pack fills one slot in the
+// pattern but expands to N in the instantiation.  Walking the two parameter
+// lists in lockstep does not survive that.  A pack that expands to NOTHING
+// runs such a walk off the end of the shorter list (with or without a
+// postcondition -- any contract specifier starts the walk), and a parameter
+// written after a pack is paired with a pack element instead of itself, so a
+// well-formed program is rejected with the wrong parameter named.
 //
-// Clang reproduces none of that: it checks each parameter where the
-// postcondition references it, so nothing depends on the two lists lining up.
-// These cases are pinned so both compilers keep agreeing on them.
+// Clang checks each parameter where the postcondition references it, so
+// nothing depends on the two lists lining up.  The cases below pin that
+// property: an empty pack, parameters before and after a pack, both at once,
+// an abbreviated function template, a member of a class template, and a
+// separate declaration and definition.
 //
 // A parameter whose type is written non-dependently is diagnosed at parse
 // time, so every case that has to reach the instantiation gives its parameter
 // a dependent type.
 
 // --- A contract specifier and a pack that expands to nothing.  No
-//     postcondition is involved: on GCC any contract specifier was enough. ---
+//     postcondition is involved: the contract specifier alone counts. ---
 template <class... A>
 void pre_empty(int x, A &&...a) pre(x > 0) {}
 
@@ -72,10 +72,10 @@ int both_sides(const T x, A... a, const U y) post(r : r > x + y) {
 }
 
 // --- The same shapes written as an abbreviated function template, where the
-//     pack is invented from `auto...' rather than declared.  This is the
-//     spelling GCC's ICE keeps being reported in (most recently PR127343);
-//     nothing here distinguishes an invented template parameter pack from a
-//     written one, but both compilers are pinned to it. ---
+//     pack is invented from `auto...' rather than declared.  This
+//     spelling is common in practice; nothing in Clang distinguishes an
+//     invented template parameter pack from a written one, but it is pinned
+//     separately all the same. ---
 void abbrev_pre(auto... a) pre(true) {}
 
 int abbrev_front_const(const auto x, auto... a) post(r : r > x) {

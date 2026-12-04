@@ -5,7 +5,7 @@
 // non-static member function ([over.call.func]/3): selecting the static
 // member of a mixed set is fine, selecting a non-static one is not.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ctor-pre-static-overload.C
+// Both the ill-formed and the well-formed selection are covered.
 
 struct S {
   bool mixed(int) const;

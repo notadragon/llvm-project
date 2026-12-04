@@ -9,7 +9,7 @@
 // sequence, including the precondition order and the body's position, by making
 // all four contracts fail under observe and having the body log a marker into
 // the same ordered log.
-// (GCC mirror: g++.dg/contracts/cpp26/p3097-order.C.)
+
 
 #include <contracts>
 #include <cstring>
@@ -46,8 +46,8 @@ int main() {
   b.f(5);
 
   // NB: Clang renders a postcondition's comment() with the result-name prefix
-  // ("r: r > 100"); GCC omits it ("r > 100").  A known comment()-rendering
-  // divergence -- the point of this test is the *order*, which matches.
+  // ("r: r > 100").  The point of this test is the *order*, not the exact
+  // comment() text.
   const char* expected[] = {"x < 0", "x > 100", "BODY", "r: r > 100",
                             "r: r < 0"};
   if (idx != 5)

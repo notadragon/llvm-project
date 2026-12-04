@@ -4,11 +4,11 @@
 // naming a local variable or parameter there odr-uses it, and a lambda with
 // no capture-default must capture it ([expr.prim.lambda.capture]/7 captures
 // regardless of typeid).  A non-polymorphic operand is unevaluated.  No
-// contracts are involved; it bears on EDG-58's shape (typeid of a by-value
-// polymorphic parameter in a postcondition odr-uses it).
+// contracts are involved; the same rule makes typeid of a by-value
+// polymorphic parameter in a postcondition an odr-use of it.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-typeid-polymorphic-capture.C,
-// which GCC trunk fails (GCC-644, stock: it accepts both).
+// The polymorphic operands must be captured; the non-polymorphic one and
+// the captured reference are accepted.
 
 namespace std { class type_info; }
 

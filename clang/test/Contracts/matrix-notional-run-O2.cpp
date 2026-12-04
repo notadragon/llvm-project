@@ -35,7 +35,7 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-run-O2.C
+// Each cell names its construct and the semantic it is checked under.
 
 #include <contracts>
 
@@ -742,7 +742,7 @@ check ()
 }  // namespace run_widen_T_NC_const
 
 // --------------------------------------------------------------------------
-// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time (GCC-1012): nothing is manifestly constant-evaluated, so nothing is reported.  At run time, with a violating argument: 1 violation reported.
+// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time: nothing is manifestly constant-evaluated, so nothing is reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_never_called {
 constexpr int
@@ -769,7 +769,7 @@ check ()
 }  // namespace run_shape_never_called
 
 // --------------------------------------------------------------------------
-// A returned call with a false precondition (CLANG-920: code generation folded it and warned): not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
+// A returned call with a false precondition, which code generation may fold: not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_ret_call {
 constexpr int
@@ -796,7 +796,7 @@ check ()
 }  // namespace run_shape_ret_call
 
 // --------------------------------------------------------------------------
-// A returned expression containing a call with a false precondition (CLANG-920): not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
+// A returned expression containing a call with a false precondition: not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_ret_call_plus {
 constexpr int
@@ -823,7 +823,7 @@ check ()
 }  // namespace run_shape_ret_call_plus
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a constexpr function whose body calls one with a false precondition (CLANG-920): not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
+// An automatic local initialized from a constexpr function whose body calls one with a false precondition: not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_init_from_caller {
 constexpr int
@@ -857,7 +857,7 @@ check ()
 }  // namespace run_shape_init_from_caller
 
 // --------------------------------------------------------------------------
-// A returned call to a constexpr function whose body calls one with a false precondition (CLANG-920: reported twice, once per fold): not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
+// A returned call to a constexpr function whose body calls one with a false precondition, however often it is folded: not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_ret_caller {
 constexpr int
@@ -890,7 +890,7 @@ check ()
 }  // namespace run_shape_ret_caller
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a call with a false precondition (GCC-1012): not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
+// An automatic local initialized from a call with a false precondition: not manifestly constant-evaluated.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_auto_call {
 constexpr int
@@ -918,7 +918,7 @@ check ()
 }  // namespace run_shape_auto_call
 
 // --------------------------------------------------------------------------
-// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition (GCC-1011): the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  At run time, with a violating argument: 1 violation reported.
+// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition: the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_agg_ref_member {
 struct R
@@ -957,7 +957,7 @@ check ()
 }  // namespace run_shape_agg_ref_member
 
 // --------------------------------------------------------------------------
-// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported (E225).  At run time, with a violating argument: 1 violation reported.
+// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_brace_widen {
 struct R
@@ -991,7 +991,7 @@ check ()
 }  // namespace run_shape_brace_widen
 
 // --------------------------------------------------------------------------
-// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported (E225).  At run time, with a violating argument: 1 violation reported.
+// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_brace_same {
 struct R
@@ -1025,7 +1025,7 @@ check ()
 }  // namespace run_shape_brace_same
 
 // --------------------------------------------------------------------------
-// A float to double braced initializer from such a call: cannot narrow, nothing reported (E225).  At run time, with a violating argument: 1 violation reported.
+// A float to double braced initializer from such a call: cannot narrow, nothing reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_brace_float_double {
 struct R
@@ -1059,7 +1059,7 @@ check ()
 }  // namespace run_shape_brace_float_double
 
 // --------------------------------------------------------------------------
-// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported (E225).  At run time, with a violating argument: 1 violation reported.
+// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported.  At run time, with a violating argument: 1 violation reported.
 // --------------------------------------------------------------------------
 namespace run_shape_brace_agg_int {
 struct R

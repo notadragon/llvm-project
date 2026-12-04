@@ -2,12 +2,12 @@
 
 // Contracts on template specializations: each specialization -- full,
 // partial, a member of either, a member template, a constructor -- has its
-// own contracts, or none.  Mirror of GCC's
-// g++.dg/contracts/cpp26/contracts-tmpl-spec2.C, run with a handler that
-// prints the line and predicate of each violation.  One difference from
-// the GCC copy: a contract repeated on an out-of-line definition
-// (G3<int, S>::f) is reported at the in-class declaration, where GCC
-// reports the definition.  The location is implementation-defined.
+// own contracts, or none.  The test runs with a handler that prints the
+// line and predicate of each violation.
+//
+// A contract repeated on an out-of-line definition (G3<int, S>::f) is
+// reported at the in-class declaration, not at the definition.  The
+// location is implementation-defined.
 
 #include <contracts>
 #include <cstdio>

@@ -21,8 +21,8 @@
 // -fcontracts-p4451 alone, -fcontracts-p3400 alone (the label is
 // undeclared) and both.
 //
-// Mirror: gcc/testsuite/g++.dg/modules/contract-p4451-gmf_{a,b}.C (and their
-// -p3400 and -both variants)
+// The module interface and its importer are split-file parts, built once
+// for each option set.
 
 //--- m.cppm
 module;

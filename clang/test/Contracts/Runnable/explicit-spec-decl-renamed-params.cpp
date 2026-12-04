@@ -4,12 +4,12 @@
 // differently from the template's, and its contracts refer to them by the
 // names it wrote -- also when that declaration is not a definition, where
 // the specialization keeps the parameters of the implicit instantiation it
-// replaces (GCC-626: "'a' was not declared in this scope").  Each call
-// below violates the specialization's own contract and satisfies the
-// template's, so the count shows which one was checked.
-// (GCC mirror: g++.dg/contracts/cpp26/explicit-spec-decl-renamed-params.C.
-// Clang had GCC-626 right; the member template case is CLANG-621: Clang
-// compared its contracts with the primary member template's.)
+// replaces.  Each call below violates the specialization's own contract
+// and satisfies the template's, so the count shows which one was checked.
+//
+// The same holds for an explicit specialization of a member function
+// template, whose contracts are checked against its own declarations, not
+// compared with the primary member template's.
 
 #include <contracts>
 

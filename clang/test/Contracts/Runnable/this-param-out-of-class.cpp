@@ -14,10 +14,10 @@
 // checked against the object it is called on; so is the precondition of a
 // destructor defined outside the class, and of one defined in it, when the
 // destructor runs.  VIOLATE=0 satisfies every check; each other value fails
-// one, which traps under quick_enforce.  (EDG-55 shape: codegen/this_param.)
+// one, which traps under quick_enforce.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/this-param-out-of-class-run.C
-// (observe, every violation in one run) and this-param-out-of-class-quick.C.
+// Each violating value is built and run on its own and must crash; the
+// output of the run that satisfies every check is matched by FileCheck.
 
 #include <cstdio>
 

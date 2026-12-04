@@ -3,8 +3,8 @@
 // A parameter pack named unexpanded in a contract predicate is diagnosed in
 // the template, as in any other expression.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-unexpanded-pack.C in
-// the gnu_gcc fork (GCC-651 there, fixed).
+// Every contract position is covered: pre, post, contract_assert, a
+// declaration without a definition and a member function.
 
 template <class... T>
 int f1(T... xs) pre(xs > 0) { return 0; } // expected-error {{expression contains unexpanded parameter pack 'xs'}}

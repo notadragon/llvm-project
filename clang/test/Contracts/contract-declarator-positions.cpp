@@ -4,7 +4,7 @@
 // That need not be one that writes a parameter list: a function declared
 // through a function type alias or typedef -- `FAlias g_alias pre(true);` --
 // is declared by its declarator all the same ([dcl.decl.general],
-// [class.mem.general]; notadragon_wg21 DECISIONS.md E228.1), so it may carry
+// [class.mem.general]), so it may carry
 // contracts (contract-on-function-type-alias-declaration.cpp has the rest).
 // What must be rejected is a declarator whose type merely involves a function
 // type without declaring a function: a pointer or reference to one, a

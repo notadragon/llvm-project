@@ -4,8 +4,8 @@
 // ([dcl.contract.func]), defaulted or not, as for a constructor
 // (default-outofline-contract.cpp).
 //
-// Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/dtor-redecl-contracts-not-compared.C
-// and default-outofline-adds-contract.C (the defaulted forms)
+// Adding a contract on a defaulted or a user-provided definition, and
+// changing one, are each diagnosed.
 
 struct A { ~A(); };
 A::~A() pre(true) = default; // expected-error {{differs in contract specifier sequence}}

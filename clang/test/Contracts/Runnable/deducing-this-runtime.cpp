@@ -9,8 +9,8 @@
 // read the wrong object.
 //
 // Clang is correct on all of it; this is a regression pin.
-//
-// GCC mirror: g++.dg/contracts/cpp26/deducing-this-runtime.C
+
+
 
 #include <contracts>
 

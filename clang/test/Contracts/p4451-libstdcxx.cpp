@@ -12,8 +12,8 @@
 // contract assertion is evaluated with enforce although ignore is
 // configured.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-ftm.C (the library
-// declaration under GCC)
+// The second RUN line checks that both assertions are generated with
+// enforce under -fcontract-evaluation-semantic=ignore.
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

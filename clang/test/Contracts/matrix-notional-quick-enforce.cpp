@@ -34,14 +34,14 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-quick-enforce.C
+// Each cell names its construct and the semantic it is checked under.
 
 // expected-no-diagnostics
 bool rt ();
 bool rt ();
 
 // The library's shape, so that no header is needed (Clang's -cc1 has none);
-// EDG also wants libstdc++'s private (pointer, size) constructor.
+// it also declares libstdc++'s private (pointer, size) constructor.
 namespace std
 {
 template <class E>
@@ -1781,7 +1781,7 @@ thread_local int k = f (1);
 }  // namespace thread_local_pp_T_T_k_rt_quick_enforce
 
 // --------------------------------------------------------------------------
-// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time (GCC-1012): nothing is manifestly constant-evaluated, so nothing is reported.  Under quick_enforce.
+// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time: nothing is manifestly constant-evaluated, so nothing is reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_never_called_quick_enforce {
 constexpr int
@@ -1799,7 +1799,7 @@ h ()
 }  // namespace shape_never_called_quick_enforce
 
 // --------------------------------------------------------------------------
-// A returned call with a false precondition (CLANG-920: code generation folded it and warned): not manifestly constant-evaluated.  Under quick_enforce.
+// A returned call with a false precondition, which code generation may fold: not manifestly constant-evaluated.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_ret_call_quick_enforce {
 constexpr int
@@ -1817,7 +1817,7 @@ r1 ()
 }  // namespace shape_ret_call_quick_enforce
 
 // --------------------------------------------------------------------------
-// A returned expression containing a call with a false precondition (CLANG-920): not manifestly constant-evaluated.  Under quick_enforce.
+// A returned expression containing a call with a false precondition: not manifestly constant-evaluated.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_ret_call_plus_quick_enforce {
 constexpr int
@@ -1835,7 +1835,7 @@ r2 ()
 }  // namespace shape_ret_call_plus_quick_enforce
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a constexpr function whose body calls one with a false precondition (CLANG-920): not manifestly constant-evaluated.  Under quick_enforce.
+// An automatic local initialized from a constexpr function whose body calls one with a false precondition: not manifestly constant-evaluated.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_init_from_caller_quick_enforce {
 constexpr int
@@ -1860,7 +1860,7 @@ r3 ()
 }  // namespace shape_init_from_caller_quick_enforce
 
 // --------------------------------------------------------------------------
-// A returned call to a constexpr function whose body calls one with a false precondition (CLANG-920: reported twice, once per fold): not manifestly constant-evaluated.  Under quick_enforce.
+// A returned call to a constexpr function whose body calls one with a false precondition, however often it is folded: not manifestly constant-evaluated.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_ret_caller_quick_enforce {
 constexpr int
@@ -1884,7 +1884,7 @@ r4 ()
 }  // namespace shape_ret_caller_quick_enforce
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a call with a false precondition (GCC-1012): not manifestly constant-evaluated.  Under quick_enforce.
+// An automatic local initialized from a call with a false precondition: not manifestly constant-evaluated.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_auto_call_quick_enforce {
 constexpr int
@@ -1903,7 +1903,7 @@ r0 ()
 }  // namespace shape_auto_call_quick_enforce
 
 // --------------------------------------------------------------------------
-// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition (GCC-1011): the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  Under quick_enforce.
+// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition: the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_agg_ref_member_quick_enforce {
 struct R
@@ -1932,7 +1932,7 @@ use (const R &r)
 }  // namespace shape_agg_ref_member_quick_enforce
 
 // --------------------------------------------------------------------------
-// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported (E225).  Under quick_enforce.
+// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_brace_widen_quick_enforce {
 struct R
@@ -1956,7 +1956,7 @@ use (const R &r)
 }  // namespace shape_brace_widen_quick_enforce
 
 // --------------------------------------------------------------------------
-// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported (E225).  Under quick_enforce.
+// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_brace_same_quick_enforce {
 struct R
@@ -1980,7 +1980,7 @@ use (const R &r)
 }  // namespace shape_brace_same_quick_enforce
 
 // --------------------------------------------------------------------------
-// A float to double braced initializer from such a call: cannot narrow, nothing reported (E225).  Under quick_enforce.
+// A float to double braced initializer from such a call: cannot narrow, nothing reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_brace_float_double_quick_enforce {
 struct R
@@ -2004,7 +2004,7 @@ use (const R &r)
 }  // namespace shape_brace_float_double_quick_enforce
 
 // --------------------------------------------------------------------------
-// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported (E225).  Under quick_enforce.
+// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_brace_agg_int_quick_enforce {
 struct R
@@ -2033,7 +2033,7 @@ use (const R &r)
 }  // namespace shape_brace_agg_int_quick_enforce
 
 // --------------------------------------------------------------------------
-// An initializer_list<int> from such a call (GCC-1011): the backing array's initialization is not manifestly constant-evaluated and int cannot narrow, so nothing is reported.  Under quick_enforce.
+// An initializer_list<int> from such a call: the backing array's initialization is not manifestly constant-evaluated and int cannot narrow, so nothing is reported.  Under quick_enforce.
 // --------------------------------------------------------------------------
 namespace shape_brace_il_int_quick_enforce {
 struct R

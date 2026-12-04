@@ -23,10 +23,10 @@
 // are emitted as usual, and a body that returns on one path still checks the
 // postcondition on that path.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/post-noreturn-body.C,
-// post-noreturn-body-O2.C, post-noreturn-body-p3097.C and
-// post-noreturn-body-p3097-O2.C
-// and EDG's codegen/post_noreturn_body
+// Each shape is checked at -O0 and at -O2 (before the LLVM passes run),
+// and with -fcontracts-p3097, under which a virtual function's own
+// postcondition is covered as well.
+
 
 [[noreturn]] void die();
 

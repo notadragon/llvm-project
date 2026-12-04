@@ -3,7 +3,7 @@
 // The predicates of two declarations' contracts must satisfy the
 // one-definition rule: `x > 1 - 1' and `x > z' do not match `x > 0'.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-condition-folded.C
+// Neither folding nor a different name makes the predicates equivalent.
 
 constexpr int z = 0;
 void f(int x) pre(x > 0); // expected-note {{contract previously specified with a non-equivalent condition}}

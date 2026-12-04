@@ -3,8 +3,8 @@
 // Each assertion is evaluated once for a destructor's contracts in a class
 // with a virtual base (the complete variant delegates to the base one): only
 // the variant that runs the user-written body evaluates the contracts.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/dtor-contracts-per-variant.C
+
+
 
 static int pres = 0, posts = 0, ctor_pres = 0;
 bool pre_hit() { ++pres; return true; }

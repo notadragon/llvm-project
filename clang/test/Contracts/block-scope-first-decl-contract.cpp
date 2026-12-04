@@ -3,8 +3,8 @@
 // A block-scope function declaration that is the first declaration carries a
 // precondition, and the namespace-scope definition omits it (which is
 // allowed): the call is checked.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/block-scope-first-decl-contract.C
+
+
 
 #include <contracts>
 

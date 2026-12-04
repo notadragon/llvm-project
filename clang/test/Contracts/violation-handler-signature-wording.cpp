@@ -7,8 +7,8 @@
 // std::contracts::contract_violation&), that cannot replace it
 // ([dcl.fct.def.replace]).  A function of that name with another
 // parameter-type-list is an unrelated overload, not checked
-// (violation-handler-unrelated-overloads.cpp, notadragon_wg21 DECISIONS.md
-// E239).  Each case is its own run, since the declarations conflict.
+// (violation-handler-unrelated-overloads.cpp).  Each case is its own run,
+// since the declarations conflict.
 
 #include <contracts>
 

@@ -20,15 +20,15 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-linux-gnu \
 // RUN:   -include-pch %t/pch.pch %t/pch-use.cpp -emit-llvm -o - | FileCheck %t/pch-use.cpp
 
-// The closure types of the lambda-expressions in the contracts of a
-// function's first declaration are the ones its definition evaluates, and
-// they are numbered before the closure types in the definition's body, also
-// when the declaration and the definition are in different translation
-// units: a module interface and its implementation unit, a module interface
-// and an importer that instantiates or emits an inline function (one
-// declared and defined in the interface with its contracts on a separate
-// declaration is CLANG-972), a header in
-// a global module fragment and in the importer, or a precompiled header.
+// The closure types of the lambda-expressions in the contracts of a function's
+// first declaration are the ones its definition evaluates, and they are
+// numbered before the closure types in the definition's body, also when the
+// declaration and the definition are in different translation units: a module
+// interface and its implementation unit, a module interface and an importer
+// that instantiates or emits an inline function (other than one declared and
+// defined in the interface with its contracts on a separate declaration, which
+// is not covered), a header in a global module fragment and in the importer,
+// or a precompiled header.
 
 //--- M.cppm
 export module M;

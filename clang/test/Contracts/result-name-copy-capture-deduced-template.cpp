@@ -5,8 +5,8 @@
 // that is not a template (result-name-copy-capture-deduced.cpp): a
 // specialization's contracts are substituted before its return type is
 // deduced, so a lambda in the predicate is dependent until the predicate is
-// rebuilt with the deduced type (notadragon_wg21 DECISIONS.md E228.3, E231;
-// CLANG-965).  Also for a generic lambda's call operator, whose contracts
+// rebuilt with the deduced type.
+// Also for a generic lambda's call operator, whose contracts
 // may be substituted before its body.
 
 template <class T> auto h(T t) post(r : [r] { return r > 0; }()) { return t; }

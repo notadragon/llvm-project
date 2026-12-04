@@ -5,7 +5,7 @@
 // as to any declaration: [[maybe_unused]] does, [[deprecated]] is ignored
 // (result-name-deprecated-ignored.cpp).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-attributes.C
+// An attribute after a name that is not a result name is an error.
 
 int f(int x) post(r [[maybe_unused]] : r > 0) { return x; }
 int g(int x) post(r [[deprecated]] : r > 0) { return x; } // expected-warning {{'deprecated' attribute ignored}}

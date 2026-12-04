@@ -5,7 +5,7 @@
 // the declaration is a definition.  The lambda-capture case is in
 // result-name-shadows-lambda-capture.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-shadows-parameter.C
+// Covered: a definition and a non-defining declaration.
 
 int f(int r) post(r : r > 0) { return r; } // expected-error {{declaration of result name 'r' shadows parameter}} expected-note {{previous declaration is here}}
 int g(int r) post(r : r > 0);              // expected-error {{declaration of result name 'r' shadows parameter}} expected-note {{previous declaration is here}}

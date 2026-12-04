@@ -9,8 +9,8 @@
 // semantic is pinned because it is one of the two that call the handler.
 // The same function in a namespace is not the handler and is fine.
 //
-// GCC mirror: gcc/testsuite/g++.dg/contracts/cpp26/pr128202.C (consteval)
-// and violation-handler-constexpr.C (constexpr).
+// Each RUN line defines SPEC as one of the two specifiers, consteval or
+// constexpr.
 
 #include <contracts>
 

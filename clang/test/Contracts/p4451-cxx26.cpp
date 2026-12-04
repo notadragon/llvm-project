@@ -31,7 +31,7 @@
 //
 // REQUIRES: contracts-libcxx
 
-// P4451R2 is part of C++26 (notadragon_wg21 DECISIONS.md E220 (2)):
+// P4451R2 is part of C++26:
 // -std=c++26, -std=gnu++26 and every later standard imply -fcontracts-p4451
 // when contracts are on, as they are by default there.  An explicit
 // -fno-contracts-p4451 still turns it off, except with -fcontracts-p3400,
@@ -44,9 +44,9 @@
 // configured -- and __cpp_contracts and __cpp_lib_contracts carry P4451R2's
 // value; without it the specifier points at the option and both keep
 // P2900's value.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ (the GCC E220 C++26-implies-
-// P4451 tests)
+
+
+
 
 #ifdef STANDIN
 // -cc1 has no library paths: a stand-in for libc++'s P4451 declaration.

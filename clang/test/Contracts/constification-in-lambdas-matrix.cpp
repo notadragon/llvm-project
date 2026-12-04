@@ -215,7 +215,7 @@ template void req<int>(int);
 // Statement-expressions.
 void stmt_exprs(int x) {
   contract_assert(({ int z = 0; ++z; z; }));
-  // (A lambda capturing a statement-expression local by reference is CLANG-935.)
+  // (A by-reference lambda capture of a statement-expression local is not covered.)
   contract_assert(({ int z = 0; contract_assert(++z); true; })); // expected-error {{cannot assign to variable 'z' because it is considered 'const' inside of a contract}}
   contract_assert(({ ++x; true; })); // expected-error {{cannot assign to variable 'x' because it is considered 'const' inside of a contract}}
   contract_assert(({ static int sz = 0; ++sz; }));

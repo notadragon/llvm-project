@@ -2,10 +2,10 @@
 
 // A structured binding whose variable is declared outside a contract
 // predicate names a const lvalue in it ([expr.prim.id.unqual]), whatever its
-// form -- tuple-like, array or aggregate, by value or by reference
-// (DECISIONS.md M4).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constify-binding-ref-nttp.C
+// form -- tuple-like, array or aggregate,
+// by value or by reference.
+
+
 
 struct P { int x, y; };
 

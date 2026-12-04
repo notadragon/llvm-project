@@ -5,14 +5,14 @@
 // An exception from evaluating a predicate is a contract violation, which
 // quick_enforce handles by trapping, for a precondition, a contract_assert
 // and a postcondition alike: the exception never reaches the caller's
-// handler.  A predicate that catches its own exception holds, and a local of
-// a function whose postcondition throws is destroyed once.  (EDG M13c2
-// shape: codegen/predicate_exception.)
+// handler.
 //
-// Each trap is caught as SIGILL and resumed with siglongjmp, so one run
-// covers every assertion kind.
+// A predicate that catches its own exception holds, and a local of a function
+// whose postcondition throws is destroyed once.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/predicate-exception-quick-enforce.C
+// Each trap is caught as SIGILL and resumed with siglongjmp, so one run covers
+// every assertion kind.
+
 #include <csetjmp>
 #include <csignal>
 

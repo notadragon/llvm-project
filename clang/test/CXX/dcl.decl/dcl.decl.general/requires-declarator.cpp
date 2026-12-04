@@ -11,7 +11,7 @@
 // all.  requires-declarator-effect.cpp holds D2 (is the clause evaluated)
 // and D3 (is it attached to the right function).
 //
-// GCC: gcc/testsuite/g++.dg/cpp2a/concepts-requires-declarator.C (GCC
+// Some compilers get Group B wrong (GCC, for one,
 // rejects Group B: upstream PR123909, PR94984).
 
 template <class T> concept C = sizeof(T) > 0;

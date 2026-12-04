@@ -4,7 +4,7 @@
 // share the name of a parameter "_" or of an init-capture "_"
 // (result-name-underscore.cpp).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-init-capture.C
+// Both an init-capture and a parameter named "_" are covered.
 
 // expected-no-diagnostics
 

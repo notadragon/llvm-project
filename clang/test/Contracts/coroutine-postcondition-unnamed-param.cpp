@@ -4,12 +4,12 @@
 // A coroutine whose definition leaves unnamed a by-value parameter that a
 // postcondition on another declaration odr-uses: not const, it gets both of
 // coroutine-postcondition-param.cpp's diagnostics (the const rule and the
-// coroutine rule); const, the coroutine rule alone.  Mirrored from the EDG
-// front end, which missed them (EDG-107 in the edgcpp_compiler fork).
+// coroutine rule); const, the coroutine rule alone.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/coroutine-postcondition-unnamed-param.C
-// in the gnu_gcc fork; tests/tests/contracts/sema/postcondition_coroutine_unnamed.sft.cpp
-// in the edgcpp_compiler fork.
+// Leaving the parameter unnamed on the definition does not hide the
+// odr-use: the diagnostics name the parameter as the postcondition's
+// declaration does.  A postcondition that names no parameter (c3) is
+// valid.
 
 #include <coroutine>
 

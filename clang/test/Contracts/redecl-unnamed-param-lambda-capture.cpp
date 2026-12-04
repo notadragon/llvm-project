@@ -4,8 +4,8 @@
 // a definition that leaves that parameter unnamed (allowed).  The contract
 // is rebuilt against the definition's parameters, and capturing the unnamed
 // one must not be rejected as the capture of an unnamed variable.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-unnamed-param-lambda-capture.C
+
+
 
 #include <contracts>
 

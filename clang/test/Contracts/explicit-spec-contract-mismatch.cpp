@@ -3,8 +3,8 @@
 // An explicit specialization's redeclaration is compared with its first
 // declaration like any redeclaration: a different contract, or one its first
 // declaration lacks, is diagnosed.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/explicit-spec-contract-mismatch.C
+
+
 
 template <class T> void ft(T x);
 template <> void ft<int>(int x) pre(x > 5); // expected-note {{contract previously specified with a non-equivalent condition}}

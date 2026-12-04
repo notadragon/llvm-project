@@ -4,11 +4,11 @@
 
 // Two modules that define the same inline function with different contracts
 // have different definitions, diagnosed as such; the merged declarations'
-// contract specifiers are also compared as in one translation unit
-// (notadragon_wg21 DECISIONS.md E233, CLANG-949).  `g', whose bodies differ,
+// contract specifiers are also compared as in one translation unit.
+// `g', whose bodies differ,
 // is the control.
 //
-// No GCC mirror: ODRHash has no GCC counterpart.
+// The two modules are header modules built from a module map.
 
 //--- module.modulemap
 module A { header "a.h" }

@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // Redeclarations of a function first declared through a function type alias
-// (notadragon_wg21 DECISIONS.md E228.1; CLANG-952;
+// (the declaration alone is checked by
 // contract-on-function-type-alias-declaration.cpp).  The first declaration
 // owns the specifiers and names no parameter; a later declaration may repeat
 // them naming the parameters, the definition may omit them, and specifiers

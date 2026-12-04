@@ -9,7 +9,7 @@
 //     itself and no extra construction or destruction is observable.
 //     [dcl.contract.res] Example 2's `B' row requires that, and
 //     contract-result-binding-mutation.cpp pins the object counts.
-//   * For a TRIVIALLY-copyable class, both compilers introduce a temporary,
+//   * For a TRIVIALLY-copyable class, Clang introduces a temporary,
 //     which Example 2's `A' row expressly permits and which costs no
 //     constructor call.
 //

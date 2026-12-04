@@ -9,8 +9,8 @@
 // constant expression that is part of the declaration -- an error under a
 // terminating semantic, a warning under observe, once for each condition --
 // and the condition keeps its value, so the semantic does not decide whether
-// the attribute applies or which candidate is chosen (E226; notadragon_wg21
-// DECISIONS.md E251).  Both constant evaluators.
+// the attribute applies or which candidate is chosen.  Both constant
+// evaluators.
 
 constexpr int f(int x) pre(x > 0) { return x; } // #f
 // term-error@#f 2 {{contract failed during execution of constexpr function}}

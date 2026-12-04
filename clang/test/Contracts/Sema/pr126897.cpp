@@ -1,6 +1,6 @@
 // RUN: %clang_cc1 -std=c++26 -fsyntax-only -verify %s -fcontracts -Wno-unused-value
 
-// PR126897: a parameter named as the discarded left operand of a comma is not
+// A parameter named as the discarded left operand of a comma is not
 // odr-used, so [dcl.contract.func]/7 does not reach it.
 //
 // [basic.def.odr]/5: a variable x named by a potentially-evaluated expression
@@ -15,8 +15,8 @@
 // a bare lvalue DeclRefExpr, while in `(true, b)` the LValueToRValue
 // conversion wraps the whole comma, so the potential result there IS
 // converted and stays an odr-use.
-//
-// GCC mirror: g++.dg/contracts/cpp26/pr126897.C
+
+
 
 struct S {
   int x;

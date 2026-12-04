@@ -7,8 +7,8 @@
 // evaluation are well-formed (they are checked, and terminate, at run time).
 // The evaluation continues past a violation, so call(0) reports both
 // preconditions (see constexpr-contract-every-violation.cpp).
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3097-enforce-constexpr.C
+
+
 
 struct B {
   constexpr virtual int f(int x) const pre(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}

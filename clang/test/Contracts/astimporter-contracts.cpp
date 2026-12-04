@@ -10,7 +10,7 @@
 // accepted.  Code generation of the merged functions is
 // astimporter-contracts-codegen.cpp.
 //
-// No GCC mirror: ASTImporter has no GCC counterpart.
+// The definitions are imported from a PCH through -ast-merge.
 
 //--- def.cpp
 int f(int x) pre(x > 0) { return x; }

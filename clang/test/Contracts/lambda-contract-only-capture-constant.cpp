@@ -5,12 +5,12 @@
 // [expr.prim.lambda.capture]), so the rule against implicit captures made
 // only for contract assertions (P2900 [expr.prim.lambda.closure]) does not
 // apply.  With a capture-default it is captured, odr-use or not, so the rule
-// does apply (notadragon_wg21 DECISIONS.md E242); that half is
+// does apply; that half is
 // lambda-contract-only-capture-constant-default.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-constant.C
-// in the gnu_gcc fork.  Found by the EDG fork's sema/contract_only_capture
-// test.
+// The constants are named both in a function and in a function template,
+// and an odr-use of one (taking its address) is a capture and is
+// diagnosed.
 
 bool nonnull(const int *p) { return p; }
 

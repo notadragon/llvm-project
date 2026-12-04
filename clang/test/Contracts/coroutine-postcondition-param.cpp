@@ -18,7 +18,7 @@
 // spelling by this one; there is no third.  Use a reference parameter, whose
 // frame copy [dcl.fct.def.coroutine]/5 binds to the same object.
 //
-// Mirror of gcc/testsuite/g++.dg/contracts/cpp26/coroutine-postcondition-param.C.
+// Both spellings are covered below, with the shapes that are accepted.
 // The const spelling is the one easily missed: it satisfies
 // [dcl.contract.func] and fails [dcl.fct.def.coroutine]/5, so a check that
 // looks only at the postcondition rule lets it through.
@@ -123,9 +123,9 @@ Task result_only(int x) post(r : true) { co_return; }
 int not_a_coroutine(const int x) post(x > 0) { return x; }
 
 // An UNEVALUATED naming of a parameter is not an odr-use, so it does not
-// trip this restriction either -- the same boundary the const rule has.  GCC
-// rejected all three of these, because one flag drives both rules there and a
-// decltype or requires-expression was wrongly marking the parameter as used.
+// trip this restriction either -- the same boundary the const rule has.  A
+// decltype, sizeof or requires-expression must not mark the parameter as
+// used, so none of these three is rejected.
 // See
 // Contracts/Sema/postcondition-unevaluated-operand.cpp for the rest of that
 // family.
@@ -135,14 +135,14 @@ Task unevaluated_sizeof(int x) post(sizeof(x) > 0) { co_return; }
 Task unevaluated_requires(int x) post(requires { +x; }) { co_return; }
 
 // Nor is naming it as a discarded-value expression, or as the object of a
-// discarded member access (CLANG-646: these were rejected as odr-uses).
+// discarded member access (neither is an odr-use).
 struct Agg { int m; };
 Task discarded(const int x) post((x, true)) { co_return; } // expected-warning {{left operand of comma operator has no effect}}
 Task discarded_member(const Agg a) post((a.m, true)) { co_return; } // expected-warning {{left operand of comma operator has no effect}}
 
 // The same restriction inside a template, where the function is only known
 // to be a coroutine once its body is parsed.  Deliberately not instantiated:
-// the GCC mirror found that an instantiation repeats the same diagnostic at
+// an instantiation may repeat the same diagnostic at
 // the same location, which is a diagnostic-quality wrinkle, not a second
 // property worth pinning here.
 template <class T>

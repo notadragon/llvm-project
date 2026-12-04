@@ -1,18 +1,18 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=enforce %libcxx_flags -o %t && %t
 
-// Mirror of gnu_gcc's contract-constexpr-repeat-call-shapes.C: pre, post and
+// Constant evaluation of pre, post and
 // contract_assert whose predicate re-calls a constexpr function already
 // evaluated in the same constant evaluation.
 //
-// A regression pin: the shapes, which GCC's constant evaluator once got
-// wrong (PR125459, including through postconditions), are worth pinning on
+// A regression pin: a constant evaluator that caches calls can easily get
+// these shapes wrong, also through postconditions, so they are pinned on
 // both evaluators.
 //
-// The GCC copy marks nine cases `[regresses]' -- the ones that fail on a
-// stock GCC without the fix -- and explains why a by-value parameter reaches
-// the defect in none of them while a reference bound to a prvalue does.  That
-// analysis is GCC's constexpr evaluator and does not transfer; the shapes do.
-// See the GCC file for it rather than duplicating it here.
+// The comments below say which calls are cacheable: a by-value argument
+// could share a cache entry with an earlier call, while a reference bound to
+// a prvalue materialises a new temporary each time.  main runs the same
+// functions at run time, so the checks do not rest on code that only ever
+// folds.
 
 struct Tag
 {

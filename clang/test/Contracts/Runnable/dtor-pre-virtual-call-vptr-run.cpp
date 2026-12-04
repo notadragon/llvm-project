@@ -4,10 +4,10 @@
 // A virtual call in a destructor's precondition resolves to the destructor's
 // own class's final overrider ([class.cdtor]): the destructor has begun, so
 // the vtable pointer is set to the class's vtable before the precondition is
-// checked, also for an empty body and a function-try-block (CLANG-931).
+// checked, also for an empty body and a function-try-block.
 // dtor-pre-virtual-call-vptr-codegen.cpp checks the IR.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/dtor-pre-virtual-call-own-overrider.C
+// Each check runs at -O0 and at -O2.
 
 struct P {
   virtual int id() const { return 1; }

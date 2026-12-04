@@ -5,7 +5,7 @@
 // contract predicate constifies it, and the message says the capture is by
 // copy.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-copy-capture-constify.C
+// Covered: implicit, explicit and init-captures, and a template instance.
 
 void a(int x) { [=]() mutable { contract_assert(++x > 0); (void)x; }(); } // expected-error {{cannot assign to a variable captured by copy which was captured as const because it is inside a contract}}
 void b(int x) { [x]() mutable { contract_assert(++x > 0); }(); }          // expected-error {{cannot assign to a variable captured by copy which was captured as const because it is inside a contract}}

@@ -10,8 +10,8 @@
 // The text of a contract predicate and the location of the assertion, which
 // the violation report carries, are recorded in the module file: an
 // importer generating code for the module's inline function takes them from
-// there and needs no source file (CLANG-950: with the source deleted it
-// stopped with "cannot open file" and then asserted).
+// there and needs no source file; the module's source is removed before
+// the importer runs.
 
 //--- C.cppm
 export module C;

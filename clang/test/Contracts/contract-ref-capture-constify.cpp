@@ -3,10 +3,10 @@
 // A variable or reference named in a contract_assert through a by-reference
 // capture of the enclosing lambda (explicit, init-capture, implicit; plain,
 // generic and template lambdas) is const ([expr.prim.id.unqual]).  The
-// structured-binding shapes are left out: Clang misses those, which is
-// CLANG-500 in this fork.
+// structured-binding shapes are left out: Clang does not diagnose those
+// yet.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-ref-capture-constify.C
+// Each shape modifies the entity in the predicate and is diagnosed.
 
 void g(int &r) {
   contract_assert(++r);                  // expected-error {{cannot assign to}}

@@ -13,7 +13,7 @@
 // a non-mutable lambda": the contract scope opened in that lambda's body was
 // dropped along with the scopes outside its copy.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-enclosing-lambda-capture-constify.C
+// Each case modifies the entity inside the predicate.
 
 int take(int *); // expected-note 1+ {{candidate function not viable}}
 
@@ -35,7 +35,7 @@ void by_copy(int x) {
   l1(); l2(); l3(); l4();
 }
 
-// Not in GCC's test: a copy reached through two lambdas in the predicate, and
+// Also: a copy reached through two lambdas in the predicate, and
 // a precondition of the copying lambda itself.
 void by_copy_more(int x) {
   auto l1 = [x]() mutable { contract_assert([&] { return [&] { return ++x; }(); }()); }; // expected-error {{cannot assign to a variable captured by reference which was captured as const because it is inside a contract}}

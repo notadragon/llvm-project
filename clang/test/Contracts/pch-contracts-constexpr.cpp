@@ -9,14 +9,14 @@
 // function's precondition and contract_assert, and a lambda's.  A
 // redeclaration after the PCH may repeat the contracts, also after a
 // redeclaration in the header that omits them, and may not change them.
-// (EDG shape: pch/constexpr.)
+// Each is checked by a static_assert in use.cpp, both holding and violated.
 //
 // Twelve more function templates follow, so that losing a template's
 // contracts cannot pass by chance.
 //
-// GCC: gcc/testsuite/g++.dg/pch/contract-constexpr.C,
-// g++.dg/pch/contract-template-after-pch.C and contract-redecl-after-pch.C
-// (GCC-646, GCC-647).
+// The header is precompiled with the enforce semantic, and use.cpp is
+// checked against the PCH with -verify; the header's diagnostics are
+// matched where use.cpp names their line numbers in h.h.
 
 //--- h.h
 constexpr int cf(int x) pre(x > 0) { return x; }
@@ -64,8 +64,8 @@ static_assert(lam(0) == 0);     // expected-error {{not an integral constant exp
 int nf(int x) pre(x > 1);       // OK, the same contracts
 int nf2(int x) pre(x > 2);      // expected-error {{function redeclaration differs in contract specifier sequence}} expected-note {{in contract specified here}}
 // expected-note@h.h:11 {{contract previously specified with a non-equivalent condition}}
-// Twelve more templates instantiated after the PCH (GCC-646's shape, where
-// the PCH lost them depending on the build of the .gch).
+// Twelve more templates instantiated after the PCH, so that a PCH that
+// loses a template's contracts cannot pass by chance.
 static_assert(t0(1) == 1);
 static_assert(t0(0) == 0);   // expected-error {{not an integral constant expression}} expected-note {{in call to}}
 static_assert(t0(9L) == 9); // expected-error {{not an integral constant expression}} expected-note {{in call to}}

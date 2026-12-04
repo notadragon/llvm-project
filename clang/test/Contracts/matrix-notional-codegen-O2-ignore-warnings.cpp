@@ -34,12 +34,12 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-codegen-O2-ignore-warnings.C
+// Each cell names its construct and the semantic it is checked under.
 
 bool rt ();
 
 // --------------------------------------------------------------------------
-// A returned braced list converted to char from a call that completes apart from its not-constant precondition: reported once (E225).  Under ignore.
+// A returned braced list converted to char from a call that completes apart from its not-constant precondition: reported once.  Under ignore.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace shape_brace_return_nc_ignore {
@@ -63,7 +63,7 @@ use (const R &r)
 }  // namespace shape_brace_return_nc_ignore
 
 // --------------------------------------------------------------------------
-// A char parameter's default argument is a braced call whose precondition is false, and two constexpr variables call the function with it: the definition's narrowing check and each use, three reports at the one assertion (N1-GCC, N1-Clang, N1-EDG).  Under ignore.
+// A char parameter's default argument is a braced call whose precondition is false, and two constexpr variables call the function with it: the definition's narrowing check and each use, three reports at the one assertion.  Under ignore.
 // Compiled through code generation.
 // --------------------------------------------------------------------------
 namespace shape_default_arg_ignore {

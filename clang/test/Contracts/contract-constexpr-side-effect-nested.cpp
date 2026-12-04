@@ -10,7 +10,7 @@
 // predicate's modification is still undone (and silently) whether it comes
 // before or after the nested construct.
 //
-// Mirror of gnu_gcc's contract-constexpr-side-effect-nested.C.
+// Every check is a static_assert.
 
 constexpr bool bump(unsigned *p) {
   *p += 1;

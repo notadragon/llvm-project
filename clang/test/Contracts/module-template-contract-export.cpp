@@ -7,8 +7,8 @@
 
 // A function template and a member of a class template exported from a
 // module keep their preconditions when an importer instantiates them.
-//
-// Mirror: gcc/testsuite/g++.dg/modules/contract-template-export_a.C and _b.C
+
+
 
 //--- m.cppm
 export module m;

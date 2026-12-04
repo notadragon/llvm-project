@@ -2,7 +2,7 @@
 
 // A result name the predicate never uses draws -Wunused, and one that hides
 // a declaration of an enclosing scope draws -Wshadow, as a structured binding
-// does (notadragon_wg21 DECISIONS.md E229; CLANG-955).  [[maybe_unused]] and
+// does.  [[maybe_unused]] and
 // the name-independent `_` keep -Wunused quiet; an unevaluated use is a use.
 
 int f() post(r : true); // expected-warning {{unused variable 'r'}}

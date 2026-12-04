@@ -14,7 +14,7 @@
 // The return type counts constructions against destructions, so a leak and a
 // double destroy both fail.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/contract-retval-destroyed-on-unwind-coro.C
+// The violation handler throws only when the case under test asks it to.
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts \
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t

@@ -1,7 +1,7 @@
 // The library-provided default contract-violation handler is noexcept: it
-// cannot throw. (GCC mirror: g++.dg/contracts/cpp26/contract-violation-noexcept.C,
-// which verifies the same property by forcing the default handler's diagnostics
-// to throw and confirming std::terminate runs.)
+// cannot throw.
+
+
 // RUN: %clangxx -std=c++26 -fsyntax-only -fcontracts %s %libcxx_flags
 
 #include <contracts>

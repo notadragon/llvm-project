@@ -4,8 +4,8 @@
 
 // -ast-print puts a constructor's function contract specifiers after the
 // declarator, before the ctor-initializer, which begins the function-body
-// (CLANG-947: they were printed after the mem-initializer-list, which does
-// not parse).  The output reparses.
+// (not after the mem-initializer-list, where they do not parse).  The
+// output reparses.
 
 struct S {
   int x;

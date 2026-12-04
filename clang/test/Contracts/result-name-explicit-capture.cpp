@@ -5,6 +5,6 @@
 // simple-capture.  The constant-evaluation shape is
 // constexpr-result-name-in-lambda.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-in-lambda.C
+// The result name is captured by copy in a lambda in the postcondition.
 
 int fc(const int x) post(r : [r] { return r > 0; }()) { return x; }

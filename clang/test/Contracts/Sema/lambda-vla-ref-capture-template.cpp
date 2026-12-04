@@ -3,16 +3,16 @@
 // expected-no-diagnostics
 
 // A VLA captured by reference in a lambda in a function template, with the
-// template instantiated, in C++26 and with no contract anywhere.  GCC crashed
-// on this shape at instantiation (PR127911, an internal compiler error in
-// set_contract_capture_flag): the instantiation cleared a contract-only mark
-// on the VLA's capture proxy, whose value expression rebuilds the array from
-// a {pointer, bound} capture rather than naming the closure member.  Contract
-// capture bookkeeping must leave such a capture alone; here all three forms
-// are valid and accepted.  GCC has contracts on by default in C++26; Clang
-// does not, so the second RUN line turns them on (and code-generates).
+// template instantiated, in C++26 and with no contract anywhere.  The VLA's
+// capture proxy has a value expression that rebuilds the array from a
+// {pointer, bound} capture rather than naming the closure member, and
+// instantiating the lambda must leave such a capture alone, contract
+// capture bookkeeping included.  All three forms are valid and accepted.
 //
-// GCC mirror: g++.dg/contracts/cpp26/pr127911.C
+// Contracts are not on by default in C++26.  The first RUN line checks
+// the shapes with contracts off; the second turns them on, so contract
+// capture bookkeeping runs on each capture, and also generates code to
+// check that code generation accepts the capture.
 
 typedef __INTPTR_TYPE__ intptr_t;
 

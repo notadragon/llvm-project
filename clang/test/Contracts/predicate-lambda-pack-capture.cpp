@@ -6,8 +6,8 @@
 // by reference, and the same in a contract_assert.  Run:
 // Runnable/predicate-lambda-pack-capture.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-lambda-pack-capture.C
-// in the gnu_gcc fork (GCC-656).
+// Each is instantiated with two arguments, and nothing is diagnosed.
+
 
 template <class... T>
 int g(T... xs) pre([=] { return ((xs > 0) && ...); }()) { return 0; }

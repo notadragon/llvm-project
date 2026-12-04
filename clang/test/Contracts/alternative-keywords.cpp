@@ -12,9 +12,9 @@ int f(const int x) __pre(x) __post(x > 0) {
 }
 
 // The cases below reach contract handling by other paths.  They are worth
-// covering because the equivalent gap on GCC hid an ICE in its own handling
-// of these spellings: recognising the keyword is not the same as routing it
-// through the contract machinery correctly.
+// covering because recognising an alternative spelling is not the same as
+// routing it through the contract machinery correctly, and each path below
+// does that routing separately.
 
 // In a template, where the contracts are handled once for the pattern and
 // again for each instantiation.
@@ -36,8 +36,8 @@ struct S {
 };
 
 // Inside a lambda written in a contract predicate that captures NOTHING,
-// naming a global instead. Mirrors the same pair in GCC's
-// contract-assert-alt-spelling.C.
+// naming a global instead.  The next case is the same shape with a
+// capture.
 int g_alt_spelling_n = 0;
 
 void in_predicate_lambda_no_capture(const int x)
@@ -47,8 +47,8 @@ void in_predicate_lambda_no_capture(const int x)
 
 // Inside a lambda written in a contract predicate, the most indirect route.
 // The lambda captures, and the nested assert names the capture -- a shape
-// that has ICEd GCC, so pinning that Clang handles it is worth a row of its
-// own.
+// that is easy to mishandle, so pinning that Clang handles it is worth a row
+// of its own.
 void in_predicate_lambda(const int x)
     __pre([x] { __contract_assert(x >= 0); return x > 0; }()) {}
 

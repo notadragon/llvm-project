@@ -9,10 +9,10 @@
 // non-static data member, which does not odr-use its object, is
 // postcondition-discarded-member-access.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-discarded-member-template.C
-// in the gnu_gcc fork (GCC-663, GCC-666), whose CLANG-647 row asked for it.
-// GCC diagnoses st_re at its definition, the declaration that is const; Clang
-// at the declaration with the postcondition, which is not.
+// For st_re, the diagnostic is issued at the declaration with the
+// postcondition, whose parameter is not const, rather than at the
+// definition, whose parameter is.
+
 
 struct S { int m; };
 struct T { static int sm; static bool sf(); enum { E = 1 }; int m; };

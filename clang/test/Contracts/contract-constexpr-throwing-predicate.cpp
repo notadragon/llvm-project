@@ -9,9 +9,9 @@
 // never a core constant expression and the predicate is diagnosed as one
 // that is not; the exception object (here, one owning heap storage) is never
 // created, so nothing is reported as never deallocated.
-//
-// Mirror: g++.dg/contracts/cpp26/contract-constexpr-throwing-predicate.C,
-// g++.dg/contracts/cpp26/contract-constexpr-throwing-predicate-quick-enforce.C
+
+
+
 
 constexpr bool thr() {
   throw 1;

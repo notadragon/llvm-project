@@ -7,8 +7,8 @@
 // throw written in the predicate, and a call that throws.  Clang does not
 // implement P3068, so the exception object (here, one owning heap storage) is
 // never created and nothing is reported as never deallocated.
-//
-// Mirror: g++.dg/contracts/cpp26/contract-constexpr-throwing-predicate-observe.C
+
+
 
 constexpr bool thr() {
   throw 1;

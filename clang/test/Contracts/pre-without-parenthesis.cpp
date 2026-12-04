@@ -1,15 +1,15 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A precondition or postcondition whose predicate is not parenthesized is
-// diagnosed once, and parsing recovers (CLANG-638: on a namespace-scope
-// declaration the cached contract tokens outlived the abandoned declaration
-// and failed an assertion in Declarator::clear, and a member function's
-// contract was diagnosed again when its cached tokens were replayed).  So
+// diagnosed once, and parsing recovers: on a namespace-scope declaration
+// the cached contract tokens must not outlive the abandoned declaration,
+// and a member function's contract must not be diagnosed again when its
+// cached tokens are replayed.  Also covered
 // are a contract after a well-formed one, a declaration abandoned after a
 // well-formed contract, and a local function definition.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/pre-without-parenthesis.C in
-// the gnu_gcc fork.  Found by the EDG fork's parse/errors test.
+// The rows cover namespace scope, a local function definition and member
+// functions, and parsing continues to the last declaration.
 
 void f(int x) pre x > 0;          // expected-error {{expected '(' after 'pre'}} expected-error {{expected function body after function declarator}}
 void g(int x) post x;             // expected-error {{expected '(' after 'post'}} expected-error {{expected function body after function declarator}}

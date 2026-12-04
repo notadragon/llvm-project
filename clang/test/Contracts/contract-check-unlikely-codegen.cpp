@@ -10,11 +10,11 @@
 
 // The violation arm of an explicit contract check is marked unlikely, as
 // [[unlikely]] would mark it, under every semantic that checks
-// (notadragon_wg21 DECISIONS-resolved.md E63 (a)): one branch with likely
+// (observe, enforce and quick_enforce): one branch with likely
 // weights per check.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-check-unlikely-codegen.C
-// in the gnu_gcc fork.
+
+
+
 
 int f_obs(int x) pre(x > 0) post(r : r > 0) {
   contract_assert(x != 3);

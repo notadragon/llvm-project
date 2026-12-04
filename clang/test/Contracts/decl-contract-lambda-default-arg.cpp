@@ -4,9 +4,9 @@
 // A lambda in the contract of a function declaration (not a definition), in
 // a class or at namespace scope, followed by a declaration with a default
 // argument.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/decl-contract-lambda-default-arg.C
-// and decl-contract-lambda-default-arg-nsscope.C
+
+
+
 
 struct S {
   void f0(int x) pre([] { return true; }());

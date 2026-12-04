@@ -13,8 +13,8 @@
 // ran -- the same one as under every other semantic.  The first RUN line
 // checks the compile-time warnings through code generation.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/sfinae-contract-report-run.C
-// (and -run-ignore.C)
+// Under ignore nothing is diagnosed at compile time (the ign prefix expects
+// no diagnostics).
 
 // ign-no-diagnostics
 

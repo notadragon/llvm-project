@@ -6,11 +6,11 @@
 // instance: an error where the instance's parameter is a non-const object,
 // and fine where it is a reference (exempt) or const from the template
 // argument.  A friend naming a member of a class template is not a
-// redeclaration of a function template.  (From the EDG fork's
-// sema/postcondition_params_template_redecl, EDG-57.)
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/open-bug-postcondition-redecl-reference-param.C
-// (GCC also rejects the reference instance, a GCC defect).
+// redeclaration of a function template.
+
+
+
+
 
 template <typename T> void f(T const a) post(a); // expected-error 2 {{parameter 'a' referenced in contract postcondition must be declared const}}
 template <typename T> void f(T a);               // expected-note {{parameter of type 'int' is declared here}} expected-note {{parameter of type 'long' is declared here}}

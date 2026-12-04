@@ -5,8 +5,8 @@
 // where a lambda in the predicate captures it -- so the lambda cannot modify
 // the object through it; it can read it.  A lambda's copy of *this is its
 // own member, which a mutable lambda may modify ([expr.prim.id.unqual]).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-this-modifies-object.C
+
+
 
 struct S {
   int m;

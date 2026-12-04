@@ -20,8 +20,8 @@
 // an alias and through a using-directive).  Under -fcontracts-p4451 alone,
 // -fcontracts-p3400 alone and both.
 //
-// Mirror: gcc/testsuite/g++.dg/modules/contract-p4451-hu_a.X / _b.C (and
-// their -p3400 and -both variants)
+// The header unit is rebuilt for each flag combination before it is
+// imported.
 
 import <contracts>;
 

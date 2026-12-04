@@ -4,9 +4,9 @@
 // scope: a lambda in a contract on a declaration is parsed with no enclosing
 // function body.  It must compile.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-lambda-declaration-gc.C
-// in the gnu_gcc fork (GCC-667, a garbage-collection use-after-free there;
-// Clang has no collector), whose CLANG-647 row asked for it.
+// The file is compiled through code generation under the enforce
+// semantic, and every function with such a contract is called, so the
+// lambdas are emitted as well as parsed.
 
 void f() { [] { return [] { return 1; }(); }(); }
 

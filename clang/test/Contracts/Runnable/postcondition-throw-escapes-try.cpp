@@ -18,9 +18,9 @@
 // handler invoked by an ASSERTION-STATEMENT continues the search for a
 // handler from that statement, so a try around a contract_assert does catch.
 //
-// Both compilers are correct here; nothing covered it.
-//
-// GCC mirror: g++.dg/contracts/cpp26/postcondition-throw-escapes-try.C
+// The handler's exception is caught by the try around the assertion.
+
+
 
 #include <contracts>
 

@@ -8,12 +8,12 @@
 // the four places a predicate is parsed: a precondition, a postcondition,
 // contract_assert, and a member function's contracts, which are parsed at
 // the end of the class.  A postcondition's comment includes its result
-// name.  GCC ICEd on a line of only blanks, and reads each line break and
-// the blanks after it as one space; the comment is implementation-defined,
-// and this pins Clang's.
+// name.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-comment-blank-line.C
-// in the gnu_gcc fork has the same shapes.
+// The comment is implementation-defined, and this pins Clang's.
+//
+// The handler compares each comment with the expected text, byte for
+// byte, and reports any mismatch on stderr.
 
 #include <contracts>
 #include <cstdio>

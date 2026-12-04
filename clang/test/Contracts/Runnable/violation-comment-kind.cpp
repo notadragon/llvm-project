@@ -1,8 +1,8 @@
 // The contract_violation kind() reports pre/post/assert for the three assertion
-// forms, and comment() returns the predicate's source text. (GCC mirror:
-// g++.dg/contracts/cpp26/basic.contract.eval.p11-observe.C, which checks
-// assertion_kind and the comment for each form.) Note: Clang's postcondition
-// comment() retains the "r :" result-name prefix (a logged divergence from GCC).
+// forms, and comment() returns the predicate's source text.  The kind and
+// the comment are checked for each form.  Note: Clang's postcondition
+// comment() retains the "r :" result-name prefix.
+//
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

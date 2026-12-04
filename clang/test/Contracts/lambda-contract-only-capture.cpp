@@ -6,9 +6,9 @@
 // standard's example f7), and in a generic lambda whose predicate is
 // type-dependent, which has no other statement to commit the capture.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture.C,
-// lambda-contract-only-capture-generic.C and
-// lambda-contract-only-capture-nested.C in the gnu_gcc fork.
+// Each case is a precondition on the lambda or a contract_assert in its
+// body, and each draws the error with its notes on the capture, the
+// contract context, and the fix.
 
 struct S {
   int m;

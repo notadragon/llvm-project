@@ -5,8 +5,8 @@
 // odr-use or not ([expr.prim.lambda.capture]).  So a constant that a lambda
 // with a capture-default names only in a contract assertion is captured
 // only for the contract assertion, which P2900 [expr.prim.lambda.closure]
-// makes ill-formed (notadragon_wg21 DECISIONS.md E242; CLANG-959: these were
-// accepted, Clang forming no capture for a constant it does not odr-use).
+// makes ill-formed, although Clang forms no capture for a constant it
+// does not odr-use.
 // Named outside the contract assertions too, it is fine.  Without a
 // capture-default nothing is captured and the program is valid
 // (lambda-contract-only-capture-constant.cpp).

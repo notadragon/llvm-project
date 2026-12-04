@@ -4,7 +4,7 @@
 // ill-formed (P2900 [expr.prim.lambda.closure]).  A `this` in an unevaluated
 // operand outside the assertion -- sizeof, decltype, noexcept, a
 // non-polymorphic typeid -- is not an odr-use and captures nothing, so it
-// does not make the capture valid (CLANG-941: it hid the error).  An
+// does not make the capture valid.  An
 // evaluated use does.
 
 namespace std { class type_info; }

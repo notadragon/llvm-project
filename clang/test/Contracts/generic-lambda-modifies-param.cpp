@@ -5,7 +5,7 @@
 // parameter or the result name through it is ill-formed, as for a
 // non-generic lambda.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/generic-lambda-modifies-param.C
+// Both a precondition and a postcondition are covered.
 
 void f(int i) pre([&](auto k) { return ++i > k; }(0)) {} // expected-error {{captured as const because it is inside a contract}}
 void use() { f(1); }

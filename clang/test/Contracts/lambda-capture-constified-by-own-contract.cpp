@@ -4,8 +4,8 @@
 // assertions -- its postcondition, or a contract_assert before any other use
 // -- is not const: the lambda's body may modify the entity through it.  A
 // use in the predicate is const whatever the capture is (the last line).
-// (CLANG-660: the capture was made const, so the order of the uses decided
-// whether the body could assign.)
+// The order of the uses does not decide whether the body may assign
+// through the capture.
 
 int f() {
   int t = 3;

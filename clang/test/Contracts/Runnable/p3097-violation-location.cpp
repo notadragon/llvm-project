@@ -7,8 +7,8 @@
 // precondition the override's, and an interface postcondition the
 // interface's -- not the wrapper, the call site or the other function.  The
 // interface's assertions are checked first on entry and last on exit.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3097-violation-location.C
+
+
 
 #include <contracts>
 #include <cstdlib>

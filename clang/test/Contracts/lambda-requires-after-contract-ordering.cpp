@@ -3,7 +3,7 @@
 // A lambda's requires-clause precedes its function contract specifiers, as a
 // function's does.  Written after them it gets the ordering diagnostic a
 // function declaration gets (contract-specifier-ordering.cpp), not "expected
-// body of lambda expression" (notadragon_wg21 DECISIONS.md E237; CLANG-957),
+// body of lambda expression",
 // and the lambda's body is still parsed.
 
 template <class T> concept C = true;

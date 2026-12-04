@@ -9,7 +9,7 @@
 // identifier there.  Each spelling gets its own RUN line because Clang's
 // recovery from this error does not parse the rest of the file.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/extension-spelling-without-contracts.C
+// C++17, and C++26 with -fno-contracts, are both covered.
 
 #ifndef POST
 void f(int x) __pre(x > 0) {} // expected-error {{expected function body after function declarator}}

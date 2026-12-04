@@ -5,14 +5,14 @@
 // its definition is instantiated.
 //
 // This is what InstantiateFunctionContractsOnUse is for.  Deferring contract
-// substitution to the instantiation of the definition, as GCC once did,
+// substitution to the instantiation of the definition
 // leaves a function that is never defined with its contracts never
 // substituted at all.  Every predicate below contains something substitution
 // has to rewrite: `pre(true)` would not be a regression test for it, since a
 // predicate that is already a constant needs no substitution to be usable,
 // which is how such a defect stays hidden.
 //
-// GCC mirror: g++.dg/contracts/cpp26/contract-instantiate-on-use.C.
+// Every predicate below is accepted.
 
 int f();
 

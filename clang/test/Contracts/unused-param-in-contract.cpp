@@ -1,6 +1,6 @@
 // A parameter used only inside a contract predicate is considered used: no
-// spurious -Wunused-parameter warning. (GCC mirror:
-// g++.dg/contracts/cpp26/unused_warning.C.)
+// spurious -Wunused-parameter warning, for a precondition, a
+// postcondition and a contract_assert.
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -Wall -Wextra -verify %s
 // expected-no-diagnostics
 

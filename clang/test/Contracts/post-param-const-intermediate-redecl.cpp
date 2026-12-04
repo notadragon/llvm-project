@@ -3,8 +3,8 @@
 // A parameter odr-used in a postcondition must be const on every declaration
 // of the function ([dcl.contract.func]), including those that do not repeat
 // the postcondition -- however many redeclarations come between them and the
-// one that introduced it (CLANG-924: one following an intermediate
-// redeclaration that keeps the const was missed).
+// one that introduced it, including one that follows an intermediate
+// redeclaration that keeps the const.
 
 int f(const int v) post(v > 0);
 int f(const int m);

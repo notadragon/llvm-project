@@ -10,13 +10,13 @@
 //   * an [[assume]] operand is not evaluated ([dcl.attr.assume]), so its side
 //     effects must never be observable either.
 //
-// What must hold is that nesting composes: an inner construct never overrides
-// the outer one's rule, and no modification survives either.  Each case
-// counts the modifications that survive, so a wrong answer is a wrong number
-// rather than a diagnostic.  Deliveries vary between a separate function and a
-// lambda.
+// What must hold is that nesting composes: an inner construct never
+// overrides the outer one's rule, and no modification survives either.
 //
-// Mirror of gnu_gcc's contract-assume-nesting-permutations.C.
+// Each case counts the modifications that survive, so a wrong answer is a
+// wrong number rather than a diagnostic.
+//
+// Deliveries vary between a separate function and a lambda.
 
 constexpr bool M(int *p) {
   ++*p;

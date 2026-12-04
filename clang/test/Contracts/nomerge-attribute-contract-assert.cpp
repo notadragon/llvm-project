@@ -1,9 +1,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A contract assertion's own attributes are checked against a statement that
-// holds its predicate (CLANG-937: an on-stack stand-in with no storage for
-// its children was walked past its end, and crashed or not depending on the
-// stack).  [[clang::nomerge]] looks for calls in the statement: it applies to
+// holds its predicate, not against a stand-in with no storage for its
+// children, which would be read past its end.  [[clang::nomerge]] looks
+// for calls in the statement: it applies to
 // an assertion whose predicate calls a function and is ignored, with the usual
 // warning, on one whose predicate does not.
 

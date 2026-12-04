@@ -11,8 +11,8 @@
 // exists.  So the check consults the pattern's other declarations and
 // substitutes their written parameter types.
 //
-// Mirror of gcc/testsuite/g++.dg/contracts/cpp26/pr127196.C (GCC PR127196,
-// fixed there).
+// The first case below is the shape originally reported; the others
+// vary it.
 
 // The report's own case: the contract is on the non-const declaration, the
 // definition is const.  This is the shape that is accepted if the check reads

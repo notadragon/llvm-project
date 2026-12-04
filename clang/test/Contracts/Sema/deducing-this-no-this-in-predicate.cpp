@@ -20,7 +20,7 @@
 // a general deducing-this hole: the identical use of `this` in the function
 // BODY is rejected correctly.  Only the predicate needs the guard.
 //
-// GCC mirror: g++.dg/contracts/cpp26/deducing-this-no-this-in-predicate.C
+// Each spelling is covered in pre, post and contract_assert.
 
 struct S {
   int x = 0;
@@ -35,8 +35,8 @@ struct ExplicitThis : S {
 // Explicit `this` in a POSTCONDITION, and in one with a result-name.  A
 // postcondition is parsed on a different path -- the result name is a
 // declaration, and the predicate is dependent while it is being parsed -- so
-// the precondition case above is not enough on its own.  Added by the audit of
-// 2026-09-05, which found the explicit spelling covered only for `pre`.
+// the precondition case above is not enough on its own: the explicit
+// spelling needs covering for `post` as well as for `pre`.
 struct ExplicitThisPost : S {
   // expected-error@+1 {{invalid use of 'this' in a function with an explicit object parameter}}
   void f(this ExplicitThisPost &self) post(this->x == 0);

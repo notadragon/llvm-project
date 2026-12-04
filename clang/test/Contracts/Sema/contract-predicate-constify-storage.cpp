@@ -15,7 +15,7 @@
 // storage-duration test, and isUsageAcrossContract returning false outright
 // for any non-local variable -- and neither may.
 //
-// GCC mirror: g++.dg/contracts/cpp26/contract-predicate-constify-storage.C
+// Each kind below is incremented in a predicate, and each is diagnosed.
 
 // A namespace-scope variable.
 int g_n = 0;

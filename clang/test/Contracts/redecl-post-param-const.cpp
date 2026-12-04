@@ -5,7 +5,7 @@
 // applies even to declarations without the postcondition), including a
 // non-defining redeclaration.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-post-param-const.C
+// A parameter that is const on every declaration is valid (g).
 
 void f(const int x) post(x > 0); // expected-note {{odr-used in a postcondition here}}
 void f(int x); // expected-error {{parameter 'x' referenced in contract postcondition must be declared const}}

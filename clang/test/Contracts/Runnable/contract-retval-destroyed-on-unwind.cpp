@@ -18,11 +18,11 @@
 // this test deliberately runs ahead of the wording: do NOT "fix" it back to
 // expecting a leak on the strength of the wording as it stands.
 //
-// GCC does the same, via g++.dg/contracts/cpp26/contract-retval-destroyed-on-
-// unwind.C, so the two compilers agree here.
+// Every case counts constructions against destructions, so a leak and a
+// double destroy both fail.
 //
-// Every case counts constructions against destructions, so a leak and a double
-// destroy both fail.
+// The program runs under observe, where the handler is invoked and may
+// throw out of the check.
 //
 // STILL BROKEN, DELIBERATELY NOT COVERED HERE: the core-language case, where
 // an ordinary local variable's destructor throws after the returned object has
@@ -30,12 +30,12 @@
 // requires the returned object to be destroyed then -- "If an exception is
 // thrown during the destruction of temporaries or local variables for a return
 // statement, the destructor for the returned object (if any) is also invoked"
-// -- and Clang leaks it, in plain C++17.  GCC handles it, via
-// current_retval_sentinel.  Fixing it needs a cleanup live across the whole
-// body, which today would make requiresLandingPad() true from function entry
-// and turn every potentially-throwing call into an invoke; that wants a gate
-// on the body containing a potentially-throwing destructor first.  Tracked as
-// a separate core-language bug with its own reproducer.
+// -- and Clang leaks it, in plain C++17.  Fixing it needs a cleanup live
+// across the whole body, which today would make requiresLandingPad() true
+// from function entry and turn every potentially-throwing call into an
+// invoke; that wants a gate on the body containing a potentially-throwing
+// destructor first.  Tracked as a separate core-language bug with its own
+// reproducer.
 //
 // RUN: %clangxx -std=c++26 %s -fcontracts \
 // RUN:   -fcontract-evaluation-semantic=observe %libcxx_flags -o %t

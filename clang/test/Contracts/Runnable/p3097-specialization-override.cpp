@@ -9,7 +9,7 @@
 // type selects: the primary template's, the explicit specialization's or
 // the partial specialization's.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3097-specialization-override.C
+// The handler tells the interface's precondition apart by its line.
 
 #include <contracts>
 #include <cstdlib>

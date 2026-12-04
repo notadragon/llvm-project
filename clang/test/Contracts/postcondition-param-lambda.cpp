@@ -11,7 +11,7 @@
 // this first looked like a missing const rule rather than a missing check --
 // the array and function-type rows were equally missing.
 //
-// GCC diagnoses every row below.
+// Exempt shapes sit beside the diagnosed ones as controls.
 
 namespace non_generic {
 

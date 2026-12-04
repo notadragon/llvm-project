@@ -8,25 +8,25 @@
 // contract-instantiate-on-use.cpp; a capturing postcondition is
 // p3098-contract-instantiate-on-use.cpp.
 //
-// This is what InstantiateFunctionContractsOnUse is for, and Clang has always
-// got it right; the file exists because GCC did not.  Deferring contract
-// substitution to instantiate_body, as GCC did, leaves a function that is
-// never defined with its contracts never substituted at all, and its P3097
-// interface wrapper walks the still-dependent predicate into an ICE.  GCC now
-// instantiates on odr-use too; this side pins the behaviour so the two suites
-// ask the same question.
+// This is what InstantiateFunctionContractsOnUse is for.  Deferring
+// contract substitution to the instantiation of the definition would leave
+// a function that is never defined with its contracts never substituted at
+// all, and its P3097 interface wrapper would then walk a still-dependent
+// predicate.  A virtual member is the case where that matters most: a call
+// checks the interface contracts of a function whose definition may never
+// be instantiated.
 //
 // `pre(true)` would not be a regression test for it: a predicate that is
 // already a constant needs no substitution to be usable, which is how such a
 // defect stays hidden.  Every predicate below contains something substitution
 // has to rewrite.
 //
-// GCC mirror: g++.dg/contracts/cpp26/contract-instantiate-on-use.C.  That file
-// carries two further cases this one cannot: P3595 caller-side checking of a
-// declared-only function template, and of a declared-only member of a class
-// template.  Clang accepts caller-side configuration but does not implement
-// caller-side checking (see p3595-caller-unimplemented-warn.cpp), so nothing
-// here ever reads a declared-only template's contracts and the shape is not
+// P3595 caller-side checking of a declared-only function template, or of a
+// declared-only member of a class template, would also read contracts
+// that are only substituted on use.  Clang accepts caller-side
+// configuration but does not implement caller-side checking (see
+// p3595-caller-unimplemented-warn.cpp), so nothing here ever reads a
+// declared-only template's contracts and those shapes are not
 // constructible.
 
 int f();
@@ -48,8 +48,8 @@ struct ConcreteCall : PureCall<int> {
 void use_pure_call(PureCall<int> &a) { a.g(); }
 
 //===----------------------------------------------------------------------===//
-// The same with a type-dependent predicate, which on GCC reached a different
-// assertion -- so a fix that only quietened the first one would have left this
+// The same with a type-dependent predicate, which can fail in a different
+// way -- so a fix that only quietened the first case would leave this
 // standing.
 //===----------------------------------------------------------------------===//
 

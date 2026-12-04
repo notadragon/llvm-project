@@ -5,7 +5,7 @@
 // here the unused-variable check's -- reports no contract violation: the
 // evaluation is just not constant.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/observe-warning-unused-var-eval.C
+// The lambda's precondition is violated in a default member initializer.
 
 struct N { bool r = [](int x) pre(x > 5) { return true; }(1); };
 

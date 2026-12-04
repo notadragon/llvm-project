@@ -3,10 +3,10 @@
 
 // A predicate that can throw only through an initializer list's array filler
 // is emitted with the evaluation_exception try/catch, so the exception
-// reaches the violation handler instead of escaping the function (CLANG-664:
-// Sema::canThrow, which decides it, missed the filler).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-array-filler.C
+// reaches the violation handler instead of escaping the function
+// (Sema::canThrow, which decides it, must account for the filler).
+
+
 
 #include <contracts>
 

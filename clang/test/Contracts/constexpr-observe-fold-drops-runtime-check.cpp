@@ -4,8 +4,8 @@
 // Under observe, a call whose precondition fails is not folded outside a
 // manifestly constant-evaluated context, and nothing is reported at compile
 // time: the check runs, and reports, at run time.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-observe-fold-drops-runtime-check.C
+
+
 
 #include <contracts>
 

@@ -3,7 +3,7 @@
 
 // A const function-pointer parameter satisfies the postcondition parameter
 // rule: it is declared const, and has neither array nor function type.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-const-function-pointer-param.C
+
+
 
 void f(int (*const g)()) post(g != nullptr) {}

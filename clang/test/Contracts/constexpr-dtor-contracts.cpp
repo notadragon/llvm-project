@@ -4,8 +4,8 @@
 // out of scope during constant evaluation, is checked, so the static_assert
 // is not a constant expression.  The constructor shapes are
 // constexpr-ctor-contracts.cpp.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-cdtor-contracts.C
+
+
 
 struct U {
   int v = 1;

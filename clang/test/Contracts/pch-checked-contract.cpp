@@ -3,8 +3,8 @@
 
 // Precompiling a header that defines a function with a checked contract; a
 // use through the PCH still calls the checked function.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/pch-checked-contract.C
+
+
 
 #ifndef USE_PCH
 inline int nf(int x) pre(x > 0) { return x; }

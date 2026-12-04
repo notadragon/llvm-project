@@ -6,8 +6,8 @@
 // it with `[=] mutable { ++r; ... }'.  The closure member of a by-copy capture
 // is not const, so ++r in the mutable lambda is fine.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-binding-lambda-ref-constify.C
-// for b0 (GCC also rejects b1, not covered there).
+// b1 increments its copy in a mutable lambda, and b2 captures r by
+// reference.
 
 int b0() post(r: [r] { return r; }() > 0) { return 1; }
 int b1() post(r: [r]() mutable { return ++r; }() > 0) { return 1; }

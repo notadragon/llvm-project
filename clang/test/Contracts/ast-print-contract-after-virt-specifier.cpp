@@ -5,7 +5,7 @@
 // -ast-print puts the function contract specifiers after the virt-specifiers
 // (override, final), where they parse back.
 //
-// No GCC mirror: the AST printer has no GCC counterpart.
+// The second RUN line parses the printed output.
 
 struct B { virtual int f(int x) const pre(x > 0) = 0; };
 struct D : B {

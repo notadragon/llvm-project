@@ -4,9 +4,9 @@
 // is not implicitly captured (P2900 [expr.prim.lambda.closure]), as for a
 // single parameter.  Clang reports it once per element of the pack.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-pack.C
-// in the gnu_gcc fork.  Found by the EDG fork's sema/contract_only_capture
-// test.
+// Explicit captures, and a pack also used outside the contract assertion,
+// are accepted; a parameter that is not a pack is diagnosed once.  Both
+// capture-defaults, [=] and [&], are covered.
 
 template <class... Ts>
 void p(Ts... ts) {

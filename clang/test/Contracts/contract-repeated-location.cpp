@@ -9,17 +9,17 @@
 // outside its class, a member of a class template with a non-deduced and
 // with a deduced return type, and a function template; preconditions and
 // postconditions.  The location is implementation-defined and the
-// assertions are equivalent; GCC reports the definition's in every case and
-// the EDG front end the first declaration's, except for a template through
-// edg-gxx (a divergence, CLANG-684 in open-issues/README.md).
+// assertions are equivalent, so another implementation may report the
+// definition's or the first declaration's in every case; this file pins
+// the location Clang reports.
 // contract-repeated-location-constexpr.cpp has the same shapes in constant
 // evaluation.
 //
-// Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/contract-repeated-location.C
-// in the gnu_gcc fork; in the edgcpp_compiler fork,
-// tests/tests/contracts/codegen/repeated_contract_location.sft.cpp and the
-// imports tests/tests/contracts/imported/{gcc,clang}/
-// contract-repeated-location.sft.cpp.
+// The handler records the line of each violation.  check() expects
+// exactly one violation since the last check, at the expected line and
+// not at the other one; the enumerator after each declaration names
+// that declaration's line, and the program runs under the observe
+// semantic.
 
 #include <contracts>
 
@@ -83,7 +83,7 @@ int main() {
   S{}.mp(0);
   check(MPOST2, S::MPOST1);
 
-  // A non-deduced return type: the in-class declaration's (CLANG-684).
+  // A non-deduced return type: the in-class declaration's.
   Z<int>{}.g(0);
   check(Z<int>::GPRE1, GPRE2);
   Z<int>{}.gp(0);

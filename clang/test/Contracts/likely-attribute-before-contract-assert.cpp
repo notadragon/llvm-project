@@ -1,7 +1,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // An assertion statement is a statement, so an attribute-specifier-seq may
-// precede it and appertains to it ([stmt.pre]; CLANG-938): [[likely]] and
+// precede it and appertains to it ([stmt.pre]): [[likely]] and
 // [[unlikely]] apply as to any statement, and an attribute that cannot apply
 // to a statement is diagnosed as for any statement.  That the assertion is
 // still evaluated is likely-attribute-before-contract-assert-eval.cpp.

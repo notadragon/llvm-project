@@ -5,8 +5,8 @@
 // `requires { ++x; }` is false -- in a function template and a member of a
 // class template too, where the requirement is substituted on instantiation.
 // (The non-template form is ill-formed and diagnosed.)
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constify-requires-expr.C
+
+
 
 #include <contracts>
 

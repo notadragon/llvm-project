@@ -6,7 +6,7 @@
 // (lvalue, const lvalue or rvalue) must return the same object the final
 // overrider does, not a copy or a temporary.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3097-virtual-reference-return.C
+// Each call through a base reference is compared by address with D's member.
 
 #include <contracts>
 

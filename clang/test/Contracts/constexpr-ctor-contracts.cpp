@@ -4,7 +4,7 @@
 // checked during constant evaluation, so the initializer is not a constant
 // expression.  The destructor shape is constexpr-dtor-contracts.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-cdtor-contracts.C
+// `ok', whose precondition holds, is the control.
 
 struct S {
   int v;

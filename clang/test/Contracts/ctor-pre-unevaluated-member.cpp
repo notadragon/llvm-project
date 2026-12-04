@@ -5,8 +5,8 @@
 // use of a non-static member is valid, including the example in
 // [expr.prim.id.general] (`C(int) pre(sizeof(b) > 0);  // OK`): the
 // restriction applies only when the id-expression is potentially evaluated.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ctor-pre-unevaluated-member.C
+
+
 
 struct C {
   bool b;

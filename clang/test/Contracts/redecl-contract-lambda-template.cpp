@@ -7,7 +7,7 @@
 // translation unit the two lambda-expressions are not the same
 // ([dcl.contract.func]), and Clang rejects them.
 //
-// Mirror: GCC rejects these ("mismatched contract condition"), as it may.
+// Each rejection is a differs-in-contract-specifier-sequence error.
 
 // Member of a class template, defined out of line.
 template <class T> struct S { int f(int x) pre([&] { return x > 0; }()); };

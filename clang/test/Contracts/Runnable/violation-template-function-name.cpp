@@ -1,7 +1,7 @@
 // The violation location's function_name() identifies the specific template
-// instantiation, including its template arguments. (GCC mirror:
-// g++.dg/contracts/cpp26/contracts-tmpl-spec2.C, which checks that the violation
-// output names the instantiation.)
+// instantiation, including its template arguments, so the violation output
+// of each instantiation names that instantiation.
+//
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

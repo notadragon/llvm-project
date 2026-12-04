@@ -17,7 +17,7 @@
 // __cpp_contracts at P4451's value.
 // RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p3850 -Xclang -verify=off -DVALUE=202611L
 
-// C++29 adds P3097 (notadragon_wg21 DECISIONS.md E222): with contracts on,
+// C++29 adds P3097: with contracts on,
 // -std=c++2d, -std=gnu++2d and every later standard imply -fcontracts-p3097,
 // as C++26 implies -fcontracts-p4451 (p4451-cxx26.cpp).  Only the language
 // mode implies it: -fcontracts with C++26 or earlier does not.  An explicit
@@ -29,11 +29,11 @@
 // __cpp_contracts is the greatest value of the enabled papers: P3097's fixed
 // 202612L whenever P3097 is on, in any mode; otherwise P4451R2's 202611L at
 // C++26 and later, and P2900's 202502L before.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3097-std-cxx26.C,
-// p3097-std-cxx2d.C, p3097-std-gnuxx2d.C, p3097-std-cxx2d-no-p3097.C,
-// p3097-std-cxx2d-p3850-no-p3097.C, p3097-std-cxx2d-no-contracts.C,
-// p3097-std-cxx26-p3097.C, p3097-std-cxx23.C and p3097-std-cxx23-p3097.C
+
+
+
+
+
 
 #ifdef NONE
 // none-no-diagnostics

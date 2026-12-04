@@ -1,8 +1,8 @@
 // A throwing violation handler from a precondition behaves as if the function
 // body exited via that exception; a function-try-block is the function body and
 // therefore does NOT catch it. In a potentially-throwing function the exception
-// instead propagates to the caller. ([basic.contract.eval] Note 12; GCC mirror:
-// g++.dg/contracts/cpp26/basic.contract.eval.p17.C.)
+// instead propagates to the caller. ([basic.contract.eval] Note 12.)
+
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

@@ -2,7 +2,7 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-unknown-linux-gnu -mconstructor-aliases -O1 -disable-llvm-passes -emit-llvm -o - %s | FileCheck %s
 
 // The postconditions of a destructor of a class with virtual bases are
-// evaluated after the virtual bases are destroyed ([expr.call]; CLANG-925):
+// evaluated after the virtual bases are destroyed ([expr.call]):
 // the complete-object destructor (D1) runs the body and the checks itself
 // instead of calling the base-object one (D2), which destroys no virtual
 // base; D2 evaluates them after the members and non-virtual bases.  The

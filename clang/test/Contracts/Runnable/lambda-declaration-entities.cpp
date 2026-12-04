@@ -1,15 +1,15 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=quick_enforce %libcxx_flags -o %t && %t
 
-// Lambdas in preconditions and postconditions use and capture the function's
-// parameters, this, *this and the result name: implicitly and explicitly, by
-// copy and by reference, in nested and generic lambdas, on non-member and
-// member functions, templates and their instances, and on a lambda's own
-// contracts.  Every predicate holds; quick_enforce traps if one is wrongly
-// evaluated false.  (EDG-1/2/39 shapes.)
+// Lambdas in preconditions and postconditions use and capture the
+// function's parameters, this, *this and the result name: implicitly
+// and explicitly, by copy and by reference, in nested and generic
+// lambdas, on non-member and member functions, templates and their
+// instances, and on a lambda's own contracts.  Every predicate holds;
+// quick_enforce traps if one is wrongly evaluated false.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-declaration-entities.C;
-// constant evaluation is ../lambda-declaration-entities-constexpr.cpp, the
-// diagnostics ../lambda-declaration-entities-errors.cpp.
+// Constant evaluation is
+// ../lambda-declaration-entities-constexpr.cpp, the diagnostics
+// ../lambda-declaration-entities-errors.cpp.
 
 int f1(int x) pre([&] { return x > 0; }()) { return x; }
 int f2(int x) pre([=] { return x > 0; }()) { return x; }

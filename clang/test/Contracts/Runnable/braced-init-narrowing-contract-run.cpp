@@ -7,16 +7,16 @@
 
 // The observe case of ../braced-init-narrowing-contract.cpp, run: the
 // narrowing check warns once for each source whose only non-constant part is
-// a contract predicate and judges it on its value, which fits (E225).  The
+// a contract predicate and judges it on its value, which fits.  The
 // variables initialized are automatic, so their initialization is not
-// manifestly constant-evaluated: the preconditions are evaluated again at run
-// time, the handler is called for each violation, and execution continues
-// with the value.  The constexpr variable's initializer is manifestly
-// constant-evaluated: it warns once and is not checked at run time.  The
-// first RUN line checks the compile-time warnings through code generation;
-// main checks the run-time behaviour.
+// manifestly constant-evaluated: the preconditions are evaluated again at
+// run time, the handler is called for each violation, and execution
+// continues with the value.  The constexpr variable's initializer is
+// manifestly constant-evaluated: it warns once and is not checked at run
+// time.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/braced-init-narrowing-contract-run.C
+// The first RUN line checks the compile-time warnings through code
+// generation; main checks the run-time behaviour.
 
 #include <contracts>
 

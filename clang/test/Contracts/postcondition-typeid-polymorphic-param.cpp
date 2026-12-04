@@ -7,10 +7,10 @@
 // parameter must be const, in a plain function as in a function template
 // instance; a non-polymorphic operand is unevaluated, and a const or
 // reference parameter is fine.  post-odr-use-template-shapes.cpp covers the
-// template-only shapes.  (From the EDG fork's
-// sema/postcondition_params_typeid, EDG-58.)
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-typeid-polymorphic-param.C
+// template-only shapes.
+
+
+
 
 #include <typeinfo>
 

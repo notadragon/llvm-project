@@ -5,8 +5,8 @@
 // a hardcoded list of spellings, and it is the sole gate: nothing in cc1
 // keys contracts off the language standard, so an omission there means the
 // front end never sees -fcontracts and a contract becomes a plain syntax
-// error.  c++2d was omitted, so this compiled on GCC (which enables contracts
-// at -std=c++29/-std=c++2d) and failed here.
+// error.  Each spelling is checked here, c++2d among them, so that one
+// missing from the list is caught.
 //
 // Driver level: -fcontracts must be forwarded to cc1 for each spelling.
 // RUN: %clang -### -std=c++26 -c %s 2>&1 | FileCheck %s --check-prefix=ON

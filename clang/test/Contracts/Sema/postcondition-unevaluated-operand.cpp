@@ -12,8 +12,8 @@
 // requirements of a requires-expression are unevaluated, so naming a
 // parameter in one is not an odr-use.
 //
-// Mirror of gcc/testsuite/g++.dg/contracts/cpp26/postcondition-unevaluated-operand.C,
-// where the same family was wrongly rejected.  The requires-expression cases
+// Each such use is accepted, and a real odr-use alongside is still caught.
+// The requires-expression cases
 // are the delicate ones here: nothing pushes a FunctionScopeInfo for a free
 // function's eagerly-parsed contracts, and only an unevaluated operand gets
 // far enough to walk the scope stack, so an unguarded walk crashes in
@@ -68,7 +68,7 @@ template void nx_dep<int>(int);
 
 // ------------------------------------------------------------- redeclaration
 
-// PR127196 comment 1.  The declarations differ in top-level const, which is
+// Redeclarations.  The declarations differ in top-level const, which is
 // ordinary C++ where the parameter is not odr-used, and only one of them
 // carries the postcondition -- so there is no second predicate to mismatch
 // against either.  Well-formed.

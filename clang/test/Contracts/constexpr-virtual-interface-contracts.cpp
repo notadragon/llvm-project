@@ -5,7 +5,7 @@
 // evaluation as at run time: B::f's violated precondition and B::g's violated
 // postcondition are diagnosed though D's overriders have no contracts.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-virtual-interface-contracts.C
+// Calls that satisfy both are constant expressions.
 
 struct B {
   constexpr virtual int f(int x) pre(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}

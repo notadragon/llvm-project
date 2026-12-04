@@ -6,7 +6,7 @@
 // written in the predicate, or a call that throws -- is not diagnosed and the
 // enclosing expression stays constant.
 //
-// Mirror: g++.dg/contracts/cpp26/contract-constexpr-throwing-predicate-ignore.C
+// Every check is a static_assert.
 
 constexpr bool thr() {
   throw 1;

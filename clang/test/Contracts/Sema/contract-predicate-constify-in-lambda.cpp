@@ -5,11 +5,11 @@
 // `int n`, an error inside `pre([=,&i,*this] mutable {...})`.
 //
 // The variable cases follow from getContractConstification carrying no
-// automatic-storage restriction.  GCC needed a dedicated fix for the lambda
-// case, because its gate asked whether the INNERMOST binding level was the
-// contract scope, which stops being true the moment a lambda pushes its own;
-// Clang's does not ask that, so most of this file is a regression pin here
-// (gnu_gcc's: g++.dg/contracts/cpp26/contract-predicate-constify-lambda.C).
+// automatic-storage restriction.  A gate that asked whether the
+// INNERMOST binding level was the contract scope would miss the lambda
+// case, since that stops being true the moment a lambda pushes its own
+// binding level; Clang's does not ask that, so most of this file is a
+// regression pin.
 //
 // Two lambda-specific shapes can go wrong in opposite directions:
 //
@@ -21,8 +21,8 @@
 //     outside of C" like any other.  Naming it DIRECTLY in a predicate is the
 //     control kept below, which is what separates a lambda gap from a
 //     storage-duration one.
-//
-// GCC mirror: g++.dg/contracts/cpp26/contract-predicate-constify-lambda.C
+
+
 
 int n = 0;
 thread_local int t_n = 0;

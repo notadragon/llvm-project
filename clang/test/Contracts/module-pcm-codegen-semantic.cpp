@@ -17,7 +17,7 @@
 // In the two-phase build of a named module, the module file is itself
 // compiled to code in the second phase; the evaluation semantic of that
 // command applies to the functions defined in the module, whatever the
-// first phase was given (CLANG-948): the semantic is a property of the
+// first phase was given: the semantic is a property of the
 // translation unit that evaluates the assertion, not of the module file.
 
 //--- M.cppm

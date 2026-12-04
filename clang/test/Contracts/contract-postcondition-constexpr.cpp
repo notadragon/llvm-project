@@ -2,9 +2,9 @@
 
 // Postcondition result binding during constant evaluation: a named-result
 // postcondition (post(r: ... r ...)) evaluated at compile time binds the result
-// variable to the function's return value.  (GCC mirror:
-// g++.dg/contracts/cpp26/contract-postcondition-constexpr.C.)  Clang handles
-// this correctly; the failing-predicate case is a proper CE violation.
+// variable to the function's return value.  Clang handles this correctly;
+// the failing-predicate case is a proper constant-evaluation contract
+// violation.
 
 constexpr int inc (const int x) post (r: r == x + 1) { return x + 1; }
 static_assert (inc (4) == 5);

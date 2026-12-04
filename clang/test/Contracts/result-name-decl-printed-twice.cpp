@@ -2,8 +2,8 @@
 
 // DeclPrinter::VisitContractResultBindingDecl prints the result-name declaration's name
 // once (-ast-dump-filter hands each matching NamedDecl to Decl::print).
-//
-// No GCC mirror: DeclPrinter has no GCC counterpart.
+
+
 
 int f(int x) post(result : result > 0) { return x; }
 

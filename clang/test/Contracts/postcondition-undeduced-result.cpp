@@ -4,12 +4,12 @@
 // deduction never completes: the predicate, parsed while the result's type is
 // still `auto`, is never substituted, and the error is reported without
 // anything further going wrong.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-undeduced-result.C
+
+
 
 bool check(bool b) { return b; }
 
-// Shape 1, the one PR127450 reports: deduction fails because the returned
+// Shape 1: deduction fails because the returned
 // expression is ill-formed.
 //
 // The second diagnostic is error recovery -- with nothing deduced the return

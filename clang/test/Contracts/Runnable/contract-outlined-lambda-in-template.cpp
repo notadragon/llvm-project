@@ -1,11 +1,11 @@
 // RUN: %clangxx -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe %s %libcxx_flags -o %t && %t
 
-// The checks of lambdas, generic and not, in a function template.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-outlined-lambda-in-template.C
-// in the gnu_gcc fork (GCC-657), whose CLANG-647 row asked for it.  GCC's test
-// is under -fcontract-checks-outlined, which Clang does not have; the checks
-// are inline here.
+// The checks of lambdas, generic and not, in a function template: the
+// precondition and postcondition of a lambda whose parameter type is the
+// template parameter, and the precondition of a generic lambda, are
+// instantiated with the function template and evaluated at run time.  A call
+// that satisfies them reports no contract violation; one that violates both
+// preconditions reports two.
 
 #include <contracts>
 

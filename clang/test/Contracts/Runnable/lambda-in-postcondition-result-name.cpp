@@ -1,8 +1,8 @@
-// Mirror of g++.dg/contracts/cpp26/lambda-in-postcondition-result-name.C.
+// Lambda-expressions in postcondition predicates with a result name.
 //
-// On the GCC side a lambda-expression in the predicate of a postcondition on
-// a NON-MEMBER function did not parse when the postcondition had a
-// result-name-introducer:
+// A known failure: a lambda-expression in the predicate of a
+// postcondition on a NON-MEMBER function did not parse when the
+// postcondition had a result-name-introducer:
 //
 //   int f (int x) post (r : [] { return ok (); } ()) { return x; }
 //   error: expected ')' before '{' token
@@ -38,10 +38,10 @@ static void check_seen(const char *what, int want) {
   seen = -1;
 }
 
-// The shape that failed on GCC: non-member, postcondition, result name.
+// The shape that failed to parse: non-member, postcondition, result name.
 int first(int x) post(r : [] { return record(1); }()) { return x; }
 
-// The lambda's position in the predicate is irrelevant -- the flag GCC raised
+// The lambda's position in the predicate is irrelevant -- the flag raised
 // was in effect for the whole parse -- so pin first, later and parenthesized.
 int later(int x) post(r : r >= 0 && [] { return record(2); }()) { return x; }
 
@@ -67,7 +67,7 @@ int nested_lambda(int x)
 int no_result_name(int x) post([] { return record(5); }()) { return x; }
 int precondition(int x) pre([] { return record(6); }()) { return x; }
 
-// A member function with a result name -- the path that already worked on GCC.
+// A member function with a result name -- a path the flag did not affect.
 struct S {
   int mem(int x) post(r : [] { return record(7); }()) { return x; }
 };

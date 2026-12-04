@@ -30,8 +30,8 @@
 // constant predicate, a non-pure virtual and a non-template class all worked
 // before the fix.  If the whole file ever fails, they say the cause has moved
 // rather than that this specific bug is back.
-//
-// GCC mirror: g++.dg/contracts/cpp26/pure-virtual-dependent-predicate-codegen.C
+
+
 
 int f();
 

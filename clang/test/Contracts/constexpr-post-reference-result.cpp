@@ -5,7 +5,7 @@
 // bound to the returned lvalue; decltype(auto) returning a parenthesized
 // name too.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-post-reference-result.C
+// A result that violates the postcondition is not a constant expression.
 
 constexpr const int &pick(const int &a) post(r : r > 0) { return a; } // expected-error {{contract failed during execution of constexpr function}}
 constexpr int g = 5;

@@ -12,11 +12,11 @@ Layout
   C/           Contracts in C (-fcontracts-p4299).
   Sema/        Semantic-analysis tests; those named for a section of the
                working draft (decl.contract.func.cpp) check its examples.
-  OpenBugs/    Watch tests for open defects, XFAIL: * until fixed.  lit marks
-               a whole file XFAIL, so a control belongs in a passing file next
-               to the watch (for example this-in-member-declaration-controls.cpp),
-               never inside it.  Each has a GCC mirror; see open-issues/ at the
-               top of the repository.
+  OpenBugs/    Watch tests for open defects, each marked XFAIL: * until
+               the defect is fixed.  lit marks a whole file XFAIL, so a
+               control belongs in a passing file next to the watch test
+               (for example this-in-member-declaration-controls.cpp),
+               never inside it.
 
 Substitutions (lit.local.cfg)
   %libcxx_flags   -stdlib=libc++ plus -L and -rpath for the runtimes directory
@@ -30,9 +30,9 @@ Substitutions (lit.local.cfg)
   %libcxx_libdir  That directory alone.
 
 Generated files
-  matrix-*.cpp are written by contract-matrix-gen.py (in the notadragon_wg21
-  repository, src/projects/p3850impl/); regenerate them rather than editing
-  them by hand.  They are the only tests here that pass
+  matrix-*.cpp are generated from a cross-product specification of contract
+  features (each construct under each evaluation semantic); keep them uniform
+  rather than editing one cell by hand.  They are the only tests here that pass
   -verify-ignore-unexpected=note.
 
 Conventions
@@ -44,5 +44,5 @@ Conventions
     exit), never assert(): -DNDEBUG removes it, and the assert integration
     turns it into a contract assertion whose semantic and handler the test
     may be changing.
-  * A test that mirrors one in the GCC fork names it in a comment
-    ("GCC mirror: g++.dg/contracts/cpp26/...").
+  * A test says in a comment what it checks and why, citing the working
+    draft section ([dcl.contract.func]) or the paper (P2900) it pins.

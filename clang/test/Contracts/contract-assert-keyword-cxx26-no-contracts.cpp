@@ -3,7 +3,7 @@
 // RUN: %clang_cc1 -std=c++23 -fsyntax-only -verify=cxx23 %s
 
 // contract_assert is a keyword in C++26 and later whether or not contracts
-// are enabled (notadragon_wg21 DECISIONS.md E227.8; CLANG-951), so it cannot
+// are enabled, so it cannot
 // name anything.  With contracts disabled an assertion statement is diagnosed
 // once ("requires '-fcontracts'") rather than parsed as a call to an
 // undeclared function.  pre and post stay identifiers with special meaning,

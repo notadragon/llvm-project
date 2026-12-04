@@ -2,10 +2,10 @@
 
 // A [[clang::musttail]] return in a function with a postcondition is
 // rejected, whatever the semantic: the postconditions are evaluated after
-// the call returns ([expr.call]), so the call is not in tail position
-// (CLANG-926).  A precondition is no obstacle.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/musttail-postcondition.C
+// the call returns ([expr.call]), so the call is not in tail position.
+// A precondition is no obstacle.
+
+
 
 int g(int);
 

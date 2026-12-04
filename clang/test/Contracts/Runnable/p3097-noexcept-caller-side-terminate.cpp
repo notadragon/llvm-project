@@ -11,12 +11,12 @@
 // outside its body -- in the virtual-call wrapper, or at the call for a
 // C-variadic function or a virtual destructor -- terminate the program when
 // the violation handler throws, as they would in the function's body; the
-// exception never reaches the caller's catch (CLANG-834).  Each call is made
+// exception never reaches the caller's catch.  Each call is made
 // through a volatile function pointer, so the caller cannot know the callee
 // does not throw and keeps its handler.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/
-// p3097-noexcept-caller-side-terminate*.C
+// Each RUN line selects one of the three kinds of call, at -O0 and at
+// -O2.
 
 #include <contracts>
 #include <cstdlib>

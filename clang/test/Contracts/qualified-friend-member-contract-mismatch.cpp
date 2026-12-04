@@ -2,15 +2,15 @@
 
 // A friend declaration whose declarator-id names a member function of another
 // class redeclares that member ([dcl.contract.func]), so its contract
-// specifiers, if any, must be the same as the member's (CLANG-639: Clang
-// accepted the marked mismatches; the friend's contracts are parsed at the end
-// of the class, after the declarations were merged, and were never compared).
-// So must a friend's redeclaring a function declared at namespace scope.
-// CLANG-120 is the task that asked for this pin.
+// specifiers, if any, must be the same as the member's.  So must a
+// friend's redeclaring a function declared at namespace scope.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/qualified-friend-member-contract-mismatch.C
-// in the gnu_gcc fork.  Found by the EDG fork's
-// sema/friend_member_redeclaration test.
+// The friend's contracts are parsed at the end of the class, after the
+// declarations were merged, and are compared then: the marked mismatches
+// are diagnosed.
+//
+// Two friend declarations of the same function are
+// contract-friend-deferred-mismatch.cpp.
 
 struct Inner {
   void fn(int n) pre(n > 0);

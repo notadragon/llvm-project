@@ -2,8 +2,8 @@
 
 // -ast-print lays out a contract_assert as a statement of its own: indented
 // like its neighbours and followed by a newline.
-//
-// No GCC mirror: the AST printer has no GCC counterpart.
+
+
 
 int h(int x) { contract_assert(x != 0); return x; }
 

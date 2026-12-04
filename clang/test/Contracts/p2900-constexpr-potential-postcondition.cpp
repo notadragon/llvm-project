@@ -19,16 +19,16 @@
 //     that cannot be constant-evaluated makes the call non-constant.  Under
 //     `observe` it does not: in a manifestly constant-evaluated context such a
 //     predicate is a contract violation, and observe reports it and continues
-//     ([basic.contract.eval]; DECISIONS.md M1), so the call can still be
+//     ([basic.contract.eval]), so the call can still be
 //     constant.  `ignore` does not evaluate it at all.  `common` is what holds
 //     at every semantic; `checked` is what the predicates add under enforce.
 //   * A postcondition is checked whether or not the body can be evaluated
 //     with unknown arguments; see the "body not evaluated" group below.
 //
-// Deliberately NOT mirrored on the GCC side: GCC does not run contract
-// predicates through its potential-constant-expression check at all, so this
-// widens an existing divergence rather than closing one.  Both are conforming
-// -- since P2448 there is no rule left to violate.
+// Running contract predicates through the potential-constant-expression
+// check is an implementation choice; an implementation that does not do so
+// is equally conforming -- since P2448 there is no rule left to
+// violate.
 
 int global = 1;
 // common-note@-1 1 {{declared here}}

@@ -1,9 +1,9 @@
-// Mirror of g++.dg/contracts/cpp26/contract-result-binding-identity.C.
+// Run-time identity of a postcondition's result binding.
 //
-// [dcl.contract.res]/1 binds a postcondition's result name to one object.  On
-// the GCC side a scalar result was spilled afresh every time a predicate took
-// its address, so one predicate saw two objects and could compute a wrong
-// value (PR112794).  Clang has never had that; this is a regression pin.
+// [dcl.contract.res]/1 binds a postcondition's result name to one object.  An
+// implementation could spill a scalar result afresh whenever a predicate takes
+// its address, so that one predicate sees two objects and computes a wrong
+// value.  Clang has never had that; this is a regression pin.
 //
 // Example 2 in [dcl.contract.res] permits a temporary for a register-returned
 // result, so WHICH object the binding names is unspecified there -- but not
@@ -11,8 +11,8 @@
 // a non-trivial copy constructor, which is checked below.
 //
 // NOTE: whether a mutation performed through the result binding is observable
-// is deliberately NOT checked here.  Clang loses it, GCC (as of 2026-09-02)
-// does not; see contract-result-binding-mutation.cpp, which pins that gap.
+// is deliberately NOT checked here: Clang loses it.  See
+// contract-result-binding-mutation.cpp, which pins that gap.
 //
 // RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 

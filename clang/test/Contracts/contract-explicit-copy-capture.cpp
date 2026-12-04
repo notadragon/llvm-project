@@ -5,8 +5,8 @@
 // type, but a by-copy capture of it is a closure member of the entity's own
 // type, so a mutable lambda may modify it ([expr.prim.id.unqual] example).
 // The result-binding shape is in result-binding-lambda-explicit-capture.cpp.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-explicit-copy-capture.C
+
+
 
 void a1() {
   int v = 1;

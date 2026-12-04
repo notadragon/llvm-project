@@ -6,10 +6,10 @@
 // function, a lambda and decltype(auto).  The predicate is looked up as on
 // the declaration, so it sees the parameters and the enclosing scope, never
 // a declaration of the same name in the body.  A deduced void return type
-// with a result name is an error.  (EDG-9 shapes.)
+// with a result name is an error.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-deduced.C; the
-// run-time half is Runnable/result-name-deduced.cpp.
+// The run-time half is
+// Runnable/result-name-deduced.cpp.
 
 constexpr auto f(const int x) post(r : r == x + 1) { return x + 1; }
 static_assert(f(1) == 2);

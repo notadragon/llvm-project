@@ -5,7 +5,7 @@
 // are diagnosed.  (The paragraph's virtual-function case is
 // Sema/contract-on-virtual-function.cpp.)
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-on-deleted-or-defaulted.C
+// T, defaulted on a later declaration, is the control.
 
 void del(int x) pre(x > 0) = delete; // expected-error {{deleted function 'del' cannot have a function-contract-specifier}}
 

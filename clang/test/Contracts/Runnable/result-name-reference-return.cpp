@@ -14,7 +14,7 @@
 // referred-to object gives mismatched IR types.  The slot is loaded instead.
 //
 // Both are CODEGEN properties -- -fsyntax-only is clean either way, so this
-// must be a runtime test.  GCC compiles and runs the same program correctly.
+// must be a runtime test.
 //
 // RUN: %clangxx -fcontract-evaluation-semantic=enforce -std=c++26 %s -fcontracts %libcxx_flags -o %t && %t
 

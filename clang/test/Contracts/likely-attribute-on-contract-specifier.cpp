@@ -3,8 +3,8 @@
 // The likelihood attributes may be applied only to labels and statements
 // ([dcl.attr.likelihood]).  The attribute-specifier-seq after a contract
 // keyword appertains to the contract assertion, so [[likely]] or
-// [[unlikely]] there is ignored with a warning (notadragon_wg21
-// DECISIONS.md E236; CLANG-936: they were accepted silently).  Written
+// [[unlikely]] there is ignored with a warning rather than accepted
+// silently.  Written
 // before contract_assert they appertain to the statement and are fine
 // (likely-attribute-before-contract-assert.cpp).
 

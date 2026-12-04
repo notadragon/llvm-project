@@ -1,21 +1,21 @@
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t && %t
 // REQUIRES: contracts-libcxx, native
 
-// A fold over a function parameter pack whose type is a class template's
-// pack, in a precondition or postcondition of a member function declared in
-// the class and defined outside it -- with the contract repeated on the
-// definition or not, with a deduced return type and a result name, with
-// other parameter names on the definition, in a member template of the class
-// template, in a member of a nested class template or of a partial
-// specialization, in a member used before its definition, and in a static
-// member -- is instantiated against this call's arguments.  Mirrored from
-// the EDG front end, where it failed to instantiate (EDG-124 in the
-// edgcpp_compiler fork).  contract-classtemplate-pack-member-fold-constexpr.cpp
-// has the violations in constant evaluation.
+// A fold over a function parameter pack whose type is a class template's pack,
+// in a precondition or postcondition of a member function declared in the
+// class and defined outside it -- with the contract repeated on the definition
+// or not, with a deduced return type and a result name, with other parameter
+// names on the definition, in a member template of the class template, in a
+// member of a nested class template or of a partial specialization, in a
+// member used before its definition, and in a static member -- is instantiated
+// against this call's arguments.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-classtemplate-pack-member-fold.C
-// in the gnu_gcc fork; tests/tests/contracts/templates/class_pack_member_fold.sft.cpp
-// in the edgcpp_compiler fork.
+// Each member is called with arguments that satisfy its contract and with
+// arguments that violate it, and the number of contract violations the handler
+// counted is checked after each call.
+//
+// contract-classtemplate-pack-member-fold-constexpr.cpp has the violations in
+// constant evaluation.
 
 #include <contracts>
 #include <cstdio>

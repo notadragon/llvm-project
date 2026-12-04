@@ -4,15 +4,15 @@
 // REQUIRES: contracts-libcxx
 
 // P4451: without -fcontracts-p4451 (or -fcontracts-p3400, which implies
-// it, or C++26, which implies it when contracts are on; DECISIONS.md E220
-// (2)), or with a later -fno-contracts-p4451, an assertion-control-specifier
+// it, or C++26, which implies it when contracts are on), or with a later
+// -fno-contracts-p4451, an assertion-control-specifier
 // is rejected, and one whose id-expression is a possibly qualified
 // `enforced` is pointed at the option (nothing is looked up).  Nor does
 // <contracts> declare the controls namespace, and the feature-test macros
 // keep P2900's values.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-diag-no-flag.C and
-// p4451-ftm-no-p4451.C
+// The RUN lines cover C++26 with -fno-contracts-p4451, a later
+// -fno-contracts-p4451 overriding -fcontracts-p4451, and C++23.
 
 #include <contracts>  // `std::contracts`
 

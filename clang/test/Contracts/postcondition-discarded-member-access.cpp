@@ -4,17 +4,17 @@
 // access in a postcondition is not odr-used, so it need not be const
 // ([basic.def.odr]: the potential results of a member access naming a
 // non-static data member include those of its object expression;
-// [dcl.contract.func]) (CLANG-637).  The discarded parameter itself is
+// [dcl.contract.func]).  The discarded parameter itself is
 // Sema/pr126897.cpp.  A volatile member access, to which the lvalue-to-rvalue
 // conversion is applied, still odr-uses it, as does a call.
 //
 // A redeclaration without const, and the declarations of a function
-// template, are not reached by such a parameter either (CLANG-646: the
-// redeclaration check counted every naming of the parameter as an odr-use).
+// template, are not reached by such a parameter either: the redeclaration
+// check counts only an odr-use of the parameter, not every naming of it.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-discarded-member-access.C
-// in the gnu_gcc fork (GCC-650).  Found by the EDG fork's
-// sema/postcondition_discarded_params test.
+// Each accepted declaration is marked OK; each rejected one draws the
+// must-be-declared-const error, with a note at the parameter.
+
 
 struct S { int m; bool ok() const; };
 struct T { S in; };
@@ -28,7 +28,7 @@ void call(S s) post((s.ok(), true)) {}  // expected-error {{parameter 's' refere
 struct V { volatile int m; };
 void vol(V v) post((v.m, true)) {}      // expected-error {{parameter 'v' referenced in contract postcondition must be declared const}} expected-note {{declared here}}
 
-// Redeclarations (CLANG-646).
+// Redeclarations.
 void re_whole(S s) post((s, true));
 void re_whole(S s);                                   // OK
 void re_mem(S s) post((s.m, true));

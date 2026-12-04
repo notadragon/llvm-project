@@ -9,8 +9,8 @@
 
 // An exported inline function with a checked contract: the module interface
 // is written, and the importer's copy of the function is still checked.
-//
-// GCC: gcc/testsuite/g++.dg/modules/contract-inline-checked_a.C and _b.C
+
+
 
 //--- mod.cppm
 export module mod;

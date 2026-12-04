@@ -16,9 +16,9 @@
 // -fcontracts-p3400 alone and both: under P3400 the specifier is a label,
 // the entity lookup finds, which is rejected for not being one (P3400
 // rejecting what P4451 rejects, with its own diagnostic).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-lookup.C (and its
-// -p3400 and -both variants)
+
+
+
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

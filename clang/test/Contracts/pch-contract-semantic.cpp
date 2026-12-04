@@ -7,8 +7,8 @@
 // translation unit's: the TU asks for enforce, so the violated precondition
 // is diagnosed in constant evaluation.
 //
-// Mirror: gcc/testsuite/g++.dg/pch/contract-semantic-mismatch.C in the
-// gnu_gcc fork.
+// The PCH is built with the ignore semantic, so a semantic taken from it
+// would leave the violation undiagnosed.
 
 //--- h.h
 constexpr int f(int x) pre(x > 0) { return x; }

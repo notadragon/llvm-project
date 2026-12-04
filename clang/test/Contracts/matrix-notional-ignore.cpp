@@ -34,14 +34,14 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-ignore.C
+// Each cell names its construct and the semantic it is checked under.
 
 // expected-no-diagnostics
 bool rt ();
 bool rt ();
 
 // The library's shape, so that no header is needed (Clang's -cc1 has none);
-// EDG also wants libstdc++'s private (pointer, size) constructor.
+// it also declares libstdc++'s private (pointer, size) constructor.
 namespace std
 {
 template <class E>
@@ -562,7 +562,7 @@ use (int p)
 }  // namespace widen_pp_F_NC_u_reads_ignore
 
 // --------------------------------------------------------------------------
-// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time (GCC-1012): nothing is manifestly constant-evaluated, so nothing is reported.  Under ignore.
+// A constexpr function calls one whose precondition is false for its argument, and is never called at compile time: nothing is manifestly constant-evaluated, so nothing is reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_never_called_ignore {
 constexpr int
@@ -580,7 +580,7 @@ h ()
 }  // namespace shape_never_called_ignore
 
 // --------------------------------------------------------------------------
-// A returned call with a false precondition (CLANG-920: code generation folded it and warned): not manifestly constant-evaluated.  Under ignore.
+// A returned call with a false precondition, which code generation may fold: not manifestly constant-evaluated.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_ret_call_ignore {
 constexpr int
@@ -598,7 +598,7 @@ r1 ()
 }  // namespace shape_ret_call_ignore
 
 // --------------------------------------------------------------------------
-// A returned expression containing a call with a false precondition (CLANG-920): not manifestly constant-evaluated.  Under ignore.
+// A returned expression containing a call with a false precondition: not manifestly constant-evaluated.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_ret_call_plus_ignore {
 constexpr int
@@ -616,7 +616,7 @@ r2 ()
 }  // namespace shape_ret_call_plus_ignore
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a constexpr function whose body calls one with a false precondition (CLANG-920): not manifestly constant-evaluated.  Under ignore.
+// An automatic local initialized from a constexpr function whose body calls one with a false precondition: not manifestly constant-evaluated.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_init_from_caller_ignore {
 constexpr int
@@ -641,7 +641,7 @@ r3 ()
 }  // namespace shape_init_from_caller_ignore
 
 // --------------------------------------------------------------------------
-// A returned call to a constexpr function whose body calls one with a false precondition (CLANG-920: reported twice, once per fold): not manifestly constant-evaluated.  Under ignore.
+// A returned call to a constexpr function whose body calls one with a false precondition, however often it is folded: not manifestly constant-evaluated.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_ret_caller_ignore {
 constexpr int
@@ -665,7 +665,7 @@ r4 ()
 }  // namespace shape_ret_caller_ignore
 
 // --------------------------------------------------------------------------
-// An automatic local initialized from a call with a false precondition (GCC-1012): not manifestly constant-evaluated.  Under ignore.
+// An automatic local initialized from a call with a false precondition: not manifestly constant-evaluated.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_auto_call_ignore {
 constexpr int
@@ -684,7 +684,7 @@ r0 ()
 }  // namespace shape_auto_call_ignore
 
 // --------------------------------------------------------------------------
-// A constexpr aggregate whose initializer calls a function with a false precondition, then a returned read of its member (B2-Clang: the read's fold reported a second time): reported once, at the initializer's evaluation; the read adds nothing.  Under ignore.
+// A constexpr aggregate whose initializer calls a function with a false precondition, then a returned read of its member: reported once, at the initializer's evaluation; the read adds nothing.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_agg_member_read_ignore {
 constexpr int
@@ -709,7 +709,7 @@ g ()
 }  // namespace shape_agg_member_read_ignore
 
 // --------------------------------------------------------------------------
-// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition (GCC-1011): the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  Under ignore.
+// An automatic aggregate whose reference member binds a call that completes apart from its not-constant precondition: the temporary's initialization is not manifestly constant-evaluated, and binding a reference cannot narrow, so nothing is reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_agg_ref_member_ignore {
 struct R
@@ -738,7 +738,7 @@ use (const R &r)
 }  // namespace shape_agg_ref_member_ignore
 
 // --------------------------------------------------------------------------
-// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported (E225).  Under ignore.
+// A widening braced initializer (int to long) from a call that completes apart from its not-constant precondition: cannot narrow, so nothing is evaluated for it, and nothing is reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_widen_ignore {
 struct R
@@ -762,7 +762,7 @@ use (const R &r)
 }  // namespace shape_brace_widen_ignore
 
 // --------------------------------------------------------------------------
-// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported (E225).  Under ignore.
+// A braced initializer of the same type (int) from that call: cannot narrow, nothing reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_same_ignore {
 struct R
@@ -786,7 +786,7 @@ use (const R &r)
 }  // namespace shape_brace_same_ignore
 
 // --------------------------------------------------------------------------
-// A float to double braced initializer from such a call: cannot narrow, nothing reported (E225).  Under ignore.
+// A float to double braced initializer from such a call: cannot narrow, nothing reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_float_double_ignore {
 struct R
@@ -810,7 +810,7 @@ use (const R &r)
 }  // namespace shape_brace_float_double_ignore
 
 // --------------------------------------------------------------------------
-// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported (E225).  Under ignore.
+// An aggregate's int member braced-initialized from such a call: cannot narrow, nothing reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_agg_int_ignore {
 struct R
@@ -839,7 +839,7 @@ use (const R &r)
 }  // namespace shape_brace_agg_int_ignore
 
 // --------------------------------------------------------------------------
-// An initializer_list<int> from such a call (GCC-1011): the backing array's initialization is not manifestly constant-evaluated and int cannot narrow, so nothing is reported.  Under ignore.
+// An initializer_list<int> from such a call: the backing array's initialization is not manifestly constant-evaluated and int cannot narrow, so nothing is reported.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_il_int_ignore {
 struct R
@@ -863,7 +863,7 @@ use (const R &r)
 }  // namespace shape_brace_il_int_ignore
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer (int to char) whose source completes apart from its not-constant precondition: a constant whose value fits, and the contract reported once (E225), as the array bound beside it.  Under ignore.
+// A narrowing braced initializer (int to char) whose source completes apart from its not-constant precondition: a constant whose value fits, and the contract reported once, as the array bound beside it.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_m9_brace_nc_ignore {
 struct R
@@ -887,7 +887,7 @@ use (const R &r)
 }  // namespace shape_m9_brace_nc_ignore
 
 // --------------------------------------------------------------------------
-// The same call as an array bound (M9): a constant bound, and the contract reported once.  Under ignore.
+// The same call as an array bound: a constant bound, and the contract reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_m9_bound_nc_ignore {
 struct R
@@ -911,7 +911,7 @@ use (const R &r)
 }  // namespace shape_m9_bound_nc_ignore
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer from a call whose precondition is false: a constant whose value fits, the contract reported once (E225), as the array bound beside it.  Under ignore.
+// A narrowing braced initializer from a call whose precondition is false: a constant whose value fits, the contract reported once, as the array bound beside it.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_m9_brace_false_ignore {
 constexpr int
@@ -930,7 +930,7 @@ use ()
 }  // namespace shape_m9_brace_false_ignore
 
 // --------------------------------------------------------------------------
-// The same call as an array bound (M9): a constant bound, the contract reported once.  Under ignore.
+// The same call as an array bound: a constant bound, the contract reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_m9_bound_false_ignore {
 constexpr int
@@ -949,7 +949,7 @@ use ()
 }  // namespace shape_m9_bound_false_ignore
 
 // --------------------------------------------------------------------------
-// An int to float braced initializer from a call that completes apart from its not-constant precondition: a constant that fits, the contract reported once (E225).  Under ignore.
+// An int to float braced initializer from a call that completes apart from its not-constant precondition: a constant that fits, the contract reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_float_nc_ignore {
 struct R
@@ -973,7 +973,7 @@ use (const R &r)
 }  // namespace shape_brace_float_nc_ignore
 
 // --------------------------------------------------------------------------
-// A functional cast char{...} of such a call: reported once (E225).  Under ignore.
+// A functional cast char{...} of such a call: reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_cast_nc_ignore {
 struct R
@@ -997,7 +997,7 @@ use (const R &r)
 }  // namespace shape_brace_cast_nc_ignore
 
 // --------------------------------------------------------------------------
-// An aggregate's char member braced-initialized from such a call: reported once (E225; N1-Clang).  Under ignore.
+// An aggregate's char member braced-initialized from such a call: reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_agg_char_nc_ignore {
 struct R
@@ -1026,7 +1026,7 @@ use (const R &r)
 }  // namespace shape_brace_agg_char_nc_ignore
 
 // --------------------------------------------------------------------------
-// An initializer_list<char> from such a call: the element's narrowing check reports once (E225; N1-Clang); the backing array's initialization adds nothing (GCC-1011).  Under ignore.
+// An initializer_list<char> from such a call: the element's narrowing check reports once; the backing array's initialization adds nothing.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_il_char_nc_ignore {
 struct R
@@ -1050,7 +1050,7 @@ use (const R &r)
 }  // namespace shape_brace_il_char_nc_ignore
 
 // --------------------------------------------------------------------------
-// A constexpr char variable braced-initialized from a call whose precondition is false: reported once (E225; the narrowing check and the variable's own evaluation are not two reports).  Under ignore.
+// A constexpr char variable braced-initialized from a call whose precondition is false: reported once (the narrowing check and the variable's own evaluation are not two reports).  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_constexpr_false_ignore {
 constexpr int
@@ -1069,7 +1069,7 @@ use ()
 }  // namespace shape_brace_constexpr_false_ignore
 
 // --------------------------------------------------------------------------
-// A template argument char{...} of a call whose precondition is false: reported once (E225).  Under ignore.
+// A template argument char{...} of a call whose precondition is false: reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_targ_false_ignore {
 constexpr int
@@ -1088,7 +1088,7 @@ X<char{fl (1)}> x;
 }  // namespace shape_brace_targ_false_ignore
 
 // --------------------------------------------------------------------------
-// A const char local braced-initialized from a call that completes apart from its not-constant precondition: notionally constant, reported once (E225, M7).  Under ignore.
+// A const char local braced-initialized from a call that completes apart from its not-constant precondition: notionally constant, reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_const_local_nc_ignore {
 struct R
@@ -1112,7 +1112,7 @@ use (const R &r)
 }  // namespace shape_brace_const_local_nc_ignore
 
 // --------------------------------------------------------------------------
-// A static char local braced-initialized from a call whose precondition is false: reported once (E225, M7).  Under ignore.
+// A static char local braced-initialized from a call whose precondition is false: reported once.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_brace_static_local_false_ignore {
 constexpr int
@@ -1131,7 +1131,7 @@ use ()
 }  // namespace shape_brace_static_local_false_ignore
 
 // --------------------------------------------------------------------------
-// A char member's default member initializer calls a function whose precondition is false, and two constexpr variables use it: the definition's narrowing check and each use are separate constructs, so three reports at the one assertion (N1-GCC, N1-Clang, N1-EDG).  Under ignore.
+// A char member's default member initializer calls a function whose precondition is false, and two constexpr variables use it: the definition's narrowing check and each use are separate constructs, so three reports at the one assertion.  Under ignore.
 // --------------------------------------------------------------------------
 namespace shape_nsdmi_ignore {
 constexpr int
@@ -1151,7 +1151,7 @@ constexpr N n2{};
 }  // namespace shape_nsdmi_ignore
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer T{fs (5)} in a return-type SFINAE context, fs's precondition false for 5: reported once, and the substitution succeeds (E226 (a)).  Under ignore.
+// A narrowing braced initializer T{fs (5)} in a return-type SFINAE context, fs's precondition false for 5: reported once, and the substitution succeeds.  Under ignore.
 // --------------------------------------------------------------------------
 namespace sfinae_brace_ignore {
 constexpr int
@@ -1185,7 +1185,7 @@ pick ()
 }  // namespace sfinae_brace_ignore
 
 // --------------------------------------------------------------------------
-// An array bound T[fs (5)] in the same SFINAE position (M9): reported once, a constant bound, and the substitution succeeds (E226 (a)).  Under ignore.
+// An array bound T[fs (5)] in the same SFINAE position: reported once, a constant bound, and the substitution succeeds.  Under ignore.
 // --------------------------------------------------------------------------
 namespace sfinae_bound_ignore {
 constexpr int
@@ -1219,7 +1219,7 @@ pick ()
 }  // namespace sfinae_bound_ignore
 
 // --------------------------------------------------------------------------
-// A template argument fs (sizeof (T) + 4) converted to char, a value that fits, in the same SFINAE position: the conversion's narrowing check and the argument's evaluation are one report, however often the substitution converts it, and the substitution succeeds (E225, E226 (a)).  Under ignore.
+// A template argument fs (sizeof (T) + 4) converted to char, a value that fits, in the same SFINAE position: the conversion's narrowing check and the argument's evaluation are one report, however often the substitution converts it, and the substitution succeeds.  Under ignore.
 // --------------------------------------------------------------------------
 namespace sfinae_targ_char_ignore {
 constexpr int

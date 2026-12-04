@@ -34,13 +34,13 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-observe-warnings.C
+// Each cell names its construct and the semantic it is checked under.
 
 bool rt ();
 bool rt ();
 
 // The library's shape, so that no header is needed (Clang's -cc1 has none);
-// EDG also wants libstdc++'s private (pointer, size) constructor.
+// it also declares libstdc++'s private (pointer, size) constructor.
 namespace std
 {
 template <class E>
@@ -2417,7 +2417,7 @@ constexpr char k{f (1)};
 }  // namespace narrow_constexpr_pp_F_NC_k_const_observe
 
 // --------------------------------------------------------------------------
-// A constexpr aggregate whose initializer calls a function with a false precondition, then a returned read of its member (B2-Clang: the read's fold reported a second time): reported once, at the initializer's evaluation; the read adds nothing.  Under observe.
+// A constexpr aggregate whose initializer calls a function with a false precondition, then a returned read of its member: reported once, at the initializer's evaluation; the read adds nothing.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_agg_member_read_observe {
 constexpr int
@@ -2442,7 +2442,7 @@ g ()
 }  // namespace shape_agg_member_read_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer (int to char) whose source completes apart from its not-constant precondition: a constant whose value fits, and the contract reported once (E225), as the array bound beside it.  Under observe.
+// A narrowing braced initializer (int to char) whose source completes apart from its not-constant precondition: a constant whose value fits, and the contract reported once, as the array bound beside it.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_m9_brace_nc_observe {
 struct R
@@ -2466,7 +2466,7 @@ use (const R &r)
 }  // namespace shape_m9_brace_nc_observe
 
 // --------------------------------------------------------------------------
-// The same call as an array bound (M9): a constant bound, and the contract reported once.  Under observe.
+// The same call as an array bound: a constant bound, and the contract reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_m9_bound_nc_observe {
 struct R
@@ -2490,7 +2490,7 @@ use (const R &r)
 }  // namespace shape_m9_bound_nc_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer from a call whose precondition is false: a constant whose value fits, the contract reported once (E225), as the array bound beside it.  Under observe.
+// A narrowing braced initializer from a call whose precondition is false: a constant whose value fits, the contract reported once, as the array bound beside it.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_m9_brace_false_observe {
 constexpr int
@@ -2509,7 +2509,7 @@ use ()
 }  // namespace shape_m9_brace_false_observe
 
 // --------------------------------------------------------------------------
-// The same call as an array bound (M9): a constant bound, the contract reported once.  Under observe.
+// The same call as an array bound: a constant bound, the contract reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_m9_bound_false_observe {
 constexpr int
@@ -2528,7 +2528,7 @@ use ()
 }  // namespace shape_m9_bound_false_observe
 
 // --------------------------------------------------------------------------
-// An int to float braced initializer from a call that completes apart from its not-constant precondition: a constant that fits, the contract reported once (E225).  Under observe.
+// An int to float braced initializer from a call that completes apart from its not-constant precondition: a constant that fits, the contract reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_float_nc_observe {
 struct R
@@ -2552,7 +2552,7 @@ use (const R &r)
 }  // namespace shape_brace_float_nc_observe
 
 // --------------------------------------------------------------------------
-// A returned braced list converted to char from a call that completes apart from its not-constant precondition: reported once (E225).  Under observe.
+// A returned braced list converted to char from a call that completes apart from its not-constant precondition: reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_return_nc_observe {
 struct R
@@ -2575,7 +2575,7 @@ use (const R &r)
 }  // namespace shape_brace_return_nc_observe
 
 // --------------------------------------------------------------------------
-// A functional cast char{...} of such a call: reported once (E225).  Under observe.
+// A functional cast char{...} of such a call: reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_cast_nc_observe {
 struct R
@@ -2599,7 +2599,7 @@ use (const R &r)
 }  // namespace shape_brace_cast_nc_observe
 
 // --------------------------------------------------------------------------
-// An aggregate's char member braced-initialized from such a call: reported once (E225; N1-Clang).  Under observe.
+// An aggregate's char member braced-initialized from such a call: reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_agg_char_nc_observe {
 struct R
@@ -2628,7 +2628,7 @@ use (const R &r)
 }  // namespace shape_brace_agg_char_nc_observe
 
 // --------------------------------------------------------------------------
-// An initializer_list<char> from such a call: the element's narrowing check reports once (E225; N1-Clang); the backing array's initialization adds nothing (GCC-1011).  Under observe.
+// An initializer_list<char> from such a call: the element's narrowing check reports once; the backing array's initialization adds nothing.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_il_char_nc_observe {
 struct R
@@ -2652,7 +2652,7 @@ use (const R &r)
 }  // namespace shape_brace_il_char_nc_observe
 
 // --------------------------------------------------------------------------
-// A constexpr char variable braced-initialized from a call whose precondition is false: reported once (E225; the narrowing check and the variable's own evaluation are not two reports).  Under observe.
+// A constexpr char variable braced-initialized from a call whose precondition is false: reported once (the narrowing check and the variable's own evaluation are not two reports).  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_constexpr_false_observe {
 constexpr int
@@ -2671,7 +2671,7 @@ use ()
 }  // namespace shape_brace_constexpr_false_observe
 
 // --------------------------------------------------------------------------
-// A template argument char{...} of a call whose precondition is false: reported once (E225).  Under observe.
+// A template argument char{...} of a call whose precondition is false: reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_targ_false_observe {
 constexpr int
@@ -2690,7 +2690,7 @@ X<char{fl (1)}> x;
 }  // namespace shape_brace_targ_false_observe
 
 // --------------------------------------------------------------------------
-// A const char local braced-initialized from a call that completes apart from its not-constant precondition: notionally constant, reported once (E225, M7).  Under observe.
+// A const char local braced-initialized from a call that completes apart from its not-constant precondition: notionally constant, reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_const_local_nc_observe {
 struct R
@@ -2714,7 +2714,7 @@ use (const R &r)
 }  // namespace shape_brace_const_local_nc_observe
 
 // --------------------------------------------------------------------------
-// A static char local braced-initialized from a call whose precondition is false: reported once (E225, M7).  Under observe.
+// A static char local braced-initialized from a call whose precondition is false: reported once.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_static_local_false_observe {
 constexpr int
@@ -2733,7 +2733,7 @@ use ()
 }  // namespace shape_brace_static_local_false_observe
 
 // --------------------------------------------------------------------------
-// A char member's default member initializer calls a function whose precondition is false, and two constexpr variables use it: the definition's narrowing check and each use are separate constructs, so three reports at the one assertion (N1-GCC, N1-Clang, N1-EDG).  Under observe.
+// A char member's default member initializer calls a function whose precondition is false, and two constexpr variables use it: the definition's narrowing check and each use are separate constructs, so three reports at the one assertion.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_nsdmi_observe {
 constexpr int
@@ -2753,7 +2753,7 @@ constexpr N n2{};
 }  // namespace shape_nsdmi_observe
 
 // --------------------------------------------------------------------------
-// A char parameter's default argument is a braced call whose precondition is false, and two constexpr variables call the function with it: the definition's narrowing check and each use, three reports at the one assertion (N1-GCC, N1-Clang, N1-EDG).  Under observe.
+// A char parameter's default argument is a braced call whose precondition is false, and two constexpr variables call the function with it: the definition's narrowing check and each use, three reports at the one assertion.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_default_arg_observe {
 constexpr int
@@ -2774,7 +2774,7 @@ constexpr int u2 = d ();
 }  // namespace shape_default_arg_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer T{fs (5)} in a return-type SFINAE context, fs's precondition false for 5: reported once, and the substitution succeeds (E226 (a)).  Under observe.
+// A narrowing braced initializer T{fs (5)} in a return-type SFINAE context, fs's precondition false for 5: reported once, and the substitution succeeds.  Under observe.
 // --------------------------------------------------------------------------
 namespace sfinae_brace_observe {
 constexpr int
@@ -2808,7 +2808,7 @@ pick ()
 }  // namespace sfinae_brace_observe
 
 // --------------------------------------------------------------------------
-// An array bound T[fs (5)] in the same SFINAE position (M9): reported once, a constant bound, and the substitution succeeds (E226 (a)).  Under observe.
+// An array bound T[fs (5)] in the same SFINAE position: reported once, a constant bound, and the substitution succeeds.  Under observe.
 // --------------------------------------------------------------------------
 namespace sfinae_bound_observe {
 constexpr int
@@ -2842,7 +2842,7 @@ pick ()
 }  // namespace sfinae_bound_observe
 
 // --------------------------------------------------------------------------
-// A template argument fs (sizeof (T) + 4) converted to char, a value that fits, in the same SFINAE position: the conversion's narrowing check and the argument's evaluation are one report, however often the substitution converts it, and the substitution succeeds (E225, E226 (a)).  Under observe.
+// A template argument fs (sizeof (T) + 4) converted to char, a value that fits, in the same SFINAE position: the conversion's narrowing check and the argument's evaluation are one report, however often the substitution converts it, and the substitution succeeds.  Under observe.
 // --------------------------------------------------------------------------
 namespace sfinae_targ_char_observe {
 constexpr int

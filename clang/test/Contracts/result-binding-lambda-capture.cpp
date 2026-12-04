@@ -4,10 +4,10 @@
 // in the postcondition that names it, implicitly by reference or by copy, in
 // nested lambdas, in a function template, for a reference result and in a
 // generic lambda (in a member function; a free function's generic lambda is
-// CLANG-605).  At run time the lambda reads the returned object, and in
-// constant evaluation the call is a constant expression.
+// not covered here).  At run time the lambda reads the returned object,
+// and in constant evaluation the call is a constant expression.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-binding-lambda-capture.C
+// The program runs under the observe semantic and counts the violations.
 
 #include <contracts>
 

@@ -1,9 +1,9 @@
 // Without -fcontracts-p3097 a contract on a virtual function is rejected, as
 // [dcl.contract.func] requires, and a note names the flag that allows it
 // (P3097).  The base rule alone is Sema/contract-on-virtual-function.cpp.
-// This is a documented divergence from GCC, whose base facility accepts
-// contracts on a virtual function's first declaration (and separately forbids
-// *adding* them in an override; g++.dg/.../dcl.contract.func.p6.C).
+// An override that declares no contract of its own is not diagnosed:
+// only the contract on the virtual function is.
+//
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 struct B {

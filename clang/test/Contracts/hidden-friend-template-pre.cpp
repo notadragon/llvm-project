@@ -2,9 +2,9 @@
 
 // A hidden friend defined in a class template with a precondition naming a
 // member through a parameter, or a parameter only: instantiated and checked.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/hidden-friend-template-pre.C
-// and hidden-friend-template-pre-param.C.
+
+
+
 
 #include <contracts>
 

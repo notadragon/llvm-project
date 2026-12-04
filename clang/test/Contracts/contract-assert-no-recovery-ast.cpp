@@ -4,8 +4,8 @@
 // A contract assertion whose predicate fails to parse or to build is kept as
 // an invalid assertion, and its condition must not be null: with
 // -fno-recovery-ast there is no RecoveryExpr to stand in for it, which used
-// to reach ContractStmt::setCondition as a null condition and assert there
-// (CLANG-942).  The error alone is reported, with recovery AST or without.
+// to reach ContractStmt::setCondition as a null condition and assert
+// there.  The error alone is reported, with recovery AST or without.
 
 void f(int x) {
   contract_assert(x > ); // expected-error {{expected expression}}

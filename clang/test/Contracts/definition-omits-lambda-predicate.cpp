@@ -2,7 +2,7 @@
 
 // A definition that omits the contracts of the first declaration, whose
 // predicate passes a lambda to a function template, is valid.  It once was
-// rejected ("no viable conversion from '(lambda)' to '(lambda)'", CLANG-932):
+// rejected ("no viable conversion from '(lambda)' to '(lambda)'"):
 // the definition was given a copy of the contracts, which rebuilt the lambda
 // as a new closure type that the specialization deduced from the original
 // could not accept.  The contracts now stay with the first declaration, so

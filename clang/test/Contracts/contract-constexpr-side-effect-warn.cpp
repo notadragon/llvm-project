@@ -7,9 +7,9 @@
 // enclosing evaluation means the same under every evaluation semantic and
 // there is nothing to warn about: no diagnostic with -Wall -Wextra, including
 // for a contract evaluated many times in one constant evaluation.
-//
-// Mirror of gnu_gcc's contract-constexpr-side-effect-warn.C (GCC used to warn,
-// with -Wcontract-constexpr-side-effect, since removed).
+
+
+
 
 constexpr bool bump(unsigned *p) {
   *p += 1;

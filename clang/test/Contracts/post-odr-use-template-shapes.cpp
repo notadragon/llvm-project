@@ -6,7 +6,7 @@
 // function.  An odr-use still requires const: a plain read, and a typeid of a
 // polymorphic glvalue, which is evaluated.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/post-odr-use-template-shapes.C
+// Each function template is instantiated by a namespace-scope initializer.
 
 #include <typeinfo>
 

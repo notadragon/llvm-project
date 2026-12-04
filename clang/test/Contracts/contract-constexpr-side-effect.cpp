@@ -16,8 +16,8 @@
 // the predicate had not been evaluated, whatever the evaluation semantic.  At
 // run time the predicate is evaluated, side effect and all.
 //
-// Mirror of gnu_gcc's contract-constexpr-side-effect.C.  The shapes of
-// modification the undo has to cope with are in
+// This file checks the rule itself; the shapes of modification the undo
+// has to cope with are in
 // contract-constexpr-side-effect-rollback.cpp.
 
 constexpr bool bump(unsigned *p) {

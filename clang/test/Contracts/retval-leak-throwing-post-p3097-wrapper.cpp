@@ -4,7 +4,7 @@
 // P3097 wrapper, the already initialized returned object is destroyed
 // ([except.ctor]/2).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/retval-leak-throwing-post.C
+// The returned object is constructed once and destroyed once.
 
 #include <contracts>
 

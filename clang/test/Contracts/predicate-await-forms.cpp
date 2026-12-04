@@ -7,9 +7,9 @@
 // parenthesized co_yield, one inside a statement expression, one as a comma
 // operand, one in a coroutine's precondition and a co_yield in its
 // postcondition are errors, and a lambda that is itself a coroutine is fine.
-// (From the EDG fork's sema/predicate_await, EDG-59.)
+// Each form is diagnosed with the co_await or co_yield contract error.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/await-in-predicate.C (GCC-643).
+// Assertion statements, preconditions and postconditions are covered.
 
 #include <coroutine>
 

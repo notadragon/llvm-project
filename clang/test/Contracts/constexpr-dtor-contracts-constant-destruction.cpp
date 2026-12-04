@@ -2,20 +2,20 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -fsyntax-only -verify=observe %s
 
 // A variable's constant destruction evaluates the destructor's contract
-// assertions as any other constant evaluation does (CLANG-862: they were
-// ignored).  A constexpr variable, which must have constant destruction
-// ([dcl.constexpr]), and a class-type template argument are ill-formed when
-// a precondition is violated or is not a core constant expression under a
-// terminating semantic, and get a warning under observe.  The destruction
-// of any other variable is evaluated only to learn whether the object needs
-// destroying at exit: a contract violation makes it non-constant, so the
-// destructor is registered and its precondition evaluated at run time
-// (checked through code generation, with -DCODEGEN, by
-// constexpr-dtor-contracts-constant-destruction-codegen.cpp).
+// assertions as any other constant evaluation does.  A constexpr variable,
+// which must have constant destruction ([dcl.constexpr]), and a class-type
+// template argument are ill-formed when a precondition is violated or is
+// not a core constant expression under a terminating semantic, and get a
+// warning under observe.
+//
+// The destruction of any other variable is evaluated only to learn whether
+// the object needs destroying at exit: a contract violation makes it
+// non-constant, so the destructor is registered and its precondition
+// evaluated at run time (checked through code generation, with -DCODEGEN,
+// by constexpr-dtor-contracts-constant-destruction-codegen.cpp).
+//
 // The same destructor run inside a constant evaluation is
 // constexpr-dtor-contracts.cpp.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-cdtor-contracts.C
 
 struct DF {
   constexpr DF() {}

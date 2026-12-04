@@ -6,7 +6,7 @@
 // RUN:   -o - %s | FileCheck --check-prefix=IR %s
 
 // An attribute-specifier-seq before an assertion statement appertains to the
-// statement (CLANG-938; likely-attribute-before-contract-assert.cpp): the
+// statement (see also likely-attribute-before-contract-assert.cpp): the
 // AST wraps the assertion in an AttributedStmt, and the assertion is
 // evaluated as before, in constant evaluation (both evaluators) and in the
 // generated code.

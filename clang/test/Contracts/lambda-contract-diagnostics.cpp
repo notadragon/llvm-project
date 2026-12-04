@@ -203,7 +203,7 @@ namespace CaptureThisByRef {
     void f() {
       // decltype(this) does not capture `this` (it is not an odr-use), so
       // the outer lambda captures it only for the contract assertion
-      // (CLANG-941).
+      // and so must capture it explicitly.
       [&] { // expected-error {{'this' is used only in contract assertions and must be captured explicitly}} \
             // expected-note {{add 'this' to the capture list}}
         AssertSame<decltype(this), A*>{};

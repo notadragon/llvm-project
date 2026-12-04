@@ -4,7 +4,7 @@
 // times the implementation evaluates the expression -- a static_assert is
 // evaluated more than once.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-observe-warning-once.C
+// That holds for a false precondition and for one that is not constant.
 
 constexpr int f(const int &v)
   pre(false) // expected-warning {{contract failed}}

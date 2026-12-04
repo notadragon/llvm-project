@@ -5,8 +5,8 @@
 // a namespace-scope variable of the same name in view, the name after a
 // lambda whose postcondition names a result name must still be the local
 // one, not the namespace-scope one.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/result-name-lambda-enclosing-scope.C
+
+
 
 // With a namespace-scope variable of the same name in view, the name after
 // the lambda must still be the local one, not the namespace-scope one.

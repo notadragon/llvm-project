@@ -20,8 +20,8 @@
 // dependent label is checked at instantiation), the rest P3400 rejects with
 // its own diagnostics.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-r1-edges.C (and its
-// -p3400 and -both variants)
+// Each RUN line verifies one configuration's diagnostics: p4451 for
+// -fcontracts-p4451 alone, p3400 for -fcontracts-p3400 alone and both.
 
 #include <contracts>  // `std::contracts::controls::enforced`
 
@@ -95,7 +95,7 @@ void x8(int x) {
   contract_assert<enforced>(x > 0); // p4451-error {{must name 'std::contracts::controls::enforced'; name lookup is ambiguous}} p4451-note@#x8a {{'enforced' declared here}} p4451-note@*:* {{'enforced' declared here}} p3400-error {{reference to 'enforced' is ambiguous}} p3400-note@#x8a {{candidate found by name lookup is 'x8a::enforced'}} p3400-note@*:* {{candidate found by name lookup is 'std::contracts::controls::enforced'}}
 }
 
-// Mirrors of R1-GCC's further cases.  Unqualified in the global namespace
+// More cases of the same kind.  Unqualified in the global namespace
 // only (P3400's contract_control directive there finds the label).
 void g1(int x) pre<::enforced>(x > 0); // p4451-error {{must name 'std::contracts::controls::enforced'; name lookup finds nothing}}
 // A template-id in the qualifier, including a `>>` closing two argument

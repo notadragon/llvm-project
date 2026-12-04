@@ -5,7 +5,7 @@
 // whose members need no destruction and whose one base with a nontrivial
 // destructor is at offset 0, is emitted as a function of its own rather than
 // replaced by that base's base-object destructor, which would drop its
-// contract assertions (CLANG-869).  The non-virtual cases are
+// contract assertions.  The non-virtual cases are
 // dtor-contracts-base-alias.cpp.
 
 int g;

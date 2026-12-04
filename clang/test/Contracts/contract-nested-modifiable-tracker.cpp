@@ -7,8 +7,8 @@
 // several shapes of inner assertion (constant and non-constant predicates,
 // through a call and through a lambda) because the property being tested is
 // that none of them does.
-//
-// Mirror of gnu_gcc's contract-nested-modifiable-tracker.C.
+
+
 
 struct string {
   const char *p;

@@ -4,7 +4,7 @@
 // A handler defined noexcept, which [basic.contract.handler] explicitly
 // permits, is accepted: libc++'s <contracts> declares no handler.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/noexcept-violation-handler.C
+// The file is checked with -fsyntax-only and has no diagnostics.
 
 #include <contracts>
 

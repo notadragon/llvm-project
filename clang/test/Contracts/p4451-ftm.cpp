@@ -16,8 +16,8 @@
 // defined; the P3400 library is there only with P3400.  (A later
 // -fno-contracts-p4451: p4451-diag-no-flag.cpp.)
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-ftm.C, p4451-ftm-p3400.C
-// and p4451-ftm-p3850.C
+// Each RUN line is one flag combination; -DP3400 marks those that
+// provide the P3400 library.
 
 #include <contracts>  // `enforced`
 

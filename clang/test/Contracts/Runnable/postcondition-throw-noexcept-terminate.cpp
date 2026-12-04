@@ -7,11 +7,11 @@
 // The handler throws out of a postcondition on a noexcept function.  Since
 // the behavior is as if the function body exits via that exception, and the
 // function is noexcept, the program terminates -- the try/catch in the body
-// does not run, and neither does the one in main.  A terminate handler says
-// which happened, and each catch exits with its own status, so the run tells
-// terminate apart from either catch.
+// does not run, and neither does the one in main.
 //
-// GCC mirror: g++.dg/contracts/cpp26/postcondition-throw-noexcept-terminate.C
+// A terminate handler says which happened, and each catch exits with its
+// own status, so the run tells terminate apart from either catch.
+
 
 #include <contracts>
 #include <cstdio>

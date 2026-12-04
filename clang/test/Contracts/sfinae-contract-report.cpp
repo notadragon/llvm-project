@@ -7,11 +7,11 @@
 // RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=ignore -emit-llvm -o /dev/null -verify=ign %s
 // RUN: %clang_cc1 -std=c++26 -triple x86_64-unknown-linux-gnu -fcontracts -fcontract-evaluation-semantic=ignore -O2 -emit-llvm -o /dev/null -verify=ign %s
 
-// E226 (a): a contract violation in a constant evaluation in the immediate
+// A contract violation in a constant evaluation in the immediate
 // context of a substitution of template arguments is reported -- an error
 // under a terminating semantic, a warning under observe -- once, and the
-// substitution succeeds: a contract never makes the expression non-constant
-// (E225, M9), so the semantic never changes which candidate is chosen.  Each
+// substitution succeeds: a contract never makes the expression non-constant,
+// so the semantic never changes which candidate is chosen.  Each
 // context has a callee of its own, and -verify pins each report exactly
 // once.  The static_asserts pin the chosen candidate under every semantic:
 // the first candidate returns a P, the fallback an F.  Most cases only
@@ -24,13 +24,13 @@
 // report once for each specialization; under a terminating semantic each
 // also gives the construct's own error, as outside templates.  The last
 // cases are Clang's own: a template argument whose conversion narrows only
-// if its value does not fit (judged on the value, E225), and the enable_if
+// if its value does not fit (judged on the value), and the enable_if
 // attribute, whose condition reports its contract violations and keeps its
-// value (E251).  Runnable/sfinae-contract-report-run.cpp runs the chosen
+// value.  Runnable/sfinae-contract-report-run.cpp runs the chosen
 // candidates.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/sfinae-contract-report.C (and
-// its -quick-enforce, -observe and -ignore siblings)
+// The RUN lines cover every semantic at -O0 and -O2: the term prefix for
+// enforce and quick_enforce, obs for observe and ign for ignore.
 
 // ign-no-diagnostics
 
@@ -126,7 +126,7 @@ int use_brace_def_2() { return sizeof(brace_def<char>(nullptr)); }
 static_assert(sizeof(brace_def<char>(nullptr)) == sizeof(P));
 
 // An array bound not dependent on T, evaluated where the template is defined:
-// a constant bound (M9), not a VLA.
+// a constant bound, not a VLA.
 template <class T> P bound(decltype(sizeof(T[f_bound(5)])) *);
 template <class T> F bound(...);
 static_assert(sizeof(bound<char>(nullptr)) == sizeof(P));
@@ -208,7 +208,7 @@ int use_if_constexpr_2() { return if_constexpr<signed char>(); }
 
 // A template argument converted to char: narrowing only if the value does
 // not fit.  The contract does not make the source non-constant, so it is
-// judged on its value under every semantic (E225): 9 fits, 1004 does not
+// judged on its value under every semantic: 9 fits, 1004 does not
 // (a substitution failure under ignore too).
 template <class T> P targ_fits(XC<f_targ_fits(sizeof(T) + 4)> *);
 template <class T> F targ_fits(...);
@@ -218,7 +218,7 @@ template <class T> F targ_nofit(...);
 static_assert(sizeof(targ_nofit<char>(nullptr)) == sizeof(F));
 
 // The enable_if attribute decides overload resolution: the contract does not,
-// but its violation is reported (E251).
+// but its violation is reported.
 constexpr int enable_if_attr(int x) __attribute__((enable_if(f_enable_if_attr(x) > 0, ""))) { return 1; }
 constexpr int enable_if_attr(long) { return 2; }
 static_assert(enable_if_attr(5) == 1);

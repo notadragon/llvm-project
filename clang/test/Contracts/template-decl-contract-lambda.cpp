@@ -5,9 +5,9 @@
 // namespace-scope function template, a member function template, a member
 // of a class template -- with and without instantiation.
 //
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/template-decl-contract-lambda.C,
-// template-decl-contract-lambda-class.C and
-// template-decl-contract-lambda-nsscope.C
+// Each declaration is used once, so its precondition is instantiated;
+// none of them has a definition, and nothing is diagnosed.
+
 
 template <class T> void fa(T t) pre([&] { return t > 0; }());
 

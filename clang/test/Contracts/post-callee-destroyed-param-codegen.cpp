@@ -2,7 +2,7 @@
 
 // The postconditions of a function whose parameter the callee destroys (a
 // [[clang::trivial_abi]] class on the Itanium ABI) are evaluated before that
-// parameter's destructor runs ([expr.call]; CLANG-923), on the early return
+// parameter's destructor runs ([expr.call]), on the early return
 // as on the last.  Runnable/post-callee-destroyed-param-run.cpp runs it.
 
 struct [[clang::trivial_abi]] P {

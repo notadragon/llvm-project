@@ -6,12 +6,12 @@
 // with a note on the definition's unnamed parameter.
 // postcondition-unnamed-param-diagnostic.cpp has the non-defining
 // redeclaration and the function template; this adds the other kinds of
-// definition.  Mirrored from the EDG front end, which missed them (EDG-107
-// in the edgcpp_compiler fork).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/postcondition-unnamed-param-definition.C
-// in the gnu_gcc fork; tests/tests/contracts/sema/postcondition_unnamed_def_params.sft.cpp
-// in the edgcpp_compiler fork.
+// definition.
+
+
+
+
+
 
 void r1(const int b) post(b > 0); // expected-error {{parameter 'b' referenced in contract postcondition must be declared const}}
 void r1(int) {}                   // expected-note {{parameter of type 'int' is declared here}}

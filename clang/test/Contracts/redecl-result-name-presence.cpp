@@ -4,7 +4,7 @@
 // result-name-introducer are ill-formed ([dcl.contract.func]), in either
 // order.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-result-name-presence.C
+// Each order is covered, and the notes say which declaration has the name.
 
 bool b1;
 int g() post(r : b1); // expected-note {{contract previously specified with result name}}

@@ -4,8 +4,8 @@
 // specialization whose definition omits its contracts keeps its
 // declaration's, in terms of its own parameters: constant evaluation checks
 // them (explicit-spec-member-template-contracts.cpp).
-// (GCC mirror: g++.dg/contracts/cpp26/member-template-spec-contracts.C,
-// GCC-627.)
+
+
 
 // A definition without contracts keeps the declaration's, in terms of its
 // own parameters.

@@ -6,13 +6,13 @@
 //
 // Clang has always been right here, and the reason is worth pinning rather
 // than assuming: classifyDiagnosableParmVar checks that the parameter belongs
-// to FD, via getFunctionScopeIndex against FD's own parameter list.  GCC's
-// check ran from finish_id_expression and had no such notion, so it rejected
-// these; it was fixed on the GCC side, where moving the check onto a
-// walk of the finished predicate forced the question "whose parameter is
-// this?" to be answered explicitly.
+// to FD, via getFunctionScopeIndex against FD's own parameter list.  A
+// check that classified a parameter by its declaration alone, without
+// asking which function it belongs to, would reject these; the question
+// "whose parameter is this?" has to be answered explicitly, and this file
+// keeps it answered.
 //
-// GCC mirror: g++.dg/contracts/cpp26/pr126897.C
+// The rows cover plain, generic and nested lambdas in the predicate.
 
 // expected-no-diagnostics
 

@@ -9,15 +9,15 @@
 // multi-line invocation, a comment inside an invocation, a string argument
 // holding ")", and a pasted token all print as written.  When the whole
 // contract is written by a macro, the comment is that macro's invocation as
-// written, not the predicate (GCC gives the predicate there; the comment is
+// written, not the predicate (the comment is
 // implementation-defined, and this pins Clang's).  A postcondition's comment
 // includes its result name.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-comment-macro.C
-// (and contract-comment-macro.h) in the gnu_gcc fork has the same shapes.
-// GCC also has contract-comment-macro-untracked.C, under
-// -ftrack-macro-expansion=0; Clang has no such option (it always tracks
-// macro expansions), so it has no mirror here.
+// Clang always tracks macro expansions, so there is no variant of this
+// test with macro-expansion tracking turned off.
+
+
+
 
 #include <contracts>
 #include <cstdio>

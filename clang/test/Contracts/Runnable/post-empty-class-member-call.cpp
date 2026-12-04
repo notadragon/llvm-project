@@ -8,9 +8,9 @@
 // and an ordinary class; a function template is added.  Each postcondition
 // is evaluated on every return: none is violated while `ok` holds, each one
 // once after it is cleared.
-//
-// GCC mirror: gnu_gcc bug-reports/gcc-33/gcc-33b-member-call-on-result.cpp
-// (GCC-33b, PR126006; an ICE in RTL expand on stock g++).
+
+
+
 
 #include <cstdio>
 

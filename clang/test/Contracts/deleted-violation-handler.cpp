@@ -4,8 +4,8 @@
 // [dcl.fct.def.replace] said the handler shall not be deleted), with an error
 // naming the handler.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/deleted-violation-handler.C
-// (GCC: "'::handle_contract_violation' cannot be deleted").
+// The deletion is diagnosed at the declaration, and nothing else in the
+// program is.
 
 #include <contracts>
 

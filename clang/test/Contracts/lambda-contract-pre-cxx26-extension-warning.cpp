@@ -5,7 +5,7 @@
 
 // A lambda's contract specifiers, parsed where they are written, draw the
 // same -Wc++26-extensions warning before C++26 as a function's, once each
-// (notadragon_wg21 DECISIONS.md E228.5; CLANG-953;
+// (the function case is
 // contracts-pre-cxx26-extension-warning.cpp).
 
 // none-no-diagnostics

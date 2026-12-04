@@ -4,8 +4,8 @@
 // becomes void on instantiation is a hard error when the specialization's
 // contract assertions are instantiated, never a substitution failure:
 // function contract assertions are not part of the immediate context
-// ([dcl.contract.func]; notadragon_wg21 DECISIONS.md E238: contract
-// assertion contents never take part in SFINAE).  Naming the
+// ([dcl.contract.func]; contract assertion contents never take part in
+// SFINAE).  Naming the
 // specialization in an unevaluated operand does not instantiate them, so an
 // overload that does so is not removed from the candidate set.
 

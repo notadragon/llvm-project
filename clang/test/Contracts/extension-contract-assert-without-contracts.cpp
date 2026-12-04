@@ -4,7 +4,7 @@
 // With contracts off, the extension spelling __contract_assert is diagnosed
 // ("requires '-fcontracts'"), not built into a contract.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/extension-spelling-without-contracts.C
+// Parsing recovers: the rest of the file is still parsed.
 
 void g(int x) { __contract_assert(x > 0); } // expected-error {{'__contract_assert' requires '-fcontracts'}}
 

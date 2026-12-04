@@ -3,7 +3,7 @@
 
 // A postcondition is evaluated before the parameters are destroyed
 // ([expr.call]), also a parameter the callee destroys: a
-// [[clang::trivial_abi]] class, on the Itanium ABI (CLANG-923).  The
+// [[clang::trivial_abi]] class, on the Itanium ABI.  The
 // postconditions are evaluated from a cleanup inside the parameters'
 // cleanups, on every return path.  post-callee-destroyed-param-codegen.cpp
 // checks the order in the IR.

@@ -8,8 +8,8 @@
 // template, and for an array the predicate's lambda reaches through a capture
 // of an enclosing lambda (contract-enclosing-lambda-capture-constify.cpp
 // covers that for every kind of entity).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/contract-array-ref-capture-constify.C
+
+
 
 int take(int *); // expected-note 1+ {{candidate function not viable}}
 int look(const int *);

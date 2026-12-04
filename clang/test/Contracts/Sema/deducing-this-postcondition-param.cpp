@@ -10,8 +10,8 @@
 // These are the NON-DEPENDENT shapes, which Clang gets right.  The dependent
 // ones are in deducing-this-postcondition-param-dependent.cpp, which is
 // XFAILed.
-//
-// GCC mirror: g++.dg/contracts/cpp26/deducing-this-postcondition-param.C
+
+
 
 struct S {
   int x = 0;

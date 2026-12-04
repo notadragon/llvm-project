@@ -5,10 +5,10 @@
 // whose one base with a nontrivial destructor is at offset 0 is emitted, with
 // constructor aliases on (the driver's default on most targets) and
 // optimization, as an alias of that base's base-object destructor -- which
-// dropped the destructor's own contract assertions, evaluated in its body
-// (CLANG-869).  A destructor with contract assertions is emitted as a
-// function of its own, whichever declaration has them.  (Clang's own test:
-// gnu_gcc never makes a destructor an alias of its base's.)
+// would drop the destructor's own contract assertions, evaluated in its
+// body.  A destructor with contract assertions is emitted as a
+// function of its own, whichever declaration has them.
+// The IR is checked at -O2 with constructor aliases on.
 
 int g;
 

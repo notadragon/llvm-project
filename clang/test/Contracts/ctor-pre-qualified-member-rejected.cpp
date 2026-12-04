@@ -5,7 +5,7 @@
 // a class member access and is ill-formed ([expr.prim.id.general]), like the
 // unqualified b.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/ctor-pre-qualified-member.C
+// Taking the member's address (&C::b) forms a pointer to member: valid.
 
 struct C {
   bool b;

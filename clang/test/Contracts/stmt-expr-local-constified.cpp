@@ -5,7 +5,7 @@
 // ([expr.prim.id.unqual]); one declared outside still is, named from inside
 // the statement expression.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/stmt-expr-local-constified.C
+// Covered: a function, a template instance, and a local of the function.
 
 void f() { contract_assert(__extension__({ int i = 0; ++i; }) > 0); }
 

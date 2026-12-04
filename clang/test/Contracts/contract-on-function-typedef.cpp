@@ -13,8 +13,8 @@
 // F(int)` really does have a function chunk.  What disqualifies it is the
 // storage class, which lives on the leading DeclSpec.
 //
-// GCC has the same gap and there it is upstream's; the mirror is
-// gcc/testsuite/g++.dg/contracts/cpp26/contract-on-non-function-declarator.C.
+// The rows below cover pre and post, a member typedef, a dependent typedef
+// and the alias-declaration spelling.
 
 typedef int FTypedef(int) pre(true); // expected-error {{'pre' can only appear on a function declaration}}
 

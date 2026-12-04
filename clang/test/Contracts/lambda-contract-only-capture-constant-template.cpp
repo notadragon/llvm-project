@@ -5,12 +5,12 @@
 // [expr.prim.lambda.closure] makes ill-formed; one only read by a lambda
 // without a capture-default is not captured at all.  One odr-used outside
 // the contract assertion too is captured for both and is not diagnosed.
-// One only read by a lambda with a capture-default is captured too
-// (notadragon_wg21 DECISIONS.md E242); that case is
+// One only read by a lambda with a capture-default is captured too;
+// that case is
 // lambda-contract-only-capture-constant-default.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-constant-template.C
-// in the gnu_gcc fork (GCC-653).
+// The template is explicitly instantiated for int, and each lambda is
+// called.
 
 bool nonnull(const int *p) { return p; }
 

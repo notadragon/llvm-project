@@ -14,8 +14,8 @@
 // reference to function, or a pointer to array, belongs to the declared
 // function ([dcl.decl.general]).
 //
-// GCC: gcc/testsuite/g++.dg/cpp2a/concepts-requires-declarator-effect.C (GCC
-// rejects the Group B rows: upstream PR123909, PR94984).
+// The Group B rows are the shapes most easily attached to the wrong
+// declarator.
 
 template <class T> concept Small = sizeof(T) <= 4;
 template <class T> concept Never = false; // expected-note 6 {{because 'false' evaluated to false}}

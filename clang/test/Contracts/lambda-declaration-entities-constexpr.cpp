@@ -5,9 +5,9 @@
 // (implicitly, explicitly, by copy, by reference, nested, generic): the
 // predicates that hold are satisfied, including through a recursive call
 // that maps each call's own parameters, and the violated ones are diagnosed.
-// (EDG-1/2/39 shapes.)
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-declaration-entities-constexpr.C
+
+
+
 struct S {
   int m;
   constexpr int f(int x) const pre([this] { return m > 0; }()) {

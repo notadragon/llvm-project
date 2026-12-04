@@ -9,10 +9,10 @@
 // the contract when it is built, and CodeGen guards the predicate for an
 // evaluation_exception violation only if it can.  The answer survives a PCH:
 // the same IR with the header included and with it precompiled.  `d` is the
-// case CodeGen's own walk used to miss (CLANG-665): the only
+// case a separate walk in CodeGen could miss: the only
 // potentially-throwing part is the destructor `delete` invokes.
 //
-// No GCC mirror: the bit is Clang AST state with no GCC counterpart.
+// `n`'s predicate cannot throw, so it gets no guard; `t`'s and `d`'s do.
 
 //--- h.h
 bool may_throw(int);

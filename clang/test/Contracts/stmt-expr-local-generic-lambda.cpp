@@ -5,10 +5,10 @@
 // precondition or postcondition, with a deduced return type (k2) and a
 // trailing one (k3).  Run: Runnable/stmt-expr-local-generic-lambda.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/stmt-expr-local-generic-lambda.C
-// in the gnu_gcc fork (GCC-652), and for k2
-// gcc/testsuite/g++.dg/contracts/cpp26/open-bug-stmt-expr-local-generic-lambda-deduced-post.C,
-// the watch test for GCC's GCC-660 (GCC ICEs; deferred).
+// Each lambda is instantiated by a call, and code is generated for it
+// under the enforce semantic.  The variable in each predicate is declared
+// inside the contract, so it is not const, and the shapes are
+// valid: nothing is diagnosed.
 
 int k() {
   auto m = [](auto x) pre(({ int y = x; y > 0; })) { return x; };

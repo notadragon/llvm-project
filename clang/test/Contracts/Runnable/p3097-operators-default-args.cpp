@@ -3,17 +3,17 @@
 
 // P3097: a virtual call through operator syntax goes through the interface
 // wrapper like any other virtual call, so the statically chosen operator's
-// assertions are checked around the final overrider's own: call, subscript,
-// comparison, compound assignment, unary minus and conversion operators,
-// each called on a base reference, each with an interface precondition (or,
-// for the conversion, postcondition) that fails and an override with none.
+// assertions are checked around the final overrider's own.  The operators
+// are call, subscript, comparison, compound assignment, unary minus and
+// conversion, each called on a base reference, each with an interface
+// precondition (or, for the conversion, postcondition) that fails and an
+// override with none.
 //
 // Default arguments are taken from the statically chosen function
-// ([dcl.fct.default]), and the wrapper must not change that: through a B
-// the argument is B's default, which satisfies B's precondition and violates
-// D's own; through a D it is D's default, which satisfies both.
-//
-// GCC: gcc/testsuite/g++.dg/contracts/cpp26/p3097-operators-default-args.C
+// ([dcl.fct.default]), and the wrapper must not change that.  Through a B
+// the argument is B's default, which satisfies B's precondition and
+// violates D's own; through a D it is D's default, which satisfies the
+// preconditions of both.
 
 #include <contracts>
 #include <cstdlib>

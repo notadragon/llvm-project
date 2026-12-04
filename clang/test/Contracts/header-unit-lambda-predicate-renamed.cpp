@@ -17,11 +17,11 @@
 
 // A redeclaration that repeats a predicate containing a lambda never has the
 // same contract specifiers, because each lambda-expression has its own
-// closure type (notadragon_wg21 DECISIONS.md E228.4).  E233 applies the same
-// rule wherever both declarations are visible: in one translation unit,
-// through a PCH, and through header units and named modules (CLANG-949: two
-// header units declaring f with such a predicate merged silently when
-// spelled identically).  With the parameter renamed, the closure types'
+// closure type.  This holds wherever both declarations are visible: in
+// one translation unit, through a PCH, and through header units and named
+// modules, where two header units declaring f with such a predicate are
+// diagnosed rather than merged silently, even when spelled identically.
+// With the parameter renamed, as here, the closure types'
 // bodies differ too, and upstream's ODR check of the merged closure type
 // reports that as well ("different definitions in different modules").
 // The named-module form is module-partition-lambda-predicate.cpp.

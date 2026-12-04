@@ -4,7 +4,7 @@
 // The contracts of a union's copy assignment and copy constructor defaulted
 // on a later declaration are evaluated in constant evaluation: the copy of
 // the object representation happens between the preconditions and the
-// postconditions (CLANG-930).  Both constant evaluators.
+// postconditions.  Both constant evaluators.
 // Runnable/union-defaulted-copy-contract-run.cpp checks the same at run time.
 
 union U {

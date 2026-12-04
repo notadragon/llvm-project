@@ -4,10 +4,10 @@
 // A predicate that can throw only through the destructor a delete-expression
 // invokes is emitted with the evaluation_exception try/catch, so the
 // exception reaches the violation handler instead of escaping the function
-// (CLANG-665: CodeGen's own walk missed the destructor; the answer is now
-// Sema::canThrow's, kept on the contract).
+// (whether a predicate can throw is Sema::canThrow's answer, kept on the
+// contract).
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-throw-delete.C
+// The handler counts evaluation_exception violations only.
 
 #include <contracts>
 

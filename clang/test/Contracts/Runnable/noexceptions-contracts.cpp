@@ -6,8 +6,8 @@
 // predicate may throw -- so every part of it has to degrade sensibly when
 // there are no exceptions at all.  Clang gets all of it right, and produces
 // the same observable behaviour as with exceptions enabled.
-//
-// GCC mirror: g++.dg/contracts/cpp26/noexceptions-contracts.C
+
+
 
 #include <contracts>
 #include <coroutine>

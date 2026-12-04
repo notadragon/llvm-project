@@ -3,8 +3,8 @@
 // A templated function first declared with a precondition whose lambda
 // captures a parameter, and defined later without repeating the contract
 // (which is allowed), checks that contract once instantiated.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/redecl-omit-contract-lambda.C
+
+
 
 #include <contracts>
 

@@ -3,8 +3,8 @@
 // For a member of a class template that is virtual at its definition,
 // "virtual function 'f' cannot have a function-contract-specifier" is issued once,
 // for the pattern, not again for the instantiation.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/virtual-flag-error-twice.C
+
+
 
 struct B { virtual void f(int) = 0; };
 template <class T> struct S : B {

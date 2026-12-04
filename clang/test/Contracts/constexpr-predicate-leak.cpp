@@ -5,8 +5,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fsyntax-only -verify=expected,enforce -verify-ignore-unexpected=note -fexperimental-new-constant-interpreter %s
 
 // A predicate that is not a core constant expression because it leaks an
-// allocation is a contract violation in constant evaluation (DECISIONS.md
-// E232, with E8 and E225): under observe it is warned about, the allocation
+// allocation is a contract violation in constant evaluation: under observe
+// it is warned about, the allocation
 // is discarded with the predicate's other effects and the evaluation
 // continues, so b is a constant; under enforce and quick_enforce it is an
 // error.  A predicate that frees what it allocates is fine, and one that

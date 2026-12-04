@@ -1,12 +1,12 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
 
 // A bound whose only non-constant part is a contract predicate is a constant
-// bound: the violation is diagnosed and the array is not a VLA (M9), as the
+// bound: the violation is diagnosed and the array is not a VLA, as the
 // static_assert shows -- a contract never makes the bound non-constant.  A
 // bound that is not constant apart from its predicate is a VLA, and its
 // predicate is left to run time.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-contract-array-bound.C
+
+
 
 bool rt();
 // expected-note@-1 {{declared here}}

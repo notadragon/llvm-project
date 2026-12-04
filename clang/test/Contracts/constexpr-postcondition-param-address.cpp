@@ -6,9 +6,9 @@
 // parameter object is the one the body used.  The last static_assert is a
 // violation.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/constexpr-postcondition-param-address.C
-// in the gnu_gcc fork.  From the EDG fork's
-// constexpr/postcondition_param_reference test (EDG-79).
+// A non-const by-value parameter could not be odr-used by a
+// postcondition at all ([dcl.contract.func]), so every parameter
+// here is const.
 
 constexpr bool positive(const int &y) { return y > 0; }
 constexpr int a(const int x) post(r: *&x == r) { return x; }

@@ -8,8 +8,8 @@
 // in the body does.  The compile-only shape is
 // ../predicate-lambda-pack-capture.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/predicate-lambda-pack-capture.C
-// in the gnu_gcc fork (GCC-656).
+// The program runs under the observe semantic, and the handler counts the
+// violations.
 
 #include <contracts>
 

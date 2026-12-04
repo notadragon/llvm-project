@@ -7,8 +7,8 @@
 //
 // With -DTHROWS, the checks whose predicate may throw: their handlers are
 // emitted as IR with no statement of their own, so no lexical scope is opened
-// for them (CLANG-129: the debug-information guards that tolerated a missing
-// scope are gone, and an assertions build would assert on one).
+// for them, and debug-information generation must not need one: an
+// assertions build asserts on a missing scope.
 
 int foo(const int x) post(x != 0) { return x; }
 

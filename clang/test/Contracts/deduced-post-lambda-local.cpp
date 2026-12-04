@@ -3,7 +3,7 @@
 // A lambda in the postcondition of a function with a deduced return type
 // may declare and use a local variable of its own.  The postcondition is
 // rebuilt once the return type is deduced, and the copy of the lambda gets a
-// copy of the local (CLANG-943); keeping the original made it a variable of
+// copy of the local; keeping the original would make it a variable of
 // another lambda, which the copy could name only by capturing it.
 
 auto a() post(r : [] { int j = 0; return j == 0; }()) { return 1; }

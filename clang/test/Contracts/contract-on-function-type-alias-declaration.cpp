@@ -3,7 +3,7 @@
 // A function declared through a function type alias, a typedef, decltype or
 // typeof may carry function contract specifiers: the declarator declares a
 // function ([dcl.decl.general], [class.mem.general]), and P2900R14 says so
-// explicitly (notadragon_wg21 DECISIONS.md E228.1; CLANG-952).  Only the
+// explicitly.  Only the
 // alias itself cannot carry them (contract-on-function-typedef.cpp), nor can
 // a declarator that does not declare a function
 // (contract-declarator-positions.cpp).  Such a declaration names no

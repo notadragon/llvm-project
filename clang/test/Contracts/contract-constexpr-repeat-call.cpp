@@ -4,7 +4,7 @@
 // A contract condition that calls a constexpr function already called earlier
 // in the same constant evaluation must still be constant.
 //
-// Mirror of gnu_gcc's contract-constexpr-repeat-call.C.  There, a contract
+// One way to get this wrong: in an implementation where a contract
 // condition is evaluated under a "modifiable tracker" so that a predicate
 // cannot modify objects of the enclosing evaluation, and membership of the
 // modifiable set was decided by whether the object was already a key in the
@@ -17,7 +17,7 @@
 //
 // Clang does not reproduce it -- it has no such tracker -- so this is carried
 // over as a guard, under enforce and under observe (which produced a spurious
-// warning rather than an error under GCC).
+// warning rather than an error there).
 //
 // Found by the BDE contracts integration, where a formatter's parse loop tests
 // spec.empty() and then calls a helper asserting !spec.empty().

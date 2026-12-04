@@ -3,8 +3,8 @@
 
 // The default contract-violation handler does not leak when it reports an
 // escaping exception under observe: LeakSanitizer finds nothing at exit.
-//
-// Mirror: gcc/testsuite/g++.dg/asan/default-handler-demangle-leak.C
+
+
 
 extern "C" const char *__asan_default_options() { return "detect_leaks=1"; }
 

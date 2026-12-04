@@ -34,7 +34,7 @@
 // not constant, or not manifestly constant-evaluated, the violations are still
 // reported at run time, once each.
 //
-// Mirror: g++.dg/contracts/cpp26/matrix-notional-observe-errors.C
+// Each cell names its construct and the semantic it is checked under.
 
 bool rt ();
 
@@ -333,7 +333,7 @@ use (int p)
 }  // namespace narrow_pp_F_F_k_rt_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer whose source completes apart from its not-constant precondition with a value that does not fit: the contract reported once and a narrowing error, under every semantic (E225).  Under observe.
+// A narrowing braced initializer whose source completes apart from its not-constant precondition with a value that does not fit: the contract reported once and a narrowing error, under every semantic.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_nofit_nc_observe {
 struct R
@@ -357,7 +357,7 @@ use (const R &r)
 }  // namespace shape_brace_nofit_nc_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer from a call whose precondition is false and whose value does not fit: the contract reported once and a narrowing error, under every semantic (E225).  Under observe.
+// A narrowing braced initializer from a call whose precondition is false and whose value does not fit: the contract reported once and a narrowing error, under every semantic.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_nofit_false_observe {
 constexpr int
@@ -376,7 +376,7 @@ use ()
 }  // namespace shape_brace_nofit_false_observe
 
 // --------------------------------------------------------------------------
-// A narrowing braced initializer whose source is not constant for another reason (it reads a parameter before the precondition): not a constant, so a narrowing error and nothing about the contract, under every semantic (E225).  Under observe.
+// A narrowing braced initializer whose source is not constant for another reason (it reads a parameter before the precondition): not a constant, so a narrowing error and nothing about the contract, under every semantic.  Under observe.
 // --------------------------------------------------------------------------
 namespace shape_brace_other_observe {
 struct R

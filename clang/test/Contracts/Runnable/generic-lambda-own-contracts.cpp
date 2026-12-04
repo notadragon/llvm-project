@@ -17,9 +17,9 @@
 // VIOLATE case breaks one of them.  (A trailing return type is in
 // ../generic-lambda-pre-capture.cpp.)
 //
-// Mirror of the EDG fork's codegen/generic_lambda_own_contracts test.  No
-// GCC mirror: GCC ICEs on every generic lambda whose precondition names a
-// capture (GCC-633, GCC-634).
+// Every case is built under quick_enforce: the build without VIOLATE
+// prints its results for FileCheck, and each VIOLATE build terminates
+// at its violation.
 
 extern "C" int puts(const char *);
 int f() {

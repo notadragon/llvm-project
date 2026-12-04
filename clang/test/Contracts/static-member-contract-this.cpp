@@ -2,8 +2,8 @@
 
 // There is no `this` in a static member function ([expr.prim.this]), and a
 // contract assertion is within its declaration, so its predicates may not
-// name a non-static member, implicitly or through `this` (CLANG-922: these
-// were accepted, and CodeGen then asserted).  An unevaluated reference to a
+// name a non-static member, implicitly or through `this`.
+// An unevaluated reference to a
 // non-static data member, and a static member, are fine.
 
 struct S {

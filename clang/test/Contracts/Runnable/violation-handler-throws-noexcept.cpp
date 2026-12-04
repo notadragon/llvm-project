@@ -1,6 +1,6 @@
 // A noexcept function terminates if a replaced violation handler throws: the
 // handler's exception cannot escape a noexcept function, so std::terminate runs.
-// (GCC mirror: g++.dg/contracts/cpp26/contract-violation-noexcept2.C.)
+// The observe semantic is used, so each violation reaches the handler.
 // RUN: %clangxx -std=c++26 %s -fcontracts -fcontract-evaluation-semantic=observe %libcxx_flags -o %t
 // RUN: %t
 

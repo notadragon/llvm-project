@@ -26,10 +26,10 @@
 // the two module files are the same tokens, which satisfy the one-definition
 // rule ([dcl.contract.func] compares the predicates as if in function
 // definitions; the closure types correspond), so they have the same contract
-// specifiers and are accepted (notadragon_wg21 DECISIONS.md E253).  What is
+// specifiers and are accepted.  What is
 // rejected is a lambda written again: the same text in another header (C)
 // is a second lambda-expression, and different tokens (D) differ anyway
-// (E228.4, E233; module-partition-lambda-predicate.cpp and
+// (module-partition-lambda-predicate.cpp and
 // header-unit-lambda-predicate-renamed.cpp are the named-module and
 // header-unit forms).
 

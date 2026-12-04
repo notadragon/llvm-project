@@ -9,8 +9,8 @@
 // observable.  A contract predicate, by contrast, is evaluated once, and only
 // its modifications are undone afterwards; a violation a nested contract
 // detects during it is real and is reported, once.
-//
-// Mirror of gnu_gcc's contract-discardable-evaluation.C.
+
+
 
 // An [[assume]] whose operand cannot be evaluated without side effects does
 // not affect the program.

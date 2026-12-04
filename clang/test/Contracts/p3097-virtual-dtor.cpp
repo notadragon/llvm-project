@@ -3,10 +3,10 @@
 // Under P3097 a virtually dispatched destructor call gets the interface check
 // of the static type's destructor, as any virtual call does, so the static
 // type's contracts are evaluated twice: once for the dispatch and once when
-// the base subobject is destroyed (DECISIONS.md K8).  A non-virtual
+// the base subobject is destroyed.  A non-virtual
 // destructor call evaluates them only once.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p3097-virtual-dtor.C
+
+
 
 static int b_pre, b_post, d_pre, d_post;
 

@@ -10,12 +10,12 @@
 // non-inline function whose precondition contains a lambda (a closure type
 // defined outside a class-specifier, function body or initializer, which is
 // TU-local) or names an internal-linkage function exposes a TU-local entity
-// (notadragon_wg21 DECISIONS.md E235, the strict reading; CLANG-956: these
-// were accepted silently).  Clang's -WTU-local-entity-exposure says so, as
-// it does for the same entity in an inline function's body.  The lambda half
-// is CLANG-966: E255 treats a contract specifier's contents as inline, so a
-// lambda there is not TU-local
-// (OpenBugs/module-contract-lambda-not-exposure.cpp).
+// under the strict reading, and Clang's -WTU-local-entity-exposure says
+// so, as it does for the same entity in an inline function's body.
+//
+// The lambda half pins the current behaviour only: a reading that treated
+// a contract specifier's contents as inline would make a lambda there not
+// TU-local, and lambda.cppm would then not be diagnosed.
 
 //--- lambda.cppm
 // CHECK: {{(warning|error): .*[Ee]xpos}}

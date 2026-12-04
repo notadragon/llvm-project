@@ -16,8 +16,8 @@
 // declared before <contracts>, and the contract_control directive finds it
 // after) and both.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-precedes.C (and its
-// -p3400 and -both variants)
+// Each option set is a RUN line; the two with -fcontracts-p3400 share the
+// p3400 -verify prefix.
 
 #include <cassert>
 

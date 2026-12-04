@@ -19,10 +19,10 @@
 // in templates, instantiated (R8).  R6 (`import std;`) is
 // p4451-module-std.cpp.  Each compiles the same under -fcontracts-p4451
 // alone, -fcontracts-p3400 alone and both: what P4451 accepts means the same
-// under P3400 (E173).
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/p4451-r1-spellings.C (and its
-// -p3400 and -both variants)
+// under P3400.
+
+
+
 
 #include <contracts>  // `std::contracts::controls::enforced`
 

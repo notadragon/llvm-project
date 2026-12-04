@@ -9,8 +9,8 @@
 // named result, and heap storage the predicate deallocates or allocates.  Each
 // predicate also checks, under enforce, that it sees its own modifications
 // while it runs.
-//
-// Mirror of gnu_gcc's contract-constexpr-side-effect-rollback.C.
+
+
 
 template <class T>
 constexpr T &mut(const T &r) { return const_cast<T &>(r); }

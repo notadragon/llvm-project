@@ -4,8 +4,8 @@
 // function, ::handle_contract_violation(const
 // std::contracts::contract_violation&).  A function of that name with any
 // other parameter-type-list is an overload -- a different function, and the
-// name is not reserved -- so it is valid (notadragon_wg21 DECISIONS.md E239;
-// CLANG-958: each was checked as the handler).  A declaration of the
+// name is not reserved -- so it is valid, and none is checked as the
+// handler.  A declaration of the
 // replaceable function is still checked (return type here; inline, C
 // language linkage, deletion in violation-handler-signature-wording.cpp and
 // deleted-violation-handler.cpp).  noexcept and noexcept(false) are both a

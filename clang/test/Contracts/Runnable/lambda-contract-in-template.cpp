@@ -1,13 +1,13 @@
-// Mirror of g++.dg/contracts/cpp26/lambda-contract-in-template.C.
+// A lambda's contract specifiers are substituted when the lambda is
+// instantiated as part of a template, as an ordinary function's are: the
+// instantiated predicate names the instantiation's parameters, and its
+// result binding belongs to the instantiation.
 //
-// GCC never substituted a lambda's contract specifiers when the lambda was
-// instantiated as part of a template: tsubst_lambda_expr builds the call
-// operator and substitutes its body itself, so it never reached the place
-// that substitutes an ordinary function's contracts.  The instantiation kept
-// the pattern's contract trees, whose predicate named the pattern's
-// parameters and whose result binding belonged to the pattern.  Four ICEs
-// came out of that one defect, one of which needed two instantiations of the
-// same template to show up.
+// The defect pinned here is an instantiation that keeps the pattern's
+// contracts: a predicate that names the pattern's parameters and a result
+// binding that belongs to the pattern.  One of its shapes shows up only
+// when the same template is instantiated twice; each shape below is a
+// separate way of reaching the instantiation.
 //
 // Clang has never had it, so this is a regression pin, not a fix.
 //
@@ -57,7 +57,7 @@ template <class T> int pre_generic(T a) {
 }
 
 // A postcondition with a result name.  Instantiated more than once below:
-// that is what reached a release build on the GCC side.
+// a second instantiation is what exposes the defect.
 template <class T> int post_result(T a) {
   auto l = [](int b) post(r : probe(r)) { return b * 10; };
   return l((int)a);

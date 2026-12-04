@@ -17,8 +17,8 @@
 // partitions of one module each declaring f with a predicate containing a
 // lambda are redeclarations attached to a named module, so a diagnostic is
 // required ([dcl.contract.func]), and a repeated predicate with a lambda
-// never matches (notadragon_wg21 DECISIONS.md E228.4, E233; CLANG-949: a
-// primary interface importing both partitions accepted identical
+// never matches (a primary interface importing both partitions rejects
+// even identical
 // spellings).  With the parameter renamed, the closure types'
 // bodies differ too, and upstream's ODR check of the merged closure type
 // reports that as well ("different definitions in different modules").

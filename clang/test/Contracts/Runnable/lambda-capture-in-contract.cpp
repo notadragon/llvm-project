@@ -48,7 +48,7 @@ struct S {
 
 // An assertion-statement in the body, which reaches the capture machinery by
 // a third path -- neither a function-contract-specifier on a free function nor
-// on a member -- and had no coverage until the audit of 2026-09-05.
+// on a member.
 void in_assert(int x) {
   int local = x + 1;
   contract_assert([x] { return record(x); }());
@@ -57,8 +57,8 @@ void in_assert(int x) {
 }
 
 // A nested contract_assert inside a predicate lambda, NAMING THE CAPTURE.
-// GCC ICEd on exactly this shape (expand_expr_real_1: "Variables inherited
-// from containing functions should have been lowered by this point"): a
+// The shape is pinned on its own because, in lowering, a nested
+// capture differs from a direct one: a
 // capture named from a contract_assert nested inside a predicate lambda is
 // one lowering step further in than a capture named by the predicate itself.
 // Clang gets it right, and the value check is what proves the capture -- not

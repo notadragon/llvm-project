@@ -8,15 +8,15 @@
 // member function defined outside its class, a member of a class template
 // with a non-deduced and with a deduced return type, and a function
 // template; preconditions and postconditions).  The location is
-// implementation-defined and the assertions are equivalent; GCC reports the
-// definition's in every case and the EDG front end the first declaration's
-// (a divergence, CLANG-684 in open-issues/README.md).
+// implementation-defined and the assertions are equivalent; this pins the
+// location Clang reports.
 //
-// Mirrors: gcc/testsuite/g++.dg/contracts/cpp26/contract-repeated-location-constexpr.C
-// in the gnu_gcc fork; in the edgcpp_compiler fork,
-// tests/tests/contracts/codegen/repeated_contract_location_constexpr.sft.cpp
-// and the imports tests/tests/contracts/imported/{gcc,clang}/
-// contract-repeated-location-constexpr.sft.cpp.
+// Each violated assertion has its expected diagnostic on the line where the
+// diagnostic is reported, so a change of location fails the test.
+//
+// The calls that hold are checked to be constant.  The postconditions
+// here never hold, so those calls use the preconditions only, one for
+// each shape.
 
 constexpr int f(const int x) pre(x > 0);
 constexpr int f(const int x) pre(x > 0) { return x; } // expected-error {{contract failed during execution of constexpr function}}
@@ -31,7 +31,7 @@ constexpr int S::m(const int x) const pre(x > 0) { return x; } // expected-error
 constexpr int S::mp(const int x) const post(r : r > x) { return x; } // expected-error {{contract failed during execution of constexpr function}}
 
 template <class T> struct Z {
-  // A non-deduced return type: the in-class declaration's (CLANG-684).
+  // A non-deduced return type: the in-class declaration's.
   constexpr T g(const T x) const pre(x > 0); // expected-error {{contract failed during execution of constexpr function}}
   constexpr T gp(const T x) const post(r : r > x); // expected-error {{contract failed during execution of constexpr function}}
   constexpr auto a(const T x) const pre(x > 0);

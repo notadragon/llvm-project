@@ -2,17 +2,17 @@
 
 // An implicit capture made only because contract assertions of the lambda
 // name the entity is ill-formed (P2900 [expr.prim.lambda.closure]): the edge
-// cases of the EDG fork's sema/contract_only_capture and
-// sema/generic_lambda_capture tests beyond lambda-contract-only-capture.cpp --
+// cases beyond lambda-contract-only-capture.cpp, for implicit and
+// generic-lambda captures alike --
 // "this" through a member call in a generic lambda and in default member
 // initializers, a structured binding, an init-capture, the capture made by
 // an outer lambda for a lambda in a contract assertion (or in one's own
 // precondition), a lambda in a template, a generic lambda's own
 // precondition and postcondition, and the controls that are not captures
 // for contract assertions only.  One error per line.
-//
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-contract-only-capture-edges.C
-// in the gnu_gcc fork.
+
+
+
 
 struct S {
   int m;

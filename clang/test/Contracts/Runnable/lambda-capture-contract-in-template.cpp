@@ -1,11 +1,11 @@
-// Mirror of g++.dg/contracts/cpp26/lambda-capture-contract-in-template.C.
+// Contract predicates naming a capture of a lambda in a template.
 //
-// A contract predicate naming a CAPTURE, on a lambda inside a template,
-// segfaulted GCC (16.2.0 and trunk).  Two defects there: nothing
-// mapped the pattern lambda's capture proxy to the instantiation's, and even
-// once it resolved, the outer-variable check rejected it because its
-// carve-out covered a contract condition naming a parameter but not one
-// naming a capture.  Clang accepts every shape; this is a regression pin.
+// A contract predicate naming a CAPTURE, on a lambda inside a template, is
+// valid.  Accepting it needs two things: the pattern lambda's capture proxy
+// must be mapped to the instantiation's, and the check that rejects a
+// contract condition naming an outer variable must let one naming a capture
+// through, as it does one naming a parameter.  Clang accepts every shape;
+// this is a regression pin.
 //
 // The row that earns the test is `copy_not_alias': a by-value capture is a
 // copy taken when the closure is built, so a predicate that read the
@@ -58,7 +58,7 @@ template <class T> int two_captures(T a) {
 
 // A capture-default.  The body odr-uses `lo' as well, deliberately: a lambda
 // may not acquire a capture solely because a contract assertion names it,
-// since that would change the closure type, and both compilers reject the
+// since that would change the closure type, and Clang rejects the
 // predicate-only spelling.
 template <class T> int capture_default(T a) {
   int lo = 7;

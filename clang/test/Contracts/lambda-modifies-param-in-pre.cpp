@@ -5,7 +5,7 @@
 // parameter or the result name, in a free function's contract as in a member
 // function's or in a contract_assert.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/lambda-modifies-param-in-pre.C
+// Each position named above is covered below.
 
 void f(int i) pre([&] { return ++i > 0; }()) {}                 // expected-error {{inside a contract}}
 

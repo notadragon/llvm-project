@@ -4,8 +4,8 @@
 // postcondition gets the contract diagnostic, in a free function's and in a
 // member function's.
 //
-// No GCC mirror: GCC's diagnostic ("increment of read-only reference") has
-// no contract-specific form.
+// The diagnostic is the contract-specific one, not a generic
+// read-only-variable error.
 
 int g() post(r: [&] { return ++r > 0; }()) { return 1; } // expected-error {{cannot assign to variable 'r' because it is considered 'const' inside of a contract}}
 

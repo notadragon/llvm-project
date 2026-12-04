@@ -10,8 +10,8 @@
 // -- survives a PCH: a template instantiated from a PCH keeps the
 // contract-specific diagnostic, and a by-reference capture in a predicate
 // keeps its const type.
-//
-// No GCC mirror: the bits are Clang AST state with no GCC counterpart.
+
+
 
 //--- h.h
 template <class T> int h(T x) pre(++x > 0) { return x; }

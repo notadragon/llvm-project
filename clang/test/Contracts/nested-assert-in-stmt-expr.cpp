@@ -4,7 +4,7 @@
 // contract_assert's predicate compiles and runs: the nested assertion is
 // checked, and reported once when it fails.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/nested-assert-in-stmt-expr.C
+// The outer assertion holds when the nested one fails.
 
 #include <contracts>
 

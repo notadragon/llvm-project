@@ -2,9 +2,9 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fexperimental-new-constant-interpreter -fsyntax-only -verify %s
 
 // The specifiers of a function first declared through a function type alias
-// (notadragon_wg21 DECISIONS.md E228.1; CLANG-952) are evaluated when the
-// function is called in a constant expression, through the definition, which
-// names the parameter the owning declaration does not.
+// are evaluated when the function is called in a constant expression,
+// through the definition, which names the parameter the owning declaration
+// does not.
 
 using cft = int(int);
 constexpr cft cf post(r : r > 0); constexpr int cf(int x) { return x; } // expected-error {{contract failed during execution of constexpr function}}

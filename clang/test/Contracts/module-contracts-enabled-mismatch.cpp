@@ -13,8 +13,8 @@
 
 // Contracts change the keywords and the AST, so a module interface or a
 // PCH built with contracts enabled cannot be used by a compilation with
-// them disabled, nor the reverse; the mismatch is diagnosed
-// (notadragon_wg21 DECISIONS.md E241).  A mismatch of the evaluation
+// them disabled, nor the reverse; the mismatch is diagnosed.
+// A mismatch of the evaluation
 // semantic alone is accepted (pch-contract-semantic.cpp).
 
 //--- on.cppm

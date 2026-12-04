@@ -7,9 +7,9 @@
 // with a trailing return type and with a deduced one.  The compile-only shape
 // is ../stmt-expr-local-generic-lambda.cpp.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/stmt-expr-local-generic-lambda.C
-// in the gnu_gcc fork (GCC-652); the deduced return type is GCC's GCC-660,
-// deferred (gcc/testsuite/g++.dg/contracts/cpp26/open-bug-stmt-expr-local-generic-lambda-deduced-post.C).
+// Each lambda is called once with a value that satisfies its contract and once
+// with one that violates it; the handler counts one contract violation for
+// each violating call.
 
 #include <contracts>
 

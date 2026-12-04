@@ -4,7 +4,7 @@
 // result name it names, although the contract is parsed off the declarator,
 // before those are reparented onto the function.
 //
-// Mirror: gcc/testsuite/g++.dg/contracts/cpp26/generic-lambda-free-function-capture.C
+// Both predicates hold, so the handler is never called.
 
 #include <contracts>
 
