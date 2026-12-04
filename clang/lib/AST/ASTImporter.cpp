@@ -7587,6 +7587,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   Parts.Label = importChecked(Err, S->getLabelExpr());
   // P3098: the captures.
   Parts.Captures = importChecked(Err, S->getCapturesDeclStmt());
+  // P4283: the requires-clause.
+  Parts.RequiresClause = importChecked(Err, S->getRequiresClause());
   // P3400: the trampolines of the label's local handler and query facets.
   auto ToLocalHandlerFn = importChecked(Err, S->getLocalHandlerFn());
   auto ToQueryFn = importChecked(Err, S->getQueryFn());
