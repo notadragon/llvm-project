@@ -10692,6 +10692,36 @@ TEST_P(ASTImporterContractsTest, CanonicalResultName) {
   ASSERT_EQ(ResultNames[1]->getDeclContext(), CSD->getDeclContext());
 }
 
+// Interleaved preconditions and postconditions keep their source order, and
+// a contract_assert in the body is imported with it.
+TEST_P(ASTImporterContractsTest, SourceOrderAndContractAssert) {
+  Decl *FromTU = getTuDecl("int foo(const int x) __post(r : r >= x) __pre(x) "
+                           "__post(r : r < 100) { "
+                           "  __contract_assert(x != 42); return x; }",
+                           Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+  SmallVector<const ContractStmt *> Contracts(
+      To->getContracts()->contracts().begin(),
+      To->getContracts()->contracts().end());
+  ASSERT_EQ(Contracts.size(), 3ul);
+  EXPECT_EQ(Contracts[0]->getContractKind(), ContractKind::Post);
+  EXPECT_TRUE(Contracts[0]->hasResultName());
+  EXPECT_EQ(Contracts[1]->getContractKind(), ContractKind::Pre);
+  EXPECT_FALSE(Contracts[1]->hasResultName());
+  EXPECT_EQ(Contracts[2]->getContractKind(), ContractKind::Post);
+  EXPECT_TRUE(Contracts[2]->hasResultName());
+
+  auto *Body = cast<CompoundStmt>(To->getBody());
+  ASSERT_FALSE(Body->body_empty());
+  auto *Assert = dyn_cast<ContractStmt>(*Body->body_begin());
+  ASSERT_TRUE(Assert);
+  EXPECT_EQ(Assert->getContractKind(), ContractKind::Assert);
+}
+
 
 TEST_P(ASTImporterOptionSpecificTestBase, ImportIntoReopenedNamespaceNoMatch1) {
   const char *ToCode =
