@@ -3066,18 +3066,19 @@ static bool isSameSourcePosition(const SourceManager &SM, SourceLocation A,
 }
 
 /// Whether \p OC and \p NC, contract assertions of declarations of one
-/// function read from different module files, are the same tokens of one
-/// source file: a textual header declaring the function, included in the
-/// global module fragments of two module units or in two header units.  Such
-/// declarations satisfy the one-definition rule even when a predicate
-/// contains a lambda-expression, whose closure types then correspond
-/// ([basic.def.odr]; notadragon_wg21 DECISIONS.md E253).
+/// function at least one of which was read from a module file, are the same
+/// tokens of one source file: a textual header declaring the function,
+/// included in the global module fragments of two module units, in two header
+/// units, or in a module's global module fragment and in a translation unit
+/// that imports the module.  Such declarations satisfy the one-definition
+/// rule even when a predicate contains a lambda-expression, whose closure
+/// types then correspond ([basic.def.odr], [dcl.contract.func]).
 static bool isSameAssertionFromModuleFiles(const ASTContext &Ctx,
                                            const FunctionDecl *OrigDecl,
                                            const FunctionDecl *NewDecl,
                                            const ContractStmt *OC,
                                            const ContractStmt *NC) {
-  if (!OrigDecl->isFromASTFile() || !NewDecl->isFromASTFile() ||
+  if ((!OrigDecl->isFromASTFile() && !NewDecl->isFromASTFile()) ||
       OrigDecl->getOwningModule() == NewDecl->getOwningModule())
     return false;
   const SourceManager &SM = Ctx.getSourceManager();
@@ -3246,11 +3247,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         return DK_ResultName;
       // Each lambda-expression has a closure type of its own, so a predicate
       // containing one that is written again is never the same
-      // ([dcl.contract.func]; notadragon_wg21 DECISIONS.md E228.4).  In one
-      // translation unit the closure types already differ; declarations
-      // merged from different module files may share them (CLANG-949, E233).
-      // But the same tokens of one header, read from two module files, are
-      // one predicate under the ODR, not a lambda written again (E253).
+      // ([dcl.contract.func]).  In one translation unit the closure types
+      // already differ; declarations merged from different module files may
+      // share them, and are rejected all the same wherever both are visible.
+      // But the same tokens of one header, one of them read from a module
+      // file, are one predicate under the ODR, not a lambda written again.
       bool HasLambda = containsLambdaExpr(OC->getCond()) ||
                        containsLambdaExpr(NC->getCond());
       if (HasLambda && OC != NC &&
