@@ -1,4 +1,7 @@
 Tests for C++26 contracts (P2900).
+The extensions this branch implements are tested here too (P3097, P3098,
+P3099, P3100, P3290, P3400, P3595, P4283, P4298, P4299, P4301).
+
 Layout
   *.cpp, *.c   Compile-only tests (-verify, FileCheck on IR or AST), and
                tests that link and run (older ones; new ones go in Runnable/).

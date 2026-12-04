@@ -1,0 +1,87 @@
+--- a/clang/lib/CodeGen/CGStmt.cpp
++++ b/clang/lib/CodeGen/CGStmt.cpp
+@@ -171,6 +171,11 @@
+   case Stmt::CoreturnStmtClass:
+     EmitCoreturnStmt(cast<CoreturnStmt>(*S));
+     break;
++  case Stmt::ContractStmtClass:
++    // Not yet implemented: no code is generated for a contract assertion yet,
++    // so one reaching code generation is rejected rather than dropped.
++    CGM.ErrorUnsupported(S, "contract assertion");
++    break;
+   case Stmt::CapturedStmtClass: {
+     const CapturedStmt *CS = cast<CapturedStmt>(S);
+     EmitCapturedStmt(*CS, CS->getCapturedRegionKind());
+--- a/clang/lib/CodeGen/CodeGenFunction.cpp
++++ b/clang/lib/CodeGen/CodeGenFunction.cpp
+@@ -1593,6 +1593,17 @@
+   // Emit the standard function prologue.
+   StartFunction(GD, ResTy, Fn, FnInfo, Args, Loc, BodyRange.getBegin());
+ 
++  // Not yet implemented: no code is generated for a function's contract
++  // assertions yet, so a function that has any is rejected rather than
++  // compiled without them.  A specialization whose contracts are not
++  // instantiated yet has them on its pattern.
++  const FunctionDecl *ContractFD = FD;
++  if (!FD->hasContractsInEffect())
++    if (const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern())
++      ContractFD = Pattern;
++  for (const ContractStmt *CS : ContractFD->contracts())
++    CGM.ErrorUnsupported(CS, "contract assertion");
++
+   // Save parameters for coroutine function.
+   if (Body && isa_and_nonnull<CoroutineBodyStmt>(Body))
+     llvm::append_range(FnArgs, FD->parameters());
+--- /dev/null
++++ b/clang/test/Contracts/not-yet-implemented-codegen.cpp
+@@ -0,0 +1,50 @@
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify -DFUNCTION %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify -DASSERTION %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify -DTEMPLATE %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify -DMEMBER %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -triple x86_64-unknown-linux-gnu -emit-llvm -o /dev/null -verify -DDECLARATION %s
++// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=syntax -DFUNCTION -DASSERTION -DTEMPLATE -DMEMBER -DDECLARATION %s
++
++// Code generation for contract assertions is not yet implemented, so a
++// contract assertion that reaches code generation is an error rather than
++// being dropped.  Nothing is diagnosed without code generation.
++// syntax-no-diagnostics
++
++#ifdef FUNCTION
++int f(int x)
++  pre(x > 0)      // expected-error {{cannot compile this contract assertion yet}}
++  post(r : r > 0) // expected-error {{cannot compile this contract assertion yet}}
++{
++  return x;
++}
++#endif
++
++#ifdef ASSERTION
++int g(int x) {
++  contract_assert(x > 0); // expected-error {{cannot compile this contract assertion yet}}
++  return x;
++}
++#endif
++
++#ifdef TEMPLATE
++template <class T>
++T t(T x) pre(x > 0) { // expected-error {{cannot compile this contract assertion yet}}
++  return x;
++}
++int use_t() { return t(1); }
++#endif
++
++#ifdef MEMBER
++struct S {
++  int m(int x) pre(x > 0); // expected-error {{cannot compile this contract assertion yet}}
++};
++int S::m(int x) { return x; }
++#endif
++
++#ifdef DECLARATION
++// Only a function's definition evaluates its contract assertions, so a call to
++// one declared here generates none.
++// expected-no-diagnostics
++int d(int x) pre(x > 0);
++int use_d() { return d(1); }
++#endif

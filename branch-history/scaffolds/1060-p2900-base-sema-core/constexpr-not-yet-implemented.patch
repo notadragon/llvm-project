@@ -1,0 +1,77 @@
+--- a/clang/include/clang/Basic/DiagnosticASTKinds.td
++++ b/clang/include/clang/Basic/DiagnosticASTKinds.td
+@@ -52,6 +52,9 @@
+ def note_constexpr_virtual_call : Note<
+   "cannot evaluate call to virtual function in a constant expression "
+   "in C++ standards before C++20">;
++def note_constexpr_contract_not_implemented : Note<
++  "evaluation of a contract assertion in a constant expression is not yet "
++  "implemented">;
+ def note_constexpr_pure_virtual_call : Note<
+   "pure virtual function %q0 called">;
+ def note_constexpr_polymorphic_unknown_dynamic_type : Note<
+--- a/clang/lib/AST/ExprConstant.cpp
++++ b/clang/lib/AST/ExprConstant.cpp
+@@ -6181,6 +6181,12 @@
+   case Stmt::NullStmtClass:
+     return ESR_Succeeded;
+ 
++  case Stmt::ContractStmtClass:
++    // Not yet implemented: see CheckConstexprFunction.
++    Info.FFDiag(S->getBeginLoc(), diag::note_constexpr_contract_not_implemented)
++        << S->getSourceRange();
++    return ESR_Failed;
++
+   case Stmt::DeclStmtClass: {
+     const DeclStmt *DS = cast<DeclStmt>(S);
+     for (const auto *D : DS->decls()) {
+@@ -6628,6 +6634,21 @@
+     return false;
+   }
+ 
++  // Not yet implemented: a function's contract assertions are not evaluated
++  // during constant evaluation yet, so a call to a function that has any is
++  // not a constant expression rather than evaluated without them.  A
++  // specialization whose contracts are not instantiated yet has them on its
++  // pattern.
++  const FunctionDecl *ContractFD = Definition ? Definition : Declaration;
++  if (!ContractFD->hasContractsInEffect())
++    if (const FunctionDecl *Pattern =
++            ContractFD->getTemplateInstantiationPattern())
++      ContractFD = Pattern;
++  if (ContractFD->hasContractsInEffect()) {
++    Info.FFDiag(CallLoc, diag::note_constexpr_contract_not_implemented);
++    return false;
++  }
++
+   // Can we evaluate this function call?
+   if (Definition && Body &&
+       (Definition->isConstexpr() || (Info.CurrentCall->CanEvalMSConstexpr &&
+--- /dev/null
++++ b/clang/test/Contracts/not-yet-implemented-constexpr.cpp
+@@ -0,0 +1,25 @@
++// RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify %s
++
++// Constant evaluation of contract assertions is not yet implemented, so a call
++// to a function with contract assertions, or a contract_assert, is not a
++// constant expression rather than evaluated without them.
++
++constexpr int f(int x) pre(x > 0) { return x; }
++static_assert(f(1) == 1); // expected-error {{static assertion expression is not an integral constant expression}} \
++                          // expected-note {{evaluation of a contract assertion in a constant expression is not yet implemented}}
++
++constexpr int g(int x) {
++  contract_assert(x > 0); // expected-note {{evaluation of a contract assertion in a constant expression is not yet implemented}}
++  return x;
++}
++static_assert(g(1) == 1); // expected-error {{static assertion expression is not an integral constant expression}} \
++                          // expected-note {{in call to 'g(1)'}}
++
++template <class T>
++constexpr T t(T x) pre(x > 0) { return x; }
++static_assert(t(1) == 1); // expected-error {{static assertion expression is not an integral constant expression}} \
++                          // expected-note {{evaluation of a contract assertion in a constant expression is not yet implemented}}
++
++// Where a constant expression is not required, the initialization is simply
++// not constant.
++int v = f(1);
