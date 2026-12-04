@@ -312,6 +312,9 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
   // P3099: the diagnostic message.
   if (Parts.Message)
     CS->setMessage(Parts.Message);
+  // P3400: the label.
+  if (Parts.Label)
+    CS->setLabel(Parts.Label);
   // P3098: the captures.
   if (Parts.Captures)
     CS->setCaptures(Parts.Captures);
@@ -335,6 +338,9 @@ ContractResultBindingDecl *ContractStmt::getResultName() const {
 }
 
 std::string ContractStmt::getComment(const ASTContext &Ctx) const {
+  // P3400: what the label's compute_comment facet produced.
+  if (hasTransformedComment())
+    return TransformedComment.str();
   return getSourceText(Ctx);
 }
 

@@ -3344,8 +3344,12 @@ private:
   ///                 namespace-name attributes[opt] ;
   /// \endverbatim
   ///
+  /// With \p IsContractControl, a contract-control using-directive,
+  /// `using contract_control namespace name ;` (P3400), which takes no
+  /// attributes after the name.
   Decl *ParseUsingDirective(DeclaratorContext Context, SourceLocation UsingLoc,
-                            SourceLocation &DeclEnd, ParsedAttributes &attrs);
+                            SourceLocation &DeclEnd, ParsedAttributes &attrs,
+                            bool IsContractControl = false);
 
   struct UsingDeclarator {
     SourceLocation TypenameLoc;

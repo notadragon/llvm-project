@@ -513,6 +513,10 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
   // P3099: the diagnostic message.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
+  // P3400: the label and its facets.
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasLabel);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasLocalHandler);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
   // P3098: the captures.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
   // P4451: terminating.
@@ -532,6 +536,17 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddStmt(S->getMessageExpr());
   Record.push_back(S->hasTransformedMessage());
   Record.AddString(S->getTransformedMessage());
+
+  // P3400: the label, the comment its facet produced, and the trampolines
+  // of its local handler and query facets.
+  if (S->hasLabel())
+    Record.AddStmt(S->getLabelExpr());
+  Record.push_back(S->hasTransformedComment());
+  Record.AddString(S->getTransformedComment());
+  if (S->hasLocalHandler())
+    Record.AddDeclRef(S->getLocalHandlerFn());
+  if (S->hasQuery())
+    Record.AddDeclRef(S->getQueryFn());
 
   // P3098: the captures.
   if (S->hasCaptures())

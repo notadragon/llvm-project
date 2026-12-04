@@ -1052,6 +1052,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
           {options::OPT_fcontracts_p3099, options::OPT_fno_contracts_p3099},
           // P3290
           {options::OPT_fcontracts_p3290, options::OPT_fno_contracts_p3290},
+          // P3400
+          {options::OPT_fcontracts_p3400, options::OPT_fno_contracts_p3400},
           // P3850, the umbrella
           {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
           // P4451

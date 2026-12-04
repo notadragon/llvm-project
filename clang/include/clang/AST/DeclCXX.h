@@ -3169,6 +3169,9 @@ class UsingDirectiveDecl : public NamedDecl {
   /// namespace.
   DeclContext *CommonAncestor;
 
+  LLVM_PREFERRED_TYPE(bool)
+  unsigned IsContractControl : 1;
+
   UsingDirectiveDecl(DeclContext *DC, SourceLocation UsingLoc,
                      SourceLocation NamespcLoc,
                      NestedNameSpecifierLoc QualifierLoc,
@@ -3177,7 +3180,8 @@ class UsingDirectiveDecl : public NamedDecl {
                      DeclContext *CommonAncestor)
       : NamedDecl(UsingDirective, DC, IdentLoc, getName()), UsingLoc(UsingLoc),
         NamespaceLoc(NamespcLoc), QualifierLoc(QualifierLoc),
-        NominatedNamespace(Nominated), CommonAncestor(CommonAncestor) {}
+        NominatedNamespace(Nominated), CommonAncestor(CommonAncestor),
+        IsContractControl(false) {}
 
   /// Returns special DeclarationName used by using-directives.
   ///
@@ -3231,6 +3235,9 @@ public:
 
   /// Returns the location of this using declaration's identifier.
   SourceLocation getIdentLocation() const { return getLocation(); }
+
+  bool isContractControl() const { return IsContractControl; }
+  void setContractControl(bool V = true) { IsContractControl = V; }
 
   static UsingDirectiveDecl *Create(ASTContext &C, DeclContext *DC,
                                     SourceLocation UsingLoc,

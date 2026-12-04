@@ -930,6 +930,17 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned PredicateCanThrow : 1;
 
+    // P3400: whether the assertion has a label, and whether the label has
+    // the local_violation_label and queryable_label facets.
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned HasLabel : 1;
+
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned HasLocalHandler : 1;
+
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned HasQuery : 1;
+
     // P3098: whether the postcondition has captures.
     LLVM_PREFERRED_TYPE(bool)
     unsigned HasCaptures : 1;

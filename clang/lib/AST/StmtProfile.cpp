@@ -2567,6 +2567,7 @@ void StmtProfiler::VisitContractStmt(const ContractStmt *S) {
   ID.AddInteger(static_cast<unsigned>(S->getContractKind()));
   // P3099: the diagnostic message.
   ID.AddBoolean(S->hasMessage());
+  ID.AddBoolean(S->hasLabel());
   ID.AddBoolean(S->isTerminating());
 }
 

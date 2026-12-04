@@ -2621,6 +2621,8 @@ DEF_TRAVERSE_STMT(ObjCAutoreleasePoolStmt, {})
 DEF_TRAVERSE_STMT(ContractStmt, {
   // Every part, in source order: the result name is traversed as a decl,
   // not through the DeclStmt that holds it.
+  if (Expr *Label = S->getLabelExpr())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Label);
   if (DeclStmt *Captures = S->getCapturesDeclStmt())
     TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Captures);
   if (S->hasResultName()) {

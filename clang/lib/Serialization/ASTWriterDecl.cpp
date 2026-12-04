@@ -1667,6 +1667,7 @@ void ASTDeclWriter::VisitUsingDirectiveDecl(UsingDirectiveDecl *D) {
   Record.AddNestedNameSpecifierLoc(D->getQualifierLoc());
   Record.AddDeclRef(D->getNominatedNamespace());
   Record.AddDeclRef(dyn_cast<Decl>(D->getCommonAncestor()));
+  Record.push_back(D->isContractControl());
   Code = serialization::DECL_USING_DIRECTIVE;
 }
 

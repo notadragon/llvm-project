@@ -1760,6 +1760,8 @@ void JSONNodeDumper::VisitContractStmt(const ContractStmt *S) {
   JOS.attribute("contractKind", S->getContractKindString());
   JOS.attribute("semantic", contractSemanticName(S->getSemantic(Ctx)));
   attributeOnlyIfTrue("hasResultName", S->hasResultName());
+  // P3400: the label.
+  attributeOnlyIfTrue("hasLabel", S->hasLabel());
   // P4451: whether the assertion is terminating.
   attributeOnlyIfTrue("isTerminating", S->isTerminating());
   attributeOnlyIfTrue("isInvalid", S->isInvalid());
