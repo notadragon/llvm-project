@@ -125,6 +125,11 @@ enum class ContractEvaluationSemantic {
   QuickEnforce = 4,
   NoexceptObserve = 6, // P4298
   NoexceptEnforce = 7, // P4298
+  // P4405: no run-time effect; an evaluation is diagnosed at compile time
+  // unless its predicate is proven -- an error for Prove, a warning
+  // (-Wcontract-unproven) for Diagnose.
+  Prove = 8,
+  Diagnose = 9,
   /// Not a semantic: one past the last one.
   End
 };
@@ -158,6 +163,11 @@ inline constexpr unsigned AllContractSemanticsMask =
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Enforce)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::QuickEnforce));
 
+/// The P4405 prove and diagnose semantics.
+inline constexpr unsigned ProvingContractSemanticsMask =
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Prove)) |
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Diagnose));
+
 /// Bitmask of every evaluation semantic there is, whatever the flags make
 /// available (gatedContractSemanticsMask): the "no restriction" set a
 /// contract's allowed-semantics mask starts from.  Each semantic added after
@@ -169,6 +179,8 @@ constexpr unsigned allValidContractSemanticsMask() {
                ContractEvaluationSemantic::NoexceptEnforce)) |
           (1u << static_cast<unsigned>(
                ContractEvaluationSemantic::NoexceptObserve));
+  // P4405: prove and diagnose.
+  Mask |= ProvingContractSemanticsMask;
   return Mask;
 }
 inline constexpr unsigned AllValidContractSemanticsMask =
@@ -198,11 +210,28 @@ class LangOptions;
 /// present.
 unsigned gatedContractSemanticsMask(const LangOptions &LangOpts);
 
+/// True if \p S is one of the P4405 semantics, prove and diagnose: the
+/// contract stays active up to the point where its check would be emitted,
+/// but no check is emitted and the predicate is never evaluated; instead an
+/// evaluation that cannot be proven is diagnosed there.  Everywhere nothing
+/// would be diagnosed -- the initialization of postcondition captures, the
+/// value a dynamic selector returns -- they behave exactly as ignore.  D4405:
+/// they apply only to the analysis evaluation; constant evaluation, which is
+/// never analyzed, uses enforce and observe for them
+/// (contractConstantEvaluationSemantic).
+constexpr bool isProvingContractSemantic(ContractEvaluationSemantic S) {
+  return S == ContractEvaluationSemantic::Prove ||
+         S == ContractEvaluationSemantic::Diagnose;
+}
+
 /// Whether an evaluation with semantic \p S evaluates no predicate at all,
 /// at run time or in constant evaluation: ignore, and each later semantic
 /// that, like it, checks nothing.
 constexpr bool isNonCheckingContractSemantic(ContractEvaluationSemantic S) {
   if (S == ContractEvaluationSemantic::Ignore)
+    return true;
+  // P4405: prove and diagnose apply to the analysis evaluation alone.
+  if (isProvingContractSemantic(S))
     return true;
   return false;
 }
@@ -261,6 +290,10 @@ inline bool contractSemanticFromName(StringRef Name,
     Out = ContractEvaluationSemantic::NoexceptEnforce;
   else if (Name == "noexcept_observe")
     Out = ContractEvaluationSemantic::NoexceptObserve;
+  else if (Name == "prove")
+    Out = ContractEvaluationSemantic::Prove;
+  else if (Name == "diagnose")
+    Out = ContractEvaluationSemantic::Diagnose;
   else
     return false;
   return true;
@@ -283,6 +316,10 @@ inline StringRef contractSemanticName(ContractEvaluationSemantic Semantic) {
     return "noexcept_enforce";
   case ContractEvaluationSemantic::NoexceptObserve:
     return "noexcept_observe";
+  case ContractEvaluationSemantic::Prove:
+    return "prove";
+  case ContractEvaluationSemantic::Diagnose:
+    return "diagnose";
   case ContractEvaluationSemantic::End:
     break;
   }
@@ -448,6 +485,11 @@ public:
   /// without it they are downgraded, and a configuration naming one says so.
   /// Set by ParseLangArgs.
   bool NoexceptSemanticsAvailable = true;
+
+  /// P4405: whether the prove and diagnose semantics are available
+  /// (-fcontracts-p4405); without it they resolve as ignore, and a
+  /// configuration naming one says so.  Set by ParseLangArgs.
+  bool ProvingSemanticsAvailable = true;
 
   /// P3595: a contract group is a string of identifiers joined by '.', e.g.
   /// "a.b.c" is a group with three subgroups.  A group's semantic is set with

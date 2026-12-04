@@ -89,6 +89,9 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   // P4298: the noexcept semantics.
   noexcept_observe = 6,
   noexcept_enforce = 7,
+  // P4405: the analysis semantics.
+  prove            = 8,
+  diagnose         = 9,
 };
 enum class detection_mode : unsigned char {
   unspecified          = 0,
