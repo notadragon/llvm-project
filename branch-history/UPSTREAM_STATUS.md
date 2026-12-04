@@ -5,11 +5,18 @@ PRs.  It describes what each PR is, where it comes from, whether it builds
 and passes on its own, and what is still owed before it can be posted.
 Nothing here has been posted; posting is the maintainer's decision.
 
-*Status as of 2026-12-03 (M6a): `contracts-p3850-working` at `3c2641bbeaa3`
-(plus this document and CLANG-617's update), generated `contracts-p3850` at
-`ed01e12607de` (S7 `38418de6d028`, S8 `e22b2698aebc`), base `upstream/main`
-`90d1fabfcc3f` (2026-11-23).  Generated SHAs change on every `generate`; the
-refs and entry ids below are the stable names.*
+*Status as of 2026-12-04 (M6b): `contracts-p3850-working` at the commit
+carrying this document (code identical to the installed `79151395545c`),
+generated `contracts-p3850` at `37054f8609d1` (S1 `db1b6875c871`, S8
+`3598b79db934`), base `upstream/main` `90d1fabfcc3f` (2026-11-23).
+Generated SHAs change on every `generate`; the refs and entry ids below are
+the stable names.  M6b's `--clang-full` per level (Contracts tests in
+brackets): S1 54,685 / 49,533 / 27 XFAIL / 0 fail (26), S2 54,765 / 49,608
+(83), S3 54,905 / 49,744 (210), S4 54,986 / 49,817 (283), S5 55,018 /
+49,849 (315), S6b 55,167 / 50,015 (481, none unsupported), S7 55,182 /
+50,030 (496), S8 55,231 / 50,079 (545), each 27 XFAIL and 0 fail.  S6a was
+not rebuilt: M6b changed only its entries' Rationales, and S5 and S6b
+around it are green.*
 
 ## How the PRs are produced
 
@@ -109,24 +116,38 @@ in the stack).
   libc++ now refers to; only x86_64 Linux's can be generated here.  The
   default handler's text is to be agreed with EricWF (E263), and the spec's
   4.5 vs 8.4 handler-symbol inconsistency raised (E267).
-* **S7, S8:** source comments in 1500/1600 cite `notadragon_wg21
-  DECISIONS.md` (E220, E222) and must be reworded for upstream.
-* **Test volume:** S4, S5 and S6b carry large generated matrix tests (about
-  23k, 16k and 26k test lines); trim to a representative set per PR before
-  posting.
-* **Harvested tests and review feedback:** test cases from the competing
-  upstreaming (#221139, #229978, `contracts_take2`) and EricWF's branch not
-  yet ported, and owed review-feedback items, are tracked in the program's
-  ledgers (outside this repository); each PR's description must also cover
-  the rationale items recorded there (e.g. why deduced-return
-  postconditions are rebuilt after deduction rather than late-parsed; the
-  default semantic; "never SFINAE on contract contents").
+* **Test volume (kept deliberately):** S4, S5 and S6b carry large
+  generated matrix tests (about 23k, 16k and 26k test lines).  They stay
+  (DECISIONS.md E272): the PR descriptions should say why -- thorough
+  coverage of the semantic x construct matrix, generated so that every
+  evaluation semantic meets every construct that can host a contract
+  assertion.
+* **Harvested tests and review feedback:** done (M6b): every test case of
+  the competing upstreaming (#221139, #229978, `contracts_take2`) and of
+  EricWF's branch that the program's ledgers marked for porting is a test
+  in the PR that owns it, and each owed review-feedback item has its test or
+  its text in the owning entry's Rationale (the deduced-return rebuild in
+  `1065`, the default semantic in `1090`, "never SFINAE on contract
+  contents" in `1080`, Itanium only in `1100`, cc1-only S1 in `1010` and
+  `1015`).  Left: EricWF's ABI-list lint (needs every platform's list, see
+  S6a above); the RFC topics are the maintainer's.
+* **Test comments:** source comments in the stack no longer cite this
+  fork's trackers or decision records, but many test files still do
+  (`CLANG-NNN`, `E2NN`, "GCC mirror" notes): reword them before posting,
+  changing no line count (several tests are line-number sensitive).
 * **Commit messages:** each entry's `## Rationale` becomes its commit
-  message; review them for upstream tone, and trim fork-internal
-  references from the PR text.
+  message; they no longer cite this fork's decision records or trackers
+  (M6b), but review them for upstream tone before posting.
 * **Open issues in the stack's area:** CLANG-935 (deferred), CLANG-966
-  (contract-specifier contents and TU-locality, no change for now); others
-  belong to later papers.
+  (contract-specifier contents and TU-locality, no change for now),
+  CLANG-967 (an internal-linkage constant in a predicate is a mismatch
+  across header units and global module fragments), CLANG-968 (function
+  templates' first declarations across partitions not compared), CLANG-971
+  (the bytecode interpreter reports a PCH variable's observed violation
+  again), CLANG-972 (an importer merges a contract lambda with the body
+  lambda of a separate definition in the same interface), CLANG-970 (stock: the bytecode interpreter does not end a base
+  subobject's lifetime), and the task CLANG-969 (`ASTStructuralEquivalence`
+  ignores contracts).  Others belong to later papers.
 
 ## Keeping this document current
 
