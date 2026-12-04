@@ -594,10 +594,10 @@ namespace cwg3088 { // cwg3088: partial
 // Keywords introduced in C++26
 
 #define contract_assert
-// FIXME-error@-1 {{keyword is hidden by macro definition}}
+// expected-error@-1 {{keyword is hidden by macro definition}}
 #undef contract_assert
 #define contract_assert()
-// FIXME-error@-1 {{keyword is hidden by macro definition}}
+// expected-error@-1 {{keyword is hidden by macro definition}}
 
 // Identifiers with special meaning introduced in C++26
 
