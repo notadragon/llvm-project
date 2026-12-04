@@ -2187,13 +2187,21 @@ void Parser::SkipMalformedDecl() {
 ///
 /// A function declared through a function type alias (`using ft = int(int);
 /// ft f post(r : r != 0);`) has a declarator with no function chunk, but it
-/// declares a function all the same ([dcl.decl.general]; notadragon_wg21
-/// DECISIONS.md E228.1), so its specifiers are cached as well.
+/// declares a function all the same ([dcl.decl.general]; P2900R14,
+/// "Function Type Aliases"), so its specifiers are cached as well.
+///
+/// While code completion is pending the specifiers are parsed eagerly too: the
+/// completion point may lie in a predicate that is never terminated (`pre(` at
+/// the end of the file), whose cached tokens would never be replayed, and the
+/// eager parse completes in the scope of the function's parameters all the
+/// same.
 void Parser::ParseOrCacheDeclaratorContracts(Declarator &D) {
   if (!getLangOpts().CPlusPlus ||
       !(D.isFunctionDeclarator() || declaresFunctionThroughTypedef(D)) ||
       D.getDeclSpec().getStorageClassSpec() == DeclSpec::SCS_typedef ||
-      !D.getLateParsedContracts().empty()) {
+      !D.getLateParsedContracts().empty() ||
+      (D.isFunctionDeclarator() && PP.isCodeCompletionEnabled() &&
+       !PP.isCodeCompletionReached())) {
     ParseContractSpecifierSequenceWithScope(D);
     return;
   }
