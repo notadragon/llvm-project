@@ -548,8 +548,18 @@ namespace {
     }
 
     ~ParamReferenceReplacerRAII() {
-      for (auto&& SavedLocal : SavedLocals) {
-        LocalDeclMap.insert({SavedLocal.first, SavedLocal.second});
+      for (auto &&SavedLocal : SavedLocals) {
+        // Assign, do not insert: addCopy redirected the parameter by
+        // overwriting its value in place, so the key is still present and
+        // DenseMap::insert would find it and do nothing -- leaving every
+        // parameter pointing at its coroutine-frame copy for the rest of the
+        // function, which is the opposite of what this RAII exists to undo.
+        //
+        // Nothing emitted after the body reads a parameter today, so the
+        // stale mapping is not yet observable; a later use from the
+        // epilogue would otherwise name the frame copy while code emitted
+        // before addCopy names the parameter.
+        LocalDeclMap.insert_or_assign(SavedLocal.first, SavedLocal.second);
       }
     }
   };
