@@ -1,11 +1,13 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -emit-pch -o %t.pch %s -verify=pch
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -include-pch %t.pch -fsyntax-only %s -verify=use
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -emit-pch -o %t.bc.pch %s -verify=pch -fexperimental-new-constant-interpreter
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -include-pch %t.bc.pch -fsyntax-only %s -verify=use -fexperimental-new-constant-interpreter
 
 // A contract violation observed in the initializer of a variable is reported
 // where the variable is defined.  Evaluating the initializer again for the
 // variable's value, after loading it from a precompiled header, reports
-// nothing.  (The bytecode interpreter reports the const and inline variables'
-// violations again, CLANG-971.)
+// nothing, in both evaluators: the bytecode interpreter evaluates the
+// initializer of a constant variable again to build its global.
 
 #ifndef HEADER
 #define HEADER

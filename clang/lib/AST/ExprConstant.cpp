@@ -6575,7 +6575,8 @@ private:
           Info.EvalStatus.Diag->append(P.Diags.begin(), P.Diags.end());
         continue;
       }
-      if (!firstReport(Reported, P.S, Outer.getBegin(), Context))
+      if (Info.EvalStatus.ContractViolationsReported ||
+          !firstReport(Reported, P.S, Outer.getBegin(), Context))
         continue;
       Info.report(Cond->getExprLoc(), diag::warn_constexpr_contract_failure)
           << !UserMsg.empty() << UserMsg << Cond->getSourceRange();

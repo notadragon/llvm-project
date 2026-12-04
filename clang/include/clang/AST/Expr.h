@@ -671,6 +671,12 @@ public:
     /// enclosing function immediate-escalating.
     bool ContractViolationFailed = false;
 
+    /// Set by the caller of an evaluation that repeats one whose contract
+    /// violations were reported already (a variable's initializer, evaluated
+    /// again where its value was stored, possibly in an AST file): the
+    /// observed violations are not reported again.
+    bool ContractViolationsReported = false;
+
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant
     /// expression).

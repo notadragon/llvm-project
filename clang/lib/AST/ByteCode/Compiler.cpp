@@ -9076,6 +9076,12 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
       // here -- we will create a global variable in any case, and that
       // will have the state of initializer evaluation attached.
       Expr::EvalResult Result;
+      // An initializer evaluated before, here or where the variable was read
+      // from an AST file, had its observed contract violations reported then.
+      if (const VarDecl *Def = VD->getInitializingDeclaration();
+          Def && Def->getEvaluatedStmt())
+        Result.ContractViolationsReported =
+            Def->getEvaluatedStmt()->WasEvaluated;
       (void)Init->EvaluateAsInitializer(Ctx.getASTContext(), VD, Result, true);
       return this->visitDeclRef(D, E);
     }
