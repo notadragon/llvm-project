@@ -8306,6 +8306,17 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   if (RenderCxxContracts)
     Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
 
+  // P4451's terminating contract assertions (-cc1 implies them in C++26).
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4451,
+                    options::OPT_fno_contracts_p4451);
+
+  // P3097's contract assertions on virtual functions (-cc1 implies them in
+  // C++29).
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
+                    options::OPT_fno_contracts_p3097);
+
   // On a C input the option rule reports and drops the C++-only options,
   // -fcontracts itself among them (C contracts are -fcontracts-p4299), and
   // the C per-paper options turn C contracts on.
@@ -8313,8 +8324,6 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   if (RenderCxxContracts) {
     RenderContractConfigurationArgs(Args, CmdArgs);
 
-    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3097,
-                    options::OPT_fno_contracts_p3097);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3098,
                     options::OPT_fno_contracts_p3098);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3099,
@@ -8325,8 +8334,6 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                     options::OPT_fno_contracts_p3400);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4283,
                     options::OPT_fno_contracts_p4283);
-    Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p4451,
-                    options::OPT_fno_contracts_p4451);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3850,
                     options::OPT_fno_contracts_p3850);
     Args.AddLastArg(CmdArgs, options::OPT_fcontracts_p3100,

@@ -1364,13 +1364,18 @@ The base forwarding of `-fcontracts` / `-fno-contracts` to `-cc1`,
 `1010-p2900-base-driver`'s; then the forwarding of
 `-fcontract-evaluation-semantic=` for C++ contracts,
 `1090-p2900-base-sema-constexpr`'s, the commit that introduces the option
-(DECISIONS.md E227.6), each followed by a blank line; then the rest of the
-contracts block of `ConstructJob` -- the option rule, the configuration
-and the per-paper flags -- `6900-cross-paper-options`'s; then the
-forwarding of `-fcontract-violation-information=`, which applies in every
-language and is `6995-contract-violation-information`'s.
+(DECISIONS.md E227.6), each followed by a blank line; then the forwarding
+of `-f[no-]contracts-p4451` and `-f[no-]contracts-p3097`, `1500-p4451`'s
+and `1600-p3097`'s, so each paper's option works from the driver in its
+own commit; then the rest of the contracts block of `ConstructJob` -- the
+option rule, the configuration and the other per-paper flags --
+`6900-cross-paper-options`'s; then the forwarding of
+`-fcontract-violation-information=`, which applies in every language and is
+`6995-contract-violation-information`'s.
 
 - +/^  \/\/ The translation unit's contract evaluation semantic\.$/
+- +/^  \/\/ P4451's terminating contract assertions \(-cc1 implies them in C\+\+26\)\.$/
+- +/^  \/\/ P3097's contract assertions on virtual functions \(-cc1 implies them in$/
 - +/^  \/\/ On a C input the option rule reports and drops the C\+\+-only options,$/
 - +/^  \/\/ -fcontract-violation-information= applies in every language and whatever$/
 

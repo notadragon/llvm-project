@@ -26,8 +26,11 @@ feature, and `InitPreprocessor.cpp` cuts nine ways, one per feature-test
 macro.  `Driver/ToolChains/Clang.cpp` does not.  Its contracts block decides
 whether contracts are enabled at all -- from the language standard, from
 `-fcontracts`, from the umbrella, and from any per-paper sub-flag -- and
-then forwards the resolved set to `-cc1`.  The papers are not separable
-there because reconciling them against each other IS what the block does.
+then forwards the resolved set to `-cc1` (all but P4451's and P3097's
+options, which the upstream stack needs working in their own commits, so
+those commits forward them in statements of their own).  The papers are not
+separable there because reconciling them against each other IS what the
+block does.
 
 The contracts option rule lives here too, for the same reason
 (`handleContractsOptionRule`, notadragon_wg21 DECISIONS.md E175-E179): it
@@ -56,14 +59,14 @@ them, take the driver's diagnostic count past the 400 IDs
 `DiagnosticIDs.h` reserves for it, so `DIAG_SIZE_DRIVER` grows to 500 here.
 
 ## Compile gap
-Every flag this block forwards -- the nine per-paper ones and the umbrella
+Every flag this block forwards -- the other per-paper ones and the umbrella
 from `2900-umbrella-option` -- is introduced by an earlier commit, so
 ordering it last means it needs no stubs.  Ordering it earlier would need
 each stubbed in turn, which is why it is last.  Those eleven commits are
 its `depends`, matching what GCC's `6900` records.
 
 ## Contents
-- clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @handleContractsOptionRule, @ConstructJob:2
+- clang/lib/Driver/ToolChains/Clang.cpp : /^static void RenderContractConfigurationArgs/, @handleContractsOptionRule, @ConstructJob:4
 - clang/include/clang/Basic/DiagnosticDriverKinds.td : #1:1
 - clang/include/clang/Basic/DiagnosticIDs.h : *
 - clang/test/Contracts/C/c-contract-options-no-effect-contracts-on.c : *
