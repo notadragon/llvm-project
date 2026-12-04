@@ -21,6 +21,7 @@
 #include "clang/AST/Attr.h"
 #include "clang/AST/CXXInheritance.h"
 #include "clang/AST/Decl.h"
+#include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclObjC.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/DynamicRecursiveASTVisitor.h"
@@ -2504,8 +2505,9 @@ Sema::BuildDeclRefExpr(ValueDecl *D, QualType Ty, ExprValueKind VK,
                        NestedNameSpecifierLoc NNS, NamedDecl *FoundD,
                        SourceLocation TemplateKWLoc,
                        const TemplateArgumentListInfo *TemplateArgs) {
-  bool RefersToCapturedVariable = isa<VarDecl, BindingDecl>(D) &&
-                                  NeedToCaptureVariable(D, NameInfo.getLoc());
+  bool RefersToCapturedVariable =
+      isa<VarDecl, BindingDecl, ContractResultBindingDecl>(D) &&
+      NeedToCaptureVariable(D, NameInfo.getLoc());
 
   DeclRefExpr *E = DeclRefExpr::Create(
       Context, NNS, TemplateKWLoc, D, RefersToCapturedVariable, NameInfo, Ty,
@@ -3688,6 +3690,9 @@ ExprResult Sema::BuildDeclarationNameExpr(
     valueKind = VK_PRValue;
     break;
   }
+
+  if (getContractConstification(VD) == CC_ApplyConst)
+    type = type.withConst();
 
   auto *E =
       BuildDeclRefExpr(VD, type, valueKind, NameInfo, &SS, FoundD,
@@ -14722,6 +14727,13 @@ static bool CheckForModifiableLvalue(Expr *E, SourceLocation Loc, Sema &S) {
     // Use a specialized diagnostic when we're assigning to an object
     // from an enclosing function or block.
     if (NonConstCaptureKind NCCK = isReferenceToNonConstCapture(S, E)) {
+      if (NCCK == NCCK_Contract) {
+        S.Diag(Loc, diag::err_contract_lambda_decl_ref_not_modifiable_lvalue)
+            << isCopyCapturedInInnermostLambda(S, E) << E->getSourceRange()
+            << (Loc != OrigLoc ? SourceRange(OrigLoc, OrigLoc)
+                               : SourceRange());
+        return true;
+      }
       if (NCCK == NCCK_Block)
         DiagID = diag::err_block_decl_ref_not_modifiable_lvalue;
       else
@@ -15557,7 +15569,7 @@ QualType Sema::CheckAddressOfOperand(ExprResult &OrigOp, SourceLocation OpLoc) {
       }
     } else if (!isa<FunctionDecl, TemplateParamObjectDecl,
                     NonTypeTemplateParmDecl, BindingDecl, MSGuidDecl,
-                    UnnamedGlobalConstantDecl>(dcl))
+                    UnnamedGlobalConstantDecl, ContractResultBindingDecl>(dcl))
       llvm_unreachable("Unknown/unexpected decl type");
   }
 
@@ -17953,7 +17965,7 @@ ExprResult Sema::ActOnSourceLocExpr(SourceLocIdentKind Kind,
   case SourceLocIdentKind::Column:
     ResultTy = Context.UnsignedIntTy;
     break;
-  case SourceLocIdentKind::SourceLocStruct:
+  case SourceLocIdentKind::SourceLocStruct: {
     if (!StdSourceLocationImplDecl) {
       StdSourceLocationImplDecl =
           LookupStdSourceLocationImpl(*this, BuiltinLoc);
@@ -19459,6 +19471,13 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
       (OdrUse == OdrUseContext::Used ||
        (NeededForConstantEvaluation && !Func->isPureVirtual()));
 
+  // [dcl.contract.func]: a function's contract assertions are needed when it
+  // is odr-used, not only when it is defined; see
+  // InstantiateFunctionContractsOnUse.
+  bool ContractsNeeded = OdrUse == OdrUseContext::Used;
+  if (ContractsNeeded)
+    InstantiateFunctionContractsOnUse(Loc, Func);
+
   // C++14 [temp.expl.spec]p6:
   //   If a template [...] is explicitly specialized then that specialization
   //   shall be declared before the first use of that specialization that would
@@ -19679,6 +19698,17 @@ void Sema::MarkFunctionReferenced(SourceLocation Loc, FunctionDecl *Func,
 static void
 MarkVarDeclODRUsed(ValueDecl *V, SourceLocation Loc, Sema &SemaRef,
                    const unsigned *const FunctionScopeIndexToStopAt = nullptr) {
+  // A result name has no underlying variable: capture it and nothing else.
+  if (isa<ContractResultBindingDecl>(V)) {
+    QualType CaptureType, DeclRefType;
+    SemaRef.tryCaptureVariable(V, Loc, TryCaptureKind::Implicit,
+                               /*EllipsisLoc*/ SourceLocation(),
+                               /*BuildAndDiagnose*/ true, CaptureType,
+                               DeclRefType, FunctionScopeIndexToStopAt);
+    V->markUsed(SemaRef.Context);
+    return;
+  }
+
   // Keep track of used but undefined variables.
   // FIXME: We shouldn't suppress this warning for static data members.
   VarDecl *Var = V->getPotentiallyDecomposedVarDecl();
@@ -19768,10 +19798,21 @@ static void diagnoseUncapturableValueReferenceOrBinding(Sema &S,
 
   //  If the parameter still belongs to the translation unit, then
   //  we're actually just using one parameter in the declaration of
-  //  the next.
-  if (isa<ParmVarDecl>(var) &&
-      isa<TranslationUnitDecl>(VarDC))
-    return;
+  //  the next -- unless the use is from a local class's member function in a
+  //  contract assertion, which is parsed off the declarator before the
+  //  parameters are reparented: that use is as ill-formed as anywhere.
+  if (isa<ParmVarDecl>(var) && isa<TranslationUnitDecl>(VarDC)) {
+    bool FromLocalClass = false;
+    if (S.getFirstEnclosingContractScopeForContext(S.CurContext))
+      for (const DeclContext *DC = S.CurContext; DC; DC = DC->getParent())
+        if (const auto *RD = dyn_cast<CXXRecordDecl>(DC);
+            RD && !RD->isLambda() && RD->isLocalClass()) {
+          FromLocalClass = true;
+          break;
+        }
+    if (!FromLocalClass)
+      return;
+  }
 
   // For C code, don't diagnose about capture if we're not actually in code
   // right now; it's impossible to write a non-constant expression outside of
@@ -19833,6 +19874,9 @@ static bool isVariableAlreadyCapturedInScopeInfo(CapturingScopeInfo *CSI,
         !(isa<CapturedRegionScopeInfo>(CSI) &&
           cast<CapturedRegionScopeInfo>(CSI)->CapRegionKind == CR_OpenMP))
       DeclRefType.addConst();
+    if (Cap.isCapturedAcrossContract()) {
+      DeclRefType.addConst();
+    }
     return true;
   }
   return false;
