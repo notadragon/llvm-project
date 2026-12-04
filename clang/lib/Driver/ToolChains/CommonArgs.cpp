@@ -1058,6 +1058,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
           {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
           // P4283
           {options::OPT_fcontracts_p4283, options::OPT_fno_contracts_p4283},
+          // P4298
+          {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
           // P4451
           {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
       };

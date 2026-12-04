@@ -193,6 +193,9 @@ void dispatch(const __cxa_contract_data_block* chain, uint8_t semantic) {
   call_handler(violation);
   if (semantic == CXA_ES_ENFORCE)
     std::abort();
+  // P4298: so does noexcept_enforce.
+  if (semantic == CXA_ES_NOEXCEPT_ENFORCE)
+    std::abort();
 }
 
 // Dispatch under the noexcept barrier: a handler that exits via an exception
@@ -360,6 +363,29 @@ CONTRACT_VIOLATION_ENTRY_POINTS(post, CXA_AK_POST)
 CONTRACT_VIOLATION_ENTRY_POINTS(assert, CXA_AK_ASSERT)
 // P3098: a postcondition's captures.
 CONTRACT_VIOLATION_ENTRY_POINTS(post_capture, CXA_AK_POST_CAPTURE)
+// P4298: the noexcept semantics' entry points, which are all noexcept.
+#define CONTRACT_VIOLATION_NOEXCEPT_OBSERVE_ENTRY_POINT(name, kind, mode)                                              \
+  extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name##_noexcept(void* data) noexcept {      \
+    dispatch_with_override<true>(data, kind, CXA_ES_NOEXCEPT_OBSERVE, mode);                                           \
+  }
+
+#define CONTRACT_VIOLATION_NOEXCEPT_ENFORCE_ENTRY_POINT(name, kind, mode)                                              \
+  extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name##_noexcept(void* data)    \
+      noexcept {                                                                                                       \
+    dispatch_with_override<true>(data, kind, CXA_ES_NOEXCEPT_ENFORCE, mode);                                           \
+    __builtin_unreachable();                                                                                           \
+  }
+
+#define CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(name, kind)                                                  \
+  CONTRACT_VIOLATION_NOEXCEPT_OBSERVE_ENTRY_POINT(name##_noexcept_observe_pf, kind, CXA_DM_PREDICATE_FALSE)            \
+  CONTRACT_VIOLATION_NOEXCEPT_OBSERVE_ENTRY_POINT(name##_noexcept_observe_ex, kind, CXA_DM_EVALUATION_EXCEPTION)       \
+  CONTRACT_VIOLATION_NOEXCEPT_ENFORCE_ENTRY_POINT(name##_noexcept_enforce_pf, kind, CXA_DM_PREDICATE_FALSE)            \
+  CONTRACT_VIOLATION_NOEXCEPT_ENFORCE_ENTRY_POINT(name##_noexcept_enforce_ex, kind, CXA_DM_EVALUATION_EXCEPTION)
+
+CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(pre, CXA_AK_PRE)
+CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post, CXA_AK_POST)
+CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(assert, CXA_AK_ASSERT)
+CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post_capture, CXA_AK_POST_CAPTURE)
 // P3290: the data block of a violation reported through the C API, and of the
 // C runtime's check helpers: libcontracts' c_api.c builds the same one, and
 // libc++'s manual-violation API one with the same fields.

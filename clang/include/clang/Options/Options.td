@@ -1834,11 +1834,13 @@ def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-seman
   HelpText<"Specify contract evaluation semantic. The default value is 'enforce'.">,
   Values<!interleave([
     "ignore", "enforce", "observe", "quick_enforce",
+    "noexcept_enforce", "noexcept_observe",
   ], ",")>,
   Visibility<[ClangOption, CC1Option]>,
   NormalizedValuesScope<"LangOptions::ContractEvaluationSemantic">,
   NormalizedValues<[
     "Ignore", "Enforce", "Observe", "QuickEnforce",
+    "NoexceptEnforce", "NoexceptObserve",
   ]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
@@ -1906,6 +1908,12 @@ defm contracts_p3850 : BoolFOption<"contracts-p3850",
   LangOpts<"ContractsP3850">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable all P3850 contract extensions for C++29 (implies -fcontracts-p3097, -fcontracts-p3098, -fcontracts-p3099, -fcontracts-p3100, -fcontracts-p3290, -fcontracts-p3400, -fcontracts-p4283, -fcontracts-p4298, -fcontracts-p4301, -fcontracts-p4405, -fcontracts-p4451; in C, -fcontracts-p3100, -fcontracts-p4298, -fcontracts-p4405)">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
+defm contracts_p4298 : BoolFOption<"contracts-p4298",
+  LangOpts<"ContractsP4298">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Enable P4298 noexcept_enforce and noexcept_observe evaluation semantics">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contract_bypass_rethrowing_local_handler :

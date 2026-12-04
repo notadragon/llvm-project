@@ -85,6 +85,9 @@ enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ {
   CXA_ES_OBSERVE       = 0x02,
   CXA_ES_ENFORCE       = 0x03,
   CXA_ES_QUICK_ENFORCE = 0x04,
+  // P4298: the noexcept semantics.
+  CXA_ES_NOEXCEPT_OBSERVE = 0x06,
+  CXA_ES_NOEXCEPT_ENFORCE = 0x07,
 }; // __cxa_evaluation_semantic_t
 
 enum __cxa_detection_mode_t : __UINT8_TYPE__ {
@@ -234,6 +237,20 @@ _LIBCPP_CONTRACTS_ENTRY_POINTS(post)
 _LIBCPP_CONTRACTS_ENTRY_POINTS(assert)
 // P3098: a postcondition's captures.
 _LIBCPP_CONTRACTS_ENTRY_POINTS(post_capture)
+// P4298: the noexcept semantics' entry points, which are all noexcept.
+#define _LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(__kind)                                                     \
+  _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##__kind##_noexcept_observe_pf_noexcept(               \
+      void*) noexcept;                                                                                               \
+  _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##__kind##_noexcept_observe_ex_noexcept(               \
+      void*) noexcept;                                                                                               \
+  [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##__kind##_noexcept_enforce_pf_noexcept(  \
+      void*) noexcept;                                                                                               \
+  [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##__kind##_noexcept_enforce_ex_noexcept(  \
+      void*) noexcept;
+_LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(pre)
+_LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post)
+_LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(assert)
+_LIBCPP_CONTRACTS_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post_capture)
 } // extern "C"
 
 #endif // _LIBCPP_CONTRACTS_ABI_H

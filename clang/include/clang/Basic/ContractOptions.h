@@ -123,6 +123,8 @@ enum class ContractEvaluationSemantic {
   Observe = 2,
   Enforce = 3,
   QuickEnforce = 4,
+  NoexceptObserve = 6, // P4298
+  NoexceptEnforce = 7, // P4298
   /// Not a semantic: one past the last one.
   End
 };
@@ -162,6 +164,11 @@ inline constexpr unsigned AllContractSemanticsMask =
 /// the standard four adds its bit here.
 constexpr unsigned allValidContractSemanticsMask() {
   unsigned Mask = AllContractSemanticsMask;
+  // P4298: noexcept_enforce and noexcept_observe.
+  Mask |= (1u << static_cast<unsigned>(
+               ContractEvaluationSemantic::NoexceptEnforce)) |
+          (1u << static_cast<unsigned>(
+               ContractEvaluationSemantic::NoexceptObserve));
   return Mask;
 }
 inline constexpr unsigned AllValidContractSemanticsMask =
@@ -206,6 +213,9 @@ constexpr bool isNonCheckingContractSemantic(ContractEvaluationSemantic S) {
 constexpr bool isObservingContractSemantic(ContractEvaluationSemantic S) {
   if (S == ContractEvaluationSemantic::Observe)
     return true;
+  // P4298: noexcept_observe, through a noexcept entry point.
+  if (S == ContractEvaluationSemantic::NoexceptObserve)
+    return true;
   return false;
 }
 
@@ -215,6 +225,20 @@ constexpr bool isObservingContractSemantic(ContractEvaluationSemantic S) {
 /// handler.)
 constexpr bool isEnforcingContractSemantic(ContractEvaluationSemantic S) {
   if (S == ContractEvaluationSemantic::Enforce)
+    return true;
+  // P4298: noexcept_enforce, through a noexcept entry point.
+  if (S == ContractEvaluationSemantic::NoexceptEnforce)
+    return true;
+  return false;
+}
+
+/// Whether an evaluation with semantic \p S calls the violation handler
+/// through a noexcept entry point, so that an exception from the handler
+/// terminates the program.  None of the standard semantics does.
+constexpr bool isNoexceptContractSemantic(ContractEvaluationSemantic S) {
+  // P4298: noexcept_enforce and noexcept_observe.
+  if (S == ContractEvaluationSemantic::NoexceptEnforce ||
+      S == ContractEvaluationSemantic::NoexceptObserve)
     return true;
   return false;
 }
@@ -233,6 +257,10 @@ inline bool contractSemanticFromName(StringRef Name,
     Out = ContractEvaluationSemantic::Enforce;
   else if (Name == "quick_enforce")
     Out = ContractEvaluationSemantic::QuickEnforce;
+  else if (Name == "noexcept_enforce")
+    Out = ContractEvaluationSemantic::NoexceptEnforce;
+  else if (Name == "noexcept_observe")
+    Out = ContractEvaluationSemantic::NoexceptObserve;
   else
     return false;
   return true;
@@ -251,6 +279,10 @@ inline StringRef contractSemanticName(ContractEvaluationSemantic Semantic) {
     return "enforce";
   case ContractEvaluationSemantic::QuickEnforce:
     return "quick_enforce";
+  case ContractEvaluationSemantic::NoexceptEnforce:
+    return "noexcept_enforce";
+  case ContractEvaluationSemantic::NoexceptObserve:
+    return "noexcept_observe";
   case ContractEvaluationSemantic::End:
     break;
   }
@@ -411,6 +443,11 @@ public:
   /// it: an assertion's semantic is resolved from it once and stored.
   ContractEvaluationSemantic DefaultSemantic =
       ContractEvaluationSemantic::Enforce;
+
+  /// P4298: whether the noexcept semantics are available (-fcontracts-p4298);
+  /// without it they are downgraded, and a configuration naming one says so.
+  /// Set by ParseLangArgs.
+  bool NoexceptSemanticsAvailable = true;
 
   /// P3595: a contract group is a string of identifiers joined by '.', e.g.
   /// "a.b.c" is a group with three subgroups.  A group's semantic is set with

@@ -30,6 +30,8 @@ namespace std::contracts {
 #include <version>
 // P3290: the manual-violation interface.
 #include <__utility/unreachable.h>
+// P4298: its nothrow_t overloads.
+#include <__new/nothrow_t.h>
 // P3400: evaluation_semantic_set, and identification_label, spelled with
 // ranges::range and string_view, as P3400 spells it; a combined label's
 // group_names is a forward range of string_views.
@@ -84,6 +86,9 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   observe          = 2,
   enforce          = 3,
   quick_enforce    = 4,
+  // P4298: the noexcept semantics.
+  noexcept_observe = 6,
+  noexcept_enforce = 7,
 };
 enum class detection_mode : unsigned char {
   unspecified          = 0,
@@ -260,6 +265,9 @@ public:
   }
 
   _LIBCPP_HIDE_FROM_ABI bool is_terminating() const noexcept {
+    // P4298: noexcept_enforce terminates too.
+    if (semantic() == evaluation_semantic::noexcept_enforce)
+      return true;
     return semantic() == evaluation_semantic::enforce || semantic() == evaluation_semantic::quick_enforce;
   }
 
@@ -277,6 +285,21 @@ private:
   const __cxxabiv1::__cxa_contract_data_block* __chain_;
 };
 _LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS
+
+// P3400 (P4298): classifies the evaluation semantics that never propagate an
+// exception out of contract-violation handling.  A free function (not a
+// contract_violation member, unlike is_terminating above) because it
+// classifies a bare evaluation_semantic value rather than a violation that
+// has already occurred.  Placed unconditionally alongside the base contracts
+// API, matching is_terminating -- the classification is a static property of
+// the enumerators, usable regardless of whether P3400 labels are in use.
+_LIBCPP_HIDE_FROM_ABI inline constexpr bool is_nonthrowing(evaluation_semantic __s) noexcept {
+  return __s == evaluation_semantic::ignore || __s == evaluation_semantic::quick_enforce ||
+         __s == evaluation_semantic::assume || __s == evaluation_semantic::noexcept_enforce ||
+         __s == evaluation_semantic::noexcept_observe ||
+         // P4405: no run-time effect, so nothing to throw.
+         __s == evaluation_semantic::prove || __s == evaluation_semantic::diagnose;
+}
 
 _LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS
 _LIBCPP_EXPORTED_FROM_ABI void invoke_default_contract_violation_handler(const contract_violation&) noexcept;
@@ -882,6 +905,64 @@ _LIBCPP_HIDE_FROM_ABI inline void handle_observed_contract_violation(
   __builtin_trap();
   __libcpp_unreachable();
 }
+
+// P4298: the nothrow_t overloads report the *noexcept* evaluation semantics
+// only when the calling translation unit was compiled with -fcontracts-p4298
+// (which predefines __cpp_contracts_nonthrowing_semantics).  To make this a
+// per-caller-TU decision without an ODR violation, the P4298 variants live in
+// the inline namespace std::contracts::__p4298: a caller with the flag binds
+// std::contracts::handle_*_contract_violation (via the inline namespace) to
+// the distinct mangled symbol std::contracts::__p4298::handle_*_contract_
+// violation (reporting noexcept_enforce/noexcept_observe), while a caller
+// without the flag binds the plain std::contracts symbol (reporting
+// enforce/observe).  Because a given TU compiles exactly one of the two
+// variants (the macro selects both the namespace and the reported semantic),
+// each mangled name has exactly one definition across all TUs -- so a
+// mixed-flag program is well-formed and a non-inlined call lands on the
+// symbol matching the caller's own flag.
+#    ifdef __cpp_contracts_nonthrowing_semantics
+inline namespace __p4298 {
+#    endif
+
+_LIBCPP_HIDE_FROM_ABI inline void handle_observed_contract_violation(
+    nothrow_t, const char* __comment, const std::source_location& __loc = _LIBCPP_CONTRACTS_DEFAULT_LOCATION) noexcept {
+  __handle_manual_contract_violation(
+      assertion_kind::manual,
+#    ifdef __cpp_contracts_nonthrowing_semantics
+      evaluation_semantic::noexcept_observe,
+#    else
+      evaluation_semantic::observe,
+#    endif
+      detection_mode::unspecified,
+      __comment,
+      __loc,
+      /*__can_throw=*/false);
+}
+
+[[noreturn]] _LIBCPP_HIDE_FROM_ABI inline void handle_enforced_contract_violation(
+    std::nothrow_t,
+    const char* __comment,
+    const std::source_location& __loc = _LIBCPP_CONTRACTS_DEFAULT_LOCATION) noexcept {
+  __handle_manual_contract_violation(
+      assertion_kind::manual,
+#    ifdef __cpp_contracts_nonthrowing_semantics
+      evaluation_semantic::noexcept_enforce,
+#    else
+      evaluation_semantic::enforce,
+#    endif
+      detection_mode::unspecified,
+      __comment,
+      __loc,
+      /*__can_throw=*/false);
+  // An enforced violation whose handler returns terminates; do so here too
+  // rather than assume the runtime did, so a [[noreturn]] function never
+  // returns.
+  __builtin_abort();
+}
+
+#    ifdef __cpp_contracts_nonthrowing_semantics
+} // inline namespace __p4298
+#    endif
 
 } // namespace contracts (the manual-violation interface)
 _LIBCPP_END_NAMESPACE_STD
