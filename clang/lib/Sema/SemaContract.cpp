@@ -2420,6 +2420,273 @@ QualType Sema::adjustCXXThisTypeForContracts(QualType QT) {
   return Context.getPointerType(QT->getPointeeType().withConst());
 }
 
+namespace {
+struct CaptureUsage {
+  clang::LambdaCapture Capture;
+  const ContractStmt *UsedInContract = nullptr;
+  const Expr *UsageExpr = nullptr;
+  SourceLocation UsageLoc = SourceLocation();
+
+  CaptureUsage(clang::LambdaCapture Capture) : Capture(Capture) {}
+};
+
+/// Diagnoses a lambda's implicit captures that are odr-used only in contract
+/// assertions (its own contracts or a contract_assert in its body), which
+/// [expr.prim.lambda.capture] makes ill-formed.  Run once the lambda is
+/// complete, since only then is it known whether a capture is used elsewhere.
+struct LambdaCaptureChecker : RecursiveASTVisitor<LambdaCaptureChecker> {
+  Sema &Actions;
+  const LambdaExpr *const CurLambda = nullptr;
+  const ContractStmt *CurContract = nullptr;
+
+  // Note: The value `nullptr` is used to denote a capture of CXXThis.
+  DenseMap<const ValueDecl *, CaptureUsage> Captures;
+
+  // The entities the lambda captures explicitly, and those it names outside
+  // its contract assertions without odr-using them (see VisitDeclRefExpr).
+  DenseSet<const ValueDecl *> ExplicitCaptures;
+  DenseSet<const ValueDecl *> NamedOutsideContracts;
+
+  // Within an unevaluated operand, where `this` is not odr-used and so
+  // captures nothing.  A DeclRefExpr or MemberExpr says so
+  // itself (NOUR_Unevaluated); a CXXThisExpr does not.
+  unsigned UnevaluatedDepth = 0;
+
+  void observeUsage(const ValueDecl *VD, const Expr *E, SourceLocation Loc) {
+    if (auto Pos = Captures.find(VD); Pos != Captures.end()) {
+      if (!CurContract)
+        Captures.erase(VD);
+      else {
+        auto &Usage = Pos->second;
+        if (Usage.UsageExpr == nullptr ||
+            (isa<LambdaExpr>(Usage.UsageExpr) && !isa<LambdaExpr>(E))) {
+          Usage.UsedInContract = CurContract;
+          Usage.UsageExpr = E;
+          Usage.UsageLoc = Loc;
+        }
+      }
+    }
+  }
+
+private:
+  LambdaCaptureChecker(Sema &S, LambdaExpr *LE) : Actions(S), CurLambda(LE) {
+    Init();
+  }
+
+  void Run() {
+    // Traverse the lambdas function-level contracts and body to find the bad
+    // captures.
+    FunctionDecl *FD = CurLambda->getCallOperator();
+    assert(FD->getBody() && "a lambda is checked once its body is parsed");
+    if (FD->hasContracts())
+      TraverseDecl(FD->getContracts());
+    TraverseStmt(CurLambda->getBody());
+
+    // Finally, diagnose any captures that still remain, since they do not have
+    // any non-contract usages.
+    for (auto &[Var, Bad] : Captures) {
+      // We likely didn't see the usage because there was a intervening lambda
+      // that captured by copy.
+      if (Bad.UsedInContract == nullptr)
+        continue;
+      bool CapturesThis = Bad.Capture.capturesThis();
+      auto *ND = cast_if_present<NamedDecl>(Var);
+      Actions.Diag(CurLambda->getCaptureDefaultLoc(),
+                   diag::err_contract_lambda_implicit_capture_only)
+          << (int)CapturesThis << ND;
+      SourceLocation UsageLoc = Bad.UsageLoc;
+      Actions.Diag(UsageLoc, diag::note_contract_lambda_implicit_capture_usage)
+          << (int)CapturesThis << ND;
+      if (Bad.UsedInContract)
+        Actions.Diag(Bad.UsedInContract->getBeginLoc(),
+                     diag::note_contract_context);
+
+      // Reaching here means the lambda has a capture-default (the capture is
+      // implicit), so its introducer is never empty and the entity can always
+      // be appended to the list as ", x" just inside the ']'.
+      std::string Insertion =
+          CapturesThis ? std::string(", this") : (", " + ND->getNameAsString());
+      Actions.Diag(CurLambda->getIntroducerRange().getEnd(),
+                   diag::note_contract_lambda_implicit_capture_explicit)
+          << (int)CapturesThis << ND
+          << FixItHint::CreateInsertion(
+                 CurLambda->getIntroducerRange().getEnd(), Insertion);
+    }
+  }
+
+  void Init() {
+    // Collect all of the implicit captures of the lambda.
+    // If the lambda capture hasn't been removed after traversing the tree then
+    // that lambda capture is bad, and must be diagnosed as only being used
+    // inside of a contract.
+    for (auto C : CurLambda->captures()) {
+      if (C.capturesThis() && C.isImplicit())
+        Captures.insert({nullptr, {C}});
+      if (!C.capturesVariable())
+        continue;
+      if (C.isExplicit()) {
+        ExplicitCaptures.insert(C.getCapturedVar());
+        continue;
+      }
+      Captures.insert({C.getCapturedVar(), {C}});
+    }
+  }
+
+public:
+  bool shouldVisitLambdaBody() const { return false; }
+
+  bool TraverseContractStmt(ContractStmt *CS) {
+    assert(CS->getCond() && "a contract has a predicate");
+    const ContractStmt *Prev = CurContract;
+    CurContract = CS;
+    TraverseStmt(CS->getCond());
+    CurContract = Prev;
+    return true;
+  }
+
+  bool TraverseLambdaCapture(LambdaExpr *LE, const LambdaCapture *C,
+                             Expr *Init) {
+    return true;
+  }
+
+  bool TraverseLambdaExpr(LambdaExpr *LE) {
+    assert(LE != CurLambda && "Revisiting the root lambda?");
+    // Iterate over the captures of the nested lambda, and mark any of our
+    // captures as having been seen outside of a contract. This assumes that the
+    // inner lambda has a valid usage of the capture. If it doesn't, we'll
+    // diagnose that separately.
+    for (auto C : LE->captures()) {
+      // A capture of a VLA's type carries the array's bound, which names no
+      // entity: the array itself, and any variable the bound uses, are
+      // captured as variables wherever they are named.  So it takes no part
+      // in the rule, here or among the captures Init collects.
+      if (C.capturesVLAType())
+        continue;
+
+      assert((C.capturesThis() || C.capturesVariable()) &&
+             "the remaining captures are of this or a variable");
+      observeUsage(C.capturesThis() ? nullptr : C.getCapturedVar(), LE,
+                   C.getLocation());
+    }
+    return true;
+  }
+
+  bool VisitDeclRefExpr(DeclRefExpr *E) {
+    auto *VD = dyn_cast<ValueDecl>(E->getDecl());
+    if (!VD || E->isNonOdrUse() == NOUR_Unevaluated)
+      return true;
+    // [expr.prim.lambda.capture]: an entity potentially referenced in a
+    // potentially-evaluated expression is implicitly captured by a lambda
+    // with a capture-default, odr-use or not -- a constant named without an
+    // odr-use too, though Clang forms no capture for it.  Named only in
+    // contract assertions, it is captured only for them, which is
+    // ill-formed as for any other capture.  The body is visited without
+    // nested lambdas, so a reference to an enclosing variable here is one this
+    // lambda captures.
+    // Judged on instantiation in a template, where whether the reference is
+    // an odr-use can depend on the arguments.
+    if (E->isNonOdrUse() != NOUR_None && E->refersToEnclosingVariableOrCapture() &&
+        CurLambda->getCaptureDefault() != LCD_None &&
+        !CurLambda->getLambdaClass()->isDependentContext() &&
+        !ExplicitCaptures.count(VD) && !Captures.count(VD)) {
+      if (!CurContract)
+        NamedOutsideContracts.insert(VD);
+      else if (!NamedOutsideContracts.count(VD))
+        Captures.insert({VD, {LambdaCapture(E->getExprLoc(),
+                                            /*Implicit=*/true, LCK_ByCopy,
+                                            VD)}});
+    }
+    observeUsage(VD, E, E->getExprLoc());
+    return true;
+  }
+
+  bool VisitMemberExpr(MemberExpr *E) {
+    if (E->isNonOdrUse() != NOUR_Unevaluated)
+      observeUsage(nullptr, E, E->getExprLoc());
+    return true;
+  }
+
+  bool VisitCXXThisExpr(CXXThisExpr *E) {
+    if (!UnevaluatedDepth)
+      observeUsage(nullptr, E, E->getExprLoc());
+    return true;
+  }
+
+  // The unevaluated operands ([expr.context]).
+  template <typename Fn> bool unevaluated(Fn F) {
+    ++UnevaluatedDepth;
+    bool Result = F();
+    --UnevaluatedDepth;
+    return Result;
+  }
+  bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *E) {
+    return unevaluated([&] {
+      return RecursiveASTVisitor::TraverseUnaryExprOrTypeTraitExpr(E);
+    });
+  }
+  bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *E) {
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseCXXNoexceptExpr(E); });
+  }
+  bool TraverseCXXTypeidExpr(CXXTypeidExpr *E) {
+    if (E->isPotentiallyEvaluated())
+      return RecursiveASTVisitor::TraverseCXXTypeidExpr(E);
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseCXXTypeidExpr(E); });
+  }
+  bool TraverseRequiresExpr(RequiresExpr *E) {
+    return unevaluated(
+        [&] { return RecursiveASTVisitor::TraverseRequiresExpr(E); });
+  }
+  bool TraverseDecltypeTypeLoc(DecltypeTypeLoc TL, bool TraverseQualifier) {
+    return unevaluated([&] {
+      return RecursiveASTVisitor::TraverseDecltypeTypeLoc(TL,
+                                                          TraverseQualifier);
+    });
+  }
+
+public:
+  static void Check(Sema &Actions, LambdaExpr *LE) {
+    LambdaCaptureChecker Checker(Actions, LE);
+    Checker.Run();
+  }
+};
+
+} // namespace
+
+void Sema::CheckLambdaCapturesForContracts(LambdaExpr *LE) {
+  // Like the other contract hooks called from outside this file, decide here,
+  // and cheaply, that there is nothing to do: without contracts there is no
+  // contract assertion for a capture to be used in.
+  if (!getLangOpts().Contracts)
+    return;
+  LambdaCaptureChecker::Check(*this, LE);
+}
+
+bool Sema::isInPredicateWithUndeducedResultName(const Scope *S) const {
+  // A by-copy capture of such a result name would give a non-dependent
+  // closure type a member of undeduced type, and a generic
+  // lambda's call would be instantiated with it.  Every lambda in
+  // the predicate is made dependent, whether or not it names the result
+  // name: which it does is known only once the lambda is complete.
+  for (; S; S = S->getParent()) {
+    if (!S->isContractAssertScope())
+      continue;
+    for (const Decl *D : S->decls())
+      if (const auto *RND = dyn_cast<ContractResultBindingDecl>(D);
+          RND && RND->hasInventedPlaceholderType())
+        return true;
+  }
+  return false;
+}
+
+bool Sema::isSubstitutingPredicateWithUndeducedResultName() const {
+  // Lambdas in the predicate, at any depth, are transformed while the
+  // postcondition's own contract scope is the innermost one.
+  return !ContractScopeStack.empty() &&
+         ContractScopeStack.back().UndeducedResultName;
+}
+
 bool Sema::isDirectlyInContractPredicate() const {
   auto *CR = getCurrentContractEntry();
   if (!CR)
