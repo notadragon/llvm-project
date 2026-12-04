@@ -119,6 +119,7 @@ LANGOPT(CoroAlignedAllocation, 1, 0, NotCompatible, "prefer Aligned Allocation a
 LANGOPT(Contracts         , 1, 0, NotCompatible, "C++2c contracts")
 LANGOPT(ContractsP3097    , 1, 0, NotCompatible, "P3097 contract assertions on virtual functions")
 LANGOPT(ContractsP4451    , 1, 0, NotCompatible, "P4451 terminating contract assertions")
+LANGOPT(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C++29")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")
 LANGOPT(ExperimentalLibrary, 1, 0, NotCompatible, "enable unstable and experimental library features")
 
