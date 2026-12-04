@@ -259,6 +259,20 @@ public:
     return __p ? *__p : nullptr;
   }
 
+#  if defined(__cpp_lib_contracts_report) || defined(_LIBCPP_BUILDING_LIBRARY)
+  // P4301: finds the CXA_FIELD_REPORT populator (if any) and invokes it on
+  // demand.  Returns nullptr when no report field is present -- the common
+  // case for ordinary contract violations -- so the populator is never called
+  // unless a caller actually asks for the report.  noexcept: rendering the
+  // ASan/UBSan diagnostic on demand may allocate (and a populator could
+  // throw), so the definition guards the call in a try/catch and returns the
+  // static-storage literal "Error generating report" if it throws.  Defined
+  // out of line in the library (contracts_abi.cpp) rather than inline like the
+  // other accessors, so it carries _LIBCPP_EXPORTED_FROM_ABI to be visible
+  // across translation units.
+  _LIBCPP_EXPORTED_FROM_ABI const char* report() const noexcept;
+#  endif
+
   _LIBCPP_HIDE_FROM_ABI std::source_location location() const noexcept {
     using namespace __cxxabiv1;
     auto __p = __cxa_find_field_ptr<__cxa_source_location>(__chain_, CXA_FIELD_SOURCE_LOCATION);

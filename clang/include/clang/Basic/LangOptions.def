@@ -135,6 +135,7 @@ LANGOPT(ContractsProveOverride, 1, 0, NotCompatible, "D4405 proving strategy: ov
 LANGOPT(ContractsProveCalleePremises, 1, 0, NotCompatible, "D4405 proving strategy: callee premise copies")
 VALUE_LANGOPT(ContractsProveOptimize, 2, 2, Benign, "D4405 proof optimization level, 0-3")
 LANGOPT(ContractAnalysisSkipDeadCalls, 1, 0, NotCompatible, "P4405: no analysis evaluation at a call never evaluated")
+LANGOPT(ContractsP4301    , 1, 0, NotCompatible, "P4301 contract_violation::report() ASan/UBSan diagnostic accessor")
 LANGOPT(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")
 LANGOPT(ExperimentalLibrary, 1, 0, NotCompatible, "enable unstable and experimental library features")

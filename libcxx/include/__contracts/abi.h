@@ -112,6 +112,9 @@ enum __cxa_field_id_t : __UINT8_TYPE__ {
   CXA_FIELD_LABEL_PTR      = 0x06,
   // P3400: the label's local violation handler.
   CXA_FIELD_LOCAL_HANDLER = 0x04,
+  // P4301: the report, populated on demand by its producer.
+  CXA_FIELD_REPORT = 0x0B,
+
   // Extended fields (>= 0x40): a direct pointer, not an offset.
   CXA_FIELD_EXTENDED = 0x40,
   // 0x40 - 0x7F: vendor-specific extensions.
@@ -175,6 +178,14 @@ using __cxa_local_handler_fn_t = int (*)(const void* /*label_ptr*/, const void* 
 
 // P3400: the function that queries a label's control object.
 using __cxa_query_fn_t = void* (*)(const void* /*label_ptr*/, const void* /*key*/, std::size_t /*index*/);
+
+// P4301: a lazy report populator.  report() calls populate(ctx) on demand and
+// returns a producer-owned NUL-terminated string valid for the violation's
+// lifetime.
+struct __cxa_contract_report_populator {
+  const char* (*populate)(const void*);
+  const void* ctx;
+};
 
 // Chain walking: walks the chain head to tail, looking in each block's
 // descriptor for any of the 'ids', and returns the address of the field data

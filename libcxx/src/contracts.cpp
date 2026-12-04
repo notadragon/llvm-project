@@ -27,6 +27,28 @@ void std::contracts::invoke_default_contract_violation_handler(const contract_vi
   __contract_invoke_default_handler(&violation);
 }
 
+// P4301: contract_violation::report().  Finds the CXA_FIELD_REPORT field and,
+// if a populator is present, invokes it on demand to obtain a producer-owned
+// diagnostic string.  Returns nullptr when no report field is present (the
+// common case for ordinary contract violations), so the populator is never
+// invoked unless a caller actually asks for the report.  A throwing populator
+// yields the static-storage literal "Error generating report" rather than
+// escaping the noexcept accessor.
+const char* std::contracts::contract_violation::report() const noexcept {
+  auto __p = __cxa_find_field_ptr<__cxa_contract_report_populator>(__chain_, CXA_FIELD_REPORT);
+  if (!__p || !__p->populate)
+    return nullptr;
+#if _LIBCPP_HAS_EXCEPTIONS
+  try {
+    return __p->populate(__p->ctx);
+  } catch (...) {
+    return "Error generating report";
+  }
+#else
+  return __p->populate(__p->ctx);
+#endif
+}
+
 // P3290 API support: build a data block on the stack and report it through
 // the runtime's universal entry point.  libcontracts' c_api.c builds the same
 // block for the C API (c_fill_block); the two must agree, which
