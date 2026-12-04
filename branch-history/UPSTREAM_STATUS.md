@@ -130,7 +130,14 @@ in the stack).
   `1065`, the default semantic in `1090`, "never SFINAE on contract
   contents" in `1080`, Itanium only in `1100`, cc1-only S1 in `1010` and
   `1015`).  Left: EricWF's ABI-list lint (needs every platform's list, see
-  S6a above); the RFC topics are the maintainer's.
+  S6a above).
+* **Recommended RFCs (llvm discourse), the maintainer's to post:** reviewers
+  said a C++ feature needs no RFC but implementation-defined and ABI choices
+  do.  Two are recommended: (1) the violation-handler ABI and runtime
+  (the data-block entry points hosted by libc++abi, libcontracts for C and
+  libstdc++ links, the user-handler alias), before S6a; (2) the default
+  evaluation semantic (`enforce`, the draft's recommended practice), before
+  S4.
 * **Test comments:** source comments in the stack no longer cite this
   fork's trackers or decision records, but many test files still do
   (`CLANG-NNN`, `E2NN`, "GCC mirror" notes): reword them before posting,
