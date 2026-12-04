@@ -2517,7 +2517,13 @@ Parser::DeclGroupPtrTy Parser::ParseDeclGroup(ParsingDeclSpec &DS,
       ParseDeclarationAfterDeclaratorAndAttributes(D, TemplateInfo, FRI);
   if (LateParsedAttrs.size() > 0)
     ParseLexedAttributeList(LateParsedAttrs, FirstDecl, true, false);
-  ReplayDeclaratorContracts(D, FirstDecl);
+  // An explicit instantiation is not a first declaration and has no contracts
+  // of its own ([dcl.contract.func], [temp.explicit]); it is still performed.
+  if (TemplateInfo.Kind == ParsedTemplateKind::ExplicitInstantiation)
+    DiagnoseUnattachedLateParsedContracts(
+        D, diag::err_contract_on_explicit_instantiation);
+  else
+    ReplayDeclaratorContracts(D, FirstDecl);
   D.complete(FirstDecl);
   if (FirstDecl)
     DeclsInGroup.push_back(FirstDecl);

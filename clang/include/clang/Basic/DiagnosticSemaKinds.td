@@ -13346,6 +13346,8 @@ def err_contract_on_deduction_guide : Error<
   "a deduction guide cannot have a function-contract-specifier">;
 def err_contract_on_naked_function : Error<
   "naked function %0 cannot have a function-contract-specifier">;
+def err_contract_on_explicit_instantiation : Error<
+  "'%0' cannot appear on an explicit instantiation">;
 def err_contract_musttail_postcondition : Error<
   "cannot perform a tail call from a function with a postcondition">;
 def note_contract_postcondition_here : Note<"postcondition here">;
