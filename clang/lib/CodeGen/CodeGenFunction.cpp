@@ -1725,6 +1725,9 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   // Emit the standard function prologue.
   StartFunction(GD, ResTy, Fn, FnInfo, Args, Loc, BodyRange.getBegin());
 
+  // D4405: a virtual function's override pairs' obligations at entry.
+  emitContractOverrideEntry();
+
   // Emit the preconditions in lexical order.  A constructor or destructor
   // variant that delegates to another evaluates none of them: the variant
   // running the body does.
