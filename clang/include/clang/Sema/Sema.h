@@ -8257,6 +8257,9 @@ public:
   class VerifyICEDiagnoser {
   public:
     bool Suppress;
+    /// The evaluation keeps its value whatever its contract assertions find
+    /// (Expr::EvalStatus::ContractViolationKeepsValue): an array bound.
+    bool ContractViolationKeepsValue = false;
 
     VerifyICEDiagnoser(bool Suppress = false) : Suppress(Suppress) {}
 

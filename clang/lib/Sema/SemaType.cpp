@@ -2086,6 +2086,8 @@ static ExprResult checkArraySize(Sema &S, Expr *&ArraySize,
       return S.Diag(Loc, diag::ext_vla_folded_to_constant);
     }
   } Diagnoser(VLADiag, VLAIsError);
+  // A contract violation does not make the bound non-constant (M9).
+  Diagnoser.ContractViolationKeepsValue = true;
 
   ExprResult R =
       S.VerifyIntegerConstantExpression(ArraySize, &SizeVal, Diagnoser);

@@ -6437,7 +6437,9 @@ bool Compiler<Emitter>::VisitBuiltinCallExpr(const CallExpr *E,
 }
 
 static bool isTrivialMemoryOperation(const CXXMethodDecl *MD) {
-  if (!MD || !MD->isDefaulted())
+  // A union's assignment defaulted on a later declaration may have contracts,
+  // which a call evaluates around the copy.
+  if (!MD || !MD->isDefaulted() || MD->hasContractsInEffect())
     return false;
   if (!MD->isCopyAssignmentOperator() && !MD->isMoveAssignmentOperator())
     return false;
@@ -6848,6 +6850,8 @@ template <class Emitter> bool Compiler<Emitter>::visitStmt(const Stmt *S) {
   switch (S->getStmtClass()) {
   case Stmt::CompoundStmtClass:
     return visitCompoundStmt(cast<CompoundStmt>(S));
+  case Stmt::ContractStmtClass:
+    return visitContractStmt(cast<ContractStmt>(S));
   case Stmt::DeclStmtClass:
     return visitDeclStmt(cast<DeclStmt>(S), /*EvaluateConditionDecl=*/true);
   case Stmt::ReturnStmtClass:
@@ -7005,6 +7009,8 @@ bool Compiler<Emitter>::visitReturnStmt(const ReturnStmt *RS) {
       if (!this->visit(RE))
         return false;
       this->emitCleanup();
+      if (PostconditionLabel)
+        return this->jump(*PostconditionLabel, RS);
       return this->emitRet(*ReturnType, RS);
     }
 
@@ -7023,13 +7029,185 @@ bool Compiler<Emitter>::visitReturnStmt(const ReturnStmt *RS) {
         return false;
 
       this->emitCleanup();
-      return this->emitRetVoid(RS);
+      return emitReturnThroughPostconditions(RS);
     }
   }
 
   // Void return.
   this->emitCleanup();
-  return this->emitRetVoid(RS);
+  return emitReturnThroughPostconditions(RS);
+}
+
+template <class Emitter>
+bool Compiler<Emitter>::emitReturnThroughPostconditions(SourceInfo SI) {
+  if (PostconditionLabel)
+    return this->jump(*PostconditionLabel, SI);
+  return this->emitRetVoid(SI);
+}
+
+template <class Emitter>
+bool Compiler<Emitter>::visitContractStmt(const ContractStmt *S) {
+  using CES = ContractEvaluationSemantic;
+  // An invalid contract has already been diagnosed; see EvaluateContract in
+  // ExprConstant.cpp.
+  if (S->isInvalid())
+    return true;
+  const FunctionDecl *F = this->CompilingFunction;
+  CES Sem = S->ensureCESemantic(Ctx.getASTContext(),
+                                F ? F->getDeclContext() : nullptr);
+  // A semantic that checks nothing evaluates nothing here either; see
+  // EvaluateContract in ExprConstant.cpp, which this follows.
+  if (isNonCheckingContractSemantic(Sem))
+    return true;
+  bool NonTerminating = isObservingContractSemantic(Sem);
+
+  LabelTy EndLabel = this->getLabel();
+  if (!this->emitShouldEvalContract(S->hasResultName(), S))
+    return false;
+  if (!this->jumpFalse(EndLabel, S))
+    return false;
+  // The predicate runs like a speculation: ContractPredicate recovers from a
+  // predicate that cannot be evaluated, jumping past its EndSpeculation.
+  LabelTy PredicateEnd = this->getLabel();
+  if (!this->emitStartSpeculation(S))
+    return false;
+  if (!this->speculateContract(S, NonTerminating, PredicateEnd))
+    return false;
+  if (!this->emitEndSpeculation(S))
+    return false;
+  this->fallthrough(PredicateEnd);
+  this->fallthrough(EndLabel);
+  return true;
+}
+
+template <class Emitter>
+bool Compiler<Emitter>::visitContractPredicate(const Expr *E) {
+  // The predicate's temporaries are destroyed at its end, inside the
+  // speculation, so that their destructors are undone too.
+  LocalScope<Emitter> CondScope(this, ScopeKind::FullExpression);
+  if (!this->visitBool(E))
+    return false;
+  return CondScope.destroyLocals();
+}
+
+/// Whether \p S is or contains a use of `this`, implicit or explicit.
+static bool containsThis(const Stmt *S) {
+  if (!S)
+    return false;
+  if (isa<CXXThisExpr>(S))
+    return true;
+  return llvm::any_of(S->children(), containsThis);
+}
+
+/// For Context::isPotentialConstantExpr: checks on their own the
+/// postconditions of \p F that do not name the result (there is no return
+/// value), with \p F's parameters of unknown value, as
+/// Expr::isPotentialConstantExpr does for the tree evaluator.  One that names
+/// the implicit object is not checked either: there is no object here, where
+/// the tree evaluator has one of unknown value.
+template <class Emitter>
+bool Compiler<Emitter>::visitPostconditionsAlone(const FunctionDecl *F) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  // As EvalEmitter::interpretCall: reading a parameter fails, silently.  The
+  // predicates name the parameters of the declaration that introduces the
+  // contracts, which need not be F.
+  for (const ParmVarDecl *PD : F->parameters())
+    this->Params.insert({PD, {0, false}});
+  if (const FunctionDecl *Owner = F->getContractsOwner(); Owner && Owner != F)
+    for (const ParmVarDecl *PD : Owner->parameters())
+      this->Params.insert({PD, {0, false}});
+  this->CompilingFunction = F;
+  for (const ContractStmt *S : Contracts->postconditions()) {
+    if (S->hasResultName() || containsThis(S->getCond()))
+      continue;
+    if (!visitContractStmt(S))
+      return false;
+  }
+  return true;
+}
+
+/// Checks the preconditions of \p F, at entry to the function.
+template <class Emitter>
+bool Compiler<Emitter>::visitPreconditions(const FunctionDecl *F) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  for (const ContractStmt *S : Contracts->preconditions())
+    if (!visitContractStmt(S))
+      return false;
+  return true;
+}
+
+/// Checks the postconditions of \p F at PostconditionLabel, with a primitive
+/// return value on the stack.  The result name denotes a local holding that
+/// value, or the object an RVO pointer designates (see visitDeclRef).
+template <class Emitter>
+bool Compiler<Emitter>::visitPostconditions(const FunctionDecl *F) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  const ContractResultBindingDecl *RND = Contracts->getCanonicalResultName();
+  std::optional<unsigned> ResultOffset;
+  if (RND && ReturnType) {
+    // Not a const object: the result name has no storage of its own, and a
+    // predicate may modify it through const_cast as the tree evaluator lets
+    // it, the modification being undone (E8).  Sema makes the name const.
+    ResultOffset = this->allocateLocalPrimitive(RND, *ReturnType,
+                                                /*IsConst=*/false);
+    Scope::Local Local = Locals.find(RND)->second;
+    for (const ContractStmt *S : Contracts->postconditions())
+      if (S->hasResultName())
+        Locals.insert({S->getResultName(), Local});
+    if (!this->emitSetLocal(*ReturnType, *ResultOffset, F))
+      return false;
+  }
+  for (const ContractStmt *S : Contracts->postconditions())
+    if (!visitContractStmt(S))
+      return false;
+  if (ResultOffset)
+    return this->emitGetLocal(*ReturnType, *ResultOffset, F);
+  return true;
+}
+
+/// Opens \p F's contracts in a function-level scope, which holds the
+/// postcondition captures and the result name: maps the parameters the
+/// predicates name, checks the preconditions, and sets PostconditionLabel if
+/// there are postconditions, for every return to jump to.
+template <class Emitter>
+bool Compiler<Emitter>::startFunctionContracts(
+    const FunctionDecl *F, std::optional<LocalScope<Emitter>> &ContractsScope) {
+  const ContractSpecifierDecl *Contracts = F->getContractsInEffect();
+  if (!Contracts)
+    return true;
+  // The predicates name the parameters of the declaration that introduces
+  // the contracts, which need not be this definition: they denote this
+  // definition's.
+  if (const FunctionDecl *Owner = F->getContractsOwner(); Owner && Owner != F)
+    for (const ParmVarDecl *OPD : Owner->parameters())
+      if (const ParmVarDecl *PD = F->getCorrespondingParam(OPD); PD != OPD)
+        if (auto It = this->Params.find(PD); It != this->Params.end())
+          this->Params.insert({OPD, It->second});
+  ContractsScope.emplace(this);
+  if (!visitPreconditions(F))
+    return false;
+  if (!Contracts->postconditions().empty()) {
+    PostconditionLabel = this->getLabel();
+    ContractScope = &*ContractsScope;
+  }
+  return true;
+}
+
+/// Checks \p F's postconditions at PostconditionLabel, closes the scope
+/// startFunctionContracts opened, and returns.
+template <class Emitter>
+bool Compiler<Emitter>::finishFunctionContracts(
+    const FunctionDecl *F, std::optional<LocalScope<Emitter>> &ContractsScope) {
+  this->emitLabel(*PostconditionLabel);
+  if (!visitPostconditions(F) || !ContractsScope->destroyLocals())
+    return false;
+  if (ReturnType)
+    return this->emitRet(*ReturnType, SourceInfo{});
+  return this->emitRetVoid(SourceInfo{});
 }
 
 template <class Emitter> bool Compiler<Emitter>::visitIfStmt(const IfStmt *IS) {
@@ -7758,6 +7936,17 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
     return false;
   bool IsUnion = R->isUnion();
 
+  // The preconditions are checked before the object is initialized, and the
+  // postconditions after the body (finishFunctionContracts).
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(Ctor, ContractsScope))
+    return false;
+  auto Finish = [&] {
+    if (PostconditionLabel)
+      return finishFunctionContracts(Ctor, ContractsScope);
+    return this->emitRetVoid(SourceInfo{});
+  };
+
   // Default union copy and move ctors are special.
   if (IsUnion && Ctor->isCopyOrMoveConstructor() && Ctor->isDefaulted()) {
     LocOverrideScope<Emitter> LOS(this, SourceInfo{});
@@ -7772,8 +7961,7 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
     if (!this->emitGetParam(PT_Ptr, /*ParamIndex=*/0, Ctor))
       return false;
 
-    return this->emitMemcpy(Ctor) && this->emitPopPtr(Ctor) &&
-           this->emitRetVoid(Ctor);
+    return this->emitMemcpy(Ctor) && this->emitPopPtr(Ctor) && Finish();
   }
 
   unsigned FieldInits = 0;
@@ -7921,7 +8109,7 @@ bool Compiler<Emitter>::compileConstructor(const CXXConstructorDecl *Ctor) {
       return false;
   }
 
-  return this->emitRetVoid(SourceInfo{});
+  return Finish();
 }
 
 template <class Emitter>
@@ -7931,9 +8119,26 @@ bool Compiler<Emitter>::compileDestructor(const CXXDestructorDecl *Dtor) {
   if (!R)
     return false;
 
+  // The preconditions are checked before the body, and the postconditions
+  // once the members and bases are destroyed; a return in the body jumps to
+  // their destruction.
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(Dtor, ContractsScope))
+    return false;
+  OptLabelTy PostLabel = PostconditionLabel;
+  OptLabelTy BodyEnd = std::nullopt;
+  if (PostLabel) {
+    BodyEnd = this->getLabel();
+    PostconditionLabel = BodyEnd;
+  }
+
   if (!Dtor->isTrivial() && Dtor->getBody()) {
     if (!this->visitStmt(Dtor->getBody()))
       return false;
+  }
+  if (BodyEnd) {
+    this->fallthrough(*BodyEnd);
+    PostconditionLabel = PostLabel;
   }
 
   if (!this->emitThis(Dtor))
@@ -7992,7 +8197,15 @@ bool Compiler<Emitter>::compileDestructor(const CXXDestructorDecl *Dtor) {
   if (!this->emitMarkDestroyed(Dtor))
     return false;
 
-  return this->emitPopPtr(Dtor) && this->emitRetVoid(Dtor);
+  if (!this->emitPopPtr(Dtor))
+    return false;
+  if (PostconditionLabel) {
+    this->fallthrough(*PostconditionLabel);
+    PostconditionLabel = std::nullopt;
+    if (!visitPostconditions(Dtor) || !ContractsScope->destroyLocals())
+      return false;
+  }
+  return this->emitRetVoid(Dtor);
 }
 
 template <class Emitter>
@@ -8026,18 +8239,49 @@ bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
   if (const auto *MD = dyn_cast<CXXMethodDecl>(F)) {
     const RecordDecl *RD = MD->getParent();
 
-    if (RD->isUnion() &&
-        (MD->isCopyAssignmentOperator() || MD->isMoveAssignmentOperator()))
+    // A defaulted union assignment copies the object representation; with
+    // contracts it does so between them.
+    bool UnionAssignment =
+        RD->isUnion() &&
+        (MD->isCopyAssignmentOperator() || MD->isMoveAssignmentOperator());
+    if (UnionAssignment && !F->hasContractsInEffect())
       return this->compileUnionAssignmentOperator(MD);
 
     if (MD->isLambdaStaticInvoker())
       return this->emitLambdaStaticInvokerBody(MD);
+
+    if (UnionAssignment) {
+      std::optional<LocalScope<Emitter>> ContractsScope;
+      if (!startFunctionContracts(F, ContractsScope))
+        return false;
+      if (!this->emitThis(MD) ||
+          !this->emitGetParam(PT_Ptr, /*ParamIndex=*/0, MD) ||
+          !this->emitMemcpy(MD))
+        return false;
+      if (!PostconditionLabel)
+        return this->emitRet(PT_Ptr, MD);
+      if (!this->jump(*PostconditionLabel, MD))
+        return false;
+      return finishFunctionContracts(F, ContractsScope);
+    }
   }
 
   // Regular functions.
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(F, ContractsScope))
+    return false;
+
   if (const auto *Body = F->getBody())
     if (!visitStmt(Body))
       return false;
+
+  if (PostconditionLabel) {
+    // Flowing off the end of a non-void function is still an error; a void
+    // function flows into its postconditions.
+    if (!F->getReturnType()->isVoidType() && !this->emitNoRet(SourceInfo{}))
+      return false;
+    return finishFunctionContracts(F, ContractsScope);
+  }
 
   // Emit a guard return to protect against a code path missing one.
   if (F->getReturnType()->isVoidType())
@@ -8624,6 +8868,16 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
                                       /*InitializerFailed=*/false, E);
   }
 
+  // A result name that visitPostconditions did not bind to a local denotes
+  // the returned object, which the function constructs through its RVO
+  // pointer.
+  if (isa<ContractResultBindingDecl>(D) && !Locals.contains(D) &&
+      PostconditionLabel) {
+    if (DiscardResult)
+      return true;
+    return this->emitRVOPtr(E);
+  }
+
   // Local variables.
   if (auto It = Locals.find(D); It != Locals.end()) {
     const unsigned Offset = It->second.Offset;
@@ -8732,6 +8986,12 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
       // here -- we will create a global variable in any case, and that
       // will have the state of initializer evaluation attached.
       Expr::EvalResult Result;
+      // An initializer evaluated before, here or where the variable was read
+      // from an AST file, had its observed contract violations reported then.
+      if (const VarDecl *Def = VD->getInitializingDeclaration();
+          Def && Def->getEvaluatedStmt())
+        Result.ContractViolationsReported =
+            Def->getEvaluatedStmt()->WasEvaluated;
       (void)Init->EvaluateAsInitializer(Ctx.getASTContext(), VD, Result, true);
       return this->visitDeclRef(D, E);
     }
@@ -8750,6 +9010,16 @@ bool Compiler<Emitter>::visitDeclRef(const ValueDecl *D, const Expr *E) {
       // Revisit the variable declaration, but make sure it's associated with a
       // different evaluation, so e.g. mutable reads don't work on it.
       EvalIDScope _(Ctx);
+      // evaluateValue() evaluated the initializer and reported its contract
+      // violations, which did not stop it being constant; evaluating it again
+      // here meets the same ones, which are not this evaluation's (an observe
+      // warning would repeat).
+      if constexpr (std::is_same_v<Emitter, EvalEmitter>) {
+        size_t ViolationsBefore = this->getNumContractViolations();
+        bool Revisited = revisit(VD, IsConstexprUnknown);
+        this->dropContractViolationsAfter(ViolationsBefore);
+        return Revisited;
+      }
       return revisit(VD, IsConstexprUnknown);
     } else if (Ctx.getLangOpts().CPlusPlus23 && IsReference)
       return revisit(VD, /*IsConstexprUnknown=*/true);
@@ -8780,7 +9050,8 @@ bool Compiler<Emitter>::VisitDesignatedInitUpdateExpr(
 }
 
 template <class Emitter> bool Compiler<Emitter>::emitCleanup() {
-  for (VariableScope<Emitter> *C = VarScope; C; C = C->getParent()) {
+  for (VariableScope<Emitter> *C = VarScope; C && C != ContractScope;
+       C = C->getParent()) {
     if (!C->destroyLocals())
       return false;
   }

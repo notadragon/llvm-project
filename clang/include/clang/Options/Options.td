@@ -1830,6 +1830,18 @@ defm contracts : BoolFOption<"contracts",
           "Enable support for C++ contracts">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
+def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-semantic=">,
+  HelpText<"Specify contract evaluation semantic. The default value is 'enforce'.">,
+  Values<!interleave([
+    "ignore", "enforce", "observe", "quick_enforce",
+  ], ",")>,
+  Visibility<[ClangOption, CC1Option]>,
+  NormalizedValuesScope<"LangOptions::ContractEvaluationSemantic">,
+  NormalizedValues<[
+    "Ignore", "Enforce", "Observe", "QuickEnforce",
+  ]>,
+  MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
+
 // C '_Defer' TS
 defm defer_ts : BoolFOption<"defer-ts",
   LangOpts<"DeferTS">, DefaultFalse,

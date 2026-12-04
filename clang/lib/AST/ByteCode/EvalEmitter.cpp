@@ -13,6 +13,7 @@
 #include "Interp.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/ExprCXX.h"
+#include "clang/AST/StmtCXX.h"
 #include "llvm/ADT/ScopeExit.h"
 
 using namespace clang;
@@ -206,6 +207,10 @@ bool EvalEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
 
   PushIgnoreDiags(S);
   auto _ = llvm::scope_exit([&]() { PopIgnoreDiags(S); });
+  // Contract violations met in a speculation are the speculation's.
+  size_t ContractViolationsBefore = S.ContractViolations.size();
+  auto DropViolations = llvm::scope_exit(
+      [&] { S.ContractViolations.truncate(ContractViolationsBefore); });
 
   size_t StackSizeBefore = S.Stk.size();
   const Expr *Arg = E->getArg(0);
@@ -227,6 +232,26 @@ bool EvalEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
   if (!this->emitPop(T, E))
     return false;
   return this->emitBool(true, E);
+}
+
+bool EvalEmitter::speculateContract(const ContractStmt *CS,
+                                    bool NonTerminating,
+                                    const LabelTy &EndLabel) {
+  if (!isActive())
+    return true;
+  size_t StackSizeBefore = S.Stk.size();
+  size_t InitializingBefore = S.InitializingPtrs.size();
+  auto Run = [&](bool &Result) -> bool {
+    if (!this->visitContractPredicate(CS->getCond()))
+      return false;
+    Result = !S.Stk.pop<Boolean>().isZero();
+    return true;
+  };
+  auto Skip = [&] {
+    S.Stk.clearTo(StackSizeBefore);
+    S.InitializingPtrs.truncate(InitializingBefore);
+  };
+  return evaluateContractPredicate(S, CS, NonTerminating, Run, Skip);
 }
 
 template <PrimType OpType> bool EvalEmitter::emitRet(SourceInfo Info) {

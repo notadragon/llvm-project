@@ -3806,6 +3806,10 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
          serializeSanitizerKinds(Opts.UBSanFeatureIgnoredSanitize))
       GenerateArg(Consumer, OPT_fsanitize_ignore_for_ubsan_feature_EQ,
                   Sanitizer);
+    if (Opts.ContractOpts.DefaultSemantic !=
+        LangOptions::ContractEvaluationSemantic::Enforce)
+      GenerateArg(Consumer, OPT_fcontract_evaluation_semantic_EQ,
+                  contractSemanticName(Opts.ContractOpts.DefaultSemantic));
 
     return;
   }
@@ -4101,6 +4105,18 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
         "-fsanitize-ignore-for-ubsan-feature=",
         Args.getAllArgValues(OPT_fsanitize_ignore_for_ubsan_feature_EQ), Diags,
         Opts.UBSanFeatureIgnoredSanitize);
+    // The contract evaluation semantic is a property of the translation unit
+    // that evaluates the assertions -- for an AST input, the one compiling it
+    // to code -- not of the AST file, whose language options ASTUnit adopts
+    // except for it.
+    if (const Arg *A = Args.getLastArg(OPT_fcontract_evaluation_semantic_EQ)) {
+      ContractEvaluationSemantic Sem;
+      if (contractSemanticFromName(A->getValue(), Sem))
+        Opts.ContractOpts.DefaultSemantic = Sem;
+      else
+        Diags.Report(diag::err_drv_invalid_value)
+            << A->getAsString(Args) << A->getValue();
+    }
 
     return Diags.getNumErrors() == NumErrorsBefore;
   }

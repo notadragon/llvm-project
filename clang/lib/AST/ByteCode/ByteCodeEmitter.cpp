@@ -15,6 +15,7 @@
 #include "clang/AST/ASTLambda.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/DeclCXX.h"
+#include "clang/AST/StmtCXX.h"
 #include <type_traits>
 
 using namespace clang;
@@ -234,6 +235,14 @@ bool ByteCodeEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
   if (!this->visit(Arg))
     return false;
   return true;
+}
+
+bool ByteCodeEmitter::speculateContract(const ContractStmt *S,
+                                        bool NonTerminating,
+                                        const LabelTy &EndLabel) {
+  if (!this->emitContractPredicate(getOffset(EndLabel), S, NonTerminating, S))
+    return false;
+  return this->visitContractPredicate(S->getCond());
 }
 
 //===----------------------------------------------------------------------===//

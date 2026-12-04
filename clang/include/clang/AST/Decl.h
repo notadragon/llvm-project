@@ -929,6 +929,16 @@ struct EvaluatedStmt {
   LLVM_PREFERRED_TYPE(bool)
   unsigned CheckedForICEInit : 1;
 
+  // The APValue stored here may need re-evaluation under contracts, in which
+  // case we need to track whether we've already registered this value for
+  // destruction.
+  LLVM_PREFERRED_TYPE(bool)
+  unsigned RegisteredForDestruction : 1;
+  // Whether the last evaluation skipped a contract assertion because it ran
+  // with contracts disabled (EvalStatus::SkippedContract), which is when
+  // re-evaluating with contracts enabled can give another result.
+  LLVM_PREFERRED_TYPE(bool)
+  unsigned SkippedContract : 1;
   LLVM_PREFERRED_TYPE(bool)
   unsigned HasSideEffects : 1;
   LLVM_PREFERRED_TYPE(bool)
@@ -940,8 +950,9 @@ struct EvaluatedStmt {
   EvaluatedStmt()
       : WasEvaluated(false), IsEvaluating(false),
         HasConstantInitialization(false), HasConstantDestruction(false),
-        HasICEInit(false), CheckedForICEInit(false), HasSideEffects(false),
-        CheckedForSideEffects(false) {}
+        HasICEInit(false), CheckedForICEInit(false),
+        RegisteredForDestruction(false), SkippedContract(false),
+        HasSideEffects(false), CheckedForSideEffects(false) {}
 };
 
 /// Represents a variable declaration or definition.
@@ -1499,6 +1510,15 @@ public:
   bool
   checkForConstantInitialization(SmallVectorImpl<PartialDiagnosticAt> &Notes,
                                  SemaProxy &SProxy) const;
+
+  /// After checkForConstantInitialization succeeded with every contract
+  /// assertion ignored (Sema::IgnoreContractsInConstantEvaluationRAII):
+  /// evaluate the initializer again with contracts evaluated, and return
+  /// whether it is still a constant initializer.  Nothing is evaluated if
+  /// the first evaluation skipped no contract assertion.
+  bool
+  recheckForConstantInitialization(SmallVectorImpl<PartialDiagnosticAt> &Notes,
+                                   SemaProxy &SProxy) const;
 
   void setInitStyle(InitializationStyle Style) {
     VarDeclBits.InitStyle = Style;
