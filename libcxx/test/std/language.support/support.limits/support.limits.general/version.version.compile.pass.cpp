@@ -920,6 +920,10 @@
 #    error "__cpp_lib_remove_cvref should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_result_of_sfinae
 #    error "__cpp_lib_result_of_sfinae should not be defined before c++14"
 #  endif
@@ -2101,6 +2105,10 @@
 
 #  ifdef __cpp_lib_remove_cvref
 #    error "__cpp_lib_remove_cvref should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
@@ -3455,6 +3463,10 @@
 
 #  ifdef __cpp_lib_remove_cvref
 #    error "__cpp_lib_remove_cvref should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
@@ -5089,6 +5101,19 @@
 #  endif
 #  if __cpp_lib_remove_cvref != 201711L
 #    error "__cpp_lib_remove_cvref should have the value 201711L in c++20"
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++20"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
@@ -6960,6 +6985,19 @@
 #  endif
 #  if __cpp_lib_remove_cvref != 201711L
 #    error "__cpp_lib_remove_cvref should have the value 201711L in c++23"
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++23"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
@@ -9482,6 +9520,19 @@
 #  endif
 #  if __cpp_lib_remove_cvref != 201711L
 #    error "__cpp_lib_remove_cvref should have the value 201711L in c++26"
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++26"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
@@ -12112,6 +12163,19 @@
 #  endif
 #  if __cpp_lib_remove_cvref != 201711L
 #    error "__cpp_lib_remove_cvref should have the value 201711L in c++29"
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++29"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
 #  endif
 
 #  ifndef __cpp_lib_result_of_sfinae
