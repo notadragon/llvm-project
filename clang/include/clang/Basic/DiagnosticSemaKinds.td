@@ -13275,6 +13275,8 @@ def warn_coroutine_type_aware_allocator_ignored : Warning <
   InGroup<CoroTypeAwareAllocationFunction>;
 } // end of coroutines issue category
 
+def err_contract_on_explicit_instantiation : Error<
+  "'%0' cannot appear on an explicit instantiation">;
 let CategoryName = "Documentation Issue" in {
 def warn_not_a_doxygen_trailing_member_comment : Warning<
   "not a Doxygen trailing comment">, InGroup<Documentation>, DefaultIgnore;

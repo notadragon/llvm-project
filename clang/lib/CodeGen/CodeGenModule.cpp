@@ -1217,6 +1217,13 @@ CodeGenModule::StackProtectorAttribute(const Decl *D) const {
 }
 
 void CodeGenModule::Release() {
+  // Not yet implemented: contracts are discarded after parsing, so a
+  // translation unit that has any is rejected rather than compiled without
+  // them.
+  if (getContext().FirstDiscardedContractLoc.isValid())
+    getDiags().Report(getContext().FirstDiscardedContractLoc,
+                      diag::err_codegen_unsupported)
+        << "contract assertion";
   Module *Primary = getContext().getCurrentNamedModule();
   if (CXX20ModuleInits && Primary && !Primary->isHeaderLikeModule())
     EmitModuleInitializers(Primary);
