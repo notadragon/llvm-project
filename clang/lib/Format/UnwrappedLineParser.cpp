@@ -167,6 +167,8 @@ UnwrappedLineParser::UnwrappedLineParser(
     IdentifierTable &IdentTable)
     : Line(new UnwrappedLine), CurrentLines(&Lines), Style(Style),
       IsCpp(Style.isCpp()), LangOpts(getFormattingLangOpts(Style)),
+      ContractsStandard(IsCpp && Style.Language != FormatStyle::LK_C &&
+                        Style.Standard >= FormatStyle::LS_Cpp26),
       Keywords(Keywords), CommentPragmasRegex(Style.CommentPragmas),
       Tokens(nullptr), Callback(Callback), AllTokens(Tokens),
       PP(getIncludeGuardState(Style.IndentPPDirectives)),
@@ -1828,6 +1830,8 @@ void UnwrappedLineParser::parseStructuralElement(
                                                  TT_CompoundRequirementLBrace);
        !eof();) {
     const FormatToken *Previous = FormatTok->Previous;
+    if (tryToParseContractAssertion())
+      continue;
     switch (FormatTok->Tok.getKind()) {
     case tok::at:
       nextToken();
@@ -2396,6 +2400,8 @@ bool UnwrappedLineParser::tryToParseLambda() {
   bool InTemplateParameterList = false;
 
   while (FormatTok->isNot(tok::l_brace)) {
+    if (tryToParseContractAssertion())
+      continue;
     if (FormatTok->isTypeName(LangOpts) || FormatTok->isAttribute()) {
       nextToken();
       continue;
@@ -4005,6 +4011,272 @@ void UnwrappedLineParser::parseConstraintExpression() {
       break;
     }
   } while (!eof());
+}
+
+/// Whether contract assertions are recognized for \p Tok: from C++26 (F8),
+/// as for any C++26 syntax; Latest and Auto count as C++26.
+bool UnwrappedLineParser::contractsEnabledFor(const FormatToken &Tok) const {
+  if (!IsCpp)
+    return false;
+  return ContractsStandard;
+}
+
+/// The next token from the token source that is not a comment.
+FormatToken *UnwrappedLineParser::getNextNonCommentToken() {
+  FormatToken *Tok = Tokens->getNextToken();
+  while (Tok->is(tok::comment))
+    Tok = Tokens->getNextToken();
+  return Tok;
+}
+
+/// With FormatTok at a contract keyword, whether the next token can follow
+/// one: the predicate's '(' or an attribute-specifier-seq's '[['.
+bool UnwrappedLineParser::canFollowContractKeyword() {
+  unsigned StoredPosition = Tokens->getPosition();
+  FormatToken *Tok = getNextNonCommentToken();
+  bool Result =
+      Tok->is(tok::l_paren) ||
+      (Tok->is(tok::l_square) && getNextNonCommentToken()->is(tok::l_square));
+  FormatTok = Tokens->setPosition(StoredPosition);
+  return Result;
+}
+
+/// Whether the tokens of the current line so far end a function declarator,
+/// so that a contract keyword after them begins a
+/// function-contract-specifier rather than naming something.  They do if,
+/// walking back over the declarator's trailing parts (cv- and
+/// ref-qualifiers, noexcept, attributes, virt-specifiers), we reach the ')'
+/// of a parameter list, a requires-clause, or a trailing return type.
+bool UnwrappedLineParser::endsFunctionDeclarator() const {
+  SmallVector<const FormatToken *, 32> Toks;
+  for (const auto &Node : Line->Tokens)
+    if (Node.Tok->isNot(tok::comment))
+      Toks.push_back(Node.Tok);
+
+  // Index of the '(' matching the ')' at Toks[I], or -1.
+  auto MatchingLParen = [&Toks](int I) {
+    for (int Depth = 0; I >= 0; --I)
+      if (Toks[I]->is(tok::r_paren))
+        ++Depth;
+      else if (Toks[I]->is(tok::l_paren) && --Depth == 0)
+        return I;
+    return -1;
+  };
+
+  int I = int(Toks.size()) - 1;
+  if (I < 0)
+    return false; // A contract keyword starting a line names something.
+  if (Toks[I]->ClosesRequiresClause)
+    return true;
+  // After a member access or a nested-name-specifier the keyword is a name.
+  if (Toks[I]->isOneOf(tok::period, tok::arrow, tok::coloncolon,
+                       tok::periodstar, tok::arrowstar)) {
+    return false;
+  }
+  bool PassedAmp = false; // Walked over a '&' or '&&' (ref-qualifier?).
+  while (I >= 0) {
+    const FormatToken *Tok = Toks[I];
+    if (Tok->is(tok::r_paren)) {
+      if (Tok->is(TT_ContractRParen))
+        return true; // A previous specifier.
+      const int L = MatchingLParen(I);
+      if (L <= 0)
+        return false;
+      const FormatToken *Before = Toks[L - 1];
+      if (Before->is(tok::kw_noexcept)) {
+        I = L - 2; // noexcept(...): keep walking.
+        continue;
+      }
+      if (Before->is(tok::kw_throw)) {
+        // throw(...) is a dynamic-exception-specification only where a
+        // declarator could end; otherwise it begins a throw-expression, as in
+        // `throw (E)post(x)`.
+        if (L < 2 ||
+            Toks[L - 2]->isNoneOf(tok::r_paren, tok::kw_const, tok::kw_volatile,
+                                  tok::amp, tok::ampamp)) {
+          return false;
+        }
+        I = L - 2;
+        continue;
+      }
+      // The name of an operator function: `operator==(`, `operator new(`.
+      const bool OperatorName = L >= 2 && Toks[L - 2]->is(tok::kw_operator);
+      // Parentheses of a statement or an operator: not a declarator, but
+      // maybe the end of a trailing return type such as decltype(auto).
+      if (!OperatorName &&
+          (Before->isOneOf(
+              tok::kw_if, tok::kw_while, tok::kw_for, tok::kw_switch,
+              tok::kw_catch, tok::kw_constexpr, tok::kw_sizeof, tok::kw_alignof,
+              tok::kw_return, tok::kw_decltype, tok::kw_new, tok::kw_delete,
+              tok::kw_typeof, Keywords.kw_typeof, tok::kw__Atomic,
+              tok::kw_co_return, tok::kw_co_await, tok::kw_co_yield))) {
+        break;
+      }
+      // A declarator's '(' follows its name (an identifier, a template-id's
+      // '>', an operator function's name), a lambda's introducer or
+      // attribute's ']', or a parenthesized declarator's ')'.  After anything
+      // else, as in a cast `(int)post(y)`, the ')' is not a declarator's.
+      if (!OperatorName && Before->isNoneOf(tok::identifier, tok::greater,
+                                            tok::r_square, tok::r_paren)) {
+        // A conversion function: `operator bool()`, `operator T &()`.
+        bool Conversion = false;
+        for (int J = L - 1; J >= 0; --J) {
+          if (Toks[J]->is(tok::kw_operator)) {
+            Conversion = true;
+            break;
+          }
+          if (Toks[J]->isOneOf(tok::l_paren, tok::r_paren, tok::l_brace,
+                               tok::r_brace, tok::semi, tok::equal)) {
+            break;
+          }
+        }
+        if (!Conversion)
+          return false;
+      }
+      if (!PassedAmp)
+        return true; // A parameter list.
+      // A '&' or '&&' after the ')' could be a binary operator, as in
+      // `ok = v(a) && pre(b)`.  The line is an expression, not a
+      // ref-qualified declarator, if it starts with a statement keyword that
+      // takes an expression, if a bracket is still open (ref-qualifiers
+      // cannot occur on lambdas, so such a declarator is at depth 0), or if
+      // it has a depth-0 assignment operator other than an operator
+      // function's name, as in `operator=`.
+      if (Toks[0]->isOneOf(tok::kw_return, tok::kw_co_return, tok::kw_co_yield,
+                           tok::kw_throw)) {
+        return false;
+      }
+      int Open = 0;
+      for (int J = 0, E = int(Toks.size()); J < E; ++J) {
+        const FormatToken *T = Toks[J];
+        if (T->isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
+          ++Open;
+        } else if (T->isOneOf(tok::r_paren, tok::r_square, tok::r_brace)) {
+          --Open;
+        } else if (Open == 0 && T->getPrecedence() == prec::Assignment &&
+                   (J == 0 || Toks[J - 1]->isNot(tok::kw_operator))) {
+          return false;
+        }
+      }
+      return Open <= 0;
+    }
+    if (Tok->is(tok::r_square) && I > 0 && Toks[I - 1]->is(tok::r_square)) {
+      // An attribute-specifier '[[...]]': step to before its '[['.
+      int Depth = 0;
+      for (; I >= 0; --I)
+        if (Toks[I]->is(tok::r_square))
+          ++Depth;
+        else if (Toks[I]->is(tok::l_square) && --Depth == 0)
+          break;
+      --I; // Before the '[['.
+      continue;
+    }
+    if (Tok->isOneOf(tok::amp, tok::ampamp))
+      PassedAmp = true;
+    if (Tok->isOneOf(tok::kw_const, tok::kw_volatile, tok::amp, tok::ampamp,
+                     tok::kw_noexcept, Keywords.kw_override, Keywords.kw_final,
+                     tok::kw_mutable, tok::kw_constexpr, tok::kw_consteval,
+                     tok::kw_static)) {
+      --I; // These follow a ')' in a declarator; check that one does.
+      continue;
+    }
+    break;
+  }
+
+  // A trailing return type: a depth-0 '->' that follows a declarator's ')'
+  // (or its qualifiers), with nothing that ends a declaration in between.
+  const int Last = int(Toks.size()) - 1;
+  int Depth = 0;
+  for (int J = Last; J > 0; --J) {
+    const FormatToken *Tok = Toks[J];
+    if (Tok->isOneOf(tok::r_paren, tok::r_square, tok::r_brace)) {
+      ++Depth;
+    } else if (Tok->isOneOf(tok::l_paren, tok::l_square, tok::l_brace)) {
+      if (--Depth < 0)
+        return false;
+    } else if (Depth == 0) {
+      // Not a comma: a trailing return type's template arguments hold
+      // commas this loop does not see inside '<...>'.
+      if (Tok->isOneOf(tok::semi, tok::equal))
+        return false;
+      if (Tok->is(tok::arrow)) {
+        // The return type needs at least one token before the keyword.
+        if (J == Last)
+          return false;
+        return Toks[J - 1]->isOneOf(tok::r_paren, tok::kw_const,
+                                    tok::kw_volatile, tok::amp, tok::ampamp,
+                                    tok::kw_noexcept) ||
+               (Toks[J - 1]->is(tok::r_square) && J > 1 &&
+                Toks[J - 2]->is(tok::r_square));
+      }
+    }
+  }
+  return false;
+}
+
+/// Parse a function-contract-specifier, or the keyword and predicate of an
+/// assertion-statement, at FormatTok, if there is one there.
+bool UnwrappedLineParser::tryToParseContractAssertion() {
+  if (Keywords.isContractSpecifierSpelling(*FormatTok) &&
+      contractsEnabledFor(*FormatTok) && canFollowContractKeyword() &&
+      endsFunctionDeclarator()) {
+    parseContractAssertion(TT_ContractSpecifierKeyword);
+    return true;
+  }
+  if (Keywords.isContractAssertSpelling(*FormatTok) &&
+      contractsEnabledFor(*FormatTok) && canFollowContractKeyword()) {
+    parseContractAssertion(TT_ContractAssertKeyword);
+    return true;
+  }
+  return false;
+}
+
+/// Parse a contract assertion from its keyword, typed \p KeywordType,
+/// through its predicate's ')'.
+void UnwrappedLineParser::parseContractAssertion(TokenType KeywordType) {
+  const bool IsPost = Keywords.isPostconditionSpelling(*FormatTok);
+  FormatTok->setFinalizedType(KeywordType);
+  nextToken();
+  while (FormatTok->is(tok::l_square)) // attribute-specifier-seq
+    parseSquare();
+  if (FormatTok->isNot(tok::l_paren))
+    return;
+  FormatTok->setFinalizedType(TT_ContractLParen);
+  if (IsPost)
+    markContractResultColon();
+  parseParens();
+  FormatToken *RParen = FormatTok->Previous;
+  while (RParen && RParen->is(tok::comment))
+    RParen = RParen->Previous;
+  if (RParen && RParen->is(tok::r_paren))
+    RParen->setFinalizedType(TT_ContractRParen);
+}
+
+/// With FormatTok at the '(' of a postcondition's predicate, type the ':' of
+/// its result-name-introducer (identifier attribute-specifier-seq[opt] ':'),
+/// if it has one.
+void UnwrappedLineParser::markContractResultColon() {
+  assert(FormatTok->is(TT_ContractLParen));
+  unsigned StoredPosition = Tokens->getPosition();
+  FormatToken *Tok = getNextNonCommentToken();
+  if (Tok->is(tok::identifier)) {
+    Tok = getNextNonCommentToken();
+    while (Tok->is(tok::l_square)) {
+      int Depth = 0;
+      do {
+        if (Tok->is(tok::l_square))
+          ++Depth;
+        else if (Tok->is(tok::r_square))
+          --Depth;
+        else if (Tok->is(tok::eof))
+          break;
+        Tok = getNextNonCommentToken();
+      } while (Depth > 0);
+    }
+    if (Tok->is(tok::colon))
+      Tok->setFinalizedType(TT_ContractResultColon);
+  }
+  FormatTok = Tokens->setPosition(StoredPosition);
 }
 
 bool UnwrappedLineParser::parseEnum() {

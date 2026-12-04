@@ -4762,6 +4762,228 @@ TEST_F(TokenAnnotatorTest, VaOptWithTrailingComma) {
   EXPECT_TOKEN(Tokens[13], tok::r_paren, TT_AttributeRParen);
 }
 
+TEST_F(TokenAnnotatorTest, UnderstandsContractAssertions) {
+  auto Tokens = annotate("int f(int x) pre(x > 0);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[7], tok::l_paren, TT_ContractLParen);
+  EXPECT_TOKEN(Tokens[9], tok::greater, TT_BinaryOperator);
+  EXPECT_TOKEN(Tokens[11], tok::r_paren, TT_ContractRParen);
+
+  Tokens = annotate("int f(int x) post(r: r > x);");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[7], tok::l_paren, TT_ContractLParen);
+  EXPECT_TOKEN(Tokens[9], tok::colon, TT_ContractResultColon);
+  EXPECT_TOKEN(Tokens[13], tok::r_paren, TT_ContractRParen);
+
+  Tokens = annotate("int f() post(r [[vendor::a]]: r > 0);");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_TOKEN(Tokens[14], tok::colon, TT_ContractResultColon);
+
+  Tokens = annotate("int f(int x) pre [[vendor::attr]] (x > 0);");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[7], tok::l_square, TT_AttributeLSquare);
+  EXPECT_TOKEN(Tokens[14], tok::l_paren, TT_ContractLParen);
+
+  Tokens = annotate("int f(int x) const noexcept override pre(x);");
+  ASSERT_EQ(Tokens.size(), 15u) << Tokens;
+  EXPECT_TOKEN(Tokens[9], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("auto f(int x) -> int pre(x > 0);");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_TOKEN(Tokens[8], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("void f() [[vendor::attr]] pre(x);");
+  ASSERT_EQ(Tokens.size(), 17u) << Tokens;
+  EXPECT_TOKEN(Tokens[11], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("auto f() -> std::map<int, int> pre(x);");
+  ASSERT_EQ(Tokens.size(), 19u) << Tokens;
+  EXPECT_TOKEN(Tokens[13], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("auto f() -> decltype(auto) pre(x);");
+  ASSERT_EQ(Tokens.size(), 15u) << Tokens;
+  EXPECT_TOKEN(Tokens[9], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("auto l = [](int x) mutable pre(x) { return x; };");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_TOKEN(Tokens[10], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[14], tok::l_brace, TT_LambdaLBrace);
+
+  Tokens = annotate("void f() && pre(x);");
+  ASSERT_EQ(Tokens.size(), 11u) << Tokens;
+  EXPECT_TOKEN(Tokens[5], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("int &S::f() & pre(x);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[8], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("T &&value() && pre(x);");
+  ASSERT_EQ(Tokens.size(), 12u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("S &operator=(const S &) & pre(x);");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_TOKEN(Tokens[10], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("bool operator==(const S &) const & pre(x);");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_TOKEN(Tokens[10], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("operator bool() const & pre(x);");
+  ASSERT_EQ(Tokens.size(), 12u) << Tokens;
+  EXPECT_TOKEN(Tokens[6], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("void f() noexcept(true) pre(x);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[8], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("void f() throw() pre(x);");
+  ASSERT_EQ(Tokens.size(), 13u) << Tokens;
+  EXPECT_TOKEN(Tokens[7], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("template <class T> void f() requires C<T> pre(x);");
+  ASSERT_EQ(Tokens.size(), 20u) << Tokens;
+  EXPECT_TOKEN(Tokens[14], tok::identifier, TT_ContractSpecifierKeyword);
+
+  Tokens = annotate("int f() pre(x) { return 1; }");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[4], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[8], tok::l_brace, TT_FunctionLBrace);
+
+  Tokens = annotate("int f() post(a ? b : c);");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[4], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractResultColon)) << Tokens;
+
+  Tokens = annotate("int f() pre /*c*/ (x);");
+  ASSERT_EQ(Tokens.size(), 11u) << Tokens;
+  EXPECT_TOKEN(Tokens[4], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[6], tok::l_paren, TT_ContractLParen);
+
+  Tokens = annotate("int f() pre(x) /*c*/;");
+  ASSERT_EQ(Tokens.size(), 11u) << Tokens;
+  EXPECT_TOKEN(Tokens[7], tok::r_paren, TT_ContractRParen);
+
+  Tokens = annotate("auto l = [](int x) pre(x > 0) { return x; };");
+  ASSERT_EQ(Tokens.size(), 22u) << Tokens;
+  EXPECT_TOKEN(Tokens[9], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[15], tok::l_brace, TT_LambdaLBrace);
+
+  Tokens = annotate("void f() __pre(true) __post(r: r);");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_TOKEN(Tokens[4], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[8], tok::identifier, TT_ContractSpecifierKeyword);
+  EXPECT_TOKEN(Tokens[11], tok::colon, TT_ContractResultColon);
+
+  Tokens = annotate("void g() { contract_assert(x > 0); }");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_TOKEN(Tokens[5], tok::identifier, TT_ContractAssertKeyword);
+  EXPECT_TOKEN(Tokens[6], tok::l_paren, TT_ContractLParen);
+
+  Tokens = annotate("void g() { __contract_assert(true); }");
+  ASSERT_EQ(Tokens.size(), 12u) << Tokens;
+  EXPECT_TRUE(Tokens[5]->is(TT_ContractAssertKeyword)) << Tokens;
+
+  // Not contract keywords: names.
+  Tokens = annotate("int pre = 1;");
+  ASSERT_EQ(Tokens.size(), 6u) << Tokens;
+  EXPECT_FALSE(Tokens[1]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("int &pre(int);");
+  ASSERT_EQ(Tokens.size(), 8u) << Tokens;
+  EXPECT_FALSE(Tokens[2]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("int const post(int);");
+  ASSERT_EQ(Tokens.size(), 8u) << Tokens;
+  EXPECT_FALSE(Tokens[2]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { if (x) pre(y); }");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { a.pre(1); }");
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[7]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { f()->post(x); }");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { f()->a.post(x); }");
+  ASSERT_EQ(Tokens.size(), 18u) << Tokens;
+  EXPECT_FALSE(Tokens[11]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { ok = v(a) && pre(b); }");
+  ASSERT_EQ(Tokens.size(), 19u) << Tokens;
+  EXPECT_FALSE(Tokens[12]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { return r() && post(m); }");
+  ASSERT_EQ(Tokens.size(), 17u) << Tokens;
+  EXPECT_FALSE(Tokens[10]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { ok = n > v(a) && pre(b); }");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_FALSE(Tokens[14]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { return ns::v(a) && post(b); }");
+  ASSERT_EQ(Tokens.size(), 20u) << Tokens;
+  EXPECT_FALSE(Tokens[13]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { x = y * v(a) & post(b); }");
+  ASSERT_EQ(Tokens.size(), 21u) << Tokens;
+  EXPECT_FALSE(Tokens[14]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { if (a() && pre(b)) {} }");
+  ASSERT_EQ(Tokens.size(), 20u) << Tokens;
+  EXPECT_FALSE(Tokens[11]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { foo(a() && pre(b)); }");
+  ASSERT_EQ(Tokens.size(), 19u) << Tokens;
+  EXPECT_FALSE(Tokens[11]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  // A ')' not ending a declarator: casts, placement new, typeof, throw.
+  Tokens = annotate("void g() { x = (int)post(y); }");
+  ASSERT_EQ(Tokens.size(), 17u) << Tokens;
+  EXPECT_FALSE(Tokens[10]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { std::cout << (int)post(x); }");
+  ASSERT_EQ(Tokens.size(), 19u) << Tokens;
+  EXPECT_FALSE(Tokens[12]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { auto *p = new (buf) post(1); }");
+  ASSERT_EQ(Tokens.size(), 20u) << Tokens;
+  EXPECT_FALSE(Tokens[13]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { throw (E)post(x); }");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { ok &= v(a) && pre(b); }");
+  ASSERT_EQ(Tokens.size(), 19u) << Tokens;
+  EXPECT_FALSE(Tokens[12]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { co_return (T)pre(x); }");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  Tokens = annotate("void g() { typeof(x) post(y); }");
+  ASSERT_EQ(Tokens.size(), 16u) << Tokens;
+  EXPECT_FALSE(Tokens[9]->is(TT_ContractSpecifierKeyword)) << Tokens;
+
+  // Before C++26 the keywords are identifiers (F8).
+  auto Style = getLLVMStyle();
+  Style.Standard = FormatStyle::LS_Cpp20;
+  Tokens = annotate("int f(int x) pre(x > 0);", Style);
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[6]->is(TT_ContractSpecifierKeyword)) << Tokens;
+  Tokens = annotate("void g() { contract_assert(x > 0); }", Style);
+  ASSERT_EQ(Tokens.size(), 14u) << Tokens;
+  EXPECT_FALSE(Tokens[5]->is(TT_ContractAssertKeyword)) << Tokens;
+}
+
 } // namespace
 } // namespace format
 } // namespace clang

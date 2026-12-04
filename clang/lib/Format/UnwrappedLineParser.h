@@ -184,6 +184,13 @@ private:
   void parseRequiresClause();
   void parseRequiresExpression();
   void parseConstraintExpression();
+  bool contractsEnabledFor(const FormatToken &Tok) const;
+  FormatToken *getNextNonCommentToken();
+  bool canFollowContractKeyword();
+  bool endsFunctionDeclarator() const;
+  bool tryToParseContractAssertion();
+  void parseContractAssertion(TokenType KeywordType);
+  void markContractResultColon();
   void parseCppExportBlock();
   void parseNamespaceOrExportBlock(unsigned AddLevels);
   void parseJavaEnumBody();
@@ -340,6 +347,9 @@ private:
   const FormatStyle &Style;
   bool IsCpp;
   LangOptions LangOpts;
+  // Whether the standard enables contract assertions, fixed at construction:
+  // the Formatter derives an LS_Auto standard after the first pass.
+  const bool ContractsStandard;
   const AdditionalKeywords &Keywords;
 
   llvm::Regex CommentPragmasRegex;

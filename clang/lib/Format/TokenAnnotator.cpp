@@ -327,7 +327,10 @@ private:
       }
     }
 
-    if (OpeningParen.is(TT_OverloadedOperatorLParen)) {
+    if (OpeningParen.is(TT_ContractLParen)) {
+      // A contract predicate is an expression.
+      Contexts.back().IsExpression = true;
+    } else if (OpeningParen.is(TT_OverloadedOperatorLParen)) {
       // Find the previous kw_operator token.
       FormatToken *Prev = &OpeningParen;
       while (Prev->isNot(tok::kw_operator)) {
@@ -4717,6 +4720,8 @@ unsigned TokenAnnotator::splitPenalty(const AnnotatedLine &Line,
     return Style.PenaltyBreakTemplateDeclaration;
   if (Left.ClosesRequiresClause)
     return 0;
+  if (Right.is(TT_ContractSpecifierKeyword))
+    return 0; // Breaking is decided all or nothing (ContinuationIndenter).
   if (Left.is(TT_ConditionalExpr))
     return prec::Conditional;
   prec::Level Level = Left.getPrecedence();
@@ -5215,6 +5220,29 @@ bool TokenAnnotator::spaceRequiredBetween(const AnnotatedLine &Line,
   return true;
 }
 
+/// The spacing contract assertions need between \p Left and \p Right, or
+/// nullopt where the general rules apply.
+std::optional<bool>
+TokenAnnotator::contractSpaceRequiredBefore(const FormatToken &Left,
+                                            const FormatToken &Right) const {
+  // A result-name-introducer: `r: r > 0`.
+  if (Right.is(TT_ContractResultColon))
+    return false;
+  if (Left.is(TT_ContractResultColon))
+    return true;
+  const bool LeftIsKeyword =
+      Left.isOneOf(TT_ContractSpecifierKeyword, TT_ContractAssertKeyword);
+  // The keyword and its predicate's '(' (F5).
+  if (LeftIsKeyword && Right.is(TT_ContractLParen)) {
+    return Style.SpaceBeforeParensOptions.AfterContractKeywords ||
+           spaceRequiredBeforeParens(Right);
+  }
+  // The keyword and an attribute-specifier-seq.
+  if (LeftIsKeyword && Right.is(TT_AttributeLSquare))
+    return true;
+  return std::nullopt;
+}
+
 bool TokenAnnotator::spaceRequiredBefore(const AnnotatedLine &Line,
                                          const FormatToken &Right) const {
   const FormatToken &Left = *Right.Previous;
@@ -5231,6 +5259,11 @@ bool TokenAnnotator::spaceRequiredBefore(const AnnotatedLine &Line,
   if (Keywords.isWordLike(Right, IsVerilog) &&
       Keywords.isWordLike(Left, IsVerilog)) {
     return true;
+  }
+
+  if (IsCpp) {
+    if (const auto Space = contractSpaceRequiredBefore(Left, Right))
+      return *Space;
   }
 
   // Leave a space between * and /* to avoid C4138 `comment end` found outside
@@ -5881,6 +5914,11 @@ bool TokenAnnotator::mustBreakBefore(AnnotatedLine &Line,
 
   const FormatToken &Left = *Right.Previous;
 
+  if (Right.is(TT_ContractSpecifierKeyword) &&
+      Style.BreakBeforeContractSpecifiers == FormatStyle::BBCSS_Always) {
+    return true;
+  }
+
   if (Style.BreakFunctionDeclarationParameters && Line.MightBeFunctionDecl &&
       !Line.mightBeFunctionDefinition() && Left.MightBeFunctionDeclParen &&
       Left.ParameterCount > 0) {
@@ -6499,6 +6537,16 @@ bool TokenAnnotator::canBreakBefore(const AnnotatedLine &Line,
       return false;
     if (Left.isOneOf(TT_TableGenBangOperator, TT_TableGenCondOperator))
       return false;
+  }
+
+  if (IsCpp) {
+    // Before a function-contract-specifier, never inside its head.
+    if (Right.is(TT_ContractSpecifierKeyword))
+      return true;
+    if (Left.isOneOf(TT_ContractSpecifierKeyword, TT_ContractAssertKeyword) ||
+        Right.is(TT_ContractLParen)) {
+      return false;
+    }
   }
 
   // We can break before an r_brace if there was a break after the matching

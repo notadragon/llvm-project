@@ -10,6 +10,7 @@ add_distinct_clang_unittest(FormatTests
   DefinitionBlockSeparatorTest.cpp
   FormatTest.cpp
   FormatTestComments.cpp
+  FormatTestContracts.cpp
   FormatTestCSharp.cpp
   FormatTestJS.cpp
   FormatTestJava.cpp

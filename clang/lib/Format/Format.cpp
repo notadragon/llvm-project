@@ -285,6 +285,16 @@ struct ScalarEnumerationTraits<
 };
 
 template <>
+struct ScalarEnumerationTraits<
+    FormatStyle::BreakBeforeContractSpecifiersStyle> {
+  static void
+  enumeration(IO &IO, FormatStyle::BreakBeforeContractSpecifiersStyle &Value) {
+    IO.enumCase(Value, "WhenBroken", FormatStyle::BBCSS_WhenBroken);
+    IO.enumCase(Value, "Always", FormatStyle::BBCSS_Always);
+  }
+};
+
+template <>
 struct ScalarEnumerationTraits<FormatStyle::BreakBeforeInlineASMColonStyle> {
   static void enumeration(IO &IO,
                           FormatStyle::BreakBeforeInlineASMColonStyle &Value) {
@@ -936,6 +946,7 @@ struct ScalarEnumerationTraits<FormatStyle::SpaceAroundPointerQualifiersStyle> {
 
 template <> struct MappingTraits<FormatStyle::SpaceBeforeParensCustom> {
   static void mapping(IO &IO, FormatStyle::SpaceBeforeParensCustom &Spacing) {
+    IO.mapOptional("AfterContractKeywords", Spacing.AfterContractKeywords);
     IO.mapOptional("AfterControlStatements", Spacing.AfterControlStatements);
     IO.mapOptional("AfterForeachMacros", Spacing.AfterForeachMacros);
     IO.mapOptional("AfterFunctionDefinitionName",
@@ -1371,6 +1382,8 @@ template <> struct MappingTraits<FormatStyle> {
                    Style.BreakBeforeCloseBracketSwitch);
     IO.mapOptional("BreakBeforeConceptDeclarations",
                    Style.BreakBeforeConceptDeclarations);
+    IO.mapOptional("BreakBeforeContractSpecifiers",
+                   Style.BreakBeforeContractSpecifiers);
     IO.mapOptional("BreakBeforeBraces", Style.BreakBeforeBraces);
     IO.mapOptional("BreakBeforeInlineASMColon",
                    Style.BreakBeforeInlineASMColon);
@@ -1958,6 +1971,7 @@ FormatStyle getLLVMStyle(FormatStyle::LanguageKind Language) {
   LLVMStyle.BreakBeforeCloseBracketLoop = false;
   LLVMStyle.BreakBeforeCloseBracketSwitch = false;
   LLVMStyle.BreakBeforeConceptDeclarations = FormatStyle::BBCDS_Always;
+  LLVMStyle.BreakBeforeContractSpecifiers = FormatStyle::BBCSS_WhenBroken;
   LLVMStyle.BreakBeforeInlineASMColon = FormatStyle::BBIAS_OnlyMultiline;
   LLVMStyle.BreakBeforeReturnType = FormatStyle::BBRTS_None;
   LLVMStyle.BreakBeforeTemplateCloser = false;

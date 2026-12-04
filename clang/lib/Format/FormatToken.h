@@ -56,6 +56,11 @@ namespace format {
   TYPE(ConflictAlternative)                                                    \
   TYPE(ConflictEnd)                                                            \
   TYPE(ConflictStart)                                                          \
+  TYPE(ContractAssertKeyword)                                                  \
+  TYPE(ContractLParen)                                                         \
+  TYPE(ContractResultColon)                                                    \
+  TYPE(ContractRParen)                                                         \
+  TYPE(ContractSpecifierKeyword)                                               \
   /* l_brace of if/for/while/switch/catch */                                   \
   TYPE(ControlStatementLBrace)                                                 \
   TYPE(ControlStatementRBrace)                                                 \
@@ -1121,6 +1126,14 @@ struct AdditionalKeywords {
   AdditionalKeywords(IdentifierTable &IdentTable) {
     kw_final = &IdentTable.get("final");
     kw_override = &IdentTable.get("override");
+    // C++ contracts (P2900): contextual keywords, and the reserved spellings,
+    // recognized under the same gating as the keywords.
+    kw_pre = &IdentTable.get("pre");
+    kw_post = &IdentTable.get("post");
+    kw___pre = &IdentTable.get("__pre");
+    kw___post = &IdentTable.get("__post");
+    kw_contract_assert = &IdentTable.get("contract_assert");
+    kw___contract_assert = &IdentTable.get("__contract_assert");
     kw_in = &IdentTable.get("in");
     kw_of = &IdentTable.get("of");
     kw_CF_CLOSED_ENUM = &IdentTable.get("CF_CLOSED_ENUM");
@@ -1543,6 +1556,12 @@ struct AdditionalKeywords {
   // Context sensitive keywords.
   IdentifierInfo *kw_final;
   IdentifierInfo *kw_override;
+  IdentifierInfo *kw_pre;
+  IdentifierInfo *kw_post;
+  IdentifierInfo *kw___pre;
+  IdentifierInfo *kw___post;
+  IdentifierInfo *kw_contract_assert;
+  IdentifierInfo *kw___contract_assert;
   IdentifierInfo *kw_in;
   IdentifierInfo *kw_of;
   IdentifierInfo *kw_CF_CLOSED_ENUM;
@@ -1810,6 +1829,28 @@ struct AdditionalKeywords {
   IdentifierInfo *kw_list;
   IdentifierInfo *kw_multiclass;
   IdentifierInfo *kw_then;
+
+  /// Whether \p Tok spells a function-contract-specifier keyword.  Whether it
+  /// is one depends on where it is (see UnwrappedLineParser).
+  bool isContractSpecifierSpelling(const FormatToken &Tok) const {
+    if (Tok.isOneOf(kw_pre, kw_post, kw___pre, kw___post))
+      return true;
+    return false;
+  }
+
+  /// Whether \p Tok spells a postcondition-specifier keyword.
+  bool isPostconditionSpelling(const FormatToken &Tok) const {
+    if (Tok.isOneOf(kw_post, kw___post))
+      return true;
+    return false;
+  }
+
+  /// Whether \p Tok spells the keyword of an assertion-statement.
+  bool isContractAssertSpelling(const FormatToken &Tok) const {
+    if (Tok.isOneOf(kw_contract_assert, kw___contract_assert))
+      return true;
+    return false;
+  }
 
   /// Returns \c true if \p Tok is a keyword or an identifier.
   bool isWordLike(const FormatToken &Tok, bool IsVerilog = true) const {

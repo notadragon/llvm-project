@@ -501,6 +501,11 @@ struct LineState {
   /// Does not need to be considered for memoization because it doesn't change.
   const AnnotatedLine *Line;
 
+  /// The column of the first function-contract-specifier of this line's
+  /// sequence once it has been put on a new line, else 0.  The others then
+  /// break too, to the same column.
+  unsigned ContractSpecifierColumn = 0;
+
   /// Comparison operator to be able to used \c LineState in \c map.
   bool operator<(const LineState &Other) const {
     if (NextToken != Other.NextToken)
@@ -515,6 +520,8 @@ struct LineState {
       return LowestLevelOnLine < Other.LowestLevelOnLine;
     if (StartOfStringLiteral != Other.StartOfStringLiteral)
       return StartOfStringLiteral < Other.StartOfStringLiteral;
+    if (ContractSpecifierColumn != Other.ContractSpecifierColumn)
+      return ContractSpecifierColumn < Other.ContractSpecifierColumn;
     if (IgnoreStackForComparison || Other.IgnoreStackForComparison)
       return false;
     return Stack < Other.Stack;
