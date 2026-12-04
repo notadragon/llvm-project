@@ -72,6 +72,9 @@ enum __cxa_assertion_kind_t : __UINT8_TYPE__ {
   CXA_AK_PRE         = 0x01,
   CXA_AK_POST        = 0x02,
   CXA_AK_ASSERT      = 0x03,
+  // P3290: a manual violation's, and the assert macro's.
+  CXA_AK_MANUAL  = 0x04,
+  CXA_AK_CASSERT = 0x05,
 }; // __cxa_assertion_kind_t
 
 enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ {

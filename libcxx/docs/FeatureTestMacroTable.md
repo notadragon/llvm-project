@@ -95,6 +95,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_void_t`                                     | `201411L`       |
 | **C++20**                                              |                 |
 | `__cpp_lib_array_constexpr`                            | `201811L`       |
+| `__cpp_lib_assert_can_use_contracts`                   | `202611L`       |
 | `__cpp_lib_assume_aligned`                             | `201811L`       |
 | `__cpp_lib_atomic_flag_test`                           | `201907L`       |
 | `__cpp_lib_atomic_float`                               | `201711L`       |
@@ -125,6 +126,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_utility`                          | `201811L`       |
 | `__cpp_lib_constexpr_vector`                           | `201907L`       |
 | `__cpp_lib_contracts`                                  | `202502L`       |
+| `__cpp_lib_contracts_api`                              | `202611L`       |
 | `__cpp_lib_coroutine`                                  | `201902L`       |
 | `__cpp_lib_destroying_delete`                          | `201806L`       |
 | `__cpp_lib_endian`                                     | `201907L`       |

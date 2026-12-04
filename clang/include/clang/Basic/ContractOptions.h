@@ -85,6 +85,9 @@ enum class ContractAssertionKind {
   Pre = 1,
   Post = 2,
   Assert = 3,
+  // P3290: the manual trigger and <cassert>'s assert.
+  Manual = 4,
+  CAssert = 5,
 };
 
 /// Contract evaluation mode. Determines whether to check contracts, and

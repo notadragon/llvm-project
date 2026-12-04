@@ -28,6 +28,8 @@ namespace std::contracts {
 #include <__contracts/abi.h>
 #include <source_location>
 #include <version>
+// P3290: the manual-violation interface.
+#include <__utility/unreachable.h>
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
 #endif
@@ -44,6 +46,11 @@ enum class assertion_kind : unsigned char {
   pre         = 1,
   post        = 2,
   assert      = 3,
+// P3290: a manual violation's, and the assert macro's.
+#  if defined(__cpp_lib_contracts_api) || defined(_LIBCPP_BUILDING_LIBRARY)
+  manual  = 4,
+  cassert = 5,
+#  endif
 };
 // 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
 // so a function returning evaluation_semantic by value has a consistent
@@ -66,11 +73,22 @@ using _DetectionMode = detection_mode;
 // one and declares another) opt out of the hidden visibility the namespace
 // gives every function.
 _LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS
+_LIBCPP_EXPORTED_FROM_ABI void __handle_manual_contract_violation(
+    assertion_kind __kind,
+    evaluation_semantic __semantic,
+    detection_mode __mode,
+    const char* __comment,
+    std::source_location __loc,
+    bool __can_throw);
+
 class contract_violation {
   // [support.contract.violation]: no user-accessible constructor; only the
   // library's own violation entry point builds one.
   _LIBCPP_HIDE_FROM_ABI explicit contract_violation(const __cxxabiv1::__cxa_contract_data_block* __chain) noexcept
       : __chain_(__chain) {}
+
+  friend void __handle_manual_contract_violation(
+      assertion_kind, evaluation_semantic, _DetectionMode, const char*, std::source_location, bool);
 
 public:
   _LIBCPP_HIDE_FROM_ABI ~contract_violation()              = default;
@@ -138,6 +156,47 @@ _LIBCPP_END_NAMESPACE_STD
 
 // Each extension's declarations follow, under the condition that makes them
 // available.
+#  ifdef __cpp_lib_contracts_api
+// The default location of a manual contract violation.
+#    define _LIBCPP_CONTRACTS_DEFAULT_LOCATION std::source_location::current()
+_LIBCPP_BEGIN_NAMESPACE_STD
+namespace contracts {
+
+_LIBCPP_HIDE_FROM_ABI inline void handle_observed_contract_violation(
+    const char* __comment, const std::source_location& __loc = _LIBCPP_CONTRACTS_DEFAULT_LOCATION) {
+  __handle_manual_contract_violation(
+      assertion_kind::manual,
+      evaluation_semantic::observe,
+      detection_mode::unspecified,
+      __comment,
+      __loc,
+      /*__can_throw=*/true);
+}
+
+[[noreturn]] _LIBCPP_HIDE_FROM_ABI inline void handle_enforced_contract_violation(
+    const char* __comment, const std::source_location& __loc = _LIBCPP_CONTRACTS_DEFAULT_LOCATION) {
+  __handle_manual_contract_violation(
+      assertion_kind::manual,
+      evaluation_semantic::enforce,
+      detection_mode::unspecified,
+      __comment,
+      __loc,
+      /*__can_throw=*/true);
+  __libcpp_unreachable();
+}
+
+[[noreturn]] _LIBCPP_HIDE_FROM_ABI inline void handle_quick_enforced_contract_violation(
+    const char* __comment, const std::source_location& __loc = _LIBCPP_CONTRACTS_DEFAULT_LOCATION) noexcept {
+  (void)__comment;
+  (void)__loc;
+  __builtin_trap();
+  __libcpp_unreachable();
+}
+
+} // namespace contracts (the manual-violation interface)
+_LIBCPP_END_NAMESPACE_STD
+#  endif // __cpp_lib_contracts_api
+
 // No declaration of ::handle_contract_violation: no standard library header
 // provides one ([basic.contract.handler]), and a user's (possibly noexcept)
 // replacement must not have to match one.  The runtime finds it through the

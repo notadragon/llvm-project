@@ -56,6 +56,10 @@
 #    error "__cpp_lib_as_const should not be defined before c++17"
 #  endif
 
+#  ifdef __cpp_lib_assert_can_use_contracts
+#    error "__cpp_lib_assert_can_use_contracts should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_associative_heterogeneous_erasure
 #    error "__cpp_lib_associative_heterogeneous_erasure should not be defined before c++23"
 #  endif
@@ -322,6 +326,10 @@
 
 #  ifdef __cpp_lib_contracts
 #    error "__cpp_lib_contracts should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_api
+#    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -1198,6 +1206,10 @@
 #    error "__cpp_lib_as_const should not be defined before c++17"
 #  endif
 
+#  ifdef __cpp_lib_assert_can_use_contracts
+#    error "__cpp_lib_assert_can_use_contracts should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_associative_heterogeneous_erasure
 #    error "__cpp_lib_associative_heterogeneous_erasure should not be defined before c++23"
 #  endif
@@ -1470,6 +1482,10 @@
 
 #  ifdef __cpp_lib_contracts
 #    error "__cpp_lib_contracts should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_api
+#    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -2436,6 +2452,10 @@
 #    error "__cpp_lib_as_const should have the value 201510L in c++17"
 #  endif
 
+#  ifdef __cpp_lib_assert_can_use_contracts
+#    error "__cpp_lib_assert_can_use_contracts should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_associative_heterogeneous_erasure
 #    error "__cpp_lib_associative_heterogeneous_erasure should not be defined before c++23"
 #  endif
@@ -2726,6 +2746,10 @@
 
 #  ifdef __cpp_lib_contracts
 #    error "__cpp_lib_contracts should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_api
+#    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -3848,6 +3872,19 @@
 #    error "__cpp_lib_as_const should have the value 201510L in c++20"
 #  endif
 
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should be defined in c++20"
+#    endif
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
 #  ifdef __cpp_lib_associative_heterogeneous_erasure
 #    error "__cpp_lib_associative_heterogeneous_erasure should not be defined before c++23"
 #  endif
@@ -4255,6 +4292,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts_api != 202611L
+#      error "__cpp_lib_contracts_api should have the value 202611L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
 #    endif
 #  endif
 
@@ -5552,6 +5602,19 @@
 #    error "__cpp_lib_as_const should have the value 201510L in c++23"
 #  endif
 
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should be defined in c++23"
+#    endif
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
 #  if !defined(_LIBCPP_VERSION)
 #    ifndef __cpp_lib_associative_heterogeneous_erasure
 #      error "__cpp_lib_associative_heterogeneous_erasure should be defined in c++23"
@@ -5995,6 +6058,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts_api != 202611L
+#      error "__cpp_lib_contracts_api should have the value 202611L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
 #    endif
 #  endif
 
@@ -7481,6 +7557,19 @@
 #    error "__cpp_lib_as_const should have the value 201510L in c++26"
 #  endif
 
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should be defined in c++26"
+#    endif
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
 #  if !defined(_LIBCPP_VERSION)
 #    ifndef __cpp_lib_associative_heterogeneous_erasure
 #      error "__cpp_lib_associative_heterogeneous_erasure should be defined in c++26"
@@ -8053,6 +8142,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should be defined in c++26"
+#    endif
+#    if __cpp_lib_contracts_api != 202611L
+#      error "__cpp_lib_contracts_api should have the value 202611L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
 #    endif
 #  endif
 
@@ -10097,6 +10199,19 @@
 #    error "__cpp_lib_as_const should have the value 201510L in c++29"
 #  endif
 
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should be defined in c++29"
+#    endif
+#    if __cpp_lib_assert_can_use_contracts != 202611L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_assert_can_use_contracts
+#      error "__cpp_lib_assert_can_use_contracts should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
 #  if !defined(_LIBCPP_VERSION)
 #    ifndef __cpp_lib_associative_heterogeneous_erasure
 #      error "__cpp_lib_associative_heterogeneous_erasure should be defined in c++29"
@@ -10669,6 +10784,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__clang_contracts_p3290)
+#    ifndef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should be defined in c++29"
+#    endif
+#    if __cpp_lib_contracts_api != 202611L
+#      error "__cpp_lib_contracts_api should have the value 202611L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_api
+#      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
 #    endif
 #  endif
 

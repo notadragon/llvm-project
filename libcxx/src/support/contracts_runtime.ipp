@@ -240,6 +240,11 @@ const char* kind_name(uint8_t kind) {
     return "post";
   case CXA_AK_ASSERT:
     return "contract_assert";
+  // P3290: the assert macro's.
+  case CXA_AK_CASSERT:
+    return "assert";
+  // P3290: a manual violation's, which names no assertion.
+  case CXA_AK_MANUAL:
   default:
     return nullptr;
   }
@@ -337,3 +342,87 @@ extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_noexcept(
 CONTRACT_VIOLATION_ENTRY_POINTS(pre, CXA_AK_PRE)
 CONTRACT_VIOLATION_ENTRY_POINTS(post, CXA_AK_POST)
 CONTRACT_VIOLATION_ENTRY_POINTS(assert, CXA_AK_ASSERT)
+// P3290: the data block of a violation reported through the C API, and of the
+// C runtime's check helpers: libcontracts' c_api.c builds the same one, and
+// libc++'s manual-violation API one with the same fields.
+namespace {
+
+struct c_data_block_t {
+  const __cxa_descriptor_table_t* descriptor;
+  const __cxa_contract_data_block* next;
+  __cxa_source_location location;
+  const char* comment;
+  uint8_t kind;
+  uint8_t semantic;
+  uint8_t mode;
+};
+
+struct c_descriptor_t {
+  uint8_t header;
+  uint8_t num_entries;
+  uint8_t field_ids[5];
+  uint8_t padding[(7 + alignof(__cxa_descriptor_data_t) - 1) / alignof(__cxa_descriptor_data_t) *
+                      alignof(__cxa_descriptor_data_t) -
+                  7];
+  __cxa_descriptor_data_t data[5];
+};
+
+constexpr c_descriptor_t c_descriptor = {
+    (1u << 4) | CXA_VENDOR_CLANG, // version 1
+    5,
+    {CXA_FIELD_SOURCE_LOCATION,
+     CXA_FIELD_COMMENT,
+     CXA_FIELD_ASSERTION_KIND,
+     CXA_FIELD_EVALUATION_SEMANTIC,
+     CXA_FIELD_DETECTION_MODE},
+    {},
+    {{offsetof(c_data_block_t, location)},
+     {offsetof(c_data_block_t, comment)},
+     {offsetof(c_data_block_t, kind)},
+     {offsetof(c_data_block_t, semantic)},
+     {offsetof(c_data_block_t, mode)}},
+};
+
+c_data_block_t make_c_data_block(
+    const char* comment, const char* file, const char* func, unsigned line, uint8_t kind, uint8_t semantic, uint8_t mode) {
+  return {reinterpret_cast<const __cxa_descriptor_table_t*>(&c_descriptor),
+          nullptr,
+          {file ? file : "", func ? func : "", line, 0},
+          comment ? comment : "",
+          kind,
+          semantic,
+          mode};
+}
+
+} // namespace
+
+// P3290: the C API's manual violations, which clang's <contracts.h> declares
+// for C.
+extern "C" {
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void
+stdc_handle_enforced_contract_violation_explicit(const char*, const char*, const char*, unsigned);
+_LIBCPP_CONTRACTS_RUNTIME_VIS void
+stdc_handle_observed_contract_violation_explicit(const char*, const char*, const char*, unsigned);
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void
+stdc_handle_quick_enforced_contract_violation_explicit(const char*, const char*, const char*, unsigned);
+}
+
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void stdc_handle_enforced_contract_violation_explicit(
+    const char* comment, const char* file, const char* func, unsigned line) {
+  c_data_block_t data = make_c_data_block(comment, file, func, line, CXA_AK_MANUAL, CXA_ES_ENFORCE, CXA_DM_UNSPECIFIED);
+  __cxa_contract_violation(&data);
+  std::abort();
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void stdc_handle_observed_contract_violation_explicit(
+    const char* comment, const char* file, const char* func, unsigned line) {
+  c_data_block_t data = make_c_data_block(comment, file, func, line, CXA_AK_MANUAL, CXA_ES_OBSERVE, CXA_DM_UNSPECIFIED);
+  __cxa_contract_violation(&data);
+}
+
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void
+stdc_handle_quick_enforced_contract_violation_explicit(const char*, const char*, const char*, unsigned) {
+  // Terminates at once, without the handler.
+  __builtin_trap();
+}
+
