@@ -54,7 +54,15 @@ fragment and in a translation unit that imports the module, is one token
 sequence and satisfies the one-definition rule: such declarations -- one of
 them read from a module file, from different owning modules, with each
 assertion at the same place in the same file -- are accepted
-(`module-gmf-header-lambda-predicate*.cpp`).
+(`module-gmf-header-lambda-predicate*.cpp`).  Nor do predicates differ only
+because a name refers to each translation unit's own constant where
+[basic.def.odr] allows that: a non-volatile const object with internal or
+no linkage, not odr-used, of the same literal type and value (a constexpr
+constant from an unnamed namespace in a header both module files include).
+Any other entity with internal linkage still makes them differ
+(`module-predicate-internal-constant.cpp`).  The comparison,
+`isSamePredicateUpToInternalConstants`, sits with
+`CheckEquivalentContractSequence` in `1060-p2900-base-sema-core`.
 
 The round-trip tests are the real coverage for all of it -- everything here
 is invisible until something is written out and read back: the
@@ -99,3 +107,4 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/lib/Serialization/ASTWriterStmt.cpp : /^void ASTStmtWriter::VisitContractStmt\(ContractStmt \*S\) \{$/, /^  Record\.push_back\(S\->getAttrs\(\)\.size\(\)\);$/, /^  \/\/ The predicate's text and the assertion's presumed location, which the$/
 - clang/test/Contracts/module-gmf-header-lambda-predicate-declarations.cpp : *
 - clang/test/Contracts/module-partitions-first-declaration-mismatch.cpp : *
+- clang/test/Contracts/module-predicate-internal-constant.cpp : *

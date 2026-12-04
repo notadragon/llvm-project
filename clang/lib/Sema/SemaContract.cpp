@@ -3086,6 +3086,92 @@ static bool isSameAssertionFromModuleFiles(const ASTContext &Ctx,
          isSameSourcePosition(SM, OC->getEndLoc(), NC->getEndLoc());
 }
 
+/// Whether two definitions that name \p VD in corresponding places can
+/// satisfy the one-definition rule although each names an object of its own:
+/// \p VD is a non-volatile const object with internal or no linkage, of
+/// literal type, initialized with a constant expression ([basic.def.odr]).
+static bool isConstantExemptFromODR(const ASTContext &Ctx, const VarDecl *VD) {
+  QualType T = VD->getType();
+  Linkage L = VD->getFormalLinkage();
+  return T.isConstQualified() && !T.isVolatileQualified() &&
+         T->isLiteralType(Ctx) &&
+         (L == Linkage::Internal || L == Linkage::None) &&
+         VD->evaluateValue();
+}
+
+/// Appends the DeclRefExprs of \p S to \p Refs, in the order in which
+/// profiling the statement visits them.
+static void collectDeclRefs(const Stmt *S,
+                            SmallVectorImpl<const DeclRefExpr *> &Refs) {
+  if (!S)
+    return;
+  if (const auto *DRE = dyn_cast<DeclRefExpr>(S))
+    Refs.push_back(DRE);
+  for (const Stmt *Child : S->children())
+    collectDeclRefs(Child, Refs);
+}
+
+/// Whether \p A and \p B, predicates of declarations of one function merged
+/// from different module files, are the same under the one-definition rule
+/// although they name different objects: a name that refers to a different
+/// object in each is not odr-used, and each object is a constant
+/// [basic.def.odr] exempts (isConstantExemptFromODR), of the same type and with
+/// the same value -- a constant from an unnamed namespace in a header that
+/// both module files include.  Any other difference, including any other
+/// entity with internal linkage, still makes them differ.
+static bool isSamePredicateUpToInternalConstants(ASTContext &Ctx,
+                                                 const FunctionDecl *OrigDecl,
+                                                 const FunctionDecl *NewDecl,
+                                                 const Expr *A,
+                                                 const Expr *B) {
+  if ((!OrigDecl->isFromASTFile() && !NewDecl->isFromASTFile()) ||
+      OrigDecl->getOwningModule() == NewDecl->getOwningModule())
+    return false;
+  SmallVector<const DeclRefExpr *, 8> RefsA, RefsB;
+  collectDeclRefs(A, RefsA);
+  collectDeclRefs(B, RefsB);
+  if (RefsA.size() != RefsB.size())
+    return false;
+  SmallVector<std::pair<DeclRefExpr *, ValueDecl *>, 2> Renamed;
+  for (auto [RefA, RefB] : llvm::zip_equal(RefsA, RefsB)) {
+    const auto *VarA = dyn_cast<VarDecl>(RefA->getDecl());
+    const auto *VarB = dyn_cast<VarDecl>(RefB->getDecl());
+    // Parameters and other names local to the declaration, and names of one
+    // entity, are compared by hasSameExpr.
+    if (!VarA || !VarB || VarA->isLocalVarDeclOrParm() ||
+        VarB->isLocalVarDeclOrParm() ||
+        VarA->getCanonicalDecl() == VarB->getCanonicalDecl())
+      continue;
+    if (RefA->isNonOdrUse() != NOUR_Constant ||
+        RefB->isNonOdrUse() != NOUR_Constant ||
+        VarA->getDeclName() != VarB->getDeclName() ||
+        !Ctx.hasSameType(VarA->getType(), VarB->getType()) ||
+        !isConstantExemptFromODR(Ctx, VarA) ||
+        !isConstantExemptFromODR(Ctx, VarB))
+      return false;
+    llvm::FoldingSetNodeID ValueA, ValueB;
+    VarA->evaluateValue()->Profile(ValueA);
+    VarB->evaluateValue()->Profile(ValueB);
+    if (ValueA != ValueB)
+      return false;
+    Renamed.push_back({const_cast<DeclRefExpr *>(RefB),
+                       const_cast<VarDecl *>(VarA)});
+  }
+  if (Renamed.empty())
+    return false;
+  // Compare the predicates with each such name in B naming A's object, then
+  // put B back as it was.
+  SmallVector<ValueDecl *, 2> Original;
+  for (auto [Ref, Var] : Renamed) {
+    Original.push_back(Ref->getDecl());
+    Ref->setDecl(Var);
+  }
+  bool Same = Ctx.hasSameExpr(A, B);
+  for (auto [Entry, Var] : llvm::zip_equal(Renamed, Original))
+    Entry.first->setDecl(Var);
+  return Same;
+}
+
 void Sema::CheckMergedFunctionContracts(FunctionDecl *FD) {
   // [dcl.contract.func]: a declaration that is not a first declaration has
   // no function-contract-specifier-seq or the same as a first declaration
@@ -3256,7 +3342,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
       if (HasLambda && OC != NC &&
           !isSameAssertionFromModuleFiles(Context, OrigDecl, NewDecl, OC, NC))
         return DK_Cond;
-      if (!HasLambda && !Context.hasSameExpr(OC->getCond(), NC->getCond()))
+      if (!HasLambda && !Context.hasSameExpr(OC->getCond(), NC->getCond()) &&
+          !isSamePredicateUpToInternalConstants(Context, OrigDecl, NewDecl,
+                                                OC->getCond(), NC->getCond()))
         return DK_Cond;
       // P3098: the same captures, in the same order.
       if (OC->hasCaptures() != NC->hasCaptures())
