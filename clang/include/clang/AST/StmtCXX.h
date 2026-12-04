@@ -1295,6 +1295,17 @@ private:
   // P3595: the caller-side semantic, once resolved (0 = not yet).
   mutable uint8_t CachedCallerSemantic = 0;
 
+  // D4405: the semantic of the analysis evaluation, resolved with the
+  // callee-side runtime semantic (0 = not yet), and the one the label's
+  // analysis_semantic facet gives it (step 3), which is the label's and so,
+  // like AllowedMask, serialized.
+  mutable uint8_t CachedAnalysisSemantic = 0;
+  // D4405: what the caller-side resolution moves into the analysis
+  // evaluation at a call (0 = not yet), resolved with CachedCallerSemantic.
+  mutable uint8_t CachedCallerAnalysis = 0;
+  uint8_t LabelAnalysis =
+      static_cast<uint8_t>(ContractEvaluationSemantic::Ignore);
+
   // P3400: the comment the label's compute_comment facet produced
   // (ASTContext storage).
   StringRef TransformedComment;
@@ -1615,6 +1626,36 @@ public:
   bool isTerminating() const { return ContractStmtBits.IsTerminating; }
   void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 
+  /// D4405: the semantic of the analysis evaluation, once resolved (with the
+  /// runtime callee-side semantic: ensureAnalysisSemantic).
+  bool hasAnalysisSemantic() const { return CachedAnalysisSemantic != 0; }
+  ContractEvaluationSemantic getAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
+  }
+  void setAnalysisSemantic(ContractEvaluationSemantic S) {
+    CachedAnalysisSemantic = static_cast<uint8_t>(S);
+  }
+
+  /// D4405: what the label's analysis_semantic facet gives the analysis
+  /// evaluation; ignore when it has none.
+  ContractEvaluationSemantic getLabelAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(LabelAnalysis);
+  }
+  void setLabelAnalysisSemantic(ContractEvaluationSemantic S) {
+    LabelAnalysis = static_cast<uint8_t>(S);
+  }
+
+  /// D4405: what the caller-side resolution moved into the analysis
+  /// evaluation at a call (ignore, diagnose or prove), once resolved (see
+  /// ensureCallerAnalysisSemantic).
+  bool hasCallerAnalysisSemantic() const { return CachedCallerAnalysis != 0; }
+  ContractEvaluationSemantic getCallerAnalysisSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
+  }
+  void setCallerAnalysisSemantic(ContractEvaluationSemantic S) {
+    CachedCallerAnalysis = static_cast<uint8_t>(S);
+  }
+
   /// P3400: whether the label has the local_violation_label facet.
   bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
   void setHasLocalHandler(bool V = true) {
@@ -1770,6 +1811,17 @@ public:
   /// use.
   ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
                                               const DeclContext *FnCtx) const;
+
+  /// D4405: lazily resolve and cache the semantic of the analysis evaluation
+  /// (ignore, diagnose or prove), with the runtime callee-side semantic.
+  ContractEvaluationSemantic
+  ensureAnalysisSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// D4405: lazily resolve and cache what the caller-side resolution moves
+  /// into the analysis evaluation at a call (ignore, diagnose or prove).
+  ContractEvaluationSemantic
+  ensureCallerAnalysisSemantic(const ASTContext &Ctx,
+                               const DeclContext *FnCtx) const;
 
   /// P3595: lazily resolve and cache the caller-side semantic.
   ContractEvaluationSemantic

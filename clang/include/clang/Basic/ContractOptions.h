@@ -189,6 +189,10 @@ inline constexpr unsigned AllValidContractSemanticsMask =
 /// P4451: the semantics a terminating contract assertion may use, the
 /// terminating ones: enforce and quick_enforce.
 inline constexpr unsigned TerminatingContractSemanticsMask =
+    // D4405: and prove, for its analysis evaluation, as P3400's
+    // std::contracts::controls::enforced allows (the -fcontracts-p4405 gate
+    // removes it without that flag).
+    (1u << static_cast<unsigned>(ContractEvaluationSemantic::Prove)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::Enforce)) |
     (1u << static_cast<unsigned>(ContractEvaluationSemantic::QuickEnforce));
 
@@ -270,6 +274,65 @@ constexpr bool isNoexceptContractSemantic(ContractEvaluationSemantic S) {
       S == ContractEvaluationSemantic::NoexceptObserve)
     return true;
   return false;
+}
+
+/// D4405: the analysis evaluation of a contract assertion -- its first, the
+/// only one prove or diagnose is ever applied to -- has one of ignore,
+/// diagnose and prove, ordered by strength: ignore < diagnose < prove.
+/// Return the stronger of \p A and \p B, each one of the three.
+constexpr ContractEvaluationSemantic
+contractAnalysisStronger(ContractEvaluationSemantic A,
+                         ContractEvaluationSemantic B) {
+  auto Rank = [](ContractEvaluationSemantic S) {
+    return S == ContractEvaluationSemantic::Prove      ? 2
+           : S == ContractEvaluationSemantic::Diagnose ? 1
+                                                       : 0;
+  };
+  return Rank(B) > Rank(A) ? B : A;
+}
+
+/// D4405: the allowed set A of a contract assertion (\p Mask, the label's set
+/// intersected with the semantics the flags enable) splits into its runtime
+/// part R, the semantics other than prove and diagnose, and its analysis part
+/// N, those two.  The allowed set of the analysis evaluation is N, plus
+/// ignore when R is not empty (a runtime evaluation then has an allowed
+/// semantic).
+constexpr unsigned contractAnalysisAllowedMask(unsigned Mask) {
+  unsigned N = Mask & ProvingContractSemanticsMask;
+  if (Mask & ~ProvingContractSemanticsMask)
+    N |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  return N;
+}
+
+/// D4405: the allowed set of a runtime evaluation of a contract assertion
+/// whose allowed set is \p Mask.  A caller-side evaluation may always be
+/// ignore: the callee-side evaluation is made with an allowed semantic.  A
+/// callee-side one has R, or {ignore} when R is empty, since the analysis
+/// evaluation must then be prove or diagnose in every translation unit --
+/// decided by the labels alone, never by the configuration.  Zero when both R
+/// and N are empty, which is ill-formed.  (A constant evaluation is adjusted
+/// to \p Mask itself: contractConstantEvaluationSemantic.)
+constexpr unsigned contractRuntimeAllowedMask(unsigned Mask, bool CallerSide) {
+  unsigned R = Mask & ~ProvingContractSemanticsMask;
+  if (CallerSide || (!R && (Mask & ProvingContractSemanticsMask)))
+    R |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Ignore);
+  return R;
+}
+
+/// D4405 (notadragon_wg21 DECISIONS.md E142): constant evaluation is never
+/// analyzed, and a prove or diagnose it reaches -- from the configuration, a
+/// flag, or a label's allowed set or compute_semantic -- is not ignore: the
+/// one evaluation being made must satisfy a prove, as under enforce (a
+/// violation makes the expression not a constant expression), and a diagnose
+/// is observe (a violation is a warning).  Return the semantic a constant
+/// evaluation uses for \p S.
+constexpr ContractEvaluationSemantic
+contractConstantEvaluationSemantic(ContractEvaluationSemantic S) {
+  if (S == ContractEvaluationSemantic::Prove)
+    return ContractEvaluationSemantic::Enforce;
+  if (S == ContractEvaluationSemantic::Diagnose)
+    return ContractEvaluationSemantic::Observe;
+  return S;
 }
 
 /// Parse a contract evaluation semantic name (e.g. "observe",
@@ -490,6 +553,14 @@ public:
   /// (-fcontracts-p4405); without it they resolve as ignore, and a
   /// configuration naming one says so.  Set by ParseLangArgs.
   bool ProvingSemanticsAvailable = true;
+
+  /// D4405: -fcontract-analysis-semantic=, the semantic of the analysis
+  /// evaluation of every contract assertion: an entry
+  /// {"match": {"analysis": true}, "output": {"semantic": S}} after those of
+  /// the configuration sources (initConfig).  Ignore, the default, adds
+  /// none, which is the same: no analysis entry matching is ignore.
+  ContractEvaluationSemantic AnalysisSemantic =
+      ContractEvaluationSemantic::Ignore;
 
   /// P3595: a contract group is a string of identifiers joined by '.', e.g.
   /// "a.b.c" is a group with three subgroups.  A group's semantic is set with

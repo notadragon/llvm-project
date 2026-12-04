@@ -7636,6 +7636,12 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   // P4451: the allowed semantics, and whether the assertion is terminating.
   ToCS->setAllowedMask(S->getAllowedMask());
   ToCS->setTerminating(S->isTerminating());
+  // D4405: the analysis evaluation's semantics.
+  ToCS->setLabelAnalysisSemantic(S->getLabelAnalysisSemantic());
+  if (S->hasAnalysisSemantic())
+    ToCS->setAnalysisSemantic(S->getAnalysisSemantic());
+  if (S->hasCallerAnalysisSemantic())
+    ToCS->setCallerAnalysisSemantic(S->getCallerAnalysisSemantic());
   // P3595: the caller-side semantic, and the dynamic selection.
   if (S->hasCallerSemantic())
     ToCS->setCallerSemantic(S->getCallerSemantic());
