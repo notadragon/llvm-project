@@ -3,14 +3,11 @@
 // RUN: %{cc} -std=c++26 -Xclang -verify=on -DON
 // RUN: %{cc} -std=gnu++26 -Xclang -verify=on -DON
 // RUN: %{cc} -std=c++2c -Xclang -verify=on -DON
-// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -Xclang -verify=on -DON
-// RUN: %{cc} -std=gnu++2d -fno-contracts-p3097 -Xclang -verify=on -DON
 // RUN: %{cc} -std=c++26 -fcontracts -Xclang -verify=on -DON
 // RUN: %{cc} -std=c++26 -fno-contracts-p4451 -fcontracts-p4451 -Xclang -verify=on -DON
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fsyntax-only -verify=on -DON -DSTANDIN %s
 //
 // RUN: %{cc} -std=c++26 -fno-contracts-p4451 -Xclang -verify=off -DOFF
-// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p4451 -fno-contracts-p4451 -Xclang -verify=off -DOFF
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fno-contracts-p4451 -fsyntax-only -verify=off -DOFF -DSTANDIN %s
 //
 // RUN: %{cc} -std=c++23 -Wno-c++26-extensions -fcontracts -Xclang -verify=off -DOFF -DBELOW
@@ -21,6 +18,12 @@
 //
 // RUN: %clangxx %libcxx_flags -std=c++26 -fcontract-evaluation-semantic=ignore \
 // RUN:   -DON -S -emit-llvm -o - %s | FileCheck --check-prefix=IR %s
+//
+// C++29 implies P4451 too.  These runs turn off P3097, which C++29 also
+// implies and which would raise __cpp_contracts to 202612L (p3097-cxx29.cpp).
+// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -Xclang -verify=on -DON
+// RUN: %{cc} -std=gnu++2d -fno-contracts-p3097 -Xclang -verify=on -DON
+// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p4451 -fno-contracts-p4451 -Xclang -verify=off -DOFF
 //
 // RUN: not %{cc} -std=c++26 -fcontracts-p3400 -fno-contracts-p4451 2>&1 \
 // RUN:   | FileCheck --check-prefix=ERR %s
@@ -34,9 +37,7 @@
 // -fno-contracts-p4451 still turns it off, except with -fcontracts-p3400,
 // which subsumes it.  Only the language mode implies it: -fcontracts, or any
 // other contracts option, with an earlier standard does not.  -cc1 follows
-// the same rule from -fcontracts and the language mode.  The C++29 runs
-// turn off P3097, which C++29 implies and which would raise __cpp_contracts
-// to 202612L (p3097-cxx29.cpp).
+// the same rule from -fcontracts and the language mode.
 //
 // With P4451 on, std::contracts::controls::enforced makes a contract
 // assertion terminating -- evaluated with enforce although ignore is

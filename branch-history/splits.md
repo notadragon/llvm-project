@@ -652,7 +652,7 @@ The `PredicateFailed` detection mode is `1170-p2900-base-codegen-handler`'s,
 which reports violations; the blank line after it, ending the run of
 constants before the namespace, is `1100-p2900-base-codegen`'s.
 
-- +/^$/
+- +/^$/#1
 
 ## clang/lib/CodeGen/CGContracts.cpp#0.27
 
@@ -1641,12 +1641,23 @@ The virtual function's `#ifdef P3097` and its comment (piece 1) are
 
 ## clang/test/Contracts/p4451-cxx26.cpp#0.0
 
-The RUN lines for `-fno-contracts-p4451` with `-fcontracts-p3400` (piece 1)
+The C++29 RUN lines (piece 1), which turn off P3097, are `1600-p3097`'s;
+the RUN lines for `-fno-contracts-p4451` with `-fcontracts-p3400` (piece 2)
 are `6900-cross-paper-options`'s, with the error; the rest is the test's
 owner's.
 
+- +/^\/\/ C\+\+29 implies P4451 too\.  These runs turn off P3097, which C\+\+29 also$/
 - +/^\/\/ RUN: not %\{cc\} -std=c\+\+26 -fcontracts-p3400 -fno-contracts-p4451 2>&1 \\$/
 - +/^\/\/ REQUIRES: contracts-libcxx$/
+
+## clang/test/Contracts/p3097-cxx29.cpp#0.0
+
+The RUN line with the umbrella option (piece 1) is `2900-umbrella-option`'s;
+the rest is `1600-p3097`'s.  Piece 2 starts at the blank line ending the RUN
+lines, the segment's first.
+
+- +/^\/\/ With the umbrella option on too, -fno-contracts-p3097 leaves$/
+- +/^$/#1
 
 ## clang/lib/Format/FormatToken.h#0
 

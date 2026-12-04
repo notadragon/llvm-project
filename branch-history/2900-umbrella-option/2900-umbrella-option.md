@@ -67,3 +67,4 @@ papers its own help text names.
 - clang/include/clang/Basic/LangOptions.def : /^LANGOPT\(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C\+\+29"\)$/
 - clang/include/clang/Driver/CommonArgs.h : /^\/\/\/ P3850: whether the per\-paper contracts flag \\p Pos, whose negation is$/
 - clang/lib/Driver/ToolChains/CommonArgs.cpp : /^          \/\/ P3850, the umbrella$/, /^bool tools::hasContractsPaperFlag\(const ArgList &Args, OptSpecifier Pos,$/
+- clang/test/Contracts/p3097-cxx29.cpp : #0:1

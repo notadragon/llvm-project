@@ -157,6 +157,6 @@ its `depends`, matching what GCC's `6900` records.
 - clang/test/Contracts/fno-contracts-subflag-driver.cpp : *
 - clang/test/Contracts/std-module-contracts-names.cpp : *
 - clang/test/Contracts/std-module-contracts-labels.cpp : *
-- clang/test/Contracts/p4451-cxx26.cpp : #0:1
+- clang/test/Contracts/p4451-cxx26.cpp : #0:2
 - clang/lib/Frontend/CompilerInvocation.cpp : #14:3
 - clang/test/Contracts/Runnable/contract-runtime-link-p4451.cpp : *
