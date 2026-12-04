@@ -2212,6 +2212,14 @@ The default handler's kind names: P3290's (`3300-p3290`), P3098's
 - +/^  \/\/ P3290: a manual violation's, which names no assertion\.$/
 - +/^  default:$/
 
+## libcxx/src/support/contracts_runtime.ipp#0.19
+
+P4301's report lookup (`5200-p4301`), then the close of the default
+handler's helpers' namespace (`1165-p2900-base-libcxxabi`), which the
+runtime needs without P4301.
+
+- +/^\} \/\/ namespace$/
+
 ## libcxx/src/support/contracts_runtime.ipp#0.20
 
 The default handler: P4301's report first (`5200-p4301`), P3099's message
