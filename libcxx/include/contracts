@@ -1,0 +1,137 @@
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+
+#ifndef _LIBCPP_CONTRACTS
+#define _LIBCPP_CONTRACTS
+
+/*
+    contracts synopsis
+
+namespace std::contracts {
+  enum class assertion_kind : unspecified;
+  enum class evaluation_semantic : unspecified;
+  enum class detection_mode : unspecified;
+
+  class contract_violation;
+
+  void invoke_default_contract_violation_handler(const contract_violation&);
+}
+*/
+
+#include <__config>
+#include <__contracts/abi.h>
+#include <source_location>
+#include <version>
+#if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+#  pragma GCC system_header
+#endif
+
+// The interface names std::source_location, so, as in libstdc++, the header is
+// empty below C++20 (with or without -fcontracts, which reaches any dialect).
+#if _LIBCPP_STD_VER >= 20
+
+_LIBCPP_BEGIN_NAMESPACE_STD
+namespace contracts {
+
+enum class assertion_kind : unsigned char {
+  unspecified = 0,
+  pre         = 1,
+  post        = 2,
+  assert      = 3,
+};
+// 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
+// so a function returning evaluation_semantic by value has a consistent
+// calling-convention ABI across toolchains.
+enum class evaluation_semantic : __UINT16_TYPE__ {
+  unspecified      = 0,
+  ignore           = 1,
+  observe          = 2,
+  enforce          = 3,
+  quick_enforce    = 4,
+};
+enum class detection_mode : unsigned char {
+  unspecified          = 0,
+  predicate_false      = 1,
+  evaluation_exception = 2,
+};
+using _DetectionMode = detection_mode;
+
+// The exported declarations below (and contract_violation, which befriends
+// one and declares another) opt out of the hidden visibility the namespace
+// gives every function.
+_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS
+class contract_violation {
+  // [support.contract.violation]: no user-accessible constructor; only the
+  // library's own violation entry point builds one.
+  _LIBCPP_HIDE_FROM_ABI explicit contract_violation(const __cxxabiv1::__cxa_contract_data_block* __chain) noexcept
+      : __chain_(__chain) {}
+
+public:
+  _LIBCPP_HIDE_FROM_ABI ~contract_violation()              = default;
+  contract_violation(const contract_violation&)            = delete;
+  contract_violation& operator=(const contract_violation&) = delete;
+
+  _LIBCPP_HIDE_FROM_ABI assertion_kind kind() const noexcept {
+    using namespace __cxxabiv1;
+    auto __raw = __cxa_find_field_value<__UINT8_TYPE__>(__chain_, CXA_FIELD_ASSERTION_KIND, CXA_AK_UNSPECIFIED);
+    return static_cast<assertion_kind>(__raw);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI evaluation_semantic semantic() const noexcept {
+    using namespace __cxxabiv1;
+    auto __raw = __cxa_find_field_value<__UINT8_TYPE__>(__chain_, CXA_FIELD_EVALUATION_SEMANTIC, CXA_ES_UNSPECIFIED);
+    return static_cast<evaluation_semantic>(__raw);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI _DetectionMode detection_mode() const noexcept {
+    using namespace __cxxabiv1;
+    auto __raw = __cxa_find_field_value<__UINT8_TYPE__>(__chain_, CXA_FIELD_DETECTION_MODE, CXA_DM_UNSPECIFIED);
+    return static_cast<_DetectionMode>(__raw);
+  }
+
+  _LIBCPP_HIDE_FROM_ABI const char* comment() const noexcept {
+    using namespace __cxxabiv1;
+    auto __p = __cxa_find_field_ptr<const char*>(__chain_, CXA_FIELD_COMMENT);
+    return __p ? *__p : "";
+  }
+
+  _LIBCPP_HIDE_FROM_ABI std::source_location location() const noexcept {
+    using namespace __cxxabiv1;
+    auto __p = __cxa_find_field_ptr<__cxa_source_location>(__chain_, CXA_FIELD_SOURCE_LOCATION);
+    if (__p)
+      return std::source_location::__create_from_pointer(__p);
+    return std::source_location{};
+  }
+
+  _LIBCPP_HIDE_FROM_ABI bool is_terminating() const noexcept {
+    return semantic() == evaluation_semantic::enforce || semantic() == evaluation_semantic::quick_enforce;
+  }
+
+private:
+  const __cxxabiv1::__cxa_contract_data_block* __chain_;
+};
+_LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS
+
+_LIBCPP_BEGIN_EXPLICIT_ABI_ANNOTATIONS
+_LIBCPP_EXPORTED_FROM_ABI void invoke_default_contract_violation_handler(const contract_violation&) noexcept;
+_LIBCPP_END_EXPLICIT_ABI_ANNOTATIONS
+
+} // namespace contracts
+_LIBCPP_END_NAMESPACE_STD
+
+// Each extension's declarations follow, under the condition that makes them
+// available.
+// No declaration of ::handle_contract_violation: no standard library header
+// provides one ([basic.contract.handler]), and a user's (possibly noexcept)
+// replacement must not have to match one.  The runtime finds it through the
+// __handle_contract_violation alias the compiler emits for its definition.
+
+#endif // _LIBCPP_STD_VER >= 20
+
+#endif // _LIBCPP_CONTRACTS

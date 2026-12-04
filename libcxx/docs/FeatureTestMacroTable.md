@@ -124,6 +124,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_tuple`                            | `201811L`       |
 | `__cpp_lib_constexpr_utility`                          | `201811L`       |
 | `__cpp_lib_constexpr_vector`                           | `201907L`       |
+| `__cpp_lib_contracts`                                  | `202502L`       |
 | `__cpp_lib_coroutine`                                  | `201902L`       |
 | `__cpp_lib_destroying_delete`                          | `201806L`       |
 | `__cpp_lib_endian`                                     | `201907L`       |
@@ -245,7 +246,6 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_unordered_map`                    | *unimplemented* |
 | `__cpp_lib_constexpr_unordered_set`                    | *unimplemented* |
 | `__cpp_lib_constrained_equality`                       | `202411L`       |
-| `__cpp_lib_contracts`                                  | *unimplemented* |
 | `__cpp_lib_copyable_function`                          | *unimplemented* |
 | `__cpp_lib_counting_scope`                             | *unimplemented* |
 | `__cpp_lib_debugging`                                  | `202403L`       |

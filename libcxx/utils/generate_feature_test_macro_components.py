@@ -564,9 +564,14 @@ feature_test_macros = [
         },
         {
             "name": "__cpp_lib_contracts",
-            "values": {"c++26": 202502},
+            # P2900; like every contracts macro, defined from C++20 (what
+            # <contracts> needs is <source_location>) whenever the compiler
+            # predefines the language macro of the facility, since
+            # -fcontracts and the per-paper flags reach dialects below C++26.
+            "values": {"c++20": 202502},
             "headers": ["contracts"],
-            "unimplemented": True,
+            "test_suite_guard": "defined(__cpp_contracts)",
+            "libcxx_guard": "defined(__cpp_contracts)",
         },
         {
             "name": "__cpp_lib_copyable_function",

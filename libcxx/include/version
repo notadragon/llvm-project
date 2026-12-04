@@ -485,6 +485,9 @@ __cpp_lib_void_t                                        201411L <type_traits>
 # define __cpp_lib_constexpr_tuple                      201811L
 # define __cpp_lib_constexpr_utility                    201811L
 # define __cpp_lib_constexpr_vector                     201907L
+# if defined(__cpp_contracts)
+#   define __cpp_lib_contracts                          202502L
+# endif
 # define __cpp_lib_coroutine                            201902L
 # if defined(__cpp_impl_destroying_delete) && __cpp_impl_destroying_delete >= 201806L
 #   define __cpp_lib_destroying_delete                  201806L
@@ -642,7 +645,6 @@ __cpp_lib_void_t                                        201411L <type_traits>
 // # define __cpp_lib_constexpr_unordered_map              202502L
 // # define __cpp_lib_constexpr_unordered_set              202502L
 # define __cpp_lib_constrained_equality                 202411L
-// # define __cpp_lib_contracts                            202502L
 // # define __cpp_lib_copyable_function                    202306L
 // # define __cpp_lib_counting_scope                       202506L
 # if _LIBCPP_AVAILABILITY_HAS_DEBUGGING
