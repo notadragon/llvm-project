@@ -2030,6 +2030,11 @@ void CodeGenFunction::emitCheckForSemantic(
   llvm::BasicBlock *ContinueBlock =
       std::exchange(ContractDispatchContinue, nullptr);
 
+  // P4405 proving hook: in a proof shadow, an assumption.
+  // Elsewhere, a terminating check is noted as a premise of this function.
+  if (emitContractShadowAssumption(S, Semantic, ContinueBlock != nullptr))
+    return;
+
   // A semantic that checks nothing emits nothing.
   if (isNonCheckingContractSemantic(Semantic)) {
     // P3595: the arm rejoins the dispatch.
@@ -2324,17 +2329,23 @@ void CodeGenFunction::EmitVirtualDtorCallWithContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  // D4405: no analysis evaluation is placed in an interface evaluation.
+  bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterDtor = [&] {
     CurCodeDecl = Dtor;
     CurFuncDecl = Dtor;
     CXXThisValue = This;
     CXXThisAlignment = CharUnits();
+    // D4405: an interface evaluation.
+    InContractInterfaceEvaluation = true;
   };
   auto LeaveDtor = [&] {
     CurCodeDecl = SavedCodeDecl;
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    // D4405: no longer.
+    InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
   // For a noexcept destructor, as in its body, an exception from the
@@ -2463,17 +2474,23 @@ RValue CodeGenFunction::EmitCallWithCallSiteContracts(
   const Decl *SavedFuncDecl = CurFuncDecl;
   llvm::Value *SavedThis = CXXThisValue;
   CharUnits SavedThisAlign = CXXThisAlignment;
+  // D4405: no analysis evaluation is placed in an interface evaluation.
+  bool SavedInterfaceEvaluation = InContractInterfaceEvaluation;
   auto EnterMD = [&] {
     CurCodeDecl = MD;
     CurFuncDecl = MD;
     CXXThisValue = ContractThis;
     CXXThisAlignment = CharUnits();
+    // D4405: an interface evaluation.
+    InContractInterfaceEvaluation = true;
   };
   auto LeaveMD = [&] {
     CurCodeDecl = SavedCodeDecl;
     CurFuncDecl = SavedFuncDecl;
     CXXThisValue = SavedThis;
     CXXThisAlignment = SavedThisAlign;
+    // D4405: no longer.
+    InContractInterfaceEvaluation = SavedInterfaceEvaluation;
   };
 
   // For a noexcept MD, as in its body, an exception from the evaluation
@@ -2597,6 +2614,10 @@ void CodeGenFunction::EmitVirtualContractWrapperBody(llvm::Function *Fn,
   CurCodeDecl = MD;
   CurFuncDecl = MD;
   MapContractParameters(MD);
+  // D4405: the wrapper evaluates MD's contracts, but not their analysis
+  // evaluations, which are at the call (preconditions) and in MD's body.
+  InContractInterfaceEvaluation = true;
+
   // The interface contracts are evaluated as in MD's body: for a noexcept
   // MD, an exception from a violation handler, the selector, or a capture
   // terminates the program rather than leave the wrapper (the vtable call is
