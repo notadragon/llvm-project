@@ -17711,7 +17711,16 @@ static bool EvaluateBuiltinConstantP(EvalInfo &Info, const Expr *Arg) {
       ArgType->isAnyComplexType() || ArgType->isPointerType() ||
       ArgType->isNullPtrType()) {
     APValue V;
-    if (!::EvaluateAsRValue(Info, Arg, V) || Info.EvalStatus.HasSideEffects) {
+    // A contract violation in the operand makes it not a constant, and is not
+    // reported: it is the speculation's.  The contract violations recorded
+    // before are set aside meanwhile, so that one of an assertion already
+    // violated outside the speculation counts too.
+    interp::State::ContractViolationList OuterContractViolations;
+    std::swap(OuterContractViolations, Info.ContractViolations);
+    bool Evaluated = ::EvaluateAsRValue(Info, Arg, V);
+    bool ContractViolated = !Info.ContractViolations.empty();
+    Info.ContractViolations = std::move(OuterContractViolations);
+    if (!Evaluated || ContractViolated || Info.EvalStatus.HasSideEffects) {
       Fold.keepDiagnostics();
       return false;
     }

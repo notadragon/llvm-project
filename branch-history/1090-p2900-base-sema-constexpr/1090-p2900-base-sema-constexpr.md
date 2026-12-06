@@ -117,6 +117,15 @@ constant-evaluated.  `constexpr-contract-manifest-codegen.cpp` checks each
 manifest context reports once through code generation, and
 `non-mce-false-precondition.cpp` that the folds report nothing.
 
+**`__builtin_constant_p` speculates, and a contract violation makes its
+operand not a constant.**  The operand is evaluated speculatively, so a
+contract violation met there is not reported; in a constant context it is
+recorded and the evaluation continues, so the speculation (the tree
+evaluator's `EvaluateBuiltinConstantP`, the interpreter's `BCP` opcode and
+`EvalEmitter::speculate`) sets the evaluation's earlier violations aside,
+yields false if the operand recorded any, and drops them.  Under observe as
+under enforce.  `constexpr-builtin-constant-p-contract-violation.cpp`.
+
 **A contract never makes a braced initializer's source non-constant.**
 The narrowing check ([dcl.init.list]) asks whether the source of a
 conversion that can narrow is a constant, through `isCXX11ConstantExpr`,
@@ -258,12 +267,12 @@ the same function runs.
 - clang/test/Contracts/union-defaulted-assign-contract-constexpr.cpp : *
 - clang/lib/AST/ByteCode/Compiler.h : #0, #2
 - clang/lib/AST/ByteCode/EvalSettings.h : *
-- clang/lib/AST/ByteCode/Interp.cpp : #0, #1, #2, #3, #4, #7, #8
+- clang/lib/AST/ByteCode/Interp.cpp : #0, #1, #2, #3, #4, #7, #8, #9
 - clang/lib/AST/ByteCode/Interp.h : *
 - clang/lib/AST/ByteCode/InterpState.cpp : *
 - clang/lib/AST/ByteCode/Opcodes.td : *
 - clang/lib/AST/ByteCode/State.h : #0, #1, #3, #4, #5
-- clang/lib/AST/ExprConstant.cpp : @namespace, #35, #44, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, #27:0, #27:2, #27:4, #28, #29, #30:0, #30:2, #31:0, #31:2, #31:4, #32, #33, @isPotentialConstantExpr:0, @isPotentialConstantExpr:2, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #54, #56, #58, #60, #67, #74, #76, #78, #82, #87
+- clang/lib/AST/ExprConstant.cpp : @namespace, #35, #44, @findCompleteObject, @EvaluateStmt, @EvaluatePreContracts, @EvaluatePostContracts, @HandleFunctionCall, #23:0, #26:1, #27:0, #27:2, #27:4, #28, #29, #30:0, #30:2, #31:0, #31:2, #31:4, #32, #33, @isPotentialConstantExpr:0, @isPotentialConstantExpr:2, @doEvaluateInitializer, @VisitDeclRefExpr, @VisitVarDecl, /ContractViolation/, /Report\.finish\(/, /MustBeConstant/, #14, #15, /InPredicate\(/, #55, #57, #59, #61, #68, #75, #77, #79, #83, #88
 - clang/test/Contracts/Sema/expr.const.cpp : *
 - clang/test/Contracts/constexpr-postcondition-violation.cpp : *
 - clang/test/Contracts/p2900-constexpr-potential-postcondition.cpp : *
@@ -338,3 +347,4 @@ the same function runs.
 - clang/test/Contracts/pch-constexpr-violation-not-rediagnosed.cpp : *
 - clang/test/Contracts/module-importer-semantic-constexpr.cpp : *
 - clang/test/Contracts/contract-analysis-based-warnings.cpp : *
+- clang/test/Contracts/constexpr-builtin-constant-p-contract-violation.cpp : *

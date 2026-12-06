@@ -3922,10 +3922,14 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
   // PC after reading the BCP opcode and both Offset/PT arguments.
   [[maybe_unused]] CodePtr PCBefore = S.PC;
   size_t StackSizeBefore = S.Stk.size();
-  // Contract violations met in a speculation are the speculation's.
-  size_t ContractViolationsBefore = S.ContractViolations.size();
-  auto DropViolations = llvm::scope_exit(
-      [&] { S.ContractViolations.truncate(ContractViolationsBefore); });
+  // Contract violations met in a speculation are the speculation's, not
+  // reported, and make its operand not a constant.  Those recorded before are
+  // set aside meanwhile, so that one of an assertion already violated outside
+  // the speculation counts too.
+  State::ContractViolationList OuterContractViolations;
+  std::swap(OuterContractViolations, S.ContractViolations);
+  auto RestoreViolations = llvm::scope_exit(
+      [&] { S.ContractViolations = std::move(OuterContractViolations); });
 
   // Speculation depth must be at least 1 here, since we must have
   // passed a StartSpeculation op before.
@@ -3970,6 +3974,11 @@ PRESERVE_NONE static bool BCP(InterpState &S, CodePtr OpPC, int32_t Offset,
       TYPE_SWITCH(PT, S.Stk.discard<T>(););
       assert(S.Stk.size() == StackSizeBefore);
       S.Stk.push<Integral<32, true>>(Integral<32, true>::from(1));
+    }
+    // A contract violation in the operand makes it not a constant.
+    if (!S.ContractViolations.empty()) {
+      S.Stk.discard<Integral<32, true>>();
+      S.Stk.push<Integral<32, true>>(Integral<32, true>::from(0));
     }
   } else {
     // Jump to the end of the speculation, just after the actual EndSpeculation

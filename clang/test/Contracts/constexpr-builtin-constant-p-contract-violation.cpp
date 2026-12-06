@@ -4,15 +4,14 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=enforce -fsyntax-only -verify=enf -fexperimental-new-constant-interpreter %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe -fsyntax-only -verify=obs -DOBSERVE -fexperimental-new-constant-interpreter %s
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=ignore -fsyntax-only -verify=ign -DIGNORE -fexperimental-new-constant-interpreter %s
-// XFAIL: *
 
-// WATCH (CLANG-973 in this fork's open-issues/).  __builtin_constant_p
-// evaluates its operand speculatively: a contract violation met there is not
-// reported, and it makes the operand not a constant, so the builtin yields
-// false -- under observe as under enforce.  Both constant evaluators record
-// the violation and then drop it with the speculation, so in a constant
-// context the builtin yields true.  When every static_assert holds, this
-// XFAIL becomes an XPASS, the signal to close the bug.
+// __builtin_constant_p evaluates its operand speculatively: a contract
+// violation met there is not reported, and makes the operand not a constant,
+// so the builtin yields false -- under observe as under enforce, for a
+// precondition, a contract_assert in the body and a postcondition, in both
+// constant evaluators.  Under ignore nothing is checked and the call is a
+// constant.  Outside a constant context the violation already makes the fold
+// fail.
 
 // enf-no-diagnostics
 // ign-no-diagnostics
@@ -33,7 +32,7 @@ static_assert(__builtin_constant_p(f(0)) == FAILING_IS_CONSTANT);
 static_assert(__builtin_constant_p(g(0)) == FAILING_IS_CONSTANT);
 static_assert(__builtin_constant_p(h(0)) == FAILING_IS_CONSTANT);
 
-// The same through a constexpr variable, as GCC's test has it.
+// Through a constexpr variable.
 constexpr bool a = __builtin_constant_p(f(0));
 static_assert(a == FAILING_IS_CONSTANT);
 

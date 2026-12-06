@@ -207,10 +207,14 @@ bool EvalEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
 
   PushIgnoreDiags(S);
   auto _ = llvm::scope_exit([&]() { PopIgnoreDiags(S); });
-  // Contract violations met in a speculation are the speculation's.
-  size_t ContractViolationsBefore = S.ContractViolations.size();
-  auto DropViolations = llvm::scope_exit(
-      [&] { S.ContractViolations.truncate(ContractViolationsBefore); });
+  // Contract violations met in a speculation are the speculation's, not
+  // reported, and make its operand not a constant.  Those recorded before are
+  // set aside meanwhile, so that one of an assertion already violated outside
+  // the speculation counts too.
+  State::ContractViolationList OuterContractViolations;
+  std::swap(OuterContractViolations, S.ContractViolations);
+  auto RestoreViolations = llvm::scope_exit(
+      [&] { S.ContractViolations = std::move(OuterContractViolations); });
 
   size_t StackSizeBefore = S.Stk.size();
   const Expr *Arg = E->getArg(0);
@@ -225,13 +229,14 @@ bool EvalEmitter::speculate(const CallExpr *E, const LabelTy &EndLabel) {
   PrimType T = Ctx.classify(Arg->getType()).value_or(PT_Ptr);
   if (T == PT_Ptr) {
     const auto &Ptr = S.Stk.pop<Pointer>();
-    return this->emitBool(CheckBCPResult(S, Ptr), E);
+    return this->emitBool(
+        CheckBCPResult(S, Ptr) && S.ContractViolations.empty(), E);
   }
 
   // Otherwise, this is fine!
   if (!this->emitPop(T, E))
     return false;
-  return this->emitBool(true, E);
+  return this->emitBool(S.ContractViolations.empty(), E);
 }
 
 bool EvalEmitter::speculateContract(const ContractStmt *CS,
