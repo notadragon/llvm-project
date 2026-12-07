@@ -166,3 +166,10 @@ None outward.
 - clang/lib/AST/ItaniumCXXABI.cpp : *
 - clang/lib/AST/MicrosoftCXXABI.cpp : *
 - clang/lib/AST/ASTContext.cpp : #3, #4
+- libcxxabi/src/demangle/ItaniumDemangle.h : *
+- libcxxabi/src/demangle/ItaniumNodes.def : *
+- libcxxabi/test/DemangleTestCases.inc : *
+- llvm/include/llvm/Demangle/ItaniumDemangle.h : *
+- llvm/include/llvm/Demangle/ItaniumNodes.def : *
+- llvm/include/llvm/Testing/Demangle/DemangleTestCases.inc : *
+- llvm/test/tools/llvm-cxxfilt/contract-scope.test : *
