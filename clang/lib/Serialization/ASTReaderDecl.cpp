@@ -2104,6 +2104,9 @@ void ASTDeclReader::ReadCXXDefinitionData(
     Lambda.ManglingNumber = Record.readInt();
     if (unsigned DeviceManglingNumber = Record.readInt())
       Reader.getContext().DeviceLambdaManglingNumbers[D] = DeviceManglingNumber;
+    if (unsigned ContractSpecifierIndex = Record.readInt())
+      Reader.getContext().setContractSpecifierManglingIndex(
+          D, ContractSpecifierIndex - 1);
     Lambda.IndexInContext = IndexInLambdaContext;
     Lambda.ContextDecl = LambdaContext;
     Capture *ToCapture = nullptr;

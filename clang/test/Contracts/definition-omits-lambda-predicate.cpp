@@ -19,7 +19,7 @@ int n(int x) pre(call([](int v) { return v > 0; }, x));
 int n(int y) { return y; }
 
 // INL-LABEL: define {{.*}} i32 @_Z7inline_i(
-// INL: call {{.*}} i1 @_Z4callIZ7inline_iEUliE_EbT_i(
+// INL: call {{.*}} i1 @_Z4callIZ7inline_iEc_UliE_EbT_i(
 // INL: ret i32
 inline int inline_(int x) pre(call([](int v) { return v > 0; }, x));
 inline int inline_(int y) { return y; }

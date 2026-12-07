@@ -963,6 +963,7 @@ bool Parser::ParseLambdaIntroducer(LambdaIntroducer &Intro,
         // to save the necessary state, and restore it later.
         EnterExpressionEvaluationContext EC(
             Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
+        Actions.inheritContractSpecifierManglingContext();
 
         if (TryConsumeToken(tok::equal))
           InitKind = LambdaCaptureInitKind::CopyInit;

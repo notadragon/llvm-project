@@ -131,4 +131,3 @@ None.  Every one is a test file; nothing in the compiler depends on them.
 - clang/test/Contracts/OpenBugs/module-contract-lambda-not-exposure.cpp : *
 - clang/test/Contracts/OpenBugs/module-partitions-template-first-declaration-mismatch.cpp : *
 - clang/test/Contracts/OpenBugs/bytecode-base-lifetime-after-destruction.cpp : *
-- clang/test/Contracts/OpenBugs/module-contract-lambda-separate-definition.cpp : *

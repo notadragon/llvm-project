@@ -269,6 +269,27 @@ Sema::createLambdaClosureType(SourceRange IntroducerRange, TypeSourceInfo *Info,
   return Class;
 }
 
+Sema::ContractSpecifierManglingRAII::ContractSpecifierManglingRAII(
+    Sema &S, FunctionDecl *FD, unsigned Index)
+    : S(S),
+      SavedManglingContextDecl(
+          S.currentEvaluationContext().ManglingContextDecl),
+      SavedInfo(S.ContractSpecifierMangling) {
+  S.currentEvaluationContext().ManglingContextDecl = FD;
+  S.ContractSpecifierMangling = {FD, Index};
+}
+
+Sema::ContractSpecifierManglingRAII::~ContractSpecifierManglingRAII() {
+  S.currentEvaluationContext().ManglingContextDecl = SavedManglingContextDecl;
+  S.ContractSpecifierMangling = SavedInfo;
+}
+
+void Sema::inheritContractSpecifierManglingContext() {
+  Decl *Parent = parentEvaluationContext().ManglingContextDecl;
+  if (Parent && Parent == ContractSpecifierMangling.Function)
+    currentEvaluationContext().ManglingContextDecl = Parent;
+}
+
 std::tuple<MangleNumberingContext *, Decl *>
 Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
   // Compute the context for allocating mangling numbers in the current
@@ -283,6 +304,7 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     TemplatedVariable,
     ExternallyVisibleVariableInModulePurview,
     Concept,
+    ContractSpecifier,
   } Kind = Normal;
 
   bool IsInNonspecializedTemplate =
@@ -338,6 +360,8 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     } else if (isa<ImplicitConceptSpecializationDecl, ConceptDecl>(
                    ManglingContextDecl)) {
       return Concept;
+    } else if (ManglingContextDecl == ContractSpecifierMangling.Function) {
+      return ContractSpecifier;
     }
 
     return Normal;
@@ -378,6 +402,29 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     }
 
     return std::make_tuple(nullptr, nullptr);
+  }
+
+  case ContractSpecifier: {
+    //  -- the function contract specifiers of a function (not yet part of the
+    //     Itanium ABI): each specifier is a numbering context of its own, in
+    //     which its closure types are encoded as
+    //       Z <function encoding> Ec [<specifier number>] _ <entity name>
+    //     and numbered apart from those of the function's body and of its
+    //     other specifiers, also in a template instantiation.  They are
+    //     numbered whatever the function's linkage, inline or not: its
+    //     contract assertions may be evaluated in any translation unit that
+    //     calls it.  Only the closure types of the function's first
+    //     declaration are; a redeclaration that repeats a lambda-expression
+    //     in a contract is ill-formed.
+    auto *FD = cast<FunctionDecl>(ManglingContextDecl);
+    if (!inTemplateInstantiation())
+      for (const FunctionDecl *Prev = FD->getPreviousDecl(); Prev;
+           Prev = Prev->getPreviousDecl())
+        if (Prev->getContracts())
+          return std::make_tuple(nullptr, nullptr);
+    return std::make_tuple(&Context.getContractSpecifierManglingNumberContext(
+                               FD, ContractSpecifierMangling.Index),
+                           ManglingContextDecl);
   }
 
   case Concept:
@@ -554,12 +601,25 @@ void Sema::handleLambdaNumbering(
     return;
   }
 
+  // A lambda in a function contract specifier: its context declaration is
+  // the function (and only such a lambda's is).
+  auto *ContractFunction = dyn_cast_if_present<FunctionDecl>(ContextDecl);
   if (NumberingOverride) {
     Numbering = *NumberingOverride;
   } else {
-    Numbering.IndexInContext = MCtx->getNextLambdaIndex();
+    // A function's contract lambdas are numbered for mangling within their
+    // specifier, but indexed for merging among all of the function's.
+    Numbering.IndexInContext =
+        ContractFunction
+            ? Context
+                  .getManglingNumberContext(ASTContext::NeedExtraManglingDecl,
+                                            ContractFunction->getCanonicalDecl())
+                  .getNextLambdaIndex()
+            : MCtx->getNextLambdaIndex();
     Numbering.ManglingNumber = MCtx->getManglingNumber(Method);
     Numbering.DeviceManglingNumber = MCtx->getDeviceManglingNumber(Method);
+    if (ContractFunction)
+      Numbering.ContractSpecifierIndex = ContractSpecifierMangling.Index;
   }
 
   Class->setLambdaNumbering(Numbering);
@@ -576,6 +636,14 @@ void Sema::handleLambdaNumbering(
   // another translation unit.
   auto *&Slot = Context.getLambdaDeclarationSlotForMerging(
       ContextDecl, Numbering.IndexInContext);
+  // A contract lambda given its number again is the copy that replaces it in
+  // a predicate rebuilt once the function's return type is deduced; the
+  // original, made dependent by the undeduced result name, is not a
+  // declaration of the same closure type.
+  if (ContractFunction && NumberingOverride) {
+    Slot = Class;
+    return;
+  }
   if (auto *Previous = Slot) {
     Class->setPreviousDecl(Previous);
     makeMergedDefinitionVisible(Previous);

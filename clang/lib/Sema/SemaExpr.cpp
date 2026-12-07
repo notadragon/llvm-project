@@ -17608,6 +17608,11 @@ void Sema::ActOnBlockStart(SourceLocation CaretLoc, Scope *CurScope) {
     if (MCtx) {
       unsigned ManglingNumber = MCtx->getManglingNumber(Block);
       Block->setBlockMangling(ManglingNumber, ManglingContextDecl);
+      // A block literal in a function contract specifier, whose function is
+      // the mangling context declaration, is numbered within the specifier.
+      if (isa_and_present<FunctionDecl>(ManglingContextDecl))
+        Context.setContractSpecifierManglingIndex(
+            Block, ContractSpecifierMangling.Index);
     }
   }
 

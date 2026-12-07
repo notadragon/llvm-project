@@ -14,6 +14,7 @@
 #include "clang/Parse/Parser.h"
 
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/ASTLambda.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/PrettyDeclStackTrace.h"
 #include "clang/AST/StmtCXX.h"
@@ -563,11 +564,24 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   }
   SourceLocation StartLoc = Tok.getLocation();
 
+  // A lambda's contracts are parsed here, in its call operator's context;
+  // the lambda-expressions in them are numbered in their specifier.  Any
+  // other function's are parsed here only when it does not exist yet (an
+  // eager parse, e.g. for code completion), and its lambda-expressions are
+  // not numbered.
+  FunctionDecl *ManglingFunction = nullptr;
+  if (!EnterScope)
+    if (auto *Method = dyn_cast<CXXMethodDecl>(Actions.CurContext);
+        Method && isLambdaCallOperator(Method))
+      ManglingFunction = Method;
+
   SmallVector<ContractStmt *, 4> Contracts;
   while (isFunctionContractKeyword(Tok)) {
     ContractKind CK = *getContractKeyword(Tok);
     DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
+    Sema::ContractSpecifierManglingRAII Mangling(Actions, ManglingFunction,
+                                                 Contracts.size());
     Contracts.push_back(ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
         EnterScope ? ContractScopeOffset::ParentContext
@@ -935,8 +949,11 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
     return Invalid();
 
   ParseScope ContractScope(this, Scope::DeclScope | Scope::ContractAssertScope);
+  // The predicate's lambda-expressions are numbered in the specifier, which
+  // the caller made the mangling context (Sema::ContractSpecifierManglingRAII).
   EnterExpressionEvaluationContext EC(
-      Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated);
+      Actions, Sema::ExpressionEvaluationContext::PotentiallyEvaluated,
+      Sema::ReuseLambdaContextDecl);
   // A precondition or postcondition is not the function-body: an immediate
   // invocation in it never makes the function immediate-escalating.
   Actions.currentEvaluationContext().InImmediateEscalatingFunctionContext =
@@ -1194,6 +1211,9 @@ void Parser::ParseLexedFunctionContracts(
     ContractKind CK = *getContractKeyword(Tok);
     DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
+    // The lambda-expressions in each specifier are numbered within it.
+    Sema::ContractSpecifierManglingRAII Mangling(Actions, FunctionToPush,
+                                                 Contracts.size());
     Contracts.push_back(
         ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
                                        ContractScopeOffset::FunctionContext));

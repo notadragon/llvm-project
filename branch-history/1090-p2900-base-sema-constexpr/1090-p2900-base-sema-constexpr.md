@@ -305,7 +305,7 @@ the same function runs.
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
 - clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract violations found where an evaluation keeps its value\.$/
-- clang/lib/Sema/SemaExpr.cpp : #15, #16
+- clang/lib/Sema/SemaExpr.cpp : #16, #17
 - clang/lib/Sema/SemaType.cpp : #0
 - clang/test/Contracts/sfinae-contract-report.cpp : *
 - clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *

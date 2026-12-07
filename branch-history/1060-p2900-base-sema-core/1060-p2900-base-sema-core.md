@@ -216,7 +216,7 @@ commits, not stubbed here.
 - clang/test/Contracts/self-name-in-own-contract.cpp : *
 - clang/test/Contracts/contract-complete-class-late-parse.cpp : *
 - clang/include/clang/Sema/ScopeInfo.h : #0, #1
-- clang/include/clang/Sema/Sema.h : #1, #3, #4, #5:0, #5:2, #5:4
+- clang/include/clang/Sema/Sema.h : #1, #3, #4, #5:0, #5:2, #5:4, #5:6
 - clang/lib/Sema/SemaDecl.cpp : #1, #5
 - clang/test/Contracts/result-name-unused-shadow-warnings.cpp : *
 - clang/test/Contracts/redecl-renamed-result-reordered.cpp : *

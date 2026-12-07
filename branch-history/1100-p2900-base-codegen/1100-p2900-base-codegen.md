@@ -230,6 +230,10 @@ configuration to ignore, since the options that configure it are
 - clang/test/Contracts/predicate-immediate-invocation.cpp : *
 - clang/test/Contracts/contract-lambda-numbering-across-tus.cpp : *
 - clang/test/Contracts/contract-lambda-numbering-redeclaration.cpp : *
+- clang/test/Contracts/contract-lambda-mangling-scope.cpp : *
+- clang/test/Contracts/contract-lambda-mangling-scope-module.cpp : *
+- clang/test/Contracts/contract-block-mangling-scope.cpp : *
+- clang/test/Contracts/module-contract-lambda-separate-definition.cpp : *
 - clang/test/Contracts/codegen-ignore-evaluates-nothing.cpp : *
 - clang/test/Contracts/constexpr-dtor-contract-destruction-codegen.cpp : *
 - clang/test/Contracts/musttail-precondition.cpp : *

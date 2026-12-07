@@ -7565,6 +7565,44 @@ public:
     Sema &S;
   };
 
+  /// The function contract specifier whose lambda-expressions and block
+  /// literals are being numbered: the function and the specifier's position
+  /// in its function-contract-specifier-seq, counted from zero.  Each
+  /// specifier is a numbering context of its own, apart from the function's
+  /// body and its other specifiers; it applies while the current expression
+  /// evaluation context's mangling context declaration is the function.
+  struct ContractSpecifierManglingInfo {
+    const FunctionDecl *Function = nullptr;
+    unsigned Index = 0;
+  };
+  ContractSpecifierManglingInfo ContractSpecifierMangling;
+
+  /// Number the lambda-expressions and block literals that follow in the
+  /// current expression evaluation context -- and in the contexts nested in
+  /// it that reuse its mangling context declaration -- in the function
+  /// contract specifier at position \p Index of \p FD; or, with a null \p FD,
+  /// in no contract specifier (an eager parse that has no function yet).
+  class ContractSpecifierManglingRAII {
+  public:
+    ContractSpecifierManglingRAII(Sema &S, FunctionDecl *FD, unsigned Index);
+    ~ContractSpecifierManglingRAII();
+    ContractSpecifierManglingRAII(const ContractSpecifierManglingRAII &) =
+        delete;
+    ContractSpecifierManglingRAII &
+    operator=(const ContractSpecifierManglingRAII &) = delete;
+
+  private:
+    Sema &S;
+    Decl *SavedManglingContextDecl;
+    ContractSpecifierManglingInfo SavedInfo;
+  };
+
+  /// In an expression evaluation context just pushed for the initializer of
+  /// an init-capture, keep numbering lambda-expressions in the function
+  /// contract specifier the enclosing context numbers them in, if any: a
+  /// lambda-expression in a capture initializer shares its lambda's context.
+  void inheritContractSpecifierManglingContext();
+
   // The contract whose condition is the current expression evaluation context.
   // or null if we're not inside a contract.
   const ContractScopeRecord *getCurrentContractEntry() const;

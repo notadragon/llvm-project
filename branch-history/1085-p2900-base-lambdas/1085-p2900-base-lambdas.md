@@ -41,20 +41,49 @@ here, with the bit; the reader's capture loop advances once after the
 switch, where the bit is restored, so the two upstream `ToCapture++` lines
 it replaces are removed here too.
 
-**A lambda in a contract is numbered with the function's local entities.**
-Its closure type is local to the function, and so is a lambda in the body
-of the function's definition, which may be a different declaration: all the
-declarations of a function now share one mangling-number context
-(`ASTContext::getManglingNumberContext` keys it on the canonical
-declaration), so the body's first lambda is numbered after the predicate's
-rather than given the same number, and with it the same mangled name -- a
-miscompile, the body calling the predicate's call operator.  When the first
-declaration was read from a module or a precompiled header, its contract
-lambdas were numbered in another translation unit: the context reserves
-their numbers (`MangleNumberingContext::reserveManglingNumber`, in the
-Itanium and Microsoft contexts) before it numbers anything here.  Before
-contracts no function had numbered lambdas in more than one declaration,
-so nothing else changes (`contract-lambda-numbering-redeclaration.cpp`,
+**A lambda in a function contract specifier is numbered within that
+specifier.**  Each pre or post of a function is a mangling-number context
+of its own, apart from the function's body and its other specifiers, as
+each default argument is: `Sema::ContractSpecifierManglingRAII` makes the
+function, with the specifier's position, the mangling context declaration
+while the specifier is parsed or transformed (in `ParseContracts.cpp`, in
+template instantiation through `SetTransformedContracts`, for a lambda's
+own contracts in `TransformLambdaExpr`), and `getCurrentMangleNumberContext`
+then answers with that specifier's context
+(`ASTContext::getContractSpecifierManglingNumberContext`).  A lambda in a
+capture initializer of such a lambda shares the context.  The closure type
+(and a block literal) records the position
+(`ASTContext::setContractSpecifierManglingIndex`, serialized with the
+lambda), and `ItaniumMangle.cpp` encodes it after the function as a new
+local-name scope,
+
+    Z <function encoding> Ec [<contract-specifier number>] _ <entity name>
+
+the number omitted for the first specifier and n-2 for the nth, so
+`inline int f(int x) pre([](int q) { return q > 0; }(x))` names its
+closure's call operator `_ZZ1fiEc_NKUliE_clEi`.  A `contract_assert` is
+part of the body.  The production is not yet in the Itanium ABI; no
+existing `<entity name>` begins with `c` followed by `_` or a digit, and
+the demangler (`libcxxabi/src/demangle`, copied to `llvm/Demangle` by
+`cp-to-llvm.sh`) prints the scope as `{contract#N}::`.
+
+The closure types are numbered whatever the function's linkage: a
+function's contract assertions may be evaluated in any translation unit
+that calls it, so the closure types have vague linkage there.  An
+instantiation numbers them in its own specifiers, not in its body's
+sequence.  Only the first declaration's are numbered (a redeclaration
+repeating a lambda-expression in a contract is ill-formed), and a function
+whose contracts are read from a module or a precompiled header numbers its
+body without regard to them.  The copy of a lambda rebuilt in a
+postcondition once a deduced return type is known keeps the number it was
+given when it was parsed.  A closure type's context declaration is the
+function, so an importer merges it by its index among the function's
+contract lambdas, never with a body lambda of another declaration of the
+function (`contract-lambda-mangling-scope.cpp`,
+`contract-lambda-mangling-scope-module.cpp`,
+`contract-block-mangling-scope.cpp`,
+`module-contract-lambda-separate-definition.cpp`,
+`contract-lambda-numbering-redeclaration.cpp`,
 `contract-lambda-numbering-across-tus.cpp` and its run test).
 
 ## Compile gap
@@ -62,7 +91,11 @@ Needs the contract scope and constification of `1070-p2900-base-sema-predicate-s
 (`getContractConstification`, `isInContract`) and the instantiation of
 `1080-p2900-base-sema-templates`; both precede it.  `1070`'s
 `getCurrentThisType` computes the uncontracted `this` type that only this
-commit's `*this`-capture path reads.
+commit's `*this`-capture path reads.  The calls that make each specifier
+its lambdas' numbering context are lines of this commit inside the
+parser's specifier loops (`1015-p2900-base-parse`) and
+`SetTransformedContracts` (`1065-p2900-base-sema-checks`), cut out of
+those functions in `splits.md`.
 
 The tests here that generate code or run are re-homed to
 `1170-p2900-base-codegen-handler` and `1180-p2900-base-tests` (code
@@ -76,17 +109,17 @@ None outward.
 - clang/include/clang/AST/Decl.h : #16, #17, #18
 - clang/include/clang/AST/LambdaCapture.h : *
 - clang/include/clang/Sema/ScopeInfo.h : #2, #3, #4, #5, #6, #7, #8, #9
-- clang/include/clang/Sema/Sema.h : #6, #7, #8
+- clang/include/clang/Sema/Sema.h : #6, #7, #8, #5:5
 - clang/lib/Parse/ParseExprCXX.cpp : *
-- clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName, @isSubstitutingPredicateWithUndeducedResultName
+- clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName, @isSubstitutingPredicateWithUndeducedResultName, @SetTransformedContracts:1
 - clang/lib/Sema/SemaDecl.cpp : #22
-- clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #14, #21, #22, #23, #25, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #47, #48, #49, #50, #51, #52, #53, #54, #24, /^  ConstificationInfo ConstTracker;$/, /^  \/\/ That the use is constified does not make the capture const: a use in a$/
+- clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #15, #22, #23, #24, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #46, #48, #49, #50, #51, #52, #53, #54, #55, #25, /^  ConstificationInfo ConstTracker;$/, /^  \/\/ That the use is constified does not make the capture const: a use in a$/, #13
 - clang/lib/Sema/SemaExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7
 - clang/lib/Sema/SemaLambda.cpp : *
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : /isSubstitutingPredicateWithUndeducedResultName/
 - clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #9
 - clang/lib/Sema/TreeTransform.h : #4, #5, #6, #7
-- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #7, #8, #9, #10
+- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #8, #9, #10, #11, #7
 - clang/lib/Serialization/ASTWriter.cpp : *
 - clang/lib/Serialization/ASTWriterDecl.cpp : #4, #5
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : #0
@@ -162,10 +195,12 @@ None outward.
 - clang/test/Contracts/constification-in-lambdas-matrix.cpp : *
 - clang/test/Contracts/pack-contracts-instantiated-from-generic-lambda.cpp : *
 - clang/test/Contracts/code-completion-lambda-contract.cpp : *
-- clang/include/clang/AST/MangleNumberingContext.h : *
-- clang/lib/AST/ItaniumCXXABI.cpp : *
-- clang/lib/AST/MicrosoftCXXABI.cpp : *
-- clang/lib/AST/ASTContext.cpp : #3, #4
+- clang/lib/AST/ASTContext.cpp : #3
+- clang/include/clang/AST/ASTContext.h : #0, #3
+- clang/include/clang/AST/DeclCXX.h : #1, #2, #3
+- clang/lib/AST/DeclCXX.cpp : #0, #1
+- clang/lib/AST/ItaniumMangle.cpp : *
+- clang/lib/Parse/ParseContracts.cpp : @ParseContractSpecifierSequence:1, @ParseContractSpecifierSequence:3, @ParseLexedFunctionContracts:1
 - libcxxabi/src/demangle/ItaniumDemangle.h : *
 - libcxxabi/src/demangle/ItaniumNodes.def : *
 - libcxxabi/test/DemangleTestCases.inc : *

@@ -49,7 +49,7 @@ export int use_all(int v) {
 }
 
 // CHECK-LABEL: define {{.*}} @_ZW1M10non_inlinei(
-// CHECK: call {{.*}} @_ZZW1M10non_inlineiENKUlvE_clEv(
+// CHECK: call {{.*}} @_ZZW1M10non_inlineiEc_NKUlvE_clEv(
 // CHECK: call void @llvm.trap()
 // CHECK-LABEL: define {{.*}} @_ZW1M7use_alli(
 // CHECK-LABEL: define {{.*}} @_ZW1M10pre_lambdai(

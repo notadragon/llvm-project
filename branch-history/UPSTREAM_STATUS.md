@@ -146,6 +146,11 @@ in the stack).
 * A postcondition check carries the postcondition's own debug location,
   in the function's subprogram, not the return's (DECISIONS.md E273; 1100,
   M6d).
+* A closure type in a pre or post is numbered within that specifier and
+  mangled with a new local-name scope, `Z <function encoding> Ec
+  [<contract-specifier number>] _ <entity name>` (S3, 1085; the demangler
+  prints `{contract#N}::`).  The production is not yet in the Itanium ABI:
+  the proposal is the maintainer's to file (DECISIONS.md E276, E280-E291).
 
 ## Owed before posting
 
@@ -188,8 +193,7 @@ in the stack).
 * **Open issues in the stack's area:** CLANG-935 (deferred), CLANG-966
   (contract-specifier contents and TU-locality, no change for now),
   CLANG-968 (function templates' first declarations across partitions not
-  compared), CLANG-972 (an importer merges a contract lambda with the body
-  lambda of a separate definition in the same interface), CLANG-970 (stock: the bytecode interpreter does not end a base
+  compared), CLANG-970 (stock: the bytecode interpreter does not end a base
   subobject's lifetime), and the task CLANG-969 (`ASTStructuralEquivalence`
   ignores contracts).  Others belong to later papers.
 

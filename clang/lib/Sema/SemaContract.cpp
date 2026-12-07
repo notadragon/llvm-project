@@ -4297,7 +4297,10 @@ ContractSpecifierDecl *Sema::SetTransformedContracts(
     FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
     llvm::function_ref<StmtResult(ContractStmt *)> Transform) {
   SmallVector<ContractStmt *> NewContracts;
-  for (ContractStmt *CS : Contracts) {
+  for (auto [Index, CS] : llvm::enumerate(Contracts)) {
+    // The lambda-expressions in each specifier are numbered within it, at
+    // the position the specifier was written at.
+    ContractSpecifierManglingRAII Mangling(*this, FD, Index);
     StmtResult NewStmt = Transform(CS);
     if (NewStmt.isInvalid())
       NewContracts.push_back(
@@ -4532,6 +4535,9 @@ struct RebuildFunctionContracts
     : public TreeTransform<RebuildFunctionContracts> {
   bool IsAlwaysRebuild = false;
   bool AlwaysRebuild() const { return IsAlwaysRebuild; }
+  /// A lambda's copy replaces it, and keeps the number it was given when the
+  /// predicate was parsed.
+  bool ReplacingOriginal() const { return true; }
 
   RebuildFunctionContracts(Sema &S, bool Rebuild = false)
       : TreeTransform<RebuildFunctionContracts>(S), IsAlwaysRebuild(Rebuild) {}

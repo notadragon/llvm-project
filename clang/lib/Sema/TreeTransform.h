@@ -9296,11 +9296,14 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
   // Not unevaluated: a contract predicate is potentially evaluated.  The
   // context is entered only for pre/post, whose predicate is transformed
   // outside any enclosing function body scope; contract_assert is already
-  // inside one.
-  EnterExpressionEvaluationContext PredicateContext(
-      SemaRef, Sema::ExpressionEvaluationContext::PotentiallyEvaluated, nullptr,
-      Sema::ExpressionEvaluationContextRecord::EK_Other,
-      /*ShouldEnter=*/S->getContractKind() != ContractKind::Assert);
+  // inside one.  The lambda-expressions of a pre/post are numbered in its
+  // specifier, which the caller made the mangling context
+  // (Sema::ContractSpecifierManglingRAII).
+  std::optional<EnterExpressionEvaluationContext> PredicateContext;
+  if (S->getContractKind() != ContractKind::Assert)
+    PredicateContext.emplace(
+        SemaRef, Sema::ExpressionEvaluationContext::PotentiallyEvaluated,
+        Sema::ReuseLambdaContextDecl);
   std::optional<Sema::CXXThisScopeRAII> OptThisScope;
   if (S->getContractKind() != ContractKind::Assert) {
     OptThisScope.emplace(getSema(),
@@ -16999,7 +17002,10 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
   // before the body below, which is where the checks are emitted from.
   if (ContractSpecifierDecl *OldCSD = E->getCallOperator()->getContracts()) {
     SmallVector<ContractStmt *, 4> NewContracts;
-    for (ContractStmt *CS : OldCSD->contracts()) {
+    for (auto [Index, CS] : llvm::enumerate(OldCSD->contracts())) {
+      // The lambda-expressions in each specifier are numbered within it.
+      Sema::ContractSpecifierManglingRAII Mangling(getSema(), NewCallOperator,
+                                                   Index);
       StmtResult NewCS = getDerived().TransformContractStmt(CS);
       if (NewCS.isInvalid()) {
         NewContracts.push_back(getSema().BuildInvalidContractStmt(

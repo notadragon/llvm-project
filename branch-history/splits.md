@@ -53,7 +53,7 @@ can separate them -- `ASTContext.cpp#2.8` and `#2.9` are both
 than declaring a cut: the pieces are already separate segments, so a cut
 would be the wrong tool.
 
-## clang/include/clang/AST/ASTContext.h#1
+## clang/include/clang/AST/ASTContext.h#2
 
 One hunk declares the base facility's violation-object machinery and then,
 with no blank line between them, P3100's overload of it.
@@ -1172,12 +1172,14 @@ The parser's contract declarations are the base facility's; P4451's assertion-co
 
 ## clang/include/clang/Sema/Sema.h#5
 
-Sema's contract-scope state is the base facility's; P3098's capture-initializer flag is `4000-p3098`'s, and P3400's assertion-control state (`InAssertionControlExpression`, `contract_control`, the near-miss and trampoline caches) `4200-p3400-core`'s (DECISIONS.md E249).
+Sema's contract-scope state is the base facility's, and the state numbering the lambda-expressions of a function contract specifier `1085-p2900-base-lambdas`'s; P3098's capture-initializer flag is `4000-p3098`'s, and P3400's assertion-control state (`InAssertionControlExpression`, `contract_control`, the near-miss and trampoline caches) `4200-p3400-core`'s (DECISIONS.md E249).
 
 - +/^  \/\/\/ True while the initializer of a postcondition capture \(P3098\) is being$/
 - +/^  struct ContractScopeRecord \{$/
 - +/^  \/\/\/ True while an assertion\-control expression \(P3400: a contract label\) is$/
 - +/^  const ContractScopeRecord \*$/#1
+- +/^  \/\/\/ The function contract specifier whose lambda\-expressions and block$/
+- +/^  \/\/ The contract whose condition is the current expression evaluation context\.$/
 
 ## clang/lib/AST/StmtCXX.cpp#1.7
 
@@ -1813,7 +1815,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 
 - +/^void ASTDeclReader::VisitContractResultBindingDecl\($/
 
-## clang/lib/Serialization/ASTReaderDecl.cpp#11
+## clang/lib/Serialization/ASTReaderDecl.cpp#12
 
 - +/^  case DECL_POSTCONDITION_CAPTURE:$/
 - +/^  case DECL_CONTRACT_SPECIFIER:$/
@@ -1850,12 +1852,12 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 - +/^  \/\/ P3098: whether a postcondition has captures\.$/
 - +/^\}$/#3
 
-## clang/include/clang/AST/DeclCXX.h#16.6
+## clang/include/clang/AST/DeclCXX.h#19.6
 
 - +/^  \/\/\/ P3098: whether a postcondition in this sequence has captures\.$/
 - +/^  \/\/\/ Returns true if this function contract sequence contains result names &$/
 
-## clang/lib/AST/DeclCXX.cpp#14.19
+## clang/lib/AST/DeclCXX.cpp#16.19
 
 - +/^  \/\/ P3098: and its postconditions' captures\.$/
 - +/^\}$/
@@ -2024,12 +2026,12 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 - +/^  \/\/ P3098: postcondition captures are not constified \(Section 4\.4\.1\)\.$/
 - +/^  \/\/ \-\- a variable declared outside of C \.\.\.$/
 
-## clang/lib/Sema/SemaExpr.cpp#17
+## clang/lib/Sema/SemaExpr.cpp#18
 
 - +/^  \/\/ P3097: odr\-use alone is too narrow, because of pure virtual functions\.$/
 - +/^  if \(ContractsNeeded\)$/
 
-## clang/lib/Sema/SemaExpr.cpp#46
+## clang/lib/Sema/SemaExpr.cpp#47
 
 - +/^  \/\/ P3098: a postcondition capture is \(CLANG\-643\)\.$/
 - +/^  \/\/ That the use is constified does not make the capture const: a use in a$/
@@ -2324,3 +2326,25 @@ The handler alias: the C++ one is the base facility's
 
 - +/^  \/\/ P4299: Emit __handle_contract_violation alias for C\-defined$/
 
+## clang/lib/Parse/ParseContracts.cpp#0.11
+
+Parsing a lambda's or an eager declarator's contract specifiers is the base facility's; numbering the lambda-expressions of each specifier within it is `1085-p2900-base-lambdas`'s.
+
+- +/^  \/\/ A lambda's contracts are parsed here, in its call operator's context;$/
+- +/^  SmallVector<ContractStmt \*, 4> Contracts;$/
+- +/^    Sema::ContractSpecifierManglingRAII Mangling\(Actions, ManglingFunction,$/
+- +/^    Contracts\.push_back\(ParseFunctionContractSpecifier\($/
+
+## clang/lib/Parse/ParseContracts.cpp#0.22
+
+Replaying a function's cached contract specifiers is the base facility's; numbering the lambda-expressions of each specifier within it is `1085-p2900-base-lambdas`'s.
+
+- +/^    \/\/ The lambda\-expressions in each specifier are numbered within it\.$/
+- +/^    Contracts\.push_back\($/
+
+## clang/lib/Sema/SemaContract.cpp#0.92
+
+`SetTransformedContracts` is the base facility's; numbering the lambda-expressions of each transformed specifier within it is `1085-p2900-base-lambdas`'s.
+
+- +/^    \/\/ The lambda\-expressions in each specifier are numbered within it, at$/
+- +/^    StmtResult NewStmt = Transform\(CS\);$/

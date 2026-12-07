@@ -37,13 +37,6 @@ public:
   /// given call operator within this context.
   virtual unsigned getManglingNumber(const CXXMethodDecl *CallOperator) = 0;
 
-  /// Note that the lambda expression with the given call operator already
-  /// has the mangling number \p Number within this context, given to it in
-  /// another translation unit (that of a module or precompiled header), so
-  /// that no lambda expression numbered here later gets the same number.
-  virtual void reserveManglingNumber(const CXXMethodDecl *CallOperator,
-                                     unsigned Number) {}
-
   /// Retrieve the mangling number of a new block literal within this
   /// context.
   virtual unsigned getManglingNumber(const BlockDecl *BD) = 0;

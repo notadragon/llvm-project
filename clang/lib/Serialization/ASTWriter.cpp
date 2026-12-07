@@ -7689,6 +7689,11 @@ void ASTRecordWriter::AddCXXDefinitionData(const CXXRecordDecl *D) {
     Record->push_back(Lambda.NumExplicitCaptures);
     Record->push_back(Lambda.ManglingNumber);
     Record->push_back(D->getDeviceLambdaManglingNumber());
+    // The function contract specifier the lambda is numbered within, plus one;
+    // zero for none.
+    UnsignedOrNone ContractSpecifierIndex =
+        D->getLambdaContractSpecifierIndex();
+    Record->push_back(ContractSpecifierIndex ? *ContractSpecifierIndex + 1 : 0);
     // The lambda context declaration and index within the context are provided
     // separately, so that they can be used for merging.
     AddTypeSourceInfo(Lambda.MethodTyInfo);
