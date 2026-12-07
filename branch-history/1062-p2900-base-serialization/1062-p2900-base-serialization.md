@@ -99,6 +99,7 @@ dereference at the read, not a diagnostic.  A test suite without a
 - clang/test/Contracts/module-partition-lambda-predicate.cpp : *
 - clang/test/Contracts/module-gmf-header-lambda-predicate.cpp : *
 - clang/test/Contracts/module-contract-lambda-exposure.cpp : *
+- clang/test/Contracts/module-contract-lambda-not-exposure.cpp : *
 
 - clang/lib/Sema/SemaContract.cpp : @CheckMergedFunctionContracts
 - clang/lib/Sema/SemaModule.cpp : *

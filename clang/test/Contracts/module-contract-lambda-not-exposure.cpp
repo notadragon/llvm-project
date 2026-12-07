@@ -7,19 +7,16 @@
 // RUN:   %t/inline.cppm -o %t/inline.pcm -verify
 // RUN: %clang_cc1 -std=c++26 -fcontracts -emit-module-interface \
 // RUN:   -I%t %t/gmf.cppm -o %t/gmf.pcm -verify
-// XFAIL: *
 
-// WATCH (CLANG-966 in this fork's open-issues/).  The contents of a
-// function contract specifier have the properties of an inline function's
-// body, whether or not the function is inline, so for TU-locality they are
-// treated as inline (notadragon_wg21 DECISIONS.md E255): a lambda in the
-// contract of an exported function, inline or not, is not a TU-local
-// entity and naming the function is not an exposure.  Today
-// -WTU-local-entity-exposure warns on the first two units (the check
-// CLANG-956 added under E235); the global-module-fragment shape is
-// accepted already and rides along.  When no unit warns, this XFAIL
-// becomes an XPASS, the signal to close the bug and reverse the lambda
-// half of module-contract-lambda-exposure.cpp.
+// The contents of a function contract specifier have the properties of an
+// inline function's body, whether or not the function is inline, so for
+// TU-locality they are treated as inline: a closure type there is numbered
+// within its specifier and takes the function's linkage (the function's
+// contract assertions may be evaluated in any translation unit that calls
+// it), so a lambda in the contract of an exported function, inline or not,
+// is not a TU-local entity and naming the function is not an exposure.  An
+// internal-linkage entity named there still is
+// (module-contract-lambda-exposure.cpp).
 
 //--- noninline.cppm
 // expected-no-diagnostics

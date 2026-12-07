@@ -151,6 +151,12 @@ in the stack).
   [<contract-specifier number>] _ <entity name>` (S3, 1085; the demangler
   prints `{contract#N}::`).  The production is not yet in the Itanium ABI:
   the proposal is the maintainer's to file (DECISIONS.md E276, E280-E291).
+  Every other local entity declared in a specifier outside a lambda body
+  (a static local or local class in a GNU statement expression) is numbered
+  and mangled in the same scope (E292).
+* A lambda in the contract of an exported function is not a TU-local
+  exposure: the closure type takes the function's linkage (S2, 1062;
+  DECISIONS.md E255, E285, E294).
 
 ## Owed before posting
 
@@ -190,8 +196,7 @@ in the stack).
 * **Commit messages:** each entry's `## Rationale` becomes its commit
   message; they no longer cite this fork's decision records or trackers
   (M6b), but review them for upstream tone before posting.
-* **Open issues in the stack's area:** CLANG-935 (deferred), CLANG-966
-  (contract-specifier contents and TU-locality, no change for now),
+* **Open issues in the stack's area:** CLANG-935 (deferred),
   CLANG-968 (function templates' first declarations across partitions not
   compared), CLANG-970 (stock: the bytecode interpreter does not end a base
   subobject's lifetime), and the task CLANG-969 (`ASTStructuralEquivalence`

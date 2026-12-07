@@ -1134,8 +1134,7 @@ public:
   bool checkExposure(const Stmt *S, bool Diag);
   bool checkExposure(const FunctionDecl *D, bool Diag);
   bool checkExposure(const NamedDecl *D, bool Diag);
-  bool checkContractExposure(const FunctionDecl *FD,
-                             const ContractSpecifierDecl *Contracts,
+  bool checkContractExposure(const ContractSpecifierDecl *Contracts,
                              bool Diag);
   void checkExposureInContext(const DeclContext *DC);
   bool isExposureCandidate(const NamedDecl *D);
@@ -1374,7 +1373,7 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
   // assertions are checked for every function.
   if (const ContractSpecifierDecl *Contracts = FD->getContracts())
     IsExposure |=
-        checkContractExposure(FD, Contracts, Diag && !FD->isDependentContext());
+        checkContractExposure(Contracts, Diag && !FD->isDependentContext());
 
   // [basic.link]p14:
   //      A declaration is an exposure if it either names a TU-local entity
@@ -1395,33 +1394,15 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
 }
 
 bool ExposureChecker::checkContractExposure(
-    const FunctionDecl *FD, const ContractSpecifierDecl *Contracts, bool Diag) {
+    const ContractSpecifierDecl *Contracts, bool Diag) {
+  // The contents of a function contract specifier are treated as those of an
+  // inline function's body, whether or not the function is inline: a closure
+  // type there is numbered within the specifier and takes the function's
+  // linkage, so it is not TU-local and a lambda-expression is no exposure by
+  // itself.  An internal-linkage entity named there is.
   bool IsExposure = false;
   for (const ContractStmt *CS : Contracts->contracts())
     IsExposure |= checkExposure(CS, Diag);
-
-  // [basic.link]p15.2: a type with no name defined outside a class-specifier,
-  // function body or initializer is TU-local -- the closure type of a
-  // lambda-expression in the contract of a function declared outside its
-  // class, though not one nested in another lambda's body.  (A member
-  // function declared in its class has its contracts inside the
-  // class-specifier.)
-  if (FD->getLexicalDeclContext()->isRecord())
-    return IsExposure;
-  struct LambdaFinder : ConstDynamicRecursiveASTVisitor {
-    SmallVector<const LambdaExpr *, 2> Found;
-    bool TraverseLambdaExpr(const LambdaExpr *E) override {
-      Found.push_back(E);
-      return true;
-    }
-  } Finder;
-  for (const ContractStmt *CS : Contracts->contracts())
-    Finder.TraverseStmt(CS);
-  for (const LambdaExpr *E : Finder.Found) {
-    IsExposure = true;
-    if (Diag)
-      SemaRef.Diag(E->getBeginLoc(), diag::warn_exposure) << E->getType();
-  }
   return IsExposure;
 }
 
