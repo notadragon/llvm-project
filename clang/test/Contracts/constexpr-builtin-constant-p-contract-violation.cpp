@@ -62,10 +62,18 @@ void local() {
 // The same assertion already violated outside the speculation, in the same
 // evaluation, still makes the operand not a constant; only the violation
 // outside it is reported.
-// obs-warning@#f {{contract failed during execution of constexpr function}}
+// obs-warning@#f 2 {{contract failed during execution of constexpr function}}
 constexpr bool twice() {
   f(0);
   return __builtin_constant_p(f(0));
 }
 static_assert(!twice());
+
+// And a violation earlier in the evaluation, outside the speculation, does not
+// make an operand that satisfies its contracts not a constant.
+constexpr bool earlier() {
+  f(0);
+  return __builtin_constant_p(f(1));
+}
+static_assert(earlier());
 #endif
