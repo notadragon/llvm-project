@@ -5141,6 +5141,11 @@ void ASTDeclReader::UpdateDecl(Decl *D) {
                                                Record.readInt());
       break;
 
+    case DeclUpdateKind::ContractSpecifierManglingIndex:
+      Reader.getContext().setContractSpecifierManglingIndex(D,
+                                                            Record.readInt());
+      break;
+
     case DeclUpdateKind::DeclMarkedOpenMPThreadPrivate:
       D->addAttr(OMPThreadPrivateDeclAttr::CreateImplicit(Reader.getContext(),
                                                           readSourceRange()));

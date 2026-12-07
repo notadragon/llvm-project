@@ -67,6 +67,18 @@ existing `<entity name>` begins with `c` followed by `_` or a digit, and
 the demangler (`libcxxabi/src/demangle`, copied to `llvm/Demangle` by
 `cp-to-llvm.sh`) prints the scope as `{contract#N}::`.
 
+Every other local entity declared in a specifier, outside the body of a
+lambda there -- a static local variable, local class or enumeration, or a
+closure type, in a GNU statement expression in a predicate -- is numbered
+and mangled in the same scope: a statement expression keeps the
+specifier's mangling context, the entity records the position
+(`Sema::noteContractSpecifierMangling`; an instantiation copies it, and a
+module file carries it as a declaration update), and the static `n` of
+`pre(({ static int n = 0; ++n > x; }))` on `inline int f(int x)` is
+`_ZZ1fiEc_1n`, its guard variable `_ZGVZ1fiEc_1n`
+(`contract-local-entity-mangling-scope.cpp`).  The demangler accepts a
+discriminator after such an entity.
+
 The closure types are numbered whatever the function's linkage: a
 function's contract assertions may be evaluated in any translation unit
 that calls it, so the closure types have vague linkage there.  An
@@ -112,14 +124,14 @@ None outward.
 - clang/include/clang/Sema/Sema.h : #6, #7, #8, #5:5
 - clang/lib/Parse/ParseExprCXX.cpp : *
 - clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName, @isSubstitutingPredicateWithUndeducedResultName, @SetTransformedContracts:1
-- clang/lib/Sema/SemaDecl.cpp : #22
-- clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #15, #22, #23, #24, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #46, #48, #49, #50, #51, #52, #53, #54, #55, #25, /^  ConstificationInfo ConstTracker;$/, /^  \/\/ That the use is constified does not make the capture const: a use in a$/, #13
+- clang/lib/Sema/SemaDecl.cpp : #25, #5, #6, #7
+- clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #16, #23, #24, #25, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #46, #47, #49, #50, #51, #52, #53, #54, #55, #56, #26, /^  ConstificationInfo ConstTracker;$/, /^  \/\/ That the use is constified does not make the capture const: a use in a$/, #13, #14
 - clang/lib/Sema/SemaExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7
 - clang/lib/Sema/SemaLambda.cpp : *
 - clang/lib/Sema/SemaTemplateInstantiate.cpp : /isSubstitutingPredicateWithUndeducedResultName/
-- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #9
+- clang/lib/Sema/SemaTemplateInstantiateDecl.cpp : #11, #1, #2, #14
 - clang/lib/Sema/TreeTransform.h : #4, #5, #6, #7
-- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #8, #9, #10, #11, #7
+- clang/lib/Serialization/ASTReaderDecl.cpp : #5, #8, #9, #10, #11, #7, #13
 - clang/lib/Serialization/ASTWriter.cpp : *
 - clang/lib/Serialization/ASTWriterDecl.cpp : #4, #5
 - clang/test/Contracts/Sema/contract-predicate-constify-in-lambda.cpp : #0
@@ -200,6 +212,10 @@ None outward.
 - clang/include/clang/AST/DeclCXX.h : #1, #2, #3
 - clang/lib/AST/DeclCXX.cpp : #0, #1
 - clang/lib/AST/ItaniumMangle.cpp : *
+- clang/include/clang/AST/ASTMutationListener.h : *
+- clang/include/clang/Serialization/ASTWriter.h : *
+- clang/lib/Frontend/MultiplexConsumer.cpp : *
+- clang/lib/Serialization/ASTCommon.h : *
 - clang/lib/Parse/ParseContracts.cpp : @ParseContractSpecifierSequence:1, @ParseContractSpecifierSequence:3, @ParseLexedFunctionContracts:1
 - libcxxabi/src/demangle/ItaniumDemangle.h : *
 - libcxxabi/src/demangle/ItaniumNodes.def : *

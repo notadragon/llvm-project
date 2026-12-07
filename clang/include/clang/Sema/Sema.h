@@ -7598,10 +7598,25 @@ public:
   };
 
   /// In an expression evaluation context just pushed for the initializer of
-  /// an init-capture, keep numbering lambda-expressions in the function
-  /// contract specifier the enclosing context numbers them in, if any: a
-  /// lambda-expression in a capture initializer shares its lambda's context.
+  /// an init-capture or for a statement expression, keep numbering
+  /// lambda-expressions and local entities in the function contract specifier
+  /// the enclosing context numbers them in, if any: a lambda-expression in a
+  /// capture initializer shares its lambda's context, and what a statement
+  /// expression declares is as much in the specifier as the expression is.
   void inheritContractSpecifierManglingContext();
+
+  /// Whether the expression evaluation context \p Depth levels out from the
+  /// current one is in the current function contract specifier's numbering
+  /// context: it, or each context out to the specifier's, is the initializer
+  /// of a local variable (declared in a statement expression there).
+  bool reachesContractSpecifierManglingContext(unsigned Depth = 0) const;
+
+  /// Record that the local entity \p D (a closure type, block literal, static
+  /// local variable or local type), just numbered in the context of
+  /// \p ManglingContextDecl, is in the current function contract specifier if
+  /// that is what the context is: it is then mangled in the specifier's scope.
+  void noteContractSpecifierMangling(const Decl *D,
+                                     const Decl *ManglingContextDecl);
 
   // The contract whose condition is the current expression evaluation context.
   // or null if we're not inside a contract.

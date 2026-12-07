@@ -284,10 +284,33 @@ Sema::ContractSpecifierManglingRAII::~ContractSpecifierManglingRAII() {
   S.ContractSpecifierMangling = SavedInfo;
 }
 
+bool Sema::reachesContractSpecifierManglingContext(unsigned Depth) const {
+  if (!ContractSpecifierMangling.Function)
+    return false;
+  for (unsigned I = ExprEvalContexts.size() - Depth; I-- > 0;) {
+    const Decl *D = ExprEvalContexts[I].ManglingContextDecl;
+    if (D == ContractSpecifierMangling.Function)
+      return true;
+    const auto *Var = dyn_cast_if_present<VarDecl>(D);
+    if (!Var || !Var->isLocalVarDecl())
+      return false;
+  }
+  return false;
+}
+
 void Sema::inheritContractSpecifierManglingContext() {
-  Decl *Parent = parentEvaluationContext().ManglingContextDecl;
-  if (Parent && Parent == ContractSpecifierMangling.Function)
-    currentEvaluationContext().ManglingContextDecl = Parent;
+  if (reachesContractSpecifierManglingContext(/*Depth=*/1))
+    currentEvaluationContext().ManglingContextDecl =
+        const_cast<FunctionDecl *>(ContractSpecifierMangling.Function);
+}
+
+void Sema::noteContractSpecifierMangling(const Decl *D,
+                                         const Decl *ManglingContextDecl) {
+  // Only a function contract specifier's numbering context has a function as
+  // its mangling context declaration.
+  if (isa_and_present<FunctionDecl>(ManglingContextDecl))
+    Context.setContractSpecifierManglingIndex(D,
+                                              ContractSpecifierMangling.Index);
 }
 
 std::tuple<MangleNumberingContext *, Decl *>
@@ -339,6 +362,11 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
         if (LexicalDC->isRecord())
           return DefaultArgument;
     } else if (VarDecl *Var = dyn_cast<VarDecl>(ManglingContextDecl)) {
+      // The initializer of a local variable declared in a function contract
+      // specifier (in a statement expression) is in the specifier.
+      if (Var->isLocalVarDecl() && reachesContractSpecifierManglingContext())
+        return ContractSpecifier;
+
       if (Var->getMostRecentDecl()->isInline())
         return InlineVariable;
 
@@ -416,7 +444,7 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     //     calls it.  Only the closure types of the function's first
     //     declaration are; a redeclaration that repeats a lambda-expression
     //     in a contract is ill-formed.
-    auto *FD = cast<FunctionDecl>(ManglingContextDecl);
+    auto *FD = const_cast<FunctionDecl *>(ContractSpecifierMangling.Function);
     if (!inTemplateInstantiation())
       for (const FunctionDecl *Prev = FD->getPreviousDecl(); Prev;
            Prev = Prev->getPreviousDecl())
@@ -424,7 +452,7 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
           return std::make_tuple(nullptr, nullptr);
     return std::make_tuple(&Context.getContractSpecifierManglingNumberContext(
                                FD, ContractSpecifierMangling.Index),
-                           ManglingContextDecl);
+                           FD);
   }
 
   case Concept:

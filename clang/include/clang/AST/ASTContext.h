@@ -730,8 +730,9 @@ private:
   llvm::DenseMap<std::pair<const FunctionDecl *, unsigned>,
                  std::unique_ptr<MangleNumberingContext>>
       ContractSpecifierMangleNumberingContexts;
-  /// For the closure types and block literals in a function contract
-  /// specifier, the specifier's position.
+  /// For the local entities declared in a function contract specifier
+  /// (closure types, block literals, static local variables, local types),
+  /// the specifier's position.
   llvm::DenseMap<const Decl *, unsigned> ContractSpecifierManglingIndices;
 
   /// Mapping that stores parameterIndex values for ParmVarDecls when
@@ -3840,13 +3841,12 @@ public:
   getContractSpecifierManglingNumberContext(const FunctionDecl *FD,
                                             unsigned Index);
 
-  /// Record that the closure type or block literal \p D is in the function
-  /// contract specifier at position \p Index, within which it is numbered.
-  void setContractSpecifierManglingIndex(const Decl *D, unsigned Index) {
-    ContractSpecifierManglingIndices[D] = Index;
-  }
-  /// The position of the function contract specifier the closure type or
-  /// block literal \p D is in and numbered within, if it is in one.
+  /// Record that the local entity \p D (a closure type, block literal, static
+  /// local variable or local type) is in the function contract specifier at
+  /// position \p Index, within which it is numbered.
+  void setContractSpecifierManglingIndex(const Decl *D, unsigned Index);
+  /// The position of the function contract specifier the local entity \p D
+  /// is in and numbered within, if it is in one.
   UnsignedOrNone getContractSpecifierManglingIndex(const Decl *D) const {
     auto It = ContractSpecifierManglingIndices.find(D);
     if (It == ContractSpecifierManglingIndices.end())

@@ -2012,8 +2012,9 @@ void CXXNameMangler::mangleLocalName(GlobalDecl GD,
           Out << '_';
         }
       }
-      mangleContractSpecifierScope(CXXRD);
     }
+    // A closure type or local class in a function contract specifier.
+    mangleContractSpecifierScope(RD);
 
     // Mangle the name relative to the closest enclosing function.
     // equality ok because RD derived from ND above
@@ -2057,6 +2058,9 @@ void CXXNameMangler::mangleLocalName(GlobalDecl GD,
            "Block cannot have additional abi tags");
     mangleUnqualifiedBlock(BD);
   } else {
+    // A static local variable or local enumeration in a function contract
+    // specifier.
+    mangleContractSpecifierScope(D);
     mangleUnqualifiedName(GD, DC, AdditionalAbiTags);
   }
 
@@ -2071,10 +2075,12 @@ void CXXNameMangler::mangleLocalName(GlobalDecl GD,
   }
 }
 
-/// The closure types and block literals in a function contract specifier
-/// (pre or post) are numbered within that specifier, which the local name
-/// encodes after the function: the specifier number is omitted for the
-/// function's first specifier and is n-2 for the nth.
+/// The local entities declared in a function contract specifier (pre or
+/// post) -- closure types, block literals, static local variables and local
+/// types, outside the body of a lambda there -- are numbered within that
+/// specifier, which the local name encodes after the function: the specifier
+/// number is omitted for the function's first specifier and is n-2 for the
+/// nth.
 void CXXNameMangler::mangleContractSpecifierScope(const Decl *D) {
   UnsignedOrNone Index =
       Context.getASTContext().getContractSpecifierManglingIndex(D);

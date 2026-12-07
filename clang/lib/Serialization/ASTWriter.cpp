@@ -6507,6 +6507,14 @@ void ASTWriter::AddedStaticLocalNumbers(const Decl *D, unsigned Number) {
   DeclUpdates[D].push_back(
       DeclUpdate(DeclUpdateKind::StaticLocalNumber, Number));
 }
+void ASTWriter::AddedContractSpecifierManglingIndex(const Decl *D,
+                                                    unsigned Index) {
+  if (D->isFromASTFile())
+    return;
+
+  DeclUpdates[D].push_back(
+      DeclUpdate(DeclUpdateKind::ContractSpecifierManglingIndex, Index));
+}
 
 void ASTWriter::AddedAnonymousNamespace(const TranslationUnitDecl *TU,
                                         NamespaceDecl *AnonNamespace) {
@@ -6828,6 +6836,7 @@ void ASTWriter::WriteDeclUpdatesBlocks(ASTContext &Context,
 
       case DeclUpdateKind::ManglingNumber:
       case DeclUpdateKind::StaticLocalNumber:
+      case DeclUpdateKind::ContractSpecifierManglingIndex:
         Record.push_back(Update.getNumber());
         break;
 

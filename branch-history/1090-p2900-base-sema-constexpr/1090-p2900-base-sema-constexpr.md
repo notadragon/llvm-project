@@ -305,7 +305,7 @@ the same function runs.
 - clang/include/clang/Sema/TemplateDeduction.h : *
 - clang/lib/Sema/SemaConcept.cpp : *
 - clang/lib/Sema/SemaContract.cpp : /^class SemaContractReportContext final$/, /^  unsigned getTemplateContextID\(\) override \{$/, /^  unsigned getID\(const Decl \*D, ArrayRef<TemplateArgument> Args\) \{$/, @installContractReportContext, @EmitKeptValueContractDiagnostics, /^\/\/ Contract violations found where an evaluation keeps its value\.$/
-- clang/lib/Sema/SemaExpr.cpp : #16, #17
+- clang/lib/Sema/SemaExpr.cpp : #17, #18
 - clang/lib/Sema/SemaType.cpp : #0
 - clang/test/Contracts/sfinae-contract-report.cpp : *
 - clang/test/Contracts/Runnable/sfinae-contract-report-run.cpp : *
@@ -324,7 +324,7 @@ the same function runs.
 - clang/test/Contracts/contract-on-function-type-alias-constexpr.cpp : *
 - clang/include/clang/AST/Decl.h : #6, #7, #9
 - clang/lib/AST/Decl.cpp : #0, #2, #3, #4, #5
-- clang/lib/Sema/SemaDecl.cpp : #18, #19, #20, #21
+- clang/lib/Sema/SemaDecl.cpp : #21, #22, #23, #24
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_constexpr_contract_failure\b/, /\bdef\s+warn_constexpr_contract_failure\b/, /\bdef\s+err_contract_constant_initialization_failed\b/, /\bdef\s+note_initialization_changed_contract_semantic\b/
 - clang/test/Contracts/result-name-deduced.cpp : *
 - clang/test/Contracts/lambda-declaration-entities-constexpr.cpp : #0

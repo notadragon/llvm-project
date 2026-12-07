@@ -1169,7 +1169,8 @@ struct LocalName : Node {
 
 /// An entity local to a function contract specifier (a precondition or
 /// postcondition assertion) of the enclosing function, within which it is
-/// numbered: Ec [<contract-specifier number>] _ <entity name>.
+/// numbered: Ec [<contract-specifier number>] _ <entity name>
+/// [<discriminator>].
 class ContractScopedName final : public Node {
   // The specifier number as mangled: empty for the first specifier, n-2 for
   // the nth.
@@ -3183,8 +3184,9 @@ Node *AbstractManglingParser<Derived, Alloc>::parseLocalName(NameState *State) {
     return make<LocalName>(Encoding, N);
   }
 
-  // A closure type or block literal in a function contract specifier:
-  //   Ec [<contract-specifier number>] _ <entity name>
+  // An entity declared in a function contract specifier (a closure type,
+  // block literal, static local variable or local type):
+  //   Ec [<contract-specifier number>] _ <entity name> [<discriminator>]
   // (proposed; no operator name has '_' or a digit as its second character).
   if (look() == 'c' && (look(1) == '_' || std::isdigit(look(1)))) {
     ++First;
@@ -3194,6 +3196,7 @@ Node *AbstractManglingParser<Derived, Alloc>::parseLocalName(NameState *State) {
     Node *N = getDerived().parseName(State);
     if (N == nullptr)
       return nullptr;
+    First = parse_discriminator(First, Last);
     Node *Scoped = make<ContractScopedName>(Number, N);
     if (Scoped == nullptr)
       return nullptr;

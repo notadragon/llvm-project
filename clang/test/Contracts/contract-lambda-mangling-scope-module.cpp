@@ -23,11 +23,20 @@ export module m;
 export inline int f(int x) pre([](int q) { return q > 0; }(x)) {
   return [](int q) { return q; }(x);
 }
+// A static local variable in a statement expression in a contract: its
+// specifier is recorded in the module file too.
+extern int flag;
+export inline int fs(int x) pre(({ static int n = flag; ++n > x; })) {
+  static int n = flag;
+  return ++n + x;
+}
 
 //--- use-m.cpp
 import m;
-int use(int a) { return f(a); }
+int use(int a) { return f(a) + fs(a); }
 
+// CHECK-DAG: @_ZZW1m2fsiEc_1n = linkonce_odr global i32 0, comdat
+// CHECK-DAG: @_ZZW1m2fsiE1n = linkonce_odr global i32 0, comdat
 // CHECK-LABEL: define linkonce_odr {{.*}} i32 @_ZW1m1fi(
 // CHECK: call {{.*}} i1 @_ZZW1m1fiEc_NKUliE_clEi(
 // CHECK: call {{.*}} i32 @_ZZW1m1fiENKUliE_clEi(

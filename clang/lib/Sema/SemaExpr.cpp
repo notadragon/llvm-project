@@ -17285,6 +17285,9 @@ ExprResult Sema::ActOnAddrLabel(SourceLocation OpLoc, SourceLocation LabLoc,
 
 void Sema::ActOnStartStmtExpr() {
   PushExpressionEvaluationContext(ExprEvalContexts.back().Context);
+  // The local entities declared in a statement expression in a function
+  // contract specifier are numbered within the specifier.
+  inheritContractSpecifierManglingContext();
   // Make sure we diagnose jumping into a statement expression.
   setFunctionHasBranchProtectedScope();
 }
@@ -17608,11 +17611,7 @@ void Sema::ActOnBlockStart(SourceLocation CaretLoc, Scope *CurScope) {
     if (MCtx) {
       unsigned ManglingNumber = MCtx->getManglingNumber(Block);
       Block->setBlockMangling(ManglingNumber, ManglingContextDecl);
-      // A block literal in a function contract specifier, whose function is
-      // the mangling context declaration, is numbered within the specifier.
-      if (isa_and_present<FunctionDecl>(ManglingContextDecl))
-        Context.setContractSpecifierManglingIndex(
-            Block, ContractSpecifierMangling.Index);
+      noteContractSpecifierMangling(Block, ManglingContextDecl);
     }
   }
 

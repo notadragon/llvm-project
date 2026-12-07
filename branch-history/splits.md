@@ -1866,7 +1866,7 @@ The test sources: `FormatTestContractsExtensions.cpp` (piece 1) is
 
 - +/^        \/\/ P3098: likewise a postcondition capture\.$/
 
-## clang/lib/Sema/SemaTemplateInstantiateDecl.cpp#13
+## clang/lib/Sema/SemaTemplateInstantiateDecl.cpp#16
 
 - +/^      \/\/ P3098: a postcondition capture\.$/
 
@@ -2026,12 +2026,12 @@ The keyword-flag documentation: `KEYCONTRACTS` is the base facility's; the flag 
 - +/^  \/\/ P3098: postcondition captures are not constified \(Section 4\.4\.1\)\.$/
 - +/^  \/\/ \-\- a variable declared outside of C \.\.\.$/
 
-## clang/lib/Sema/SemaExpr.cpp#18
+## clang/lib/Sema/SemaExpr.cpp#19
 
 - +/^  \/\/ P3097: odr\-use alone is too narrow, because of pure virtual functions\.$/
 - +/^  if \(ContractsNeeded\)$/
 
-## clang/lib/Sema/SemaExpr.cpp#47
+## clang/lib/Sema/SemaExpr.cpp#48
 
 - +/^  \/\/ P3098: a postcondition capture is \(CLANG\-643\)\.$/
 - +/^  \/\/ That the use is constified does not make the capture const: a use in a$/

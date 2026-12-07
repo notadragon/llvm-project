@@ -14153,6 +14153,16 @@ ASTContext::getManglingNumberContext(NeedExtraManglingDecl_t, const Decl *D) {
   return *MCtx;
 }
 
+void ASTContext::setContractSpecifierManglingIndex(const Decl *D,
+                                                   unsigned Index) {
+  ContractSpecifierManglingIndices[D] = Index;
+  // A closure type's is serialized with its lambda numbering.
+  if (const auto *RD = dyn_cast<CXXRecordDecl>(D); RD && RD->isLambda())
+    return;
+  if (Listener)
+    Listener->AddedContractSpecifierManglingIndex(D, Index);
+}
+
 MangleNumberingContext &
 ASTContext::getContractSpecifierManglingNumberContext(const FunctionDecl *FD,
                                                       unsigned Index) {

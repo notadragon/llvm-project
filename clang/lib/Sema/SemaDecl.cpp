@@ -5200,6 +5200,7 @@ void Sema::handleTagNumbering(const TagDecl *Tag, Scope *TagScope) {
     Context.setManglingNumber(
         Tag, MCtx->getManglingNumber(
                  Tag, getMSManglingNumber(getLangOpts(), TagScope)));
+    noteContractSpecifierMangling(Tag, ManglingContextDecl);
   }
 }
 
@@ -6098,6 +6099,7 @@ Decl *Sema::BuildAnonymousStructOrUnion(Scope *S, DeclSpec &DS,
             NewVD, MCtx->getManglingNumber(
                        NewVD, getMSManglingNumber(getLangOpts(), S)));
         Context.setStaticLocalNumber(NewVD, MCtx->getStaticLocalNumber(NewVD));
+        noteContractSpecifierMangling(NewVD, ManglingContextDecl);
       }
     }
   }
@@ -8601,6 +8603,7 @@ NamedDecl *Sema::ActOnVariableDeclarator(
           NewVD, MCtx->getManglingNumber(
                      NewVD, getMSManglingNumber(getLangOpts(), S)));
       Context.setStaticLocalNumber(NewVD, MCtx->getStaticLocalNumber(NewVD));
+      noteContractSpecifierMangling(NewVD, ManglingContextDecl);
     }
   }
 

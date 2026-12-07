@@ -29758,6 +29758,14 @@
 {"_ZZZ1miENKUliE_clEiEc_NKUliE_clEi", "m(int)::'lambda'(int)::operator()(int) const::{contract#1}::'lambda'(int)::operator()(int) const"},
 {"_ZZN1SC1EiEc_NKUliE_clEi", "S::S(int)::{contract#1}::'lambda'(int)::operator()(int) const"},
 {"_ZZW1m1fiEc_NKUliE_clEi", "f@m(int)::{contract#1}::'lambda'(int)::operator()(int) const"},
+// Static local variables and local classes in function contract specifiers
+// (in a GNU statement expression), with and without a discriminator.
+{"_ZZ1fiEc_1n", "f(int)::{contract#1}::n"},
+{"_ZGVZ1fiEc_1n", "guard variable for f(int)::{contract#1}::n"},
+{"_ZZ1fiEc0_1n_0", "f(int)::{contract#2}::n"},
+{"_ZZ1fiEc0_N1S1gEv", "f(int)::{contract#2}::S::g()"},
+{"_ZZ1fiEc0_N1S1gE_0v", "f(int)::{contract#2}::S::g()"},
+{"_ZZZ1miENKUliE_clEiEc_1n", "m(int)::'lambda'(int)::operator()(int) const::{contract#1}::n"},
 {"_Z3fooPM2ABi", "foo(int AB::**)"},
 {"_Z1rM1GFivEMS_KFivES_M1HFivES1_4whatIKS_E5what2IS8_ES3_", "r(int (G::*)(), int (G::*)() const, G, int (H::*)(), int (G::*)(), what<G const>, what2<G const>, int (G::*)() const)"},
 {"_Z1fPU11objcproto1A11objc_object", "f(id<A>)"},
