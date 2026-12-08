@@ -19506,6 +19506,12 @@ void Sema::ActOnTagStartDefinition(Scope *S, Decl *TagD) {
   AdjustDeclIfTemplate(TagD);
   TagDecl *Tag = cast<TagDecl>(TagD);
 
+  // A local class or enumeration defined in a function contract specifier
+  // records the specifier before its members are: its linkage depends on it.
+  if (getLangOpts().CPlusPlus && Tag->getDeclContext()->isFunctionOrMethod())
+    noteContractSpecifierMangling(
+        Tag, std::get<1>(getCurrentMangleNumberContext(Tag->getDeclContext())));
+
   // Enter the tag context.
   PushDeclContext(S, Tag);
 

@@ -323,7 +323,7 @@ the same function runs.
 - clang/test/Contracts/Sema/basic.contract.eval.cpp : *
 - clang/test/Contracts/contract-on-function-type-alias-constexpr.cpp : *
 - clang/include/clang/AST/Decl.h : #6, #7, #9
-- clang/lib/AST/Decl.cpp : #0, #2, #3, #4, #5
+- clang/lib/AST/Decl.cpp : #0, #4, #5, #6, #7
 - clang/lib/Sema/SemaDecl.cpp : #21, #22, #23, #24
 - clang/include/clang/Basic/DiagnosticSemaKinds.td : /\bdef\s+err_constexpr_contract_failure\b/, /\bdef\s+warn_constexpr_contract_failure\b/, /\bdef\s+err_contract_constant_initialization_failed\b/, /\bdef\s+note_initialization_changed_contract_semantic\b/
 - clang/test/Contracts/result-name-deduced.cpp : *

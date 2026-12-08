@@ -16995,11 +16995,26 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
   getDerived().transformAttrs(E->getCallOperator(), NewCallOperator);
   getDerived().transformedLocalDecl(E->getCallOperator(), {NewCallOperator});
 
+  {
+    // Number the lambda for linkage purposes if necessary.
+    Sema::ContextRAII ManglingContext(getSema(), Class->getDeclContext());
+
+    std::optional<CXXRecordDecl::LambdaNumbering> Numbering;
+    if (getDerived().ReplacingOriginal()) {
+      Numbering = OldClass->getLambdaNumbering();
+    }
+
+    getSema().handleLambdaNumbering(Class, NewCallOperator, Numbering);
+  }
+
   // Carry the contracts over to the new call operator, which
   // CreateLambdaCallOperator builds fresh without them.  This has to happen
   // after CompleteLambdaCallOperator above, so the
-  // parameters the predicates name have been transformed and registered, and
-  // before the body below, which is where the checks are emitted from.
+  // parameters the predicates name have been transformed and registered,
+  // after the lambda is numbered, so the local entities of its contracts (a
+  // local class's member function, instantiated with them) can be mangled and
+  // given linkage, and before the body below, which is where the checks are
+  // emitted from.
   if (ContractSpecifierDecl *OldCSD = E->getCallOperator()->getContracts()) {
     SmallVector<ContractStmt *, 4> NewContracts;
     for (auto [Index, CS] : llvm::enumerate(OldCSD->contracts())) {
@@ -17033,18 +17048,6 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
       else
         Invalid = true;
     }
-  }
-
-  {
-    // Number the lambda for linkage purposes if necessary.
-    Sema::ContextRAII ManglingContext(getSema(), Class->getDeclContext());
-
-    std::optional<CXXRecordDecl::LambdaNumbering> Numbering;
-    if (getDerived().ReplacingOriginal()) {
-      Numbering = OldClass->getLambdaNumbering();
-    }
-
-    getSema().handleLambdaNumbering(Class, NewCallOperator, Numbering);
   }
 
   // FIXME: Sema's lambda-building mechanism expects us to push an expression

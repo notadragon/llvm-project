@@ -79,6 +79,21 @@ module file carries it as a declaration update), and the static `n` of
 (`contract-local-entity-mangling-scope.cpp`).  The demangler accepts a
 discriminator after such an entity.
 
+The contents of a function contract specifier are treated as those of an
+inline function's body whether or not the function is inline, so for a
+function with external or module linkage such an entity has vague linkage
+too: a static local variable there and its guard variable are
+`linkonce_odr` in a comdat (`_ZZ2nfiEc_1n` on a non-inline `int nf(int)`),
+as are the member functions of a local class and the static local
+variables of a lambda's body there (`LinkageComputer::getLVForLocalDecl`,
+`basicGVALinkageForVariable`); a function with internal linkage keeps them
+internal.  Its linkage depends on the specifier position, so a local class
+records it when its definition starts (`Sema::ActOnTagStartDefinition`),
+before its member functions' linkage is computed, and an instantiated
+lambda is numbered before its own contracts are instantiated, so a local
+class's member function instantiated with them can be mangled
+(`contract-lambda-own-local-class-mangling.cpp`).
+
 The closure types are numbered whatever the function's linkage: a
 function's contract assertions may be evaluated in any translation unit
 that calls it, so the closure types have vague linkage there.  An
@@ -124,7 +139,7 @@ None outward.
 - clang/include/clang/Sema/Sema.h : #6, #7, #8, #5:5
 - clang/lib/Parse/ParseExprCXX.cpp : *
 - clang/lib/Sema/SemaContract.cpp : @LambdaCaptureChecker, @CheckLambdaCapturesForContracts, /^  LambdaCaptureChecker\(Sema &S, LambdaExpr \*LE\)/, /^  bool shouldVisitLambdaBody\(\) const/, /^  static void Check\(Sema &Actions, LambdaExpr \*LE\)/, /^struct CaptureUsage \{$/, @isInPredicateWithUndeducedResultName, @isSubstitutingPredicateWithUndeducedResultName, @SetTransformedContracts:1
-- clang/lib/Sema/SemaDecl.cpp : #25, #5, #6, #7
+- clang/lib/Sema/SemaDecl.cpp : #25, #5, #6, #7, #27
 - clang/lib/Sema/SemaExpr.cpp : #5, #6, #7, #8, #9, #10, #16, #23, #24, #25, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #37, #38, #39, #40, #41, #42, #43, #44, #45, #46, #47, #49, #50, #51, #52, #53, #54, #55, #56, #26, /^  ConstificationInfo ConstTracker;$/, /^  \/\/ That the use is constified does not make the capture const: a use in a$/, #13, #14
 - clang/lib/Sema/SemaExprCXX.cpp : #0, #1, #3, #4, #5, #6, #7
 - clang/lib/Sema/SemaLambda.cpp : *
@@ -207,7 +222,9 @@ None outward.
 - clang/test/Contracts/constification-in-lambdas-matrix.cpp : *
 - clang/test/Contracts/pack-contracts-instantiated-from-generic-lambda.cpp : *
 - clang/test/Contracts/code-completion-lambda-contract.cpp : *
-- clang/lib/AST/ASTContext.cpp : #3
+- clang/lib/AST/ASTContext.cpp : #3, #4
+- clang/lib/AST/Decl.cpp : #1, #2
+- clang/test/Contracts/contract-lambda-own-local-class-mangling.cpp : *
 - clang/include/clang/AST/ASTContext.h : #0, #3
 - clang/include/clang/AST/DeclCXX.h : #1, #2, #3
 - clang/lib/AST/DeclCXX.cpp : #0, #1

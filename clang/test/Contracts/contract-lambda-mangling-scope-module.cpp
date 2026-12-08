@@ -4,6 +4,8 @@
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-linux-gnu \
 // RUN:   -Wno-TU-local-entity-exposure %t/m.cppm -emit-module-interface -o %t/m.pcm
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-linux-gnu \
+// RUN:   %t/m.pcm -emit-llvm -o - | FileCheck %t/m.cppm
+// RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-linux-gnu \
 // RUN:   -fmodule-file=m=%t/m.pcm %t/use-m.cpp -emit-llvm -o - | FileCheck %t/use-m.cpp
 // RUN: %clang_cc1 -std=c++26 -fcontracts -fcontract-evaluation-semantic=quick_enforce -triple x86_64-linux-gnu -I%t \
 // RUN:   %t/a.cppm -emit-module-interface -o %t/a.pcm
@@ -30,6 +32,12 @@ export inline int fs(int x) pre(({ static int n = flag; ++n > x; })) {
   static int n = flag;
   return ++n + x;
 }
+// A function attached to the module that is not inline: its contract's
+// static local variable and guard variable have vague linkage too.
+export int fn(int x) pre(({ static int n = flag; ++n > x; })) { return x; }
+
+// CHECK-DAG: @_ZZW1m2fniEc_1n = linkonce_odr global i32 0, comdat
+// CHECK-DAG: @_ZGVZW1m2fniEc_1n = linkonce_odr global i64 0, comdat
 
 //--- use-m.cpp
 import m;

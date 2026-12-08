@@ -13567,6 +13567,12 @@ static GVALinkage basicGVALinkageForVariable(const ASTContext &Context,
     if (StaticLocalLinkage == GVA_StrongODR ||
         StaticLocalLinkage == GVA_AvailableExternally)
       return GVA_DiscardableODR;
+    // One declared in a function contract specifier of a function that is
+    // not inline: the specifier's contents are treated as an inline
+    // function's body, so it is emitted wherever they are.
+    if (StaticLocalLinkage == GVA_StrongExternal &&
+        Context.getContractSpecifierManglingIndex(VD))
+      return GVA_DiscardableODR;
     return StaticLocalLinkage;
   }
 

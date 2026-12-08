@@ -1367,6 +1367,24 @@ LinkageInfo LinkageComputer::getLVForClosure(const DeclContext *DC,
                      OwnerLV.isVisibilityExplicit());
 }
 
+/// Whether the local entity \p D is declared in a function contract specifier
+/// of \p FD, directly or within a local entity declared there.  The contents
+/// of a function contract specifier are treated as those of an inline
+/// function's body whether or not \p FD is inline: they may be evaluated in
+/// any translation unit that calls it.
+static bool isInFunctionContractSpecifier(const Decl *D,
+                                          const FunctionDecl *FD) {
+  const ASTContext &Context = D->getASTContext();
+  for (const Decl *Cur = D;;) {
+    const DeclContext *DC = Cur->getDeclContext();
+    if (DC == FD)
+      return bool(Context.getContractSpecifierManglingIndex(Cur));
+    if (!DC || DC->isFileContext())
+      return false;
+    Cur = cast<Decl>(DC);
+  }
+}
+
 LinkageInfo LinkageComputer::getLVForLocalDecl(const NamedDecl *D,
                                                LVComputationKind computation) {
   if (const auto *Function = dyn_cast<FunctionDecl>(D)) {
@@ -1438,7 +1456,8 @@ LinkageInfo LinkageComputer::getLVForLocalDecl(const NamedDecl *D,
   } else {
     const auto *FD = cast<FunctionDecl>(OuterD);
     if (!FD->isInlined() &&
-        !isTemplateInstantiation(FD->getTemplateSpecializationKind()))
+        !isTemplateInstantiation(FD->getTemplateSpecializationKind()) &&
+        !isInFunctionContractSpecifier(D, FD))
       return LinkageInfo::none();
 
     // If a function is hidden by -fvisibility-inlines-hidden option and

@@ -61,13 +61,33 @@ template <class T> bool tp(T x)
   pre(({ static int n = flag; ++n > x; }))
 { static int n = flag; return ++n > x; }
 
-// A function that is not inline: its static local stays internal, as in its
-// body; a closure type is numbered as one directly in the predicate is.
-// CHECK-DAG: @_ZZ2nfiEc_1n = internal global i32 0
+// A function with external linkage that is not inline: the contents of its
+// contract specifiers are treated as an inline function's body, so a static
+// local variable there and its guard variable have vague linkage (the body's
+// stays internal), as do a local class's member function and a static local
+// variable in the body of a lambda there; a closure type is numbered as one
+// directly in the predicate is.
+// CHECK-DAG: @_ZZ2nfiEc_1n = linkonce_odr global i32 0, comdat
+// CHECK-DAG: @_ZGVZ2nfiEc_1n = linkonce_odr global i64 0, comdat
+// CHECK-DAG: @_ZZ2nfiE1n = internal global i32 0
 // CHECK-DAG: define linkonce_odr {{.*}} @_ZZ2nfiEc0_NKUliE_clEi(
+// CHECK-DAG: @_ZZZ2nfiEc1_NKUliE_clEiE1c = linkonce_odr global i32 0, comdat
+// CHECK-DAG: define linkonce_odr {{.*}} @_ZZ2nfiEc2_N1S1gEv(
 int nf(int x)
   pre(({ static int n = flag; ++n > x; }))
   pre(({ auto q = [](int z) { return z > 0; }; q(x); }))
+  pre([](int z) { static int c = flag; return ++c > z; }(x))
+  post(r: ({ struct S { int g() { return 1; } }; S().g() > r; }))
+{ static int n = flag; return ++n + x; }
+
+// A function with internal linkage: its contracts' static local variables
+// stay internal.
+// CHECK-DAG: @_ZZL2sfiEc_1n = internal global i32 0
+// CHECK-DAG: @_ZGVZL2sfiEc_1n = internal global i64 0
+static int sf(int x)
+  pre(({ static int n = flag; ++n > x; }))
 { return x; }
 
-int use(int a) { return f(a) + k(a) + m(a) + lam(a) + tp(a) + nf(a); }
+int use(int a) {
+  return f(a) + k(a) + m(a) + lam(a) + tp(a) + nf(a) + sf(a);
+}
