@@ -76,7 +76,14 @@ specifier's mangling context, the entity records the position
 module file carries it as a declaration update), and the static `n` of
 `pre(({ static int n = 0; ++n > x; }))` on `inline int f(int x)` is
 `_ZZ1fiEc_1n`, its guard variable `_ZGVZ1fiEc_1n`
-(`contract-local-entity-mangling-scope.cpp`).  The demangler accepts a
+(`contract-local-entity-mangling-scope.cpp`); in a lambda's own specifier
+the same holds for a static anonymous union, an enumeration seen through a
+template argument and a static structured binding
+(`contract-lambda-own-local-entity-mangling.cpp`,
+`stmt-expr-static-structured-binding-lambda-pre.cpp`), and for a local
+class, enumeration or static in a deduced-return lambda's postcondition,
+rebuilt once the return type is known
+(`stmt-expr-local-class-lambda-deduced-post.cpp`).  The demangler accepts a
 discriminator after such an entity.
 
 The contents of a function contract specifier are treated as those of an

@@ -233,6 +233,9 @@ configuration to ignore, since the options that configure it are
 - clang/test/Contracts/contract-lambda-mangling-scope.cpp : *
 - clang/test/Contracts/contract-lambda-mangling-scope-module.cpp : *
 - clang/test/Contracts/contract-local-entity-mangling-scope.cpp : *
+- clang/test/Contracts/contract-lambda-own-local-entity-mangling.cpp : *
+- clang/test/Contracts/stmt-expr-local-class-lambda-deduced-post.cpp : *
+- clang/test/Contracts/stmt-expr-static-structured-binding-lambda-pre.cpp : *
 - clang/test/Contracts/contract-block-mangling-scope.cpp : *
 - clang/test/Contracts/module-contract-lambda-separate-definition.cpp : *
 - clang/test/Contracts/codegen-ignore-evaluates-nothing.cpp : *
