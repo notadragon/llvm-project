@@ -120,6 +120,13 @@ function (`contract-lambda-mangling-scope.cpp`,
 `contract-lambda-numbering-redeclaration.cpp`,
 `contract-lambda-numbering-across-tus.cpp` and its run test).
 
+A lambda in a function contract specifier may have contract assertions of
+its own, which name its own parameters, its own result name and its
+explicit captures, never the enclosing function's parameters as stand-ins;
+a capture-default capturing a parameter only for them is diagnosed
+(`lambda-own-contracts-in-contract-specifier.cpp`, its `-codegen` and run
+tests).
+
 ## Compile gap
 Needs the contract scope and constification of `1070-p2900-base-sema-predicate-scope`
 (`getContractConstification`, `isInContract`) and the instantiation of
@@ -174,6 +181,7 @@ None outward.
 - clang/test/Contracts/lambda-contract-only-capture-edges.cpp : #0
 - clang/test/Contracts/lambda-contract-only-capture-pack.cpp : #0
 - clang/test/Contracts/lambda-contract-only-capture.cpp : #0
+- clang/test/Contracts/lambda-own-contracts-in-contract-specifier.cpp : *
 - clang/test/Contracts/lambda-declaration-entities-errors.cpp : #0
 - clang/test/Contracts/lambda-capture-constified-by-own-contract.cpp : *
 - clang/test/Contracts/lambda-capture-copy-init-from-constified.cpp : *

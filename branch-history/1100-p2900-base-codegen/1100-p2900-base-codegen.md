@@ -232,6 +232,7 @@ configuration to ignore, since the options that configure it are
 - clang/test/Contracts/contract-lambda-numbering-redeclaration.cpp : *
 - clang/test/Contracts/contract-lambda-mangling-scope.cpp : *
 - clang/test/Contracts/contract-lambda-mangling-scope-module.cpp : *
+- clang/test/Contracts/lambda-own-contracts-in-contract-specifier-codegen.cpp : *
 - clang/test/Contracts/contract-local-entity-mangling-scope.cpp : *
 - clang/test/Contracts/contract-lambda-own-local-entity-mangling.cpp : *
 - clang/test/Contracts/stmt-expr-local-class-lambda-deduced-post.cpp : *

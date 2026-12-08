@@ -150,6 +150,7 @@ here for the same reason.
 - clang/test/Contracts/Runnable/lambda-contract-in-template.cpp : #0
 - clang/test/Contracts/Runnable/lambda-declaration-entities.cpp : #0
 - clang/test/Contracts/Runnable/lambda-in-postcondition-result-name.cpp : #0
+- clang/test/Contracts/Runnable/lambda-own-contracts-in-contract-specifier.cpp : *
 - clang/test/Contracts/Runnable/lambda-pre-explicit-capture.cpp : #0
 - clang/test/Contracts/Runnable/lambda-test.cpp : #0
 - clang/test/Contracts/Runnable/predicate-lambda-pack-capture.cpp : #0
