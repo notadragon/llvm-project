@@ -18,9 +18,10 @@
 //
 // -ffile-prefix-map= and -fmacro-prefix-map= go into one map keyed by the
 // old prefix and tried greatest key first, so for an equal old prefix the
-// first option given wins, whichever it is (g++ tries every
-// -ffile-prefix-map= before any -fmacro-prefix-map=, and of two of one kind
-// the last given wins).  The old prefix is compared with the name as written:
+// last option given wins, whichever it is (g++ also lets the last of one
+// kind win, but tries every -ffile-prefix-map= before any
+// -fmacro-prefix-map=, so it gives FILE-FIRST "FILE/").  The old prefix is
+// compared with the name as written:
 // "./" matches the first two characters of "././x.c", and only the result
 // has its "./" components removed.  There is no -fcanon-prefix-map.
 
@@ -28,14 +29,14 @@ FILE: __FILE__
 #line 100 "././x.c"
 LINE: __FILE__
 
-// MACRO-FIRST: FILE: "MACRO/{{.*}}prefix-map-precedence.c"
-// MACRO-FIRST: LINE: "MACRO/x.c"
+// MACRO-FIRST: FILE: "FILE/{{.*}}prefix-map-precedence.c"
+// MACRO-FIRST: LINE: "FILE/x.c"
 
-// FILE-FIRST: FILE: "FILE/{{.*}}prefix-map-precedence.c"
-// FILE-FIRST: LINE: "FILE/x.c"
+// FILE-FIRST: FILE: "MACRO/{{.*}}prefix-map-precedence.c"
+// FILE-FIRST: LINE: "MACRO/x.c"
 
-// TWO-MACRO: FILE: "FIRST/{{.*}}prefix-map-precedence.c"
-// TWO-MACRO: LINE: "FIRST/x.c"
+// TWO-MACRO: FILE: "SECOND/{{.*}}prefix-map-precedence.c"
+// TWO-MACRO: LINE: "SECOND/x.c"
 
 // GREATEST: LINE: "LONG/x.c"
 
