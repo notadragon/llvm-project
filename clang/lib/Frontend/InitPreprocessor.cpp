@@ -784,28 +784,28 @@ static void InitializeCPlusPlusFeatureTestMacros(const LangOptions &LangOpts,
     Builder.defineMacro("__cpp_contracts", Twine(CppContracts) + "L");
   }
   if (LangOpts.ContractsP3099)
-    Builder.defineMacro("__cpp_contracts_message", "202611L");
+    Builder.defineMacro("__cpp_contracts_message", "202612L");
   if (LangOpts.ContractsP3098)
-    Builder.defineMacro("__cpp_contracts_postcondition_captures", "202611L");
+    Builder.defineMacro("__cpp_contracts_postcondition_captures", "202612L");
   if (LangOpts.ContractsP3290)
-    Builder.defineMacro("__clang_contracts_p3290", "202611L");
+    Builder.defineMacro("__clang_contracts_p3290", "202612L");
   if (LangOpts.ContractsP3400)
-    Builder.defineMacro("__cpp_contracts_labels", "202611L");
+    Builder.defineMacro("__cpp_contracts_labels", "202612L");
   if (LangOpts.ContractsP4283)
-    Builder.defineMacro("__cpp_contracts_requires", "202611L");
+    Builder.defineMacro("__cpp_contracts_requires", "202612L");
   // P4451 raises __cpp_contracts, which the library cannot key on (another
   // paper may raise it too), so a vendor macro tells <contracts> to declare
   // its enforced label and raise __cpp_lib_contracts.
   if (LangOpts.Contracts && LangOpts.ContractsP4451)
-    Builder.defineMacro("__clang_contracts_p4451", "202611L");
+    Builder.defineMacro("__clang_contracts_p4451", "202612L");
   if (LangOpts.ContractsP3100)
-    Builder.defineMacro("__clang_contracts_p3100", "202611L");
+    Builder.defineMacro("__clang_contracts_p3100", "202612L");
   if (LangOpts.ContractsP4298)
-    Builder.defineMacro("__cpp_contracts_nonthrowing_semantics", "202611L");
+    Builder.defineMacro("__cpp_contracts_nonthrowing_semantics", "202612L");
   if (LangOpts.ContractsP4301)
-    Builder.defineMacro("__cpp_contracts_report", "202611L");
+    Builder.defineMacro("__cpp_contracts_report", "202612L");
   if (LangOpts.ContractsP4405)
-    Builder.defineMacro("__cpp_contracts_prove", "202611L");
+    Builder.defineMacro("__cpp_contracts_prove", "202612L");
   if (LangOpts.ContractOpts.AllowAssume)
     Builder.defineMacro("__clang_contracts_allow_assume");
 
@@ -1050,7 +1050,7 @@ static void InitializePredefinedMacros(const TargetInfo &TI,
   // and in C++, where they are keywords too.  The date of the implemented
   // revision until P4299 is adopted.
   if (LangOpts.ContractsP4299)
-    Builder.defineMacro("__clang_contracts_p4299", "202611L");
+    Builder.defineMacro("__clang_contracts_p4299", "202612L");
   // -fcontract-violation-information=none: <cassert>'s contract path, the
   // P3290 manual API and <contracts.h>'s P3290 convenience macros then pass
   // an empty location and comment, as the compiler does for the violations it

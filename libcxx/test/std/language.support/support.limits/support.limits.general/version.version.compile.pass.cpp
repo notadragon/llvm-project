@@ -4152,8 +4152,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++20"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202611L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++20"
+#    if __cpp_lib_assert_can_use_contracts != 202612L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -4583,8 +4583,8 @@
 #    ifndef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should be defined in c++20"
 #    endif
-#    if __cpp_lib_contracts_api != 202611L
-#      error "__cpp_lib_contracts_api should have the value 202611L in c++20"
+#    if __cpp_lib_contracts_api != 202612L
+#      error "__cpp_lib_contracts_api should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_api
@@ -4596,8 +4596,8 @@
 #    ifndef __cpp_lib_contracts_implicit
 #      error "__cpp_lib_contracts_implicit should be defined in c++20"
 #    endif
-#    if __cpp_lib_contracts_implicit != 202611L
-#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++20"
+#    if __cpp_lib_contracts_implicit != 202612L
+#      error "__cpp_lib_contracts_implicit should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_implicit
@@ -4609,8 +4609,8 @@
 #    ifndef __cpp_lib_contracts_labels
 #      error "__cpp_lib_contracts_labels should be defined in c++20"
 #    endif
-#    if __cpp_lib_contracts_labels != 202611L
-#      error "__cpp_lib_contracts_labels should have the value 202611L in c++20"
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_labels
@@ -4622,8 +4622,8 @@
 #    ifndef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should be defined in c++20"
 #    endif
-#    if __cpp_lib_contracts_message != 202611L
-#      error "__cpp_lib_contracts_message should have the value 202611L in c++20"
+#    if __cpp_lib_contracts_message != 202612L
+#      error "__cpp_lib_contracts_message should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_message
@@ -4635,8 +4635,8 @@
 #    ifndef __cpp_lib_contracts_report
 #      error "__cpp_lib_contracts_report should be defined in c++20"
 #    endif
-#    if __cpp_lib_contracts_report != 202611L
-#      error "__cpp_lib_contracts_report should have the value 202611L in c++20"
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++20"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_report
@@ -6024,8 +6024,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++23"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202611L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++23"
+#    if __cpp_lib_assert_can_use_contracts != 202612L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -6491,8 +6491,8 @@
 #    ifndef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should be defined in c++23"
 #    endif
-#    if __cpp_lib_contracts_api != 202611L
-#      error "__cpp_lib_contracts_api should have the value 202611L in c++23"
+#    if __cpp_lib_contracts_api != 202612L
+#      error "__cpp_lib_contracts_api should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_api
@@ -6504,8 +6504,8 @@
 #    ifndef __cpp_lib_contracts_implicit
 #      error "__cpp_lib_contracts_implicit should be defined in c++23"
 #    endif
-#    if __cpp_lib_contracts_implicit != 202611L
-#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++23"
+#    if __cpp_lib_contracts_implicit != 202612L
+#      error "__cpp_lib_contracts_implicit should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_implicit
@@ -6517,8 +6517,8 @@
 #    ifndef __cpp_lib_contracts_labels
 #      error "__cpp_lib_contracts_labels should be defined in c++23"
 #    endif
-#    if __cpp_lib_contracts_labels != 202611L
-#      error "__cpp_lib_contracts_labels should have the value 202611L in c++23"
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_labels
@@ -6530,8 +6530,8 @@
 #    ifndef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should be defined in c++23"
 #    endif
-#    if __cpp_lib_contracts_message != 202611L
-#      error "__cpp_lib_contracts_message should have the value 202611L in c++23"
+#    if __cpp_lib_contracts_message != 202612L
+#      error "__cpp_lib_contracts_message should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_message
@@ -6543,8 +6543,8 @@
 #    ifndef __cpp_lib_contracts_report
 #      error "__cpp_lib_contracts_report should be defined in c++23"
 #    endif
-#    if __cpp_lib_contracts_report != 202611L
-#      error "__cpp_lib_contracts_report should have the value 202611L in c++23"
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++23"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_report
@@ -8169,8 +8169,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++26"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202611L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++26"
+#    if __cpp_lib_assert_can_use_contracts != 202612L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -8774,8 +8774,8 @@
 #    ifndef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should be defined in c++26"
 #    endif
-#    if __cpp_lib_contracts_api != 202611L
-#      error "__cpp_lib_contracts_api should have the value 202611L in c++26"
+#    if __cpp_lib_contracts_api != 202612L
+#      error "__cpp_lib_contracts_api should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_api
@@ -8787,8 +8787,8 @@
 #    ifndef __cpp_lib_contracts_implicit
 #      error "__cpp_lib_contracts_implicit should be defined in c++26"
 #    endif
-#    if __cpp_lib_contracts_implicit != 202611L
-#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++26"
+#    if __cpp_lib_contracts_implicit != 202612L
+#      error "__cpp_lib_contracts_implicit should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_implicit
@@ -8800,8 +8800,8 @@
 #    ifndef __cpp_lib_contracts_labels
 #      error "__cpp_lib_contracts_labels should be defined in c++26"
 #    endif
-#    if __cpp_lib_contracts_labels != 202611L
-#      error "__cpp_lib_contracts_labels should have the value 202611L in c++26"
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_labels
@@ -8813,8 +8813,8 @@
 #    ifndef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should be defined in c++26"
 #    endif
-#    if __cpp_lib_contracts_message != 202611L
-#      error "__cpp_lib_contracts_message should have the value 202611L in c++26"
+#    if __cpp_lib_contracts_message != 202612L
+#      error "__cpp_lib_contracts_message should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_message
@@ -8826,8 +8826,8 @@
 #    ifndef __cpp_lib_contracts_report
 #      error "__cpp_lib_contracts_report should be defined in c++26"
 #    endif
-#    if __cpp_lib_contracts_report != 202611L
-#      error "__cpp_lib_contracts_report should have the value 202611L in c++26"
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++26"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_report
@@ -11064,8 +11064,8 @@
 #    ifndef __cpp_lib_assert_can_use_contracts
 #      error "__cpp_lib_assert_can_use_contracts should be defined in c++29"
 #    endif
-#    if __cpp_lib_assert_can_use_contracts != 202611L
-#      error "__cpp_lib_assert_can_use_contracts should have the value 202611L in c++29"
+#    if __cpp_lib_assert_can_use_contracts != 202612L
+#      error "__cpp_lib_assert_can_use_contracts should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_assert_can_use_contracts
@@ -11678,8 +11678,8 @@
 #    ifndef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should be defined in c++29"
 #    endif
-#    if __cpp_lib_contracts_api != 202611L
-#      error "__cpp_lib_contracts_api should have the value 202611L in c++29"
+#    if __cpp_lib_contracts_api != 202612L
+#      error "__cpp_lib_contracts_api should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_api
@@ -11691,8 +11691,8 @@
 #    ifndef __cpp_lib_contracts_implicit
 #      error "__cpp_lib_contracts_implicit should be defined in c++29"
 #    endif
-#    if __cpp_lib_contracts_implicit != 202611L
-#      error "__cpp_lib_contracts_implicit should have the value 202611L in c++29"
+#    if __cpp_lib_contracts_implicit != 202612L
+#      error "__cpp_lib_contracts_implicit should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_implicit
@@ -11704,8 +11704,8 @@
 #    ifndef __cpp_lib_contracts_labels
 #      error "__cpp_lib_contracts_labels should be defined in c++29"
 #    endif
-#    if __cpp_lib_contracts_labels != 202611L
-#      error "__cpp_lib_contracts_labels should have the value 202611L in c++29"
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_labels
@@ -11717,8 +11717,8 @@
 #    ifndef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should be defined in c++29"
 #    endif
-#    if __cpp_lib_contracts_message != 202611L
-#      error "__cpp_lib_contracts_message should have the value 202611L in c++29"
+#    if __cpp_lib_contracts_message != 202612L
+#      error "__cpp_lib_contracts_message should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_message
@@ -11730,8 +11730,8 @@
 #    ifndef __cpp_lib_contracts_report
 #      error "__cpp_lib_contracts_report should be defined in c++29"
 #    endif
-#    if __cpp_lib_contracts_report != 202611L
-#      error "__cpp_lib_contracts_report should have the value 202611L in c++29"
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++29"
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts_report
