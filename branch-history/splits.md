@@ -2050,12 +2050,12 @@ destruction of the interface's captures.
 
 - +/^    \/\/ P3098: the interface's captures are destroyed after its postconditions\.$/
 
-## clang/lib/AST/ByteCode/Compiler.cpp#4.5
+## clang/lib/AST/ByteCode/Compiler.cpp#5.4
 
 - +/^    \/\/ P3098: nor one that names a capture \(none was bound\)\.$/
 - +/^    if \(!visitContractStmt\(S\)\)$/
 
-## clang/lib/AST/ByteCode/Compiler.cpp#4.6
+## clang/lib/AST/ByteCode/Compiler.cpp#5.5
 
 - +/^  \/\/ P3098: and binds its postconditions' captures, as$/
 - +/^  return true;$/

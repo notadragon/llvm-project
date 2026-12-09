@@ -237,7 +237,7 @@ violates is accepted silently and then checked -- correctly -- only when
 the same function runs.
 
 ## Contents
-- clang/lib/AST/ByteCode/Compiler.cpp : #0, #1, #2, #3, #4, #4:0, #4:2, #5, #6, #7, #8, #9, #10, #12, #13, #14, #15, #16, #17, #18, #19
+- clang/lib/AST/ByteCode/Compiler.cpp : #0, #1, #2, #3, #4, #5, #5:0, #5:2, #6, #7, #8, #9, #10, #11, #13, #14, #15, #16, #17, #18, #19, #20
 - clang/lib/AST/ByteCode/Block.h : *
 - clang/lib/AST/ByteCode/ByteCodeEmitter.cpp : #0, #5
 - clang/lib/AST/ByteCode/ByteCodeEmitter.h : #1, #2
