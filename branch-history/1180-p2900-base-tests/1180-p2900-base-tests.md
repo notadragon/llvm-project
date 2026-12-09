@@ -147,6 +147,7 @@ here for the same reason.
 - clang/test/Contracts/Runnable/lambda-capture-contract-in-template.cpp : #0
 - clang/test/Contracts/Runnable/lambda-capture-in-contract.cpp : #0
 - clang/test/Contracts/Runnable/lambda-capture-this-predicate.cpp : #0
+- clang/test/Contracts/Runnable/lambda-conversion-member-post-result.cpp : *
 - clang/test/Contracts/Runnable/lambda-contract-in-template.cpp : #0
 - clang/test/Contracts/Runnable/lambda-declaration-entities.cpp : #0
 - clang/test/Contracts/Runnable/lambda-in-postcondition-result-name.cpp : #0

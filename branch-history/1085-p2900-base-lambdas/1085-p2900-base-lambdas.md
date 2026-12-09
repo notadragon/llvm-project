@@ -129,6 +129,12 @@ in the lambda's own postcondition in a function template
 (`lambda-own-contracts-in-contract-specifier.cpp`, its `-codegen` and run
 tests).
 
+A captureless lambda's conversion function, built while a member's
+late-parsed contract specifier is parsed, leaves the member as the context
+of what follows: a later postcondition's result binding still names the
+member's returned value (`Runnable/lambda-conversion-member-post-result.cpp`,
+in `1180-p2900-base-tests`).
+
 ## Compile gap
 Needs the contract scope and constification of `1070-p2900-base-sema-predicate-scope`
 (`getContractConstification`, `isInContract`) and the instantiation of
