@@ -92,8 +92,45 @@ inline int k5(int x)
   return x;
 }
 
+// The same through a lambda in a contract_assert in the lambda's body, and
+// through the lambda's own postcondition, in a function and in a function
+// template (diagnosed once, on instantiation).
+inline int k7(int x) pre([=](int q) { contract_assert([=] { return x > 0; }()); return q > 0; }(x)) { // expected-error {{local entity 'x' is used only in contract assertions}} expected-note {{capture of local entity 'x' is required here}} expected-note {{within contract context introduced here}} expected-note {{add 'x' to the capture list}}
+  return x;
+}
+
+inline int k6(int x) pre([=](int q) post(r: r == x) { return q; }(x) > 0) { // expected-error {{local entity 'x' is used only in contract assertions}} expected-note {{capture of local entity 'x' is required here}} expected-note {{within contract context introduced here}} expected-note {{add 'x' to the capture list}}
+  return x;
+}
+
+template <class T>
+T k6t(T x) pre([=](T q) post(r: r == x) { return q; }(x) > 0) { // expected-error {{local entity 'x' is used only in contract assertions}} expected-note {{capture of local entity 'x' is required here}} expected-note {{within contract context introduced here}} expected-note {{add 'x' to the capture list}}
+  return x;
+}
+template int k6t<int>(int); // expected-note {{in instantiation of function template specialization 'k6t<int>' requested here}}
+
+// A capture the lambda's body also odr-uses is not made only for contract
+// assertions: valid in a contract specifier and in a function body.
+inline int k6v(int x)
+  pre([=](int q) post(r: r == x) { return x == q ? q : x; }(x) > 0) {
+  return x;
+}
+
+inline int k7v(int x)
+  pre([=](int q) { contract_assert([=] { return x > 0; }()); return q == x; }(x)) {
+  return x;
+}
+
+inline int b1(int x) {
+  return [=](int q) pre(x > 0) post(r: r > x) { return q + x; }(x);
+}
+
+inline int b2(int x) {
+  return [=](int q) { contract_assert([=] { return x > 0; }()); return q + x; }(x);
+}
+
 int use(int a) {
   S s;
   return f1(a) + f2(a) + f3(a) + s.g(a) + t(a) + f6(a) + f7(a) + nest(a) +
-         nestb(a) + k1(a) + k2(a) + k4(a);
+         nestb(a) + k1(a) + k2(a) + k4(a) + k6v(a) + k7v(a) + b1(a) + b2(a);
 }

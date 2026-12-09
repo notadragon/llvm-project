@@ -123,7 +123,9 @@ function (`contract-lambda-mangling-scope.cpp`,
 A lambda in a function contract specifier may have contract assertions of
 its own, which name its own parameters, its own result name and its
 explicit captures, never the enclosing function's parameters as stand-ins;
-a capture-default capturing a parameter only for them is diagnosed
+a capture-default capturing a parameter only for them is diagnosed, also
+when the name is in a lambda in a `contract_assert` of the lambda's body or
+in the lambda's own postcondition in a function template
 (`lambda-own-contracts-in-contract-specifier.cpp`, its `-codegen` and run
 tests).
 
