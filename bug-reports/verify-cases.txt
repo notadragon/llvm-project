@@ -84,3 +84,5 @@ CLANG-882a | clang-882/clang-882-import-std-chrono-literals.cpp | syntax | -std=
 CLANG-882b | @LIBCXX_MODULES@/std.cppm                         | setup  | -std=c++26 -stdlib=libc++ -Wno-reserved-module-identifier --precompile -o std.pcm
 CLANG-882b | @LIBCXX_MODULES@/std.compat.cppm                  | setup  | -std=c++26 -stdlib=libc++ -Wno-reserved-module-identifier -fmodule-file=std=std.pcm --precompile -o std.compat.pcm
 CLANG-882b | clang-882/clang-882-import-std-chrono-literals.cpp | syntax | -std=c++26 -stdlib=libc++ -fmodule-file=std=std.pcm -fmodule-file=std.compat=std.compat.pcm -DCOMPAT
+CLANG-962 | clang-962/clang-962-bytecode-folds-modified-static.cpp | run    | -std=c++26 -O0 -fexperimental-new-constant-interpreter
+CLANG-970 | clang-970/clang-970-bytecode-base-lifetime-after-destruction.cpp | syntax | -std=c++26 -fexperimental-new-constant-interpreter

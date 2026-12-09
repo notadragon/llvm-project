@@ -6,9 +6,9 @@
 # moved in the BRANCH column with stock unchanged is a regression
 # here, or a fix here, and the README Status column should follow.
 #
-# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git f2823c28d85685020f4ffe33c4c0b0dee44691a5)
-# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 80f2357058d10b83179bb8a35e9ca72ca5cf6221)
-# dated:  2026-11-05
+# stock:  clang version 24.0.0git (https://github.com/llvm/llvm-project.git a6568eb5f9ab599750a4b552935abfa328fb40e2)
+# branch: clang version 24.0.0git (git@bbgithub.dev.bloomberg.com:jberne4/llvm-project.git 0b6a244ea4a452399e48bf7c95744cc066b5918d)
+# dated:  2026-12-09
 #
 # id | stock | branch
 CLANG-1|clean|error[11:5d107cd5]
@@ -56,3 +56,5 @@ CLANG-812|clean exit:0 out:[star=0 cstar=0 sub=0 member=1]|clean exit:0 out:[sta
 CLANG-881|clean exit:0 out:[__FILE__ is /mapped/repro.cpp /src/repro.cpp:4:12: runtime error: division by zero SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/repro.cpp:4:12]|clean exit:0 out:[__FILE__ is /mapped/repro.cpp /mapped/repro.cpp:4:12: runtime error: division by zero SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /mapped/repro.cpp:]
 CLANG-882a|error[1:579abe1a]|clean
 CLANG-882b|error[1:579abe1a]|clean
+CLANG-962|clean exit:134 out:[]|clean exit:134 out:[]
+CLANG-970|error[4:33a986f2]|error[4:33a986f2]
