@@ -247,7 +247,6 @@ None outward.
 - clang/test/Contracts/code-completion-lambda-contract.cpp : *
 - clang/lib/AST/ASTContext.cpp : #3, #4
 - clang/lib/AST/Decl.cpp : #1, #2
-- clang/test/Contracts/contract-lambda-own-local-class-mangling.cpp : *
 - clang/include/clang/AST/ASTContext.h : #0, #3
 - clang/include/clang/AST/DeclCXX.h : #1, #2, #3
 - clang/lib/AST/DeclCXX.cpp : #0, #1
