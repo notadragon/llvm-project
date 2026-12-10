@@ -30,7 +30,7 @@ Contracts are not upstream in Clang, so a contracts-dependent bug has nothing
 upstream to reproduce against and is not tracked in `bug-reports/`. Such
 issues are branch-only by definition and their writeups live here.
 
-**Next ID:** CLANG-977
+**Next ID:** CLANG-978
 
 ## Layout
 
@@ -75,6 +75,7 @@ fix looks hard or invasive.
 
 | ID | Symptom | Kind | Upstream | Details |
 |----|---------|------|----------|---------|
+| CLANG-977 | `__clang_contracts_p4451` is `202612L`; it must stay `202611L` like GCC's and EDG's (P4451R2 is adopted, so its value is fixed by the paper).  The 2026-12-09 FTM refresh `6b96062b3646` moved it by mistake.  Band `1500-p4451` | defect | -- | [clang-977/clang-977-p4451-vendor-macro-value.md](clang-977/clang-977-p4451-vendor-macro-value.md) |
 | CLANG-798 | No LTO run of any contracts test: `bin/clang/build.sh` builds `clang` (and `clang-tools-extra`) without `lld` and the install has no `LLVMgold.so`, so `-flto` links fail.  gnu_gcc runs `p3100-handler-effects-ipa-lto.C` (GCC-857: a handler's effects across a function boundary under LTO); its Clang mirror, `Runnable/p3100-handler-effects-ipa.cpp`, runs -O0..-O2 only.  Add `lld` to the build (or a gold plugin) and an `-flto` run of that test, with a lit feature gating it.  Found 2026-10-17 (M87-Clang).  Deferred by the user 2026-10-17 (DECISIONS.md E118) | deferred | -- | `bin/clang/build.sh`; `clang/test/Contracts/Runnable/p3100-handler-effects-ipa.cpp` |
 | CLANG-5 | A by-value return object is never destroyed when a local's destructor throws after it is built | deferred | [#12658](https://github.com/llvm/llvm-project/issues/12658) | [../bug-reports/clang-05-retval-not-destroyed-on-throwing-cleanup.md](../bug-reports/clang-05/clang-05-retval-not-destroyed-on-throwing-cleanup.md) |
 | CLANG-8 | `this` is accepted in the declaration of an explicit-object member function, where it is ill-formed | deferred | None found (searched 2026-09-05) | [../bug-reports/clang-08-this-in-xobj-declaration.md](../bug-reports/clang-08/clang-08-this-in-xobj-declaration.md) |
