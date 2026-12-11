@@ -318,6 +318,9 @@ ContractStmt *ContractStmt::Create(const ASTContext &C, ContractKind Kind,
   // P3098: the captures.
   if (Parts.Captures)
     CS->setCaptures(Parts.Captures);
+  // P4283: the requires-clause.
+  if (Parts.RequiresClause)
+    CS->setRequiresClause(Parts.RequiresClause);
   return CS;
 }
 

@@ -2351,6 +2351,16 @@ void Sema::ActOnFinishPostconditionCaptures(Scope *S,
   }
 }
 
+/// Whether CS has a requires-clause on a contract of a non-templated function,
+/// which P4283 makes ill-formed.  ActOnContractAssert diagnoses it (only the
+/// parser reaches that, never an instantiation); BuildContractStmt skips the
+/// label-facet and dynamic-descriptor work for it.
+static bool hasNonTemplateRequiresClause(Sema &S, const ContractStmt *CS) {
+  return CS->hasRequiresClause() && !S.CurContext->isDependentContext() &&
+         !CS->getRequiresClause()->isInstantiationDependent() &&
+         !S.inTemplateInstantiation();
+}
+
 StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                    Expr *Cond, const ContractStmtParts &Parts) {
   StmtResult Res = ContractStmt::Create(Context, CK, KeywordLoc, Cond, Parts);
@@ -2509,6 +2519,16 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
 
   if (Res.isInvalid())
     return StmtError();
+
+  // P4283: Diagnose requires clause on non-templated function.
+  // BuildContractStmt skipped label-facet / dynamic-descriptor population
+  // for exactly this condition, so no populated state is discarded here.
+  if (auto *CS = Res.getAs<ContractStmt>();
+      CS && hasNonTemplateRequiresClause(*this, CS)) {
+    Diag(CS->getRequiresClause()->getBeginLoc(),
+         diag::err_contract_requires_clause_non_template);
+    return StmtError();
+  }
 
   if (RND && RND->getType()->isUndeducedAutoType()) {
     return Res;
@@ -3223,6 +3243,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Cond,
     // P3098: the captures.
     DK_Captures,
+    // P4283: the requires-clause.
+    DK_RequiresClause,
     // P3099: the diagnostic message.
     DK_Message,
     // P3400: the label.
@@ -3296,6 +3318,13 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
         if (OIt != ODecls.end() || NIt != NDecls.end())
           return DK_Captures;
       }
+      // P4283: equivalent requires-clauses.
+      if (OC->hasRequiresClause() != NC->hasRequiresClause())
+        return DK_RequiresClause;
+      if (OC->hasRequiresClause() &&
+          !Context.hasSameExpr(OC->getRequiresClause(),
+                               NC->getRequiresClause()))
+        return DK_RequiresClause;
       // P3099: diagnostic-message sameness is based on the extracted message
       // *text*, not the expression structure (a constexpr message producing
       // different text on different lines is a mismatch).  An empty message
@@ -3369,6 +3398,10 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     case DK_Captures:
       return CS->hasCaptures() ? CS->getCapturesDeclStmt()->getSourceRange()
                                : CS->getCond()->getSourceRange();
+    // P4283: the requires-clause.
+    case DK_RequiresClause:
+      return CS->hasRequiresClause() ? CS->getRequiresClause()->getSourceRange()
+                                     : CS->getCond()->getSourceRange();
     // P3099: the diagnostic message.
     case DK_Message:
       return CS->hasMessage() ? CS->getMessageExpr()->getSourceRange()
@@ -3406,6 +3439,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   // P3098: the captures.
   case DK_Captures:
     Diag(OC->getBeginLoc(), diag::note_previous_contracts_captures)
+        << GetRangeForNote(OC);
+    break;
+  // P4283: the requires-clause.
+  case DK_RequiresClause:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_requires_clause)
         << GetRangeForNote(OC);
     break;
   // P3099: the diagnostic message.

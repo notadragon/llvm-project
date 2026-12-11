@@ -2634,6 +2634,8 @@ DEF_TRAVERSE_STMT(ContractStmt, {
   // not through the DeclStmt that holds it.
   if (Expr *Label = S->getLabelExpr())
     TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Label);
+  if (Expr *Req = S->getRequiresClause())
+    TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Req);
   if (DeclStmt *Captures = S->getCapturesDeclStmt())
     TRY_TO_TRAVERSE_OR_ENQUEUE_STMT(Captures);
   if (S->hasResultName()) {

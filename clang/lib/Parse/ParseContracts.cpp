@@ -230,6 +230,11 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
   if (Tok.is(tok::less) && !LateParseContractAssertionControlSpecifier(Toks))
     return Fail();
 
+  // P4283: cache an optional requires-clause before the
+  // attributes/captures/predicate.
+  if (Tok.is(tok::kw_requires) && !LateParseContractRequiresClause(Toks))
+    return Fail();
+
   // Cache attribute tokens [[...]] and capture tokens [...].  An unterminated
   // group leaves Tok at the ';' or end of file that stopped it, which the
   // check for '(' below diagnoses.
@@ -265,6 +270,99 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
                               /*ConsumeFinalToken=*/true);
 }
 
+/// LateParseContractRequiresClause - Cache the tokens of a P4283 requires-
+/// clause on a member function's contract so they can be re-parsed later along
+/// with the rest of the contract specifier.
+///
+/// The grammar is
+///   requires constraint-logical-or-expression
+/// i.e. a sequence of primary-expressions joined by top-level '&&' / '||' with
+/// no mandatory parentheses.  We cache tokens while tracking bracket nesting;
+/// the clause ends at the first depth-0 predicate '(' or capture/attribute '['
+/// unless that token opens a parenthesized primary or a requires-expression's
+/// parameter list.  Returns false on error; on success Tok is left at the
+/// attribute/capture/predicate that follows the clause.
+bool Parser::LateParseContractRequiresClause(CachedTokens &Toks) {
+  assert(Tok.is(tok::kw_requires) && "Not a requires-clause");
+
+  // Cache a balanced '(...)' / '[...]' / '{...}' group.  Assumes Tok is the
+  // opener; ConsumeAndStoreUntil handles inner nesting.
+  auto cacheBalanced = [&](tok::TokenKind Close) {
+    Toks.push_back(Tok);
+    if (Close == tok::r_paren)
+      ConsumeParen();
+    else if (Close == tok::r_brace)
+      ConsumeBrace();
+    else
+      ConsumeBracket();
+    return ConsumeAndStoreUntil(Close, Toks, /*StopAtSemi=*/false,
+                                /*ConsumeFinalToken=*/true);
+  };
+
+  // Cache a single constraint primary-expression.
+  auto cachePrimary = [&]() -> bool {
+    // requires-expression: 'requires' requirement-parameter-list[opt]
+    // requirement-body.
+    if (Tok.is(tok::kw_requires)) {
+      Toks.push_back(Tok);
+      ConsumeToken(); // 'requires'
+      if (Tok.is(tok::l_paren))
+        cacheBalanced(tok::r_paren);
+      if (Tok.is(tok::l_brace)) {
+        cacheBalanced(tok::r_brace);
+        return true;
+      }
+      Diag(Tok, diag::err_expected) << tok::l_brace;
+      return false;
+    }
+    // Parenthesized primary: '(' expression ')'.
+    if (Tok.is(tok::l_paren)) {
+      cacheBalanced(tok::r_paren);
+      return true;
+    }
+    // id-expression / literal, possibly with a nested-name-specifier and a
+    // template argument list.  Cache tokens until a depth-0 terminator.
+    bool CachedAny = false;
+    while (true) {
+      if (Tok.is(tok::less)) {
+        if (!LateParseAngleBracketedTokens(Toks))
+          return false;
+        CachedAny = true;
+        continue;
+      }
+      // A depth-0 connector, the predicate '(', the captures/attributes '[',
+      // or an end marker terminates the primary.
+      if (Tok.isOneOf(tok::ampamp, tok::pipepipe, tok::l_paren, tok::l_square,
+                      tok::l_brace, tok::comma, tok::semi, tok::eof,
+                      tok::r_paren, tok::r_square, tok::r_brace))
+        break;
+      Toks.push_back(Tok);
+      ConsumeToken();
+      CachedAny = true;
+    }
+    if (!CachedAny) {
+      Diag(Tok, diag::err_expected_expression);
+      return false;
+    }
+    return true;
+  };
+
+  // Cache the clause keyword and its constraint-logical-or-expression.
+  Toks.push_back(Tok);
+  ConsumeToken(); // 'requires'
+  while (true) {
+    if (!cachePrimary())
+      return false;
+    if (Tok.is(tok::ampamp) || Tok.is(tok::pipepipe)) {
+      Toks.push_back(Tok);
+      ConsumeToken();
+      continue;
+    }
+    break;
+  }
+  return true;
+}
+
 /// ParseContractAssertStatement
 ///
 ///  assertion-statement:
@@ -296,6 +394,10 @@ StmtResult Parser::ParseContractAssertStatement() {
   // P4451: the assertion-control-specifier (P3400: the label).
   if (!ParseContractAssertionControlSpecifier(Parts))
     return StmtError();
+  // P4283: the requires-clause.
+  if (!ParseContractRequiresClause(Parts))
+    return StmtError();
+
   ParsedAttributes CXX11Attrs(AttrFactory);
   MaybeParseCXX11Attributes(CXX11Attrs);
 
@@ -599,6 +701,35 @@ bool Parser::ParseContractAssertionControlSpecifier(ContractStmtParts &Parts) {
   return true;
 }
 
+/// P4283: parse a contract assertion's optional requires-clause into
+/// \p Parts.  Returns false after a diagnostic the caller cannot recover
+/// from.
+bool Parser::ParseContractRequiresClause(ContractStmtParts &Parts) {
+  // P4283 uses the standard requires-clause grammar,
+  //   requires constraint-logical-or-expression
+  // with no mandatory parentheses: the constraint's atoms are primary-
+  // expressions, so parsing stops before the contract predicate's '('.  This
+  // matches the paper's `pre requires std::integral<T> (x > 0)` form and GCC.
+  if (Tok.isNot(tok::kw_requires))
+    return true;
+  SourceLocation RequiresLoc = ConsumeToken(); // consume 'requires'
+  if (!getLangOpts().ContractsP4283) {
+    Diag(RequiresLoc, diag::err_contract_requires_clause_require_flag);
+    // Parse and discard the constraint so we recover to the predicate.
+    (void)ParseConstraintLogicalOrExpression(
+        /*IsTrailingRequiresClause=*/false,
+        /*IsContractRequiresClause=*/true);
+    return true;
+  }
+  ExprResult RequiresClauseExpr = ParseConstraintLogicalOrExpression(
+      /*IsTrailingRequiresClause=*/false,
+      /*IsContractRequiresClause=*/true);
+  if (RequiresClauseExpr.isInvalid())
+    return false;
+  Parts.RequiresClause = RequiresClauseExpr.get();
+  return true;
+}
+
 /// Consume the '(' that opens a contract assertion's predicate, whose
 /// location is returned in \p ExprLoc.  False after a diagnostic.
 bool Parser::ParseContractOpenParen(const char *CKStr,
@@ -770,6 +901,10 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   // P4451: the assertion-control-specifier (P3400: the label).
   if (!ParseContractAssertionControlSpecifier(Parts))
     return Invalid();
+  // P4283: the requires-clause.
+  if (!ParseContractRequiresClause(Parts))
+    return Invalid();
+
   ParsedAttributes CXX11Attrs(AttrFactory);
   MaybeParseCXX11Attributes(CXX11Attrs);
 

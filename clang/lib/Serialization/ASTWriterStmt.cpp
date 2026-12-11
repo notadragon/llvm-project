@@ -519,6 +519,8 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   CurrentPackingBits.addBit(S->ContractStmtBits.HasQuery);
   // P3098: the captures.
   CurrentPackingBits.addBit(S->ContractStmtBits.HasCaptures);
+  // P4283: the requires-clause.
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasRequiresClause);
   // P4451: terminating.
   CurrentPackingBits.addBit(S->ContractStmtBits.IsTerminating);
   Record.push_back(S->getAttrs().size());
@@ -551,6 +553,10 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   // P3098: the captures.
   if (S->hasCaptures())
     Record.AddStmt(S->getCapturesDeclStmt());
+
+  // P4283: the requires-clause.
+  if (S->hasRequiresClause())
+    Record.AddStmt(S->getRequiresClause());
 
   // P4451: the semantics the assertion may be evaluated with.
   Record.push_back(S->getAllowedMask());

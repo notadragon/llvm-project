@@ -13421,6 +13421,8 @@ def note_previous_contracts : Note<
   "|with a non-equivalent condition}0">;
 def note_previous_contracts_captures : Note<
   "contract previously specified with different captures">;
+def note_previous_contracts_requires_clause : Note<
+  "contract previously specified with a non-equivalent requires clause">;
 def note_previous_contracts_message : Note<
   "contract previously specified with a different diagnostic message">;
 def note_previous_contracts_label : Note<
@@ -13490,6 +13492,10 @@ def note_contract_terminating_declared_by : Note<
 def err_contract_invalid_label : Error<
   "value of type %0 is not a valid assertion-control label; its type must be a "
   "class type with an 'assertion_control_object' member type">;
+// P4283 requires clause on contracts diagnostics
+def err_contract_requires_clause_non_template : Error<
+  "requires clause on contract assertion is only allowed on templated functions">;
+
 // P3097 virtual function contracts diagnostics
 def note_contract_on_virtual_function_p3097 : Note<
   "'-fcontracts-p3097' allows contracts on virtual functions">;

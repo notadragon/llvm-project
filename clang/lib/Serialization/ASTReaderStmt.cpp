@@ -559,6 +559,10 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   if (S->hasCaptures())
     S->setCaptures(cast<DeclStmt>(Record.readStmt()));
 
+  // P4283: the requires-clause.
+  if (S->hasRequiresClause())
+    S->setRequiresClause(Record.readExpr());
+
   // P4451: the semantics the assertion may be evaluated with.
   S->setAllowedMask(Record.readInt());
 
@@ -4721,6 +4725,8 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       bool HasQuery = ContractBits.getNextBit();
       // P3098: the captures.
       Shape.HasCaptures = ContractBits.getNextBit();
+      // P4283: the requires-clause.
+      Shape.HasRequiresClause = ContractBits.getNextBit();
       // P4451: terminating.
       bool IsTerminating = ContractBits.getNextBit();
 

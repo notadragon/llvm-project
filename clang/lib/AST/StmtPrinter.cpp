@@ -2969,6 +2969,12 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
   if (Node->isTerminating())
     OS << "<std::contracts::controls::enforced>";
 
+  // Then the P4283 requires-clause (if present)...
+  if (Expr *RC = Node->getRequiresClause()) {
+    OS << " requires ";
+    PrintExpr(RC);
+  }
+
   // Then any attributes...
   // FIXME: We assume any attributes appear in this position rather than at the
   // start of the statement.

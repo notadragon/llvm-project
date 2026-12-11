@@ -1121,6 +1121,8 @@ struct ContractStmtParts {
   Expr *Label = nullptr;
   // P3098: a postcondition's captures.
   DeclStmt *Captures = nullptr;
+  // P4283: the requires-clause.
+  Expr *RequiresClause = nullptr;
   // P4451: whether the assertion has an assertion-control-specifier naming
   // std::contracts::controls::enforced (without P3400).  Sema's
   // BuildContractStmt marks the assertion; Create does not read it.
@@ -1138,6 +1140,8 @@ struct ContractStmtShape {
   bool HasLabel = false;
   // P3098: the captures.
   bool HasCaptures = false;
+  // P4283: the requires-clause.
+  bool HasRequiresClause = false;
 };
 
 /// A contract assertion: a precondition or postcondition of a function, held
@@ -1194,6 +1198,8 @@ private:
     N += Shape.HasLabel;
     // P3098: the captures.
     N += Shape.HasCaptures;
+    // P4283: the requires-clause.
+    N += Shape.HasRequiresClause;
     return N;
   }
 
@@ -1208,6 +1214,8 @@ private:
     Shape.HasLabel = Parts.Label != nullptr;
     // P3098: the captures.
     Shape.HasCaptures = Parts.Captures != nullptr;
+    // P4283: the requires-clause.
+    Shape.HasRequiresClause = Parts.RequiresClause != nullptr;
     return Shape;
   }
 
@@ -1222,6 +1230,8 @@ private:
     Shape.HasLabel = ContractStmtBits.HasLabel;
     // P3098: the captures.
     Shape.HasCaptures = ContractStmtBits.HasCaptures;
+    // P4283: the requires-clause.
+    Shape.HasRequiresClause = ContractStmtBits.HasRequiresClause;
     return Shape;
   }
 
@@ -1345,6 +1355,8 @@ private:
   enum class SubStmtKind {
     // P3400: the label.
     Label,
+    // P4283: the requires-clause.
+    RequiresClause,
     // P3098: the captures.
     Captures,
     ResultName,
@@ -1359,6 +1371,10 @@ private:
     if (K == SubStmtKind::Label)
       return I;
     I += ContractStmtBits.HasLabel;
+    // P4283: the requires-clause.
+    if (K == SubStmtKind::RequiresClause)
+      return I;
+    I += ContractStmtBits.HasRequiresClause;
     // P3098: the captures.
     if (K == SubStmtKind::Captures)
       return I;
@@ -1409,6 +1425,12 @@ private:
     getSubStmt(SubStmtKind::Captures) = D;
   }
 
+  // P4283: the requires-clause.
+  void setRequiresClause(Expr *E) {
+    assert(ContractStmtBits.HasRequiresClause && "no requires clause slot");
+    getSubStmt(SubStmtKind::RequiresClause) = E;
+  }
+
   // Record the kind and the shape (every Has* bit numTrailingObjects()
   // consults) before the first trailing-object access, because the offset
   // of the const Attr * array is a function of the Stmt * count.
@@ -1425,6 +1447,8 @@ private:
     ContractStmtBits.HasQuery = false;
     // P3098: the captures.
     ContractStmtBits.HasCaptures = Shape.HasCaptures;
+    // P4283: the requires-clause.
+    ContractStmtBits.HasRequiresClause = Shape.HasRequiresClause;
     // P4451: set later, by setTerminating.
     ContractStmtBits.IsTerminating = false;
   }
@@ -1557,6 +1581,20 @@ public:
   }
   const DeclStmt *getCapturesDeclStmt() const {
     return const_cast<ContractStmt *>(this)->getCapturesDeclStmt();
+  }
+
+  /// P4283: the requires-clause.
+  bool hasRequiresClause() const {
+    return ContractStmtBits.HasRequiresClause;
+  }
+
+  Expr *getRequiresClause() {
+    if (!hasRequiresClause())
+      return nullptr;
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::RequiresClause));
+  }
+  const Expr *getRequiresClause() const {
+    return const_cast<ContractStmt *>(this)->getRequiresClause();
   }
 
   /// P4451: the semantics the assertion may be evaluated with (bit N for

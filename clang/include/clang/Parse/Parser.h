@@ -3865,7 +3865,9 @@ public:
   ///         constraint-logical-and-expression '&&' primary-expression
   ///
   /// \endverbatim
-  ExprResult ParseConstraintLogicalAndExpression(bool IsTrailingRequiresClause);
+  ExprResult
+  ParseConstraintLogicalAndExpression(bool IsTrailingRequiresClause,
+                                      bool IsContractRequiresClause = false);
 
   /// \brief Parse a constraint-logical-or-expression.
   ///
@@ -3877,7 +3879,9 @@ public:
   ///             constraint-logical-and-expression
   ///
   /// \endverbatim
-  ExprResult ParseConstraintLogicalOrExpression(bool IsTrailingRequiresClause);
+  ExprResult
+  ParseConstraintLogicalOrExpression(bool IsTrailingRequiresClause,
+                                     bool IsContractRequiresClause = false);
 
   /// Parse an expr that doesn't include (top-level) commas.
   ExprResult
@@ -9274,6 +9278,8 @@ private:
   bool ParseContractAssertionControlSpecifier(ContractStmtParts &Parts);
   bool LateParseContractAssertionControlSpecifier(CachedTokens &Toks);
   bool isTerminatingSpecifier();
+  /// P4283: the requires-clause.
+  bool ParseContractRequiresClause(ContractStmtParts &Parts);
   bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
                               SourceLocation &ExprLoc);
   bool
@@ -9299,6 +9305,10 @@ private:
   /// Cache the tokens of one function-contract-specifier in \p Toks; false on
   /// error.
   bool LateParseFunctionContractSpecifier(CachedTokens &Toks);
+
+  /// Cache the tokens of a contract's requires-clause in \p Toks; false on
+  /// error.
+  bool LateParseContractRequiresClause(CachedTokens &Toks);
 
   /// Cache a '<'-delimited list through its matching '>' in \p Toks; false
   /// on error.
