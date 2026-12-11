@@ -427,6 +427,10 @@ static CXXTryStmt *BuildContractCatchAllTry(SourceLocation Loc,
   return CXXTryStmt::Create(Ctx, Loc, TryBody, Catch);
 }
 
+// -------------------------------------------------------------------
+// P3595 dynamic (link-/run-time) evaluation-semantic selection
+// -------------------------------------------------------------------
+
 // Build the violation-info global constant (data block) for a contract, with
 // the descriptor-table pointer patched in.  One per data block: the data
 // block is uniqued, and every patched copy of it points at the same basic
@@ -474,6 +478,101 @@ static llvm::Constant *BuildContractViolationInfo(CodeGenFunction &CGF,
                &S, dyn_cast_or_null<FunctionDecl>(CGF.CurFuncDecl)));
 }
 
+// Build the Itanium mangled name for a no-argument C++ selector given a
+// (possibly qualified) source name.  The return type is not part of the
+// mangling, so we always produce "...Ev".  A bare identifier "foo" mangles to
+// "_Z3foov"; a qualified "a::b::foo" mangles to "_ZN1a1b3fooEv".
+static std::string MangleDynamicSelectorName(StringRef Name) {
+  SmallVector<StringRef, 4> Components;
+  Name.split(Components, "::");
+
+  std::string Out = "_Z";
+  if (Components.size() == 1) {
+    Out += llvm::utostr(Components[0].size());
+    Out += Components[0].str();
+    Out += 'v';
+    return Out;
+  }
+  Out += 'N';
+  for (StringRef C : Components) {
+    Out += llvm::utostr(C.size());
+    Out += C.str();
+  }
+  Out += "Ev";
+  return Out;
+}
+
+// Look up the "C++"-linkage selector NAME and return the declared function
+// with the selector's signature that it names, if any.
+static const FunctionDecl *lookupDeclaredDynamicSelector(ASTContext &Ctx,
+                                                         StringRef Name) {
+  const FunctionDecl *Selector = nullptr;
+  ContractStmt::lookupDynamicSelector(
+      Ctx, Name,
+      [&](const NamedDecl *D, ContractStmt::DynamicSelectorMatch M) {
+        if (!Selector && M == ContractStmt::DynamicSelectorMatch::Selector)
+          Selector = cast<FunctionDecl>(D);
+      });
+  return Selector;
+}
+
+// Get (or create) the dynamic selector function and, when requested, emit a
+// weak definition returning ConfiguredSem, the semantic the configuration
+// entry specifies (D3595R1).  That is the configured semantic as written, not
+// the contract's compile-time semantic: each check adjusts the value its
+// selector returns to the allowed set and passes it through the label's
+// compute_semantic (getDynTransform), so the weak default reproduces the
+// compile-time semantic only if neither has been applied already -- a
+// compute_semantic need not be idempotent.  It is also the only value that
+// can serve every contract sharing the symbol: the label and the allowed set
+// are per contract, the weak definition per symbol, and another translation
+// unit, compiled with other flags, may emit the definition the linker keeps.
+// Two configuration entries that name one selector with different semantics
+// get the first one's here (the first contract to use the selector); give
+// them the same semantic.  Deduplicated once per unique symbol per TU.
+//
+// The selector's ABI matches std::contracts::evaluation_semantic, whose
+// underlying type is a 16-bit integer (__UINT16_TYPE__) in both libc++ and
+// libstdc++, so it returns i16.  This
+// width is fixed at 16 bits deliberately so that a "C"-linkage selector is ABI-
+// compatible across toolchains (GCC likewise uses a 16-bit return type here).
+// (The return type is not part of the mangled name.)
+static llvm::Function *
+getOrCreateDynamicSelector(CodeGenModule &CGM, StringRef Name,
+                           ContractDynamicLinkage Linkage, bool ProvideWeak,
+                           ContractEvaluationSemantic ConfiguredSem) {
+  std::string Symbol;
+  if (Linkage == ContractDynamicLinkage::C)
+    Symbol = Name.str(); // C linkage: verbatim symbol.
+  else if (const FunctionDecl *FD =
+               lookupDeclaredDynamicSelector(CGM.getContext(), Name))
+    Symbol = CGM.getMangledName(GlobalDecl(FD)).str(); // A declared selector.
+  else
+    Symbol = MangleDynamicSelectorName(Name); // C++ linkage: Itanium mangling.
+
+  llvm::Type *SemTy = llvm::Type::getInt16Ty(CGM.getLLVMContext());
+  llvm::FunctionType *FnTy =
+      llvm::FunctionType::get(SemTy, /*Params=*/{}, /*isVarArg=*/false);
+
+  llvm::Function *Fn = CGM.getModule().getFunction(Symbol);
+  if (!Fn) {
+    llvm::FunctionCallee Callee = CGM.CreateRuntimeFunction(FnTy, Symbol);
+    Fn = cast<llvm::Function>(Callee.getCallee());
+  }
+
+  // Emit the weak fallback once, if requested and not already defined.
+  if (ProvideWeak && Fn->isDeclaration()) {
+    Fn->setLinkage(llvm::GlobalValue::WeakAnyLinkage);
+    llvm::BasicBlock *Entry =
+        llvm::BasicBlock::Create(CGM.getLLVMContext(), "entry", Fn);
+    llvm::IRBuilder<> B(Entry);
+    B.CreateRet(
+        llvm::ConstantInt::get(SemTy, static_cast<int>(ConfiguredSem)));
+  }
+
+  return Fn;
+}
+
 bool CodeGenModule::checkContractCodeGenABI(const ContractStmt &S) {
   // The evaluation of contract assertions is laid out
   // for the Itanium C++ ABI -- its constructor and destructor variants and
@@ -501,6 +600,124 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
   ContractEvaluationSemantic Semantic = S.ensureRuntimeSemantic(getContext(),
                                                                 FnCtx);
 
+  // P3595 dynamic selection: when the contract's runtime semantic is chosen by
+  // a selector function at link/run time, emit the selector call plus a switch
+  // that dispatches, per raw return value, to the precomputed effective
+  // semantic's check body.  Sema already folded the label transform into the
+  // per-value table (getDynTransform); codegen just consumes it.
+  if (S.isDynamic()) {
+    // A postcondition with captures chose its semantic where the captures
+    // were initialized (EmitPostconditionCaptures): dispatch on that choice,
+    // already mapped to the effective semantic, rather than call the selector
+    // again.
+    Address StoredSel = Address::invalid();
+    if (auto It = ContractData->DynSelection.find(&S);
+        It != ContractData->DynSelection.end())
+      StoredSel = It->second;
+
+    llvm::Value *RawExt;
+    EnsureInsertPoint();
+    if (StoredSel.isValid()) {
+      RawExt = Builder.CreateLoad(StoredSel, "contract.dyn.eff");
+    } else {
+      // Selector call.  The weak fallback returns the configured semantic,
+      // which the switch below adjusts like any value the selector returns.
+      // An ordinary call: an exception from the selector unwinds through
+      // this function's cleanups and handlers like any other.
+      llvm::Function *Selector = getOrCreateDynamicSelector(
+          CGM, S.getDynName(), S.getDynLinkage(), S.getDynProvideWeak(),
+          S.getDynConfiguredSemantic());
+      llvm::Value *Raw = EmitCallOrInvoke(Selector, {}, "contract.dyn.raw");
+      // Widen to the switch condition type (i32) for a uniform comparison.
+      RawExt = Builder.CreateZExt(Raw, IntTy, "contract.dyn.sem");
+    }
+
+    // Continuation block that all non-terminating arms rejoin.
+    llvm::BasicBlock *Continue = createBasicBlock("contract.dyn.continue");
+
+    // The enforced-violation block: an unconditional enforce handler call with
+    // this contract's violation info.  Reached by the sentinel (disallowed
+    // transform) arms and by 'default' (unknown raw value).  The shared enforce
+    // block already emits the enforce handler + unreachable; we just add this
+    // contract's data pointer to its PHI and branch to it.
+    llvm::Constant *EnforceInfo = BuildContractViolationInfo(*this, S);
+    llvm::BasicBlock *EnforceBB = createBasicBlock("contract.dyn.enforced");
+
+    llvm::SwitchInst *Switch =
+        Builder.CreateSwitch(RawExt, EnforceBB,
+                             /*NumCases=*/ContractStmt::NumDynRawSemantics);
+
+    // Build one arm per raw value.  Deduplicate arm blocks by effective
+    // semantic so each distinct check body is emitted at most once.
+    llvm::DenseMap<int, llvm::BasicBlock *> SemToBlock;
+    for (unsigned R = 1; R <= ContractStmt::NumDynRawSemantics; ++R) {
+      // A stored selection is already the effective semantic, which is never
+      // prove or diagnose (getDynTransform records them as ignore).
+      ContractEvaluationSemantic Eff =
+          StoredSel.isValid() ? static_cast<ContractEvaluationSemantic>(R)
+                              : S.getDynTransform(R);
+      if (isProvingContractSemantic(Eff))
+        Eff = ContractEvaluationSemantic::Ignore;
+      if (static_cast<int>(Eff) == 0) {
+        // Sentinel: disallowed transform -> enforced violation.
+        Switch->addCase(llvm::ConstantInt::get(IntTy, R), EnforceBB);
+        continue;
+      }
+      auto It = SemToBlock.find(static_cast<int>(Eff));
+      llvm::BasicBlock *ArmBB;
+      if (It != SemToBlock.end()) {
+        ArmBB = It->second;
+      } else {
+        ArmBB = createBasicBlock("contract.dyn.arm");
+        SemToBlock[static_cast<int>(Eff)] = ArmBB;
+        EmitBlock(ArmBB);
+        ContractDispatchContinue = Continue;
+        emitCheckForSemantic(S, Eff);
+      }
+      Switch->addCase(llvm::ConstantInt::get(IntTy, R), ArmBB);
+    }
+
+    // Emit the enforced-violation block.  With exceptions on, the entry-point
+    // call is an invoke into the EH scope it is emitted in, so it is emitted
+    // here, in this contract's scope: the shared block is built in the scope
+    // of whichever contract asks for it first, and a handler's exception from
+    // a later contract would unwind to that first contract's landing pad.
+    // Without exceptions, hand off to the shared enforce block for this
+    // contract's kind (so the violation is reported as pre/post/assert rather
+    // than a single hardcoded kind).  When the allowed set holds no throwing
+    // semantic (contractSemanticsNothrow, DECISIONS.md E137 and E138), no
+    // exception may leave the check: with -fcontracts-p4298 the violation is
+    // a noexcept_enforce one, emitted here too, so a handler's exception
+    // terminates; without it, where noexcept_enforce is not available, it is
+    // a quick_enforce trap calling no handler, whether or not the label
+    // allows quick_enforce.
+    EmitBlock(EnforceBB);
+    ContractKind Kind = S.getContractKind();
+    const LangOptions &LO = getLangOpts();
+    bool Nothrow = contractSemanticsNothrow(S.getAllowedMask() &
+                                            gatedContractSemanticsMask(LO));
+    if (Nothrow && !LO.ContractsP4298) {
+      Builder.CreateBr(GetSharedContractViolationTrapBlock());
+    } else if (Nothrow) {
+      llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
+      EmitCxaContractViolationCall(Kind, NoexceptEnforce, PredicateFailed,
+                                   DataPtr);
+      EnsureInsertPoint();
+    } else if (getLangOpts().Exceptions) {
+      llvm::Value *DataPtr = emitContractDataBlock(*this, S, EnforceInfo);
+      EmitCxaContractViolationCall(Kind, ContractEvaluationSemantic::Enforce,
+                                   PredicateFailed, DataPtr);
+      EnsureInsertPoint();
+    } else {
+      ContractData->GetSharedEnforceBlock(*this, Kind)
+          .IncomingPHI->addIncoming(EnforceInfo, EnforceBB);
+      Builder.CreateBr(GetSharedContractViolationEnforceBlock(Kind));
+    }
+
+    EmitBlock(Continue);
+    return;
+  }
+
   emitCheckForSemantic(S, Semantic);
 }
 
@@ -515,8 +732,16 @@ static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
 
 void CodeGenFunction::emitCheckForSemantic(
     const ContractStmt &S, ContractEvaluationSemantic Semantic) {
+  // P3595: the dynamic dispatch's continuation for this arm, if any; a check
+  // nested in this one's predicate has none.
+  llvm::BasicBlock *ContinueBlock =
+      std::exchange(ContractDispatchContinue, nullptr);
+
   // A semantic that checks nothing emits nothing.
   if (isNonCheckingContractSemantic(Semantic)) {
+    // P3595: the arm rejoins the dispatch.
+    if (ContinueBlock)
+      Builder.CreateBr(ContinueBlock);
     return;
   }
 
@@ -661,6 +886,10 @@ void CodeGenFunction::emitCheckForSemantic(
 
   EmitBlock(End);
 
+  // P3595: in the dynamic dispatch, each arm must rejoin a shared continuation
+  // block instead of falling through to subsequent statements.
+  if (ContinueBlock)
+    Builder.CreateBr(ContinueBlock);
 }
 
 void CodeGenFunction::MapContractParameters(const FunctionDecl *FD) {

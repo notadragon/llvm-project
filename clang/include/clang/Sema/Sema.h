@@ -3524,6 +3524,12 @@ public:
   void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
   void ActOnContractsOnFinishFunctionBody(FunctionDecl *FD);
 
+  /// P3595: at the end of the translation unit, warn on each declaration it
+  /// makes that has the qualified name of a "C++"-linkage dynamic selector
+  /// in the contract configuration but not the selector's type,
+  /// `std::contracts::evaluation_semantic ()`.
+  void DiagnoseMistypedDynamicContractSelectors();
+
   ///
   DeclResult
   RebuildContractsWithPlaceholderReturnType(FunctionDecl *Definition);

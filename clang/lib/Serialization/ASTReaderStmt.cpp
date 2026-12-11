@@ -537,6 +537,22 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   // P4451: the semantics the assertion may be evaluated with.
   S->setAllowedMask(Record.readInt());
 
+  // P3595 dynamic selection: restore the descriptor + precomputed transform
+  // table written by ASTStmtWriter::VisitContractStmt.
+  bool IsDynamic = Record.readInt();
+  if (IsDynamic) {
+    std::string DynName = Record.readString();
+    auto DynLinkage = static_cast<ContractDynamicLinkage>(Record.readInt());
+    bool DynProvideWeak = Record.readInt();
+    auto DynConfigured =
+        static_cast<ContractEvaluationSemantic>(Record.readInt());
+    uint8_t Table[ContractStmt::NumDynRawSemantics];
+    for (unsigned I = 0; I < ContractStmt::NumDynRawSemantics; ++I)
+      Table[I] = static_cast<uint8_t>(Record.readInt());
+    S->setDynamicInfo(Record.getContext().backupStr(DynName), DynLinkage,
+                      DynProvideWeak, DynConfigured, Table);
+  }
+
   // The recorded predicate text and presumed location.
   if (Record.readInt()) {
     std::string Text = Record.readString();

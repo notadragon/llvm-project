@@ -1248,7 +1248,41 @@ private:
   static_assert(NumContractAllowedMaskBits == 16,
                 "AllowedMask holds NumContractAllowedMaskBits bits");
 
+  // P3595: the caller-side semantic, once resolved (0 = not yet).
+  mutable uint8_t CachedCallerSemantic = 0;
+
+public:
+  // P3595: the raw selector values a dynamic table covers: every semantic.
+  static constexpr unsigned NumDynRawSemantics = LastContractEvaluationSemantic;
+
 private:
+  // P3595 dynamic (link-/run-time) evaluation-semantic selection.
+  //
+  // When a labeled contract's runtime resolution matches a config entry with an
+  // "output.dynamic" descriptor, Sema (applyLabelFacets) precomputes a per-
+  // return-value transform table here so codegen can build the dispatch switch
+  // without any Sema machinery of its own.  DynName empty means "not dynamic";
+  // codegen reads these via the accessors below.
+  //
+  // DynName points at ASTContext-allocated storage (via
+  // ASTContext::backupStr), like TransformedComment/TransformedMessage above.
+  // It holds the selector function's name (possibly a qualified C++ name, or a
+  // verbatim C symbol).
+  StringRef DynName;
+  ContractDynamicLinkage DynLinkage = ContractDynamicLinkage::CXX;
+  bool DynProvideWeak = false;
+  bool DynIsDynamic = false; // true once a dynamic descriptor was resolved
+  // The matched configuration entry's own semantic, before the allowed set
+  // and the label are applied: what the selector's weak default returns.
+  ContractEvaluationSemantic DynConfigured =
+      static_cast<ContractEvaluationSemantic>(0);
+  // T(R) for each raw selector value R in Ignore..Diagnose (1..9),
+  // stored at index R-1.  Each entry is a ContractEvaluationSemantic value or
+  // the sentinel 0 when R's transform is disallowed (codegen maps 0 to a
+  // runtime enforced violation).  An R the contract does not allow is first
+  // adjusted to the allowed set, so it is not by itself disallowed.
+  uint8_t DynTable[NumDynRawSemantics] = {};
+
   ArrayRef<Stmt *> getSubStmts() const {
     return llvm::ArrayRef(getTrailingObjects<Stmt *>(),
                           numTrailingObjects(OverloadToken<Stmt *>{}));
@@ -1409,6 +1443,89 @@ public:
   bool isTerminating() const { return ContractStmtBits.IsTerminating; }
   void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
 
+  /// P3595: the caller-side semantic, once resolved (see
+  /// ensureCallerSemantic).
+  bool hasCallerSemantic() const { return CachedCallerSemantic != 0; }
+  ContractEvaluationSemantic getCallerSemantic() const {
+    return static_cast<ContractEvaluationSemantic>(CachedCallerSemantic);
+  }
+  void setCallerSemantic(ContractEvaluationSemantic S) {
+    CachedCallerSemantic = static_cast<uint8_t>(S);
+  }
+
+  /// P3595 dynamic (link-/run-time) evaluation-semantic selection.
+  ///
+  /// True when this contract's runtime semantic is chosen dynamically by
+  /// calling a named selector function (see the "output.dynamic" config
+  /// descriptor).  Populated by Sema (applyLabelFacets); codegen consults it to
+  /// decide whether to emit the dispatch switch instead of a single-semantic
+  /// check body.
+  bool isDynamic() const { return DynIsDynamic; }
+
+  /// The selector function's name, as getDynLinkage() says to read it: a
+  /// qualified C++ name or a verbatim C symbol.  Empty unless isDynamic().
+  StringRef getDynName() const { return DynName; }
+
+  ContractDynamicLinkage getDynLinkage() const { return DynLinkage; }
+
+  /// How a declaration the translation unit makes relates to a "C++"-linkage
+  /// dynamic selector of the same qualified name: it has another symbol
+  /// (None), it is the selector (Selector), or it has the selector's symbol
+  /// but not its type, `std::contracts::evaluation_semantic ()` (Mistyped).
+  enum class DynamicSelectorMatch { None, Selector, Mistyped };
+
+  /// Look up the "C++"-linkage selector name NAME as a qualified name from
+  /// the global namespace and classify each declaration it finds, calling
+  /// FN on each one that is not DynamicSelectorMatch::None.
+  static void lookupDynamicSelector(
+      ASTContext &Ctx, StringRef Name,
+      llvm::function_ref<void(const NamedDecl *, DynamicSelectorMatch)> Fn);
+
+  /// Whether the compiler should emit a weak definition of the selector that
+  /// returns the configured semantic (design "provideweak").
+  bool getDynProvideWeak() const { return DynProvideWeak; }
+
+  /// The semantic the configuration entry that selected this contract's
+  /// dynamic selector specifies, before it is adjusted to the allowed set or
+  /// passed through the label's compute_semantic: what the selector's weak
+  /// default returns (D3595R1).  The dispatch applies both to whatever the
+  /// selector returns, so the weak default is evaluated with the
+  /// compile-time semantic.  Invalid (0) when the entry gives no semantic,
+  /// in which case there is no weak default.
+  ContractEvaluationSemantic getDynConfiguredSemantic() const {
+    return DynConfigured;
+  }
+
+  /// T(rawSem) for rawSem in Ignore..Diagnose (1..9): the effective
+  /// evaluation semantic to dispatch to when the selector returns rawSem, or
+  /// the sentinel (ContractEvaluationSemantic)0 when its transform is
+  /// disallowed (codegen turns 0 into a runtime enforced violation).  rawSem
+  /// outside 1..9 also yields the sentinel.  Never prove or diagnose: a
+  /// dynamically selected contract is never diagnosed at compile time, so
+  /// they are recorded as ignore.
+  ContractEvaluationSemantic getDynTransform(unsigned rawSem) const {
+    if (rawSem < 1 || rawSem > NumDynRawSemantics)
+      return static_cast<ContractEvaluationSemantic>(0);
+    return static_cast<ContractEvaluationSemantic>(DynTable[rawSem - 1]);
+  }
+
+  /// Record the full dynamic descriptor, the configured semantic the weak
+  /// default returns, and the precomputed transform table.  Called
+  /// by Sema once the runtime resolution reports a dynamic match.  Table
+  /// entries are ContractEvaluationSemantic values or 0 for the sentinel,
+  /// indexed by rawSem-1 for rawSem in 1..NumDynRawSemantics.
+  void setDynamicInfo(StringRef Name, ContractDynamicLinkage Linkage,
+                      bool ProvideWeak, ContractEvaluationSemantic Configured,
+                      const uint8_t Table[NumDynRawSemantics]) {
+    DynName = Name;
+    DynLinkage = Linkage;
+    DynProvideWeak = ProvideWeak;
+    DynConfigured = Configured;
+    DynIsDynamic = true;
+    for (unsigned I = 0; I < NumDynRawSemantics; ++I)
+      DynTable[I] = Table[I];
+  }
+
   /// The keyword spelling of a contract kind: pre, post, contract_assert, or
   /// implicit for a check the compiler inserted.
   static StringRef ContractKindAsString(ContractKind Kind);
@@ -1456,11 +1573,34 @@ public:
   ContractEvaluationSemantic ensureCESemantic(const ASTContext &Ctx,
                                               const DeclContext *FnCtx) const;
 
+  /// P3595: lazily resolve and cache the caller-side semantic.
+  ContractEvaluationSemantic
+  ensureCallerSemantic(const ASTContext &Ctx, const DeclContext *FnCtx) const;
+
+  /// The groups a P3595 configuration query for this contract names: \p Groups
+  /// when there are any (a label's group_names), else the
+  /// [[clang::contract_group]] attribute's group, copied into \p Storage.
+  ArrayRef<std::string>
+  getConfigGroups(ArrayRef<std::string> Groups,
+                  SmallVectorImpl<std::string> &Storage) const;
+
+  /// The P3595 configuration query for this contract in function context
+  /// \p FnCtx: its kind and keyword location, \p Groups (which must outlive
+  /// the query), \p AllowedMask and the label's analysis semantic.  (A
+  /// caller-side check may always be ignored: contractRuntimeAllowedMask.)
+  ContractQuery buildConfigQuery(const ASTContext &Ctx,
+                                 const DeclContext *FnCtx, unsigned AllowedMask,
+                                 ArrayRef<std::string> Groups,
+                                 bool CallerSide = false,
+                                 bool InConstantEvaluation = false) const;
+
 private:
   /// The evaluation of the assertion a semantic is resolved for.
   enum class EvaluationPoint {
     Runtime,
     ConstantEvaluation,
+    // P3595: a caller-side evaluation.
+    CallerSide
   };
 
   /// The semantic of the evaluation \p Point of this assertion in function

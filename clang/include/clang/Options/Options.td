@@ -1841,6 +1841,18 @@ def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-seman
   ]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
+def fcontract_group_evaluation_semantic_EQ : CommaJoined<["-"], "fcontract-group-evaluation-semantic=">,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Set the evaluation semantic for contracts in a specific group. "
+           "Format: group:semantic (e.g., safety:observe).">;
+
+def fcontract_configuration_EQ : Joined<["-"], "fcontract-configuration=">,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Provide inline JSON contract configuration">;
+def fcontract_configuration_file_EQ : Joined<["-"], "fcontract-configuration-file=">,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Load contract configuration from a JSON file">;
+
 defm contracts_p3097 : BoolFOption<"contracts-p3097",
   LangOpts<"ContractsP3097">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
