@@ -1834,12 +1834,14 @@ def fcontract_evaluation_semantic_EQ : Joined<["-"], "fcontract-evaluation-seman
   Values<!interleave([
     "ignore", "enforce", "observe", "quick_enforce",
     "noexcept_enforce", "noexcept_observe",
+    "prove", "diagnose",
   ], ",")>,
   Visibility<[ClangOption, CC1Option]>,
   NormalizedValuesScope<"LangOptions::ContractEvaluationSemantic">,
   NormalizedValues<[
     "Ignore", "Enforce", "Observe", "QuickEnforce",
     "NoexceptEnforce", "NoexceptObserve",
+    "Prove", "Diagnose",
   ]>,
   MarshallingInfoEnum<LangOpts<"ContractOpts.DefaultSemantic">, "Enforce">;
 
@@ -1913,6 +1915,12 @@ defm contracts_p4298 : BoolFOption<"contracts-p4298",
   LangOpts<"ContractsP4298">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable P4298 noexcept_enforce and noexcept_observe evaluation semantics">,
+  NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
+
+defm contracts_p4405 : BoolFOption<"contracts-p4405",
+  LangOpts<"ContractsP4405">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option],
+          "Enable P4405 prove and diagnose evaluation semantics">,
   NegFlag<SetFalse, [], [ClangOption, CC1Option]>>;
 
 defm contract_bypass_rethrowing_local_handler :

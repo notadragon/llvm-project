@@ -49,6 +49,9 @@ unsigned clang::gatedContractSemanticsMask(const LangOptions &LangOpts) {
                  ContractEvaluationSemantic::NoexceptEnforce)) |
             (1u << static_cast<unsigned>(
                  ContractEvaluationSemantic::NoexceptObserve));
+  // P4405: prove and diagnose, with -fcontracts-p4405.
+  if (LangOpts.ContractsP4405)
+    Mask |= ProvingContractSemanticsMask;
   return Mask;
 }
 
