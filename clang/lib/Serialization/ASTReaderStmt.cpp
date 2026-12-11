@@ -566,6 +566,10 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   // P4451: the semantics the assertion may be evaluated with.
   S->setAllowedMask(Record.readInt());
 
+  // D4405: the semantic the label's analysis_semantic facet gives.
+  S->setLabelAnalysisSemantic(
+      static_cast<ContractEvaluationSemantic>(Record.readInt()));
+
   // P3595 dynamic selection: restore the descriptor + precomputed transform
   // table written by ASTStmtWriter::VisitContractStmt.
   bool IsDynamic = Record.readInt();

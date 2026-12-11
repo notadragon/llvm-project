@@ -561,6 +561,9 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
   // P4451: the semantics the assertion may be evaluated with.
   Record.push_back(S->getAllowedMask());
 
+  // D4405: the semantic the label's analysis_semantic facet gives.
+  Record.push_back(static_cast<unsigned>(S->getLabelAnalysisSemantic()));
+
   // P3595 dynamic selection: the resolved descriptor + precomputed transform
   // table are computed in Sema (applyLabelFacets) and cannot be recomputed
   // lazily on the reader side (codegen has no Sema), so serialize them.

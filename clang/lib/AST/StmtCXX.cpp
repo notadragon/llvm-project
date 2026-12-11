@@ -508,6 +508,16 @@ ContractStmt::resolveSemantic(const ASTContext &Ctx, const DeclContext *FnCtx,
   // As in getSemantic: no valid semantic has been diagnosed in Sema.
   if (Sem == InvalidContractEvaluationSemantic)
     Sem = ContractEvaluationSemantic::Ignore;
+  // D4405: the resolution also gives the analysis evaluation's (callee side)
+  // or what moves into it (caller side).
+  auto Analysis = static_cast<uint8_t>(
+      Res.Analysis == InvalidContractEvaluationSemantic
+          ? ContractEvaluationSemantic::Ignore
+          : Res.Analysis);
+  if (!InConstantEvaluation && !CallerSide && !hasAnalysisSemantic())
+    CachedAnalysisSemantic = Analysis;
+  if (!InConstantEvaluation && CallerSide && !hasCallerAnalysisSemantic())
+    CachedCallerAnalysis = Analysis;
   return Sem;
 }
 
@@ -523,6 +533,32 @@ ContractStmt::ensureCESemantic(const ASTContext &Ctx,
                                const DeclContext *FnCtx) const {
   return resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::ConstantEvaluation,
                                CachedCESemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureAnalysisSemantic(const ASTContext &Ctx,
+                                     const DeclContext *FnCtx) const {
+  if (!hasAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::Runtime,
+                          CachedRuntimeSemantic);
+  // A runtime semantic set without one (setTransformedSemantic alone) had no
+  // analysis evaluation to resolve.
+  if (!hasAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedAnalysisSemantic);
+}
+
+ContractEvaluationSemantic
+ContractStmt::ensureCallerAnalysisSemantic(const ASTContext &Ctx,
+                                           const DeclContext *FnCtx) const {
+  if (!hasCallerAnalysisSemantic())
+    resolveCachedSemantic(Ctx, FnCtx, EvaluationPoint::CallerSide,
+                          CachedCallerSemantic);
+  // A caller-side semantic set without one (setCallerSemantic alone) had
+  // nothing to move.
+  if (!hasCallerAnalysisSemantic())
+    return ContractEvaluationSemantic::Ignore;
+  return static_cast<ContractEvaluationSemantic>(CachedCallerAnalysis);
 }
 
 ContractEvaluationSemantic

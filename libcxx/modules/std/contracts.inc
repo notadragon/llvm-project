@@ -70,6 +70,17 @@ export namespace std::contracts::controls {
   using std::contracts::controls::review;
   using std::contracts::controls::fixed_message_label_t;
   using std::contracts::controls::operator|;
+#  if defined(__cpp_contracts_prove)
+  // D4405's standard labels.
+  using std::contracts::controls::prove_t;
+  using std::contracts::controls::prove;
+  using std::contracts::controls::diagnose_t;
+  using std::contracts::controls::diagnose;
+  using std::contracts::controls::always_prove_t;
+  using std::contracts::controls::always_prove;
+  using std::contracts::controls::always_diagnose_t;
+  using std::contracts::controls::always_diagnose;
+#  endif // __cpp_contracts_prove
 } // namespace std::contracts::controls
 
 // The short-name lookup <contracts> installs for the #include path.  It is a
