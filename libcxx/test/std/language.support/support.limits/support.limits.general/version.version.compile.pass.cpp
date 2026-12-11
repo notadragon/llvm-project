@@ -341,7 +341,7 @@
 #  endif
 
 #  ifdef __cpp_lib_contracts
-#    error "__cpp_lib_contracts should not be defined before c++26"
+#    error "__cpp_lib_contracts should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -1557,7 +1557,7 @@
 #  endif
 
 #  ifdef __cpp_lib_contracts
-#    error "__cpp_lib_contracts should not be defined before c++26"
+#    error "__cpp_lib_contracts should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -2881,7 +2881,7 @@
 #  endif
 
 #  ifdef __cpp_lib_contracts
-#    error "__cpp_lib_contracts should not be defined before c++26"
+#    error "__cpp_lib_contracts should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -4465,8 +4465,17 @@
 #    error "__cpp_lib_containers_ranges should not be defined before c++23"
 #  endif
 
-#  ifdef __cpp_lib_contracts
-#    error "__cpp_lib_contracts should not be defined before c++26"
+#  if defined(__cpp_contracts)
+#    ifndef __cpp_lib_contracts
+#      error "__cpp_lib_contracts should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts != 202502L
+#      error "__cpp_lib_contracts should have the value 202502L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts
+#      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -6269,8 +6278,17 @@
 #    error "__cpp_lib_containers_ranges should have the value 202202L in c++23"
 #  endif
 
-#  ifdef __cpp_lib_contracts
-#    error "__cpp_lib_contracts should not be defined before c++26"
+#  if defined(__cpp_contracts)
+#    ifndef __cpp_lib_contracts
+#      error "__cpp_lib_contracts should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts != 202502L
+#      error "__cpp_lib_contracts should have the value 202502L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts
+#      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -8448,7 +8466,7 @@
 #    error "__cpp_lib_containers_ranges should have the value 202202L in c++26"
 #  endif
 
-#  if !defined(_LIBCPP_VERSION)
+#  if defined(__cpp_contracts)
 #    ifndef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should be defined in c++26"
 #    endif
@@ -8457,7 +8475,7 @@
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts
-#      error "__cpp_lib_contracts should not be defined because it is unimplemented in libc++!"
+#      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
 #    endif
 #  endif
 
@@ -11257,7 +11275,7 @@
 #    error "__cpp_lib_containers_ranges should have the value 202202L in c++29"
 #  endif
 
-#  if !defined(_LIBCPP_VERSION)
+#  if defined(__cpp_contracts)
 #    ifndef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should be defined in c++29"
 #    endif
@@ -11266,7 +11284,7 @@
 #    endif
 #  else
 #    ifdef __cpp_lib_contracts
-#      error "__cpp_lib_contracts should not be defined because it is unimplemented in libc++!"
+#      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
 #    endif
 #  endif
 
