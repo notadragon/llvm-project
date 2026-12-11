@@ -116,6 +116,67 @@ static unsigned getLengthToMatchingParen(const FormatToken &Tok,
   return End->TotalLength - Tok.TotalLength + 1;
 }
 
+/// Whether \p Tok is a function-contract-specifier after the first of its
+/// sequence.
+static bool isLaterContractSpecifier(const FormatToken &Tok) {
+  const FormatToken *Prev = Tok.getPreviousNonComment();
+  return Tok.is(TT_ContractSpecifierKeyword) && Prev &&
+         Prev->is(TT_ContractRParen);
+}
+
+/// The width of the function-contract-specifier-seq starting at \p First,
+/// with what must stay on its last line: the ';' (or '= ...;') ending a
+/// declaration, or a function body's '{' when braces are not wrapped.
+static unsigned getContractSequenceLength(const FormatToken &First,
+                                          const FormatStyle &Style) {
+  const FormatToken *Last = &First;
+  for (const FormatToken *Tok = &First; Tok;) {
+    // Find this specifier's predicate, never past where the specifier must
+    // have ended.
+    do {
+      Tok = Tok->Next;
+    } while (Tok && Tok->isNot(TT_ContractLParen) &&
+             Tok->isNoneOf(tok::semi, tok::l_brace, tok::r_brace,
+                           TT_ContractSpecifierKeyword,
+                           TT_ContractAssertKeyword));
+    if (!Tok || Tok->isNot(TT_ContractLParen) || !Tok->MatchingParen)
+      break;
+    Last = Tok->MatchingParen;
+    Tok = Last->getNextNonComment();
+    if (!Tok || Tok->isNot(TT_ContractSpecifierKeyword))
+      break;
+  }
+  for (const FormatToken *Tok = Last->Next; Tok; Tok = Tok->Next) {
+    if (Tok->is(tok::semi) ||
+        (Tok->is(tok::l_brace) && !Style.BraceWrapping.AfterFunction)) {
+      Last = Tok;
+      break;
+    }
+    // A ',' ends this declarator; a closer ends the enclosing scope.
+    if (Tok->isOneOf(tok::l_brace, tok::comment, tok::kw_try, tok::comma,
+                     TT_CtorInitializerColon) ||
+        Tok->closesScope()) {
+      break;
+    }
+    if (Tok->opensScope() && Tok->MatchingParen)
+      Tok = Tok->MatchingParen; // As in '= delete("reason")'.
+    Last = Tok;                 // '= 0', '= default', '= delete'
+  }
+  return Last->TotalLength - First.TotalLength + First.ColumnWidth;
+}
+
+/// Whether the function-contract-specifier-seq starting at \p First fits on
+/// the current line of \p State.  Without a column limit, everything fits.
+static bool contractSequenceFits(const LineState &State,
+                                 const FormatToken &First,
+                                 const FormatStyle &Style,
+                                 unsigned ColumnLimit) {
+  return Style.ColumnLimit == 0 ||
+         State.Column + First.SpacesRequiredBefore +
+                 getContractSequenceLength(First, Style) <=
+             ColumnLimit;
+}
+
 static unsigned getLengthToNextOperator(const FormatToken &Tok) {
   if (!Tok.NextOperator)
     return 0;
@@ -377,6 +438,21 @@ bool ContinuationIndenter::canBreak(const LineState &State) {
                                    Current.closesBlockOrBlockTypeList(Style))) {
     return false;
   }
+  if (Current.is(TT_ContractSpecifierKeyword) && !Current.MustBreakBefore) {
+    if (isLaterContractSpecifier(Current)) {
+      // All or nothing: a later specifier breaks only if the first did.
+      if (State.ContractSpecifierColumn == 0)
+        return false;
+    } else if (Style.BreakBeforeContractSpecifiers ==
+                   FormatStyle::BBCSS_WhenBroken &&
+               Style.ColumnLimit > 0 &&
+               contractSequenceFits(State, Current, Style,
+                                    getColumnLimit(State))) {
+      // Nothing breaks when the sequence fits.  Without a column limit, the
+      // input's breaks are kept, as elsewhere.
+      return false;
+    }
+  }
   // The opening "{" of a braced list has to be on the same line as the first
   // element if it is nested in another braced init list or function call.
   if (!Current.MustBreakBefore && Previous.is(tok::l_brace) &&
@@ -508,6 +584,18 @@ bool ContinuationIndenter::mustBreak(const LineState &State) {
         (Style.BreakBeforeInlineASMColon == FormatStyle::BBIAS_OnlyMultiline &&
          Style.ColumnLimit > 0)))) {
     return true;
+  }
+  // Never force a break canBreak forbids: the line overflows instead.
+  if (Current.is(TT_ContractSpecifierKeyword) && Current.CanBreakBefore &&
+      !State.NoLineBreak && !CurrentState.NoLineBreak &&
+      !CurrentState.NoLineBreakInOperand) {
+    if (isLaterContractSpecifier(Current)) {
+      if (State.ContractSpecifierColumn != 0)
+        return true;
+    } else if (!contractSequenceFits(State, Current, Style,
+                                     getColumnLimit(State))) {
+      return true;
+    }
   }
   if (Style.BraceWrapping.BeforeLambdaBody && Current.CanBreakBefore &&
       Current.is(TT_LambdaLBrace) && Previous.isNot(TT_LineComment)) {
@@ -822,6 +910,13 @@ void ContinuationIndenter::addTokenOnCurrentLine(LineState &State, bool DryRun,
   assert(State.NextToken->Previous);
   const FormatToken &Previous = *State.NextToken->Previous;
   auto &CurrentState = State.Stack.back();
+
+  // A sequence whose first specifier stays on this line is not broken, even
+  // if an earlier one on the line (another lambda's) was.
+  if (Current.is(TT_ContractSpecifierKeyword) &&
+      !isLaterContractSpecifier(Current)) {
+    State.ContractSpecifierColumn = 0;
+  }
 
   // Deal with lambda arguments in C++. The aim here is to ensure that we don't
   // over-indent lambda function bodies when lambdas are passed as arguments to
@@ -1201,6 +1296,10 @@ unsigned ContinuationIndenter::addTokenOnNewLine(LineState &State,
 
   const auto [TotalColumn, IndentedFromColumn] = getNewLineColumn(State);
   State.Column = TotalColumn;
+  if (Current.is(TT_ContractSpecifierKeyword) &&
+      !isLaterContractSpecifier(Current)) {
+    State.ContractSpecifierColumn = State.Column;
+  }
 
   // Add Penalty proportional to amount of whitespace away from FirstColumn
   // This tends to penalize several lines that are far-right indented,
@@ -1504,6 +1603,9 @@ ContinuationIndenter::getNewLineColumn(const LineState &State) {
 
   FormatToken &Current = *State.NextToken;
   const auto &CurrentState = State.Stack.back();
+
+  if (isLaterContractSpecifier(Current) && State.ContractSpecifierColumn != 0)
+    return State.ContractSpecifierColumn;
 
   if (CurrentState.IsCSharpGenericTypeConstraint &&
       Current.isNot(TT_CSharpGenericTypeConstraint)) {

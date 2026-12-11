@@ -258,6 +258,7 @@ TEST(ConfigParseTest, ParsesConfigurationBools) {
   CHECK_PARSE_NESTED_BOOL(KeepEmptyLines, AtEndOfFile);
   CHECK_PARSE_NESTED_BOOL(KeepEmptyLines, AtStartOfBlock);
   CHECK_PARSE_NESTED_BOOL(KeepEmptyLines, AtStartOfFile);
+  CHECK_PARSE_NESTED_BOOL(SpaceBeforeParensOptions, AfterContractKeywords);
   CHECK_PARSE_NESTED_BOOL(SpaceBeforeParensOptions, AfterControlStatements);
   CHECK_PARSE_NESTED_BOOL(SpaceBeforeParensOptions, AfterForeachMacros);
   CHECK_PARSE_NESTED_BOOL(SpaceBeforeParensOptions,
@@ -1313,6 +1314,12 @@ TEST(ConfigParseTest, ParsesConfiguration) {
               BreakBeforeConceptDeclarations, FormatStyle::BBCDS_Always);
   CHECK_PARSE("BreakBeforeConceptDeclarations: false",
               BreakBeforeConceptDeclarations, FormatStyle::BBCDS_Allowed);
+
+  Style.BreakBeforeContractSpecifiers = FormatStyle::BBCSS_Always;
+  CHECK_PARSE("BreakBeforeContractSpecifiers: WhenBroken",
+              BreakBeforeContractSpecifiers, FormatStyle::BBCSS_WhenBroken);
+  CHECK_PARSE("BreakBeforeContractSpecifiers: Always",
+              BreakBeforeContractSpecifiers, FormatStyle::BBCSS_Always);
 
   CHECK_PARSE("BreakAfterAttributes: Always", BreakAfterAttributes,
               FormatStyle::ABS_Always);
