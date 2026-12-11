@@ -124,6 +124,7 @@ LANGOPT(ContractsP3098    , 1, 0, NotCompatible, "P3098 postcondition captures o
 LANGOPT(ContractsP3400    , 1, 0, NotCompatible, "P3400 assertion-control labels on contract assertions")
 LANGOPT(ContractsP4451    , 1, 0, NotCompatible, "P4451 terminating contract assertions")
 LANGOPT(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C++29")
+LANGOPT(ContractBypassRethrowingLocalHandler, 1, 1, NotCompatible, "bypass a local violation handler that answers an evaluation_exception by rethrowing")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")
 LANGOPT(ExperimentalLibrary, 1, 0, NotCompatible, "enable unstable and experimental library features")
 
