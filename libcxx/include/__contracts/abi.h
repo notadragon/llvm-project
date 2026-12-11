@@ -291,6 +291,15 @@ _LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_noexcept(
     unsigned char __kind,
     unsigned char __semantic);
 
+// P3100: the pure-virtual-call termini.  The compiler points a pure virtual's
+// vtable slot at one of these instead of __cxa_pure_virtual when the class's
+// implicit contract configuration selects a checking semantic.
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_quick(void) noexcept;
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_enforce(void);
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_enforce(void) noexcept;
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_observe(void);
+[[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_observe(void) noexcept;
+
 } // extern "C"
 
 #endif // _LIBCPP_CONTRACTS_ABI_H

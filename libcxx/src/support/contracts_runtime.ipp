@@ -674,3 +674,33 @@ extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_sanitizer
   dispatch_noexcept(reinterpret_cast<const __cxa_contract_data_block*>(&data), CXA_ES_OBSERVE);
 }
 
+// P3100: the pure-virtual-call termini.  Each reports the generic implicit
+// violation "pure virtual function called", with no source location (a
+// terminus is shared by every pure virtual configured to its semantic).  A
+// pure-virtual call has no valid continuation, so each one that returns from
+// the handler terminates; a throwing handler unwinds out of the non-noexcept
+// ones and terminates at the barrier of the noexcept ones.
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_quick(void) noexcept {
+  __builtin_trap();
+}
+
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_enforce(void) {
+  __c_contract_check_enforce("pure virtual function called", "", "", 0, CXA_AK_IMPLICIT);
+}
+
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_enforce(void) noexcept {
+  __c_contract_check_noexcept("pure virtual function called", "", "", 0, CXA_AK_IMPLICIT, CXA_ES_NOEXCEPT_ENFORCE);
+  __builtin_unreachable();
+}
+
+// Not std::terminate(), which would say "terminate called without an active
+// exception".
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_observe(void) {
+  __c_contract_check_observe("pure virtual function called", "", "", 0, CXA_AK_IMPLICIT);
+  std::abort();
+}
+
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_pure_virtual_noexcept_observe(void) noexcept {
+  __c_contract_check_noexcept("pure virtual function called", "", "", 0, CXA_AK_IMPLICIT, CXA_ES_NOEXCEPT_OBSERVE);
+  std::abort();
+}
