@@ -236,6 +236,14 @@ bool Parser::LateParseFunctionContractSpecifier(CachedTokens &Toks) {
       ConsumeBracket();
     }
   }
+  if (Tok.is(tok::l_square)) {
+    Toks.push_back(Tok);
+    ConsumeBracket();
+    ConsumeAndStoreUntil(tok::r_square, Toks,
+                         /*StopAtSemi=*/true,
+                         /*ConsumeFinalToken=*/true);
+  }
+
   if (!Tok.is(tok::l_paren)) {
     Diag(Tok, diag::err_expected_lparen_after) << CKStr;
     return Fail();
@@ -282,6 +290,13 @@ StmtResult Parser::ParseContractAssertStatement() {
     return StmtError();
   ParsedAttributes CXX11Attrs(AttrFactory);
   MaybeParseCXX11Attributes(CXX11Attrs);
+
+  // Captures belong to a postcondition alone.
+  if (Tok.is(tok::l_square)) {
+    Diag(Tok.getLocation(), diag::err_postcondition_captures_on_non_post)
+        << CKStr;
+    SkipUntil(tok::l_paren, StopBeforeMatch);
+  }
 
   BalancedDelimiterTracker T(*this, tok::l_paren);
   SourceLocation ExprLoc;
@@ -736,6 +751,26 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   ParsedAttributes CXX11Attrs(AttrFactory);
   MaybeParseCXX11Attributes(CXX11Attrs);
 
+  SmallVector<Decl *, 4> CaptureDecls;
+  if (Tok.is(tok::l_square)) {
+    if (CK != ContractKind::Post) {
+      Diag(Tok.getLocation(), diag::err_postcondition_captures_on_non_post)
+          << CKStr;
+      SkipUntil(tok::l_paren, StopBeforeMatch);
+    } else if (!getLangOpts().ContractsP3098) {
+      Diag(Tok.getLocation(), diag::err_postcondition_captures_require_flag);
+      SkipUntil(tok::l_paren, StopBeforeMatch);
+    } else {
+      // A capture's initializer is part of the contract assertion: an entity
+      // declared outside it, `this' included, is constified there as in the
+      // predicate (P3098; CLANG-641).
+      Sema::ContractScopeRAII SemaContractScope(Actions, CK, ScopeOffset,
+                                                KeywordLoc);
+      if (!ParsePostconditionCaptures(CaptureDecls))
+        return Invalid();
+    }
+  }
+
   BalancedDelimiterTracker T(*this, tok::l_paren);
   SourceLocation ExprLoc;
   if (!ParseContractOpenParen(CKStr, T, ExprLoc))
@@ -751,6 +786,16 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   // invocation in it never makes the function immediate-escalating.
   Actions.currentEvaluationContext().InImmediateEscalatingFunctionContext =
       false;
+
+  if (!CaptureDecls.empty()) {
+    Actions.ActOnFinishPostconditionCaptures(getCurScope(), CaptureDecls);
+    SmallVector<Decl *, 4> CaptureVec(CaptureDecls);
+    Parts.Captures = new (Actions.Context)
+        DeclStmt(DeclGroupRef::Create(Actions.Context, CaptureVec.data(),
+                                      CaptureVec.size()),
+                 CaptureDecls.front()->getLocation(),
+                 CaptureDecls.back()->getLocation());
+  }
 
   bool IsInvalid = false;
   ContractResultBindingDecl *RND = nullptr;
@@ -768,6 +813,140 @@ ContractStmt *Parser::ParseFunctionContractSpecifier(
   assert((CS || !Res.isUsable()) &&
          "contract specifier did not produce a ContractStmt");
   return CS ? CS : Invalid();
+}
+
+bool Parser::ParsePostconditionCaptures(SmallVectorImpl<Decl *> &Captures) {
+  assert(Tok.is(tok::l_square) && "Expected '['");
+  ConsumeBracket();
+
+  if (Tok.is(tok::r_square)) {
+    ConsumeBracket();
+    return true;
+  }
+
+  while (true) {
+    SourceLocation Loc = Tok.getLocation();
+    bool IsPackExpansion = false;
+
+    // Reject = (default by-copy)
+    if (Tok.is(tok::equal)) {
+      Diag(Loc, diag::err_contract_postcondition_capture_default);
+      SkipUntil(tok::r_square, StopBeforeMatch);
+      ConsumeBracket();
+      return true;
+    }
+
+    // Reject & as default or capture-by-reference
+    if (Tok.is(tok::amp)) {
+      if (NextToken().is(tok::r_square) || NextToken().is(tok::comma)) {
+        Diag(Loc, diag::err_contract_postcondition_capture_default);
+        SkipUntil(tok::r_square, StopBeforeMatch);
+        ConsumeBracket();
+        return true;
+      }
+      Diag(Loc, diag::err_contract_postcondition_capture_by_reference);
+      ConsumeToken(); // skip & and try to recover
+    }
+
+    // Reject this / *this
+    if (Tok.is(tok::kw_this)) {
+      Diag(Loc, diag::err_contract_postcondition_capture_this);
+      ConsumeToken();
+      if (Tok.is(tok::comma)) {
+        ConsumeToken();
+        continue;
+      }
+      break;
+    }
+    if (Tok.is(tok::star) && NextToken().is(tok::kw_this)) {
+      Diag(Loc, diag::err_contract_postcondition_capture_this);
+      ConsumeToken(); // *
+      ConsumeToken(); // this
+      if (Tok.is(tok::comma)) {
+        ConsumeToken();
+        continue;
+      }
+      break;
+    }
+
+    // The ellipsis of a pack capture goes before the name of an init-capture
+    // ([...x = args]) and after any other name ([args...]), as in a lambda
+    // ([dcl.contract.capture]); both positions are recorded and checked once
+    // the initializer, or its absence, is known.
+    SourceLocation LeadingEllipsisLoc, TrailingEllipsisLoc;
+    TryConsumeToken(tok::ellipsis, LeadingEllipsisLoc);
+
+    // Having skipped past the ']', recover as the default-capture rejections
+    // do: return true so that the predicate is still parsed in the contract's
+    // scope rather than left over as the declaration's initializer.
+    if (Tok.isNot(tok::identifier)) {
+      Diag(Tok, diag::err_expected) << tok::identifier;
+      SkipUntil(tok::r_square, StopBeforeMatch);
+      ConsumeBracket();
+      return true;
+    }
+
+    IdentifierInfo *Id = Tok.getIdentifierInfo();
+    SourceLocation IdLoc = ConsumeToken();
+
+    TryConsumeToken(tok::ellipsis, TrailingEllipsisLoc);
+
+    ExprResult Init;
+    if (Tok.is(tok::equal)) {
+      ConsumeToken();
+      llvm::SaveAndRestore InCaptureInit(Actions.InPostconditionCaptureInit,
+                                         true);
+      Init = ParseAssignmentExpression();
+      if (Init.isInvalid()) {
+        SkipUntil(tok::r_square, StopBeforeMatch);
+        ConsumeBracket();
+        return true;
+      }
+    }
+
+    // An ellipsis on the wrong side of the name is diagnosed as a lambda's is,
+    // with a fix-it moving it, and the capture recovers as the pack it was
+    // evidently meant to be.  `[...xs...]` has its expected ellipsis too, and
+    // only the leading one is wrong.
+    bool InitCapture = Init.isUsable();
+    SourceLocation ExpectedEllipsisLoc =
+        InitCapture ? LeadingEllipsisLoc : TrailingEllipsisLoc;
+    SourceLocation MisplacedEllipsisLoc =
+        InitCapture ? TrailingEllipsisLoc : LeadingEllipsisLoc;
+    if (MisplacedEllipsisLoc.isValid()) {
+      auto &&D = Diag(MisplacedEllipsisLoc,
+                      diag::err_lambda_capture_misplaced_ellipsis);
+      D << InitCapture << FixItHint::CreateRemoval(MisplacedEllipsisLoc);
+      if (ExpectedEllipsisLoc.isInvalid())
+        D << FixItHint::CreateInsertion(
+            InitCapture ? IdLoc
+                        : Lexer::getLocForEndOfToken(
+                              IdLoc, 0, PP.getSourceManager(), getLangOpts()),
+            "...");
+    }
+    IsPackExpansion =
+        LeadingEllipsisLoc.isValid() || TrailingEllipsisLoc.isValid();
+
+    // A name may appear only once in a capture list, as in a lambda's
+    // ([expr.prim.lambda.capture]); a second capture of it is dropped.
+    bool Repeated = llvm::any_of(Captures, [&](Decl *D) {
+      return cast<NamedDecl>(D)->getIdentifier() == Id;
+    });
+    if (Repeated) {
+      Diag(IdLoc, diag::err_capture_more_than_once) << Id;
+    } else if (Decl *Capture = Actions.ActOnPostconditionCapture(
+                   getCurScope(), IdLoc, Id, Init.get(), IsPackExpansion)) {
+      Captures.push_back(Capture);
+    }
+
+    if (Tok.is(tok::comma)) {
+      ConsumeToken();
+      continue;
+    }
+    break;
+  }
+
+  return !ExpectAndConsume(tok::r_square);
 }
 
 void Parser::ParseLexedFunctionContracts(

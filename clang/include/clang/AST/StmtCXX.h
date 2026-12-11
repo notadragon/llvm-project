@@ -1117,6 +1117,8 @@ struct ContractStmtParts {
   // P3099: the diagnostic message.
   Expr *Message = nullptr;
   ArrayRef<const Attr *> Attrs;
+  // P3098: a postcondition's captures.
+  DeclStmt *Captures = nullptr;
   // P4451: whether the assertion has an assertion-control-specifier naming
   // std::contracts::controls::enforced (without P3400).  Sema's
   // BuildContractStmt marks the assertion; Create does not read it.
@@ -1130,6 +1132,8 @@ struct ContractStmtShape {
   // P3099: the diagnostic message.
   bool HasMessage = false;
   unsigned NumAttrs = 0;
+  // P3098: the captures.
+  bool HasCaptures = false;
 };
 
 /// A contract assertion: a precondition or postcondition of a function, held
@@ -1182,6 +1186,8 @@ private:
     unsigned N = 1 + Shape.HasResultName;
     // P3099: the diagnostic message.
     N += Shape.HasMessage;
+    // P3098: the captures.
+    N += Shape.HasCaptures;
     return N;
   }
 
@@ -1192,6 +1198,8 @@ private:
     // P3099: the diagnostic message.
     Shape.HasMessage = Parts.Message != nullptr;
     Shape.NumAttrs = Parts.Attrs.size();
+    // P3098: the captures.
+    Shape.HasCaptures = Parts.Captures != nullptr;
     return Shape;
   }
 
@@ -1202,6 +1210,8 @@ private:
     // P3099: the diagnostic message.
     Shape.HasMessage = ContractStmtBits.HasMessage;
     Shape.NumAttrs = NumAttrs;
+    // P3098: the captures.
+    Shape.HasCaptures = ContractStmtBits.HasCaptures;
     return Shape;
   }
 
@@ -1311,6 +1321,8 @@ private:
   // assertion's children in that order: each optional one has a slot only
   // when its bit says it is present.
   enum class SubStmtKind {
+    // P3098: the captures.
+    Captures,
     ResultName,
     Cond,
     // P3099: the diagnostic message.
@@ -1319,6 +1331,10 @@ private:
 
   unsigned getSubStmtIndex(SubStmtKind K) const {
     unsigned I = 0;
+    // P3098: the captures.
+    if (K == SubStmtKind::Captures)
+      return I;
+    I += ContractStmtBits.HasCaptures;
     if (K == SubStmtKind::ResultName)
       return I;
     I += ContractStmtBits.HasResultName;
@@ -1353,6 +1369,12 @@ private:
     std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
   }
 
+  // P3098: the captures.
+  void setCaptures(DeclStmt *D) {
+    assert(ContractStmtBits.HasCaptures && "no captures slot");
+    getSubStmt(SubStmtKind::Captures) = D;
+  }
+
   // Record the kind and the shape (every Has* bit numTrailingObjects()
   // consults) before the first trailing-object access, because the offset
   // of the const Attr * array is a function of the Stmt * count.
@@ -1363,6 +1385,8 @@ private:
     NumAttrs = Shape.NumAttrs;
     // P3099: the diagnostic message.
     ContractStmtBits.HasMessage = Shape.HasMessage;
+    // P3098: the captures.
+    ContractStmtBits.HasCaptures = Shape.HasCaptures;
     // P4451: set later, by setTerminating.
     ContractStmtBits.IsTerminating = false;
   }
@@ -1472,6 +1496,18 @@ public:
   /// Whether this assertion is invalid (see Invalid).
   bool isInvalid() const { return Invalid; }
   void setInvalid() { Invalid = true; }
+
+  /// P3098: the captures.
+  bool hasCaptures() const { return ContractStmtBits.HasCaptures; }
+
+  DeclStmt *getCapturesDeclStmt() {
+    if (!hasCaptures())
+      return nullptr;
+    return static_cast<DeclStmt *>(getSubStmt(SubStmtKind::Captures));
+  }
+  const DeclStmt *getCapturesDeclStmt() const {
+    return const_cast<ContractStmt *>(this)->getCapturesDeclStmt();
+  }
 
   /// P4451: the semantics the assertion may be evaluated with (bit N for
   /// semantic N): the flag-independent restriction, which a P3400 label may

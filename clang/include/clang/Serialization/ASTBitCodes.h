@@ -1568,6 +1568,9 @@ enum DeclCode {
   /// A ContractResultBindingDecl record.
   DECL_CONTRACT_RESULT_BINDING,
 
+  /// A PostconditionCaptureDecl record.
+  DECL_POSTCONDITION_CAPTURE,
+
   /// A ContractSpecifierDecl record.
   DECL_CONTRACT_SPECIFIER,
 

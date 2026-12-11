@@ -4589,6 +4589,50 @@ public:
 const StreamingDiagnostic &operator<<(const StreamingDiagnostic &DB,
                                       AccessSpecifier AS);
 
+/// A capture variable in a postcondition. For instance, given:
+///
+///   int foo(int x) post [old = x] (r: r > old);
+///
+/// Where `old` is a PostconditionCaptureDecl capturing the value of `x`.
+class PostconditionCaptureDecl : public VarDecl {
+  friend class ASTDeclReader;
+  friend class ASTDeclWriter;
+
+  bool IsParameterCapture = false;
+  bool IsPackExpansion = false;
+
+  PostconditionCaptureDecl(ASTContext &Ctx, DeclContext *DC,
+                           SourceLocation StartLoc, SourceLocation IdLoc,
+                           const IdentifierInfo *Id, QualType T,
+                           TypeSourceInfo *TInfo, StorageClass SC)
+      : VarDecl(Decl::PostconditionCapture, Ctx, DC, StartLoc, IdLoc, Id, T,
+                TInfo, SC) {}
+
+public:
+  static PostconditionCaptureDecl *
+  Create(ASTContext &C, DeclContext *DC, SourceLocation StartLoc,
+         SourceLocation IdLoc, const IdentifierInfo *Id, QualType T,
+         TypeSourceInfo *TInfo, StorageClass SC = SC_None);
+
+  /// A copy of \p From in \p DC with type \p T, carrying its locations,
+  /// name, storage class, access and capture flags but not its initializer.
+  static PostconditionCaptureDecl *
+  CreateClone(ASTContext &C, DeclContext *DC,
+              const PostconditionCaptureDecl *From, QualType T,
+              TypeSourceInfo *TInfo);
+  static PostconditionCaptureDecl *CreateDeserialized(ASTContext &C,
+                                                      GlobalDeclID ID);
+
+  bool isParameterCapture() const { return IsParameterCapture; }
+  void setIsParameterCapture(bool V = true) { IsParameterCapture = V; }
+
+  bool isPackExpansion() const { return IsPackExpansion; }
+  void setIsPackExpansion(bool V = true) { IsPackExpansion = V; }
+
+  static bool classof(const Decl *D) { return classofKind(D->getKind()); }
+  static bool classofKind(Kind K) { return K == Decl::PostconditionCapture; }
+};
+
 /// A result name introduced in a postcondition. For instance, given:
 ///
 ///   int foo() post(r : r > 0);
@@ -4758,6 +4802,9 @@ public:
         llvm::map_range(postconditions(), ExtractResultName),
         [](ContractResultBindingDecl *R) { return R != nullptr; });
   }
+
+  /// P3098: whether a postcondition in this sequence has captures.
+  bool hasCaptures() const;
 
   /// Returns true if this function contract sequence contains result names &
   /// those result names use an invented placeholder type to allow us to delay

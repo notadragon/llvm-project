@@ -542,6 +542,10 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
 
+  // P3098: the captures.
+  if (S->hasCaptures())
+    S->setCaptures(cast<DeclStmt>(Record.readStmt()));
+
   // P4451: the semantics the assertion may be evaluated with.
   S->setAllowedMask(Record.readInt());
 
@@ -4698,6 +4702,8 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       bool PredicateCanThrow = ContractBits.getNextBit();
       // P3099: the diagnostic message.
       Shape.HasMessage = ContractBits.getNextBit();
+      // P3098: the captures.
+      Shape.HasCaptures = ContractBits.getNextBit();
       // P4451: terminating.
       bool IsTerminating = ContractBits.getNextBit();
 

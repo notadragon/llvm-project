@@ -1734,6 +1734,18 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
         if (!isa<CXXDestructorDecl>(FD))
           EmitStmt(CS);
       }
+      // P3098: and the postcondition capture initializations, in lexical
+      // order with them: captures are initialized at function entry.  Once
+      // any capture is live, postcondition evaluation must be ordered ahead
+      // of that capture's destructor cleanup (all predicates, then destroy in
+      // reverse) rather than left to run whenever EmitFunctionEpilog happens
+      // to be reached, which is already after the captures have been
+      // destroyed.
+      if (CS->getContractKind() == ContractKind::Post && CS->hasCaptures()) {
+        if (EmitPostconditionCaptures(
+                CS, CurFuncDecl ? CurFuncDecl->getDeclContext() : nullptr))
+          PostsBeforePrologueCleanups = true;
+      }
     }
     // Ahead of the parameters' destruction ([expr.call]) when the callee
     // destroys them -- a [[clang::trivial_abi]] class -- whose cleanups the

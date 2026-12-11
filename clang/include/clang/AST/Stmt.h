@@ -930,6 +930,10 @@ protected:
     LLVM_PREFERRED_TYPE(bool)
     unsigned PredicateCanThrow : 1;
 
+    // P3098: whether the postcondition has captures.
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned HasCaptures : 1;
+
     // P4451: whether the assertion has an assertion-control-specifier
     // naming std::contracts::controls::enforced without P3400 (with P3400
     // it is a label).

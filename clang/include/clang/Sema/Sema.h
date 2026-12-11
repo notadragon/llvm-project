@@ -3422,6 +3422,15 @@ public:
   bool CheckTerminatingSpecifier(SourceLocation Loc, bool IsName, bool Global,
                                  ArrayRef<IdentifierLoc> Names, Scope *S);
 
+  /// P3098: a postcondition capture named \p Id, initialized by \p Init.
+  Decl *ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
+                                  IdentifierInfo *Id, Expr *Init,
+                                  bool IsPackExpansion);
+  /// The type of a postcondition init-capture initialized by \p Init,
+  /// deduced as `auto' would be.
+  QualType deducePostconditionCaptureType(const Expr *Init);
+  void ActOnFinishPostconditionCaptures(Scope *S, ArrayRef<Decl *> Captures);
+
   ContractResultBindingDecl *
   ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
                             SourceLocation IDLoc, IdentifierInfo *II,
@@ -3511,6 +3520,14 @@ public:
   /// assertion it goes into is marked invalid.
   Expr *BuildInvalidContractCondition(SourceLocation Begin,
                                       SourceLocation End);
+
+  /// P3098: build one element of the expansion of the postcondition capture
+  /// pack \p Pattern: a capture of type \p Type, copy-initialized from \p
+  /// Init when it has one, as a single capture is instantiated.  Null after
+  /// a diagnostic.
+  PostconditionCaptureDecl *
+  BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
+                                    QualType Type, ExprResult Init);
 
   void ActOnContractsOnFinishFunctionDecl(FunctionDecl *FD, bool IsDefinition);
 
@@ -7440,6 +7457,11 @@ public:
   /// invented placeholder type, which the specialization's contracts have
   /// when they are substituted before its return type is deduced.
   bool isSubstitutingPredicateWithUndeducedResultName() const;
+
+  /// True while the initializer of a postcondition capture (P3098) is being
+  /// parsed: it runs at function entry, so in a constructor it may not name
+  /// a member through the implicit object ([expr.prim.id.general]).
+  bool InPostconditionCaptureInit = false;
 
   struct ContractScopeRecord {
     // The index of this entry within the ContractScopeStack.

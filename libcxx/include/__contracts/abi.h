@@ -75,6 +75,8 @@ enum __cxa_assertion_kind_t : __UINT8_TYPE__ {
   // P3290: a manual violation's, and the assert macro's.
   CXA_AK_MANUAL  = 0x04,
   CXA_AK_CASSERT = 0x05,
+  // P3098: a postcondition's captures'.
+  CXA_AK_POST_CAPTURE = 0x06,
 }; // __cxa_assertion_kind_t
 
 enum __cxa_evaluation_semantic_t : __UINT8_TYPE__ {
@@ -218,6 +220,8 @@ _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_noexcept(void* __dat
 _LIBCPP_CONTRACTS_ENTRY_POINTS(pre)
 _LIBCPP_CONTRACTS_ENTRY_POINTS(post)
 _LIBCPP_CONTRACTS_ENTRY_POINTS(assert)
+// P3098: a postcondition's captures.
+_LIBCPP_CONTRACTS_ENTRY_POINTS(post_capture)
 } // extern "C"
 
 #endif // _LIBCPP_CONTRACTS_ABI_H

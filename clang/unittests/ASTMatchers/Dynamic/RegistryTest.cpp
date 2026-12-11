@@ -156,6 +156,8 @@ TEST_F(RegistryTest, ContractMatchers) {
            "isPostcondition",
            "isContractAssert",
            "hasFunctionContracts",
+           // P3098: the postcondition capture matcher.
+           "postconditionCaptureDecl",
        })
     EXPECT_TRUE(lookupMatcherCtor(Name).has_value()) << Name.str();
 
@@ -169,6 +171,17 @@ TEST_F(RegistryTest, ContractMatchers) {
                                    /*ExpectMatch=*/false,
                                    {"-std=c++26", "-fcontracts"}));
 
+  // P3098: the postcondition capture matcher.
+  Matcher<Decl> Capture =
+      constructMatcher("postconditionCaptureDecl",
+                       constructMatcher("hasName", StringRef("old")))
+          .getTypedMatcher<Decl>();
+  EXPECT_TRUE(matchesConditionally(
+      "int f(int x) post [old = x] (r : r > old);", Capture,
+      /*ExpectMatch=*/true, {"-std=c++26", "-fcontracts", "-fcontracts-p3098"}));
+  EXPECT_TRUE(matchesConditionally(
+      "int f(const int old) post (r : r > old);", Capture,
+      /*ExpectMatch=*/false, {"-std=c++26", "-fcontracts", "-fcontracts-p3098"}));
 }
 
 TEST_F(RegistryTest, ConstructWithSimpleArgs) {

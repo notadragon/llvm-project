@@ -51,6 +51,10 @@ enum class assertion_kind : unsigned char {
   manual  = 4,
   cassert = 5,
 #  endif
+// P3098: a postcondition's captures'.
+#  if defined(__cpp_contracts_postcondition_captures) || defined(_LIBCPP_BUILDING_LIBRARY)
+  post_capture = 6,
+#  endif
 };
 // 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
 // so a function returning evaluation_semantic by value has a consistent

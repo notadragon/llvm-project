@@ -121,6 +121,7 @@ namespace clang {
     void VisitNonTypeTemplateParmDecl(NonTypeTemplateParmDecl *D);
     void VisitTemplateDecl(TemplateDecl *D);
     void VisitConceptDecl(ConceptDecl *D);
+    void VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
     void VisitContractResultBindingDecl(ContractResultBindingDecl *D);
     void VisitContractSpecifierDecl(ContractSpecifierDecl *CSD);
     void VisitImplicitConceptSpecializationDecl(
@@ -1922,6 +1923,13 @@ void ASTDeclWriter::VisitConceptDecl(ConceptDecl *D) {
   VisitTemplateDecl(D);
   Record.AddStmt(D->getConstraintExpr());
   Code = serialization::DECL_CONCEPT;
+}
+
+void ASTDeclWriter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
+  VisitVarDecl(D);
+  Record.push_back(D->isParameterCapture());
+  Record.push_back(D->isPackExpansion());
+  Code = serialization::DECL_POSTCONDITION_CAPTURE;
 }
 
 void ASTDeclWriter::VisitContractResultBindingDecl(

@@ -269,6 +269,8 @@ public:
 /// EmitCxaContractViolationCall): each later paper's part is a field of its
 /// own (as in ContractStmtParts).
 struct ContractViolationCallExtras {
+  // P3098: the violation is of a postcondition's captures (post_capture).
+  bool IsPostCapture = false;
 };
 
 /// CodeGenFunction - This class organizes the per-function state that is used
@@ -4876,6 +4878,34 @@ public:
   /// vtable dispatch, interface post.
   void EmitVirtualContractWrapperBody(llvm::Function *Fn,
                                       const CXXMethodDecl *MD);
+
+  /// P3098: emit a postcondition's capture-construction DeclStmt, converting
+  /// a construction exception into a post_capture violation instead of
+  /// letting it propagate. Wraps the DeclStmt in a try/catch(...) only when
+  /// the captures can actually throw; otherwise emits it directly with no
+  /// overhead. \p Sem is CS's already-resolved runtime semantic (the caller
+  /// has already excluded Ignore/Assume).
+  void EmitPostconditionCaptureInit(const ContractStmt *CS,
+                                    ContractEvaluationSemantic Sem,
+                                    llvm::Value *DynSel = nullptr);
+
+  /// P3098: emit the captures of postcondition CS at the capture point,
+  /// whose semantic is resolved in DC; for a dynamically selected one, call
+  /// the selector here and record the choice.  Returns whether any capture
+  /// code was emitted.
+  bool EmitPostconditionCaptures(const ContractStmt *CS, const DeclContext *DC);
+
+  /// P3098: call the P3595 selector of S and map its value to the effective
+  /// semantic, as an i32 (0 for an invalid selection).
+  llvm::Value *EmitDynamicEffectiveSelection(const ContractStmt &S);
+
+  /// P3098: if \p CS's capture construction was wrapped in a try/catch (see
+  /// EmitPostconditionCaptureInit) and can fail, return the i1 value that is
+  /// true once an 'observe'-semantic capture-init exception has been caught
+  /// for it (its predicate must then be skipped). Returns nullptr if \p CS's
+  /// captures were never wrapped (they can't throw, or the capture failed
+  /// under 'enforce'/'quick_enforce', which already terminated).
+  llvm::Value *LoadPostconditionCaptureFailed(const ContractStmt *CS);
 
 private:
   void EmitContractStmtAsFullStmt(const ContractStmt &S);

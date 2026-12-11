@@ -545,6 +545,7 @@ namespace clang {
     ExpectedDecl VisitVarDecl(VarDecl *D);
     ExpectedDecl VisitImplicitParamDecl(ImplicitParamDecl *D);
     ExpectedDecl VisitParmVarDecl(ParmVarDecl *D);
+    ExpectedDecl VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D);
     ExpectedDecl VisitContractResultBindingDecl(ContractResultBindingDecl *D);
     ExpectedDecl VisitContractSpecifierDecl(ContractSpecifierDecl *D);
     ExpectedDecl VisitObjCMethodDecl(ObjCMethodDecl *D);
@@ -4942,6 +4943,42 @@ ExpectedDecl ASTNodeImporter::VisitParmVarDecl(ParmVarDecl *D) {
 }
 
 ExpectedDecl
+ASTNodeImporter::VisitPostconditionCaptureDecl(PostconditionCaptureDecl *D) {
+  DeclContext *DC, *LexicalDC;
+  DeclarationName Name;
+  SourceLocation Loc;
+  NamedDecl *ToD;
+  if (Error Err = ImportDeclParts(D, DC, LexicalDC, Name, ToD, Loc))
+    return std::move(Err);
+  if (ToD)
+    return ToD;
+
+  Error Err = Error::success();
+  auto ToInnerLocStart = importChecked(Err, D->getInnerLocStart());
+  auto ToType = importChecked(Err, D->getType());
+  auto ToTypeSourceInfo = importChecked(Err, D->getTypeSourceInfo());
+  if (Err)
+    return std::move(Err);
+
+  PostconditionCaptureDecl *ToCapture;
+  if (GetImportedOrCreateDecl(ToCapture, D, Importer.getToContext(), DC,
+                              ToInnerLocStart, Loc,
+                              Name.getAsIdentifierInfo(), ToType,
+                              ToTypeSourceInfo, D->getStorageClass()))
+    return ToCapture;
+  ToCapture->setLexicalDeclContext(LexicalDC);
+  ToCapture->setIsParameterCapture(D->isParameterCapture());
+  ToCapture->setIsPackExpansion(D->isPackExpansion());
+  if (Expr *FromInit = D->getInit()) {
+    if (ExpectedExpr ToInitOrErr = import(FromInit))
+      ToCapture->setInit(*ToInitOrErr);
+    else
+      return ToInitOrErr.takeError();
+  }
+  return ToCapture;
+}
+
+ExpectedDecl
 ASTNodeImporter::VisitContractResultBindingDecl(ContractResultBindingDecl *D) {
   DeclContext *DC, *LexicalDC;
   DeclarationName Name;
@@ -7556,6 +7593,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
   // P3099: the diagnostic message.
   Parts.Message = importChecked(Err, S->getMessageExpr());
+  // P3098: the captures.
+  Parts.Captures = importChecked(Err, S->getCapturesDeclStmt());
   if (Err)
     return std::move(Err);
 

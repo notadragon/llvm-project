@@ -243,6 +243,9 @@ const char* kind_name(uint8_t kind) {
   // P3290: the assert macro's.
   case CXA_AK_CASSERT:
     return "assert";
+  // P3098: a postcondition's captures'.
+  case CXA_AK_POST_CAPTURE:
+    return "post capture";
   // P3290: a manual violation's, which names no assertion.
   case CXA_AK_MANUAL:
   default:
@@ -346,6 +349,8 @@ extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_noexcept(
 CONTRACT_VIOLATION_ENTRY_POINTS(pre, CXA_AK_PRE)
 CONTRACT_VIOLATION_ENTRY_POINTS(post, CXA_AK_POST)
 CONTRACT_VIOLATION_ENTRY_POINTS(assert, CXA_AK_ASSERT)
+// P3098: a postcondition's captures.
+CONTRACT_VIOLATION_ENTRY_POINTS(post_capture, CXA_AK_POST_CAPTURE)
 // P3290: the data block of a violation reported through the C API, and of the
 // C runtime's check helpers: libcontracts' c_api.c builds the same one, and
 // libc++'s manual-violation API one with the same fields.

@@ -968,6 +968,13 @@ void JSONNodeDumper::VisitVarDecl(const VarDecl *VD) {
                   createPointerRepresentation(Instance));
 }
 
+void JSONNodeDumper::VisitPostconditionCaptureDecl(
+    const PostconditionCaptureDecl *D) {
+  VisitVarDecl(D);
+  attributeOnlyIfTrue("isParameterCapture", D->isParameterCapture());
+  attributeOnlyIfTrue("isPackExpansion", D->isPackExpansion());
+}
+
 void JSONNodeDumper::VisitContractResultBindingDecl(
     const ContractResultBindingDecl *D) {
   VisitNamedDecl(D);
@@ -978,6 +985,8 @@ void JSONNodeDumper::VisitContractSpecifierDecl(
     const ContractSpecifierDecl *D) {
   JOS.attribute("numPreconditions", llvm::range_size(D->preconditions()));
   JOS.attribute("numPostconditions", llvm::range_size(D->postconditions()));
+  // P3098: whether a postcondition has captures.
+  attributeOnlyIfTrue("hasCaptures", D->hasCaptures());
 }
 
 void JSONNodeDumper::VisitFieldDecl(const FieldDecl *FD) {

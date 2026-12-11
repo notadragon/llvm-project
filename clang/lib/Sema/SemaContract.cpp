@@ -169,6 +169,13 @@ std::optional<ExprResult> Sema::BuildImplicitMemberExprInContract(
   else if (CSR && CSR->Kind == ContractKind::Post &&
            isa_and_nonnull<CXXDestructorDecl>(FnDC))
     Where = 1;
+  // P3098 adds the initializer of a postcondition capture of a constructor,
+  // which runs at entry too.  The captures are parsed ahead of the
+  // predicate's contract scope, so that case has its own flag.
+  if (InPostconditionCaptureInit) {
+    Where = isa_and_nonnull<CXXConstructorDecl>(FnDC) ? 0 : -1;
+    DiagID = diag::err_contract_capture_member_access_without_object;
+  }
   if (Where < 0)
     return std::nullopt;
   // A call is ill-formed only if overload resolution selects a
@@ -421,6 +428,151 @@ precomputeDynamicTable(Sema &S, ContractStmt *CS, unsigned AllowedMask,
   StringRef StoredName = S.Context.backupStr(Dyn.Name);
   CS->setDynamicInfo(StoredName, Dyn.Linkage, Dyn.ProvideWeak, Dyn.Configured,
                      Table);
+}
+
+QualType Sema::deducePostconditionCaptureType(const Expr *Init) {
+  // As `auto' deduces from it: an array or a function decays, and top-level
+  // cv-qualifiers are dropped.  The initializer is in the contract assertion,
+  // so an entity declared outside it is constified there; the capture is
+  // declared inside it and is not (P3098; CLANG-641, CLANG-643).
+  QualType T = Init->getType();
+  if (T.isNull() || T->isDependentType())
+    return T;
+  if (T->isArrayType())
+    T = Context.getArrayDecayedType(T);
+  else if (T->isFunctionType())
+    T = Context.getPointerType(T);
+  return T.getUnqualifiedType();
+}
+
+Decl *Sema::ActOnPostconditionCapture(Scope *S, SourceLocation IdLoc,
+                                      IdentifierInfo *Id, Expr *Init,
+                                      bool IsPackExpansion) {
+  DeclContext *DC = CurContext;
+  // When parsing contracts inline in a class body, DC is the CXXRecordDecl.
+  // Captures need an access specifier in that context, and SC_Auto storage
+  // to ensure CodeGen treats them as locals (not globals).
+  bool InClassContext = isa<CXXRecordDecl>(DC);
+  StorageClass CaptureSC = InClassContext ? SC_Auto : SC_None;
+
+  if (!Init) {
+    // Plain capture [i] -- look up in function parameter scope.
+    LookupResult R(*this, Id, IdLoc, LookupOrdinaryName);
+    LookupName(R, S);
+    auto *PVD = R.getAsSingle<ParmVarDecl>();
+    if (!PVD) {
+      Diag(IdLoc, diag::err_contract_postcondition_capture_not_parameter);
+      return nullptr;
+    }
+
+    // A pack-expansion capture [i...] is only well-formed when the captured
+    // parameter is itself a function parameter pack.
+    if (IsPackExpansion && !PVD->isParameterPack()) {
+      Diag(IdLoc, diag::err_pack_expansion_without_parameter_packs);
+      return nullptr;
+    }
+
+    // Conversely, a function parameter pack named without the `...' is an
+    // unexpanded pack, ill-formed in the template definition as a lambda's
+    // `[xs]' is; left alone, the capture's dependent pack type reaches the
+    // instantiation unexpanded.
+    if (!IsPackExpansion && PVD->isParameterPack()) {
+      ExprResult Ref = BuildDeclRefExpr(
+          PVD, PVD->getType().getNonReferenceType(), VK_LValue, IdLoc);
+      if (Ref.isInvalid() ||
+          DiagnoseUnexpandedParameterPack(Ref.get(), UPPC_Initializer))
+        return nullptr;
+    }
+
+    QualType T = PVD->getType().getNonReferenceType();
+    TypeSourceInfo *TInfo = Context.getTrivialTypeSourceInfo(T, IdLoc);
+    auto *Cap = PostconditionCaptureDecl::Create(Context, DC, IdLoc, IdLoc, Id,
+                                                 T, TInfo, CaptureSC);
+    Cap->setIsParameterCapture(true);
+    Cap->setIsPackExpansion(IsPackExpansion);
+    if (InClassContext)
+      Cap->setAccess(AS_public);
+
+    // Build copy-init from the parameter.
+    ExprResult CopyInit = BuildDeclRefExpr(
+        PVD, PVD->getType().getNonReferenceType(), VK_LValue, IdLoc);
+    if (!CopyInit.isInvalid()) {
+      if (T->isDependentType()) {
+        Cap->setInit(CopyInit.get());
+      } else {
+        ExprResult InitExpr = PerformCopyInitialization(
+            InitializedEntity::InitializeVariable(Cap), IdLoc, CopyInit.get());
+        if (!InitExpr.isInvalid()) {
+          Cap->setInit(InitExpr.get());
+          // A capture is an object with automatic storage duration: CodeGen
+          // destroys it when the call ends, and Runnable/p3098-dtor.cpp pins
+          // the order.  PerformCopyInitialization above only establishes
+          // that it can be constructed, so check the destructor too --
+          // otherwise an inaccessible or deleted one is accepted here and
+          // then called.
+          if (auto *RD = T->getAsCXXRecordDecl())
+            FinalizeVarWithDestructor(Cap, RD);
+        }
+      }
+    }
+
+    return Cap;
+  }
+
+  // A pack-expansion init-capture [...old = expr] is only well-formed when the
+  // initializer contains an unexpanded parameter pack.
+  if (IsPackExpansion && !Init->containsUnexpandedParameterPack()) {
+    Diag(IdLoc, diag::err_pack_expansion_without_parameter_packs);
+    return nullptr;
+  }
+  // And one that is not a pack expansion may not contain one ([y = xs]).
+  if (!IsPackExpansion && DiagnoseUnexpandedParameterPack(Init, UPPC_Initializer))
+    return nullptr;
+
+  // Init-capture [old = expr] -- deduce type from initializer.
+  QualType DeducedType = deducePostconditionCaptureType(Init);
+  // A pack init-capture [...c = e] is itself a pack, as a lambda's is: its
+  // type is a pack expansion, so a use of `c' contains an unexpanded pack and
+  // can be expanded in the predicate.  Instantiation (TransformContractStmt)
+  // expands it into one capture per element.
+  if (IsPackExpansion)
+    DeducedType = Context.getPackExpansionType(DeducedType, std::nullopt,
+                                               /*ExpectPackInType=*/false);
+
+  TypeSourceInfo *TInfo = Context.getTrivialTypeSourceInfo(DeducedType, IdLoc);
+  auto *Cap = PostconditionCaptureDecl::Create(Context, DC, IdLoc, IdLoc, Id,
+                                               DeducedType, TInfo, CaptureSC);
+  Cap->setIsParameterCapture(false);
+  Cap->setIsPackExpansion(IsPackExpansion);
+  if (InClassContext)
+    Cap->setAccess(AS_public);
+
+  // Build a proper copy-init to the deduced capture type, matching the
+  // parameter-capture path above, so both capture forms produce a uniform,
+  // prvalue-producing initializer for codegen and constant evaluation.
+  if (DeducedType->isDependentType()) {
+    Cap->setInit(Init);
+  } else {
+    ExprResult InitExpr = PerformCopyInitialization(
+        InitializedEntity::InitializeVariable(Cap), IdLoc, Init);
+    if (!InitExpr.isInvalid()) {
+      Cap->setInit(InitExpr.get());
+      // As in the parameter-capture path above: an init-capture is destroyed
+      // when the call ends, so it has to be destructible here.
+      if (auto *RD = DeducedType->getAsCXXRecordDecl())
+        FinalizeVarWithDestructor(Cap, RD);
+    }
+  }
+
+  return Cap;
+}
+
+void Sema::ActOnFinishPostconditionCaptures(Scope *S,
+                                            ArrayRef<Decl *> Captures) {
+  for (Decl *D : Captures) {
+    if (auto *Cap = dyn_cast<PostconditionCaptureDecl>(D))
+      PushOnScopeChains(Cap, S, /*AddToContext=*/false);
+  }
 }
 
 StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
@@ -1231,6 +1383,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Kind,
     DK_ResultName,
     DK_Cond,
+    // P3098: the captures.
+    DK_Captures,
     // P3099: the diagnostic message.
     DK_Message,
     // P4451: the assertion-control-specifier.
@@ -1280,6 +1434,28 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
           !isSamePredicateUpToInternalConstants(Context, OrigDecl, NewDecl,
                                                 OC->getCond(), NC->getCond()))
         return DK_Cond;
+      // P3098: the same captures, in the same order.
+      if (OC->hasCaptures() != NC->hasCaptures())
+        return DK_Captures;
+      if (OC->hasCaptures()) {
+        auto ODecls = OC->getCapturesDeclStmt()->decls();
+        auto NDecls = NC->getCapturesDeclStmt()->decls();
+        auto OIt = ODecls.begin();
+        auto NIt = NDecls.begin();
+        for (; OIt != ODecls.end() && NIt != NDecls.end(); ++OIt, ++NIt) {
+          auto *OCap = cast<PostconditionCaptureDecl>(*OIt);
+          auto *NCap = cast<PostconditionCaptureDecl>(*NIt);
+          if (OCap->getName() != NCap->getName())
+            return DK_Captures;
+          if (OCap->hasInit() != NCap->hasInit())
+            return DK_Captures;
+          if (OCap->hasInit() &&
+              !Context.hasSameExpr(OCap->getInit(), NCap->getInit()))
+            return DK_Captures;
+        }
+        if (OIt != ODecls.end() || NIt != NDecls.end())
+          return DK_Captures;
+      }
       // P3099: diagnostic-message sameness is based on the extracted message
       // *text*, not the expression structure (a constexpr message producing
       // different text on different lines is a mismatch).  An empty message
@@ -1343,6 +1519,10 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                  : CS->getCond()->getSourceRange();
     case DK_Cond:
       return CS->getCond()->getSourceRange();
+    // P3098: the captures.
+    case DK_Captures:
+      return CS->hasCaptures() ? CS->getCapturesDeclStmt()->getSourceRange()
+                               : CS->getCond()->getSourceRange();
     // P3099: the diagnostic message.
     case DK_Message:
       return CS->hasMessage() ? CS->getMessageExpr()->getSourceRange()
@@ -1371,6 +1551,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     // above without one.
     Diag(OC->getBeginLoc(), diag::note_previous_contracts)
         << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
+        << GetRangeForNote(OC);
+    break;
+  // P3098: the captures.
+  case DK_Captures:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_captures)
         << GetRangeForNote(OC);
     break;
   // P3099: the diagnostic message.
@@ -2205,6 +2390,32 @@ Sema::ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> Contracts,
   return ContractSpecifierDecl::Create(Context, CurContext, Loc, Contracts);
 }
 
+PostconditionCaptureDecl *
+Sema::BuildExpandedPostconditionCapture(PostconditionCaptureDecl *Pattern,
+                                        QualType Type, ExprResult Init) {
+  TypeSourceInfo *TInfo =
+      Context.getTrivialTypeSourceInfo(Type, Pattern->getLocation());
+  auto *Cap = PostconditionCaptureDecl::CreateClone(Context, CurContext,
+                                                    Pattern, Type, TInfo);
+  Cap->setIsPackExpansion(false);
+
+  // Copy-initialize from the substituted initializer, as
+  // TemplateDeclInstantiator::VisitPostconditionCaptureDecl does for a single
+  // capture.
+  if (Init.isUsable()) {
+    if (!Type->isDependentType())
+      Init =
+          PerformCopyInitialization(InitializedEntity::InitializeVariable(Cap),
+                                    Pattern->getLocation(), Init.get());
+    if (Init.isInvalid())
+      return nullptr;
+    Cap->setInit(Init.get());
+    if (auto *RD = Type->getAsCXXRecordDecl())
+      FinalizeVarWithDestructor(Cap, RD);
+  }
+  return Cap;
+}
+
 Expr *Sema::BuildInvalidContractCondition(SourceLocation Begin,
                                           SourceLocation End) {
   // ContractStmt requires a condition, and CreateRecoveryExpr makes none
@@ -2414,6 +2625,8 @@ struct RebuildFunctionContracts
   Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
     auto *OldVar = dyn_cast<VarDecl>(D);
     if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
+        // P3098: a postcondition capture keeps its declaration too.
+        isa<PostconditionCaptureDecl>(OldVar) ||
         isa<ParmVarDecl, DecompositionDecl>(OldVar))
       return TreeTransform::TransformDefinition(Loc, D);
     DeclContext *NewDC = OldVar->getDeclContext();
@@ -2675,6 +2888,8 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
   // can only be one of the predicate's own.  (The result name follows the
   // keyword too, and is not a VarDecl of this kind.)
   if (AsVar && AsVar->isLocalVarDecl() &&
+      // P3098: nor is a postcondition capture, which follows it too.
+      !isa<PostconditionCaptureDecl>(AsVar) &&
       CSR->KeywordLoc.isValid() &&
       AsVar->getLocation().isValid() &&
       getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
@@ -2719,6 +2934,10 @@ ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
     if (NTTP->getType()->isReferenceType() &&
         NTTP->getType().getNonReferenceType()->isObjectType())
       return CC_ApplyConst;
+
+  // P3098: postcondition captures are not constified (Section 4.4.1).
+  if (isa<PostconditionCaptureDecl>(VD))
+    return CC_None;
 
   // -- a variable declared outside of C ...
   //

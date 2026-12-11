@@ -9334,6 +9334,130 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
         getSema().ContractScopeStack.back().UndeducedResultName = true;
   }
 
+  // Transform captures before the condition -- the condition may
+  // reference capture variables via DeclRefExpr.
+  // Pack captures need explicit expansion since TransformDeclStmt
+  // doesn't handle pack expansion of VarDecls.
+  if (S->hasCaptures()) {
+    bool HasPackCapture = false;
+    for (auto *D : S->getCapturesDeclStmt()->decls()) {
+      if (cast<PostconditionCaptureDecl>(D)->isPackExpansion()) {
+        HasPackCapture = true;
+        break;
+      }
+    }
+
+    if (!HasPackCapture) {
+      StmtResult CapturesRes =
+          getDerived().TransformStmt(S->getCapturesDeclStmt());
+      if (CapturesRes.isInvalid())
+        return StmtError();
+      Parts.Captures = cast<DeclStmt>(CapturesRes.get());
+    } else {
+      SmallVector<Decl *, 8> ExpandedCaptures;
+      bool Invalid = false;
+      for (auto *D : S->getCapturesDeclStmt()->decls()) {
+        auto *Cap = cast<PostconditionCaptureDecl>(D);
+        if (!Cap->isPackExpansion()) {
+          Decl *Transformed =
+              getDerived().TransformDefinition(Cap->getLocation(), Cap);
+          if (!Transformed) {
+            Invalid = true;
+            continue;
+          }
+          ExpandedCaptures.push_back(Transformed);
+          continue;
+        }
+
+        bool ShouldExpand = false;
+        bool RetainExpansion = false;
+        UnsignedOrNone NumExpansions = std::nullopt;
+        SmallVector<UnexpandedParameterPack, 2> Unexpanded;
+        if (Cap->hasInit())
+          getSema().collectUnexpandedParameterPacks(Cap->getInit(), Unexpanded);
+        if (Unexpanded.empty())
+          getSema().collectUnexpandedParameterPacks(Cap->getType(), Unexpanded);
+
+        if (Unexpanded.empty()) {
+          Decl *Transformed =
+              getDerived().TransformDefinition(Cap->getLocation(), Cap);
+          if (Transformed)
+            ExpandedCaptures.push_back(Transformed);
+          continue;
+        }
+
+        if (getDerived().TryExpandParameterPacks(
+                Cap->getLocation(), Cap->getLocation(), Unexpanded,
+                /*FailOnPackProducingTemplates=*/true, ShouldExpand,
+                RetainExpansion, NumExpansions)) {
+          Invalid = true;
+          continue;
+        }
+
+        if (ShouldExpand && NumExpansions) {
+          getSema().CurrentInstantiationScope->MakeInstantiatedLocalArgPack(
+              Cap);
+
+          // Get the pattern type (strip PackExpansionType).
+          QualType PatternType = Cap->getType();
+          if (auto *PET = PatternType->getAs<PackExpansionType>())
+            PatternType = PET->getPattern();
+
+          for (unsigned I = 0; I != *NumExpansions; ++I) {
+            Sema::ArgPackSubstIndexRAII SubstIndex(getSema(), I);
+
+            // Substitute the initializer first: an init-capture's parse-time
+            // type is the <dependent type> placeholder whenever its
+            // initializer was type-dependent, and substitution leaves that
+            // alone, so the element type has to come from the substituted
+            // initializer, as in VisitPostconditionCaptureDecl.
+            ExprResult NewInit;
+            if (Cap->hasInit()) {
+              NewInit = getDerived().TransformExpr(Cap->getInit());
+              if (NewInit.isInvalid()) {
+                Invalid = true;
+                continue;
+              }
+            }
+
+            QualType NewType = getDerived().TransformType(PatternType);
+            if (NewType.isNull()) {
+              Invalid = true;
+              continue;
+            }
+            if (!Cap->isParameterCapture() && NewInit.isUsable() &&
+                NewType->isDependentType())
+              NewType = NewInit.get()->getType().getUnqualifiedType();
+
+            PostconditionCaptureDecl *ExpandedCap =
+                getSema().BuildExpandedPostconditionCapture(Cap, NewType,
+                                                            NewInit);
+            if (!ExpandedCap) {
+              Invalid = true;
+              continue;
+            }
+
+            getSema().CurrentInstantiationScope->InstantiatedLocalPackArg(
+                Cap, ExpandedCap);
+            ExpandedCaptures.push_back(ExpandedCap);
+          }
+        }
+      }
+
+      if (Invalid)
+        return StmtError();
+
+      if (!ExpandedCaptures.empty()) {
+        StmtResult CapturesRes = getDerived().RebuildDeclStmt(
+            ExpandedCaptures, S->getCapturesDeclStmt()->getBeginLoc(),
+            S->getCapturesDeclStmt()->getEndLoc());
+        if (CapturesRes.isInvalid())
+          return StmtError();
+        Parts.Captures = cast<DeclStmt>(CapturesRes.get());
+      }
+    }
+  }
+
   Expr *Cond = S->getCond();
   Sema::ConditionResult CondRes = getDerived().TransformCondition(
       Cond->getExprLoc(), /*Var=*/nullptr, Cond, Sema::ConditionKind::Boolean);
