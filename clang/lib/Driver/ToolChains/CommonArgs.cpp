@@ -1060,6 +1060,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
           // P4298
           {options::OPT_fcontracts_p4298, options::OPT_fno_contracts_p4298},
           // P4299 is C-only (-fcontracts-p4299), so it is not here.
+          // P4301
+          {options::OPT_fcontracts_p4301, options::OPT_fno_contracts_p4301},
           // P4405
           {options::OPT_fcontracts_p4405, options::OPT_fno_contracts_p4405},
           // P4451

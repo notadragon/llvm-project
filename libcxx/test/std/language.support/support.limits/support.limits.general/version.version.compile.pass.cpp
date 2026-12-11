@@ -360,6 +360,10 @@
 #    error "__cpp_lib_contracts_message should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_contracts_report
+#    error "__cpp_lib_contracts_report should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_copyable_function
 #    error "__cpp_lib_copyable_function should not be defined before c++26"
 #  endif
@@ -1594,6 +1598,10 @@
 
 #  ifdef __cpp_lib_contracts_message
 #    error "__cpp_lib_contracts_message should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_report
+#    error "__cpp_lib_contracts_report should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -2938,6 +2946,10 @@
 
 #  ifdef __cpp_lib_contracts_message
 #    error "__cpp_lib_contracts_message should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_report
+#    error "__cpp_lib_contracts_report should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_copyable_function
@@ -4591,6 +4603,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_report)
+#    ifndef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should not be defined when the requirement 'defined(__cpp_contracts_report)' is not met!"
 #    endif
 #  endif
 
@@ -6473,6 +6498,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_report)
+#    ifndef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should not be defined when the requirement 'defined(__cpp_contracts_report)' is not met!"
 #    endif
 #  endif
 
@@ -8730,6 +8768,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_report)
+#    ifndef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should be defined in c++26"
+#    endif
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should not be defined when the requirement 'defined(__cpp_contracts_report)' is not met!"
 #    endif
 #  endif
 
@@ -11608,6 +11659,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_message
 #      error "__cpp_lib_contracts_message should not be defined when the requirement 'defined(__cpp_contracts_message)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_report)
+#    ifndef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should be defined in c++29"
+#    endif
+#    if __cpp_lib_contracts_report != 202612L
+#      error "__cpp_lib_contracts_report should have the value 202612L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_report
+#      error "__cpp_lib_contracts_report should not be defined when the requirement 'defined(__cpp_contracts_report)' is not met!"
 #    endif
 #  endif
 

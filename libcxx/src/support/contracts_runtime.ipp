@@ -265,6 +265,23 @@ const char* kind_name(uint8_t kind) {
   }
 }
 
+// P4301: the report of a violation whose producer supplies one, or nullptr.
+// A populator that throws yields a fixed text instead.
+const char* find_report(const __cxa_contract_data_block* chain) {
+  const __cxa_contract_report_populator* p = __cxa_find_field_ptr<__cxa_contract_report_populator>(chain, CXA_FIELD_REPORT);
+  if (!p || !p->populate)
+    return nullptr;
+#if _LIBCPP_HAS_EXCEPTIONS
+  try {
+    return p->populate(p->ctx);
+  } catch (...) {
+    return "Error generating report";
+  }
+#else
+  return p->populate(p->ctx);
+#endif
+}
+
 } // namespace
 
 // The diagnostic is "file:line: kind(comment) failed", or "exited via
@@ -274,6 +291,11 @@ const char* kind_name(uint8_t kind) {
 // "()".
 extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __contract_invoke_default_handler(const void* violation) {
   const __cxa_contract_data_block* chain = static_cast<const violation_t*>(violation)->chain;
+
+  // P4301: the producer-supplied report, when there is one, ahead of the
+  // diagnostic line.
+  if (const char* report = find_report(chain); report && *report)
+    std::fprintf(stderr, "%s\n", report);
 
   const char* file = "";
   unsigned line    = 0;
