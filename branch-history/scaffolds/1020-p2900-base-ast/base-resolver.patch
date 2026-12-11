@@ -1,0 +1,14 @@
+--- a/clang/lib/AST/StmtCXX.cpp
++++ b/clang/lib/AST/StmtCXX.cpp
+@@ -382,2 +382,5 @@
+   // paper's resolution replaces.
++  return Ctx.getLangOpts().ContractOpts.DefaultSemantic;
++}
++
+ ContractEvaluationSemantic ContractStmt::resolveCachedSemantic(
+@@ -400,2 +403,5 @@
+   // every assertion the semantic -fcontract-evaluation-semantic names.
++  return Ctx.getLangOpts().ContractOpts.DefaultSemantic;
++}
++
+ ContractEvaluationSemantic

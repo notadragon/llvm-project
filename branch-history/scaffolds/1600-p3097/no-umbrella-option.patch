@@ -1,0 +1,11 @@
+--- a/clang/lib/Frontend/CompilerInvocation.cpp
++++ b/clang/lib/Frontend/CompilerInvocation.cpp
+@@ -3852,6 +3852,4 @@
+ 
+-  // C++29 with contracts on enables P3097 likewise (recorded once when
+-  // -fcontracts-p3850 is on too).
+-  if (Opts.Contracts && Opts.CPlusPlus29 && !Opts.ContractsP3850 &&
+-      !Opts.ContractsP3097)
++  // C++29 with contracts on enables P3097 likewise.
++  if (Opts.Contracts && Opts.CPlusPlus29 && !Opts.ContractsP3097)
+     GenerateArg(Consumer, OPT_fno_contracts_p3097);
