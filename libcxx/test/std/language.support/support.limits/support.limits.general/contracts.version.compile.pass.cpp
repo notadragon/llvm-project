@@ -24,16 +24,28 @@
 #    error "__cpp_lib_contracts should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
+#  endif
+
 #elif TEST_STD_VER == 14
 
 #  ifdef __cpp_lib_contracts
 #    error "__cpp_lib_contracts should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
+#  endif
+
 #elif TEST_STD_VER == 17
 
 #  ifdef __cpp_lib_contracts
 #    error "__cpp_lib_contracts should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_replaceable_contract_violation_handler
+#    error "__cpp_lib_replaceable_contract_violation_handler should not be defined before c++20"
 #  endif
 
 #elif TEST_STD_VER == 20
@@ -52,6 +64,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++20"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
 #    endif
 #  endif
 
@@ -74,6 +99,19 @@
 #    endif
 #  endif
 
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++23"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
+#  endif
+
 #elif TEST_STD_VER == 26
 
 #  if defined(__cpp_contracts)
@@ -93,6 +131,19 @@
 #    endif
 #  endif
 
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++26"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
+#    endif
+#  endif
+
 #elif TEST_STD_VER > 26
 
 #  if defined(__cpp_contracts)
@@ -109,6 +160,19 @@
 #  else
 #    ifdef __cpp_lib_contracts
 #      error "__cpp_lib_contracts should not be defined when the requirement 'defined(__cpp_contracts)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts) && defined(__ELF__)
+#    ifndef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should be defined in c++29"
+#    endif
+#    if __cpp_lib_replaceable_contract_violation_handler != 202603L
+#      error "__cpp_lib_replaceable_contract_violation_handler should have the value 202603L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_replaceable_contract_violation_handler
+#      error "__cpp_lib_replaceable_contract_violation_handler should not be defined when the requirement 'defined(__cpp_contracts) && defined(__ELF__)' is not met!"
 #    endif
 #  endif
 

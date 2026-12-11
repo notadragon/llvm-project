@@ -1640,6 +1640,15 @@ feature_test_macros = [
             "headers": ["type_traits"],
         },
         {
+            "name": "__cpp_lib_replaceable_contract_violation_handler",
+            # Replaceable where the weak default can be overridden, as for
+            # libstdc++: an ELF target.
+            "values": {"c++20": 202603},
+            "headers": ["contracts"],
+            "test_suite_guard": "defined(__cpp_contracts) && defined(__ELF__)",
+            "libcxx_guard": "defined(__cpp_contracts) && defined(__ELF__)",
+        },
+        {
             "name": "__cpp_lib_result_of_sfinae",
             "values": {"c++14": 201210},
             "headers": ["functional", "type_traits"],

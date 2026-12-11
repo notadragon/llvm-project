@@ -150,6 +150,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_polymorphic_allocator`                      | `201902L`       |
 | `__cpp_lib_ranges`                                     | `202110L`       |
 | `__cpp_lib_remove_cvref`                               | `201711L`       |
+| `__cpp_lib_replaceable_contract_violation_handler`     | `202603L`       |
 | `__cpp_lib_semaphore`                                  | `201907L`       |
 | `__cpp_lib_shared_ptr_arrays`                          | `201707L`       |
 | `__cpp_lib_shift`                                      | `201806L`       |

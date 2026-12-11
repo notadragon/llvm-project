@@ -186,6 +186,17 @@ void addSeparateSectionFlags(const llvm::Triple &Triple,
 /// cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
+/// Whether the inputs of action A, followed down to the source files, include
+/// C++ or anything whose language is unknown (an object file, a library).
+bool linksCxxOrUnknownInput(const Action &A);
+
+/// Returns true if the link of action \p JA needs the contracts runtime
+/// (libcontracts), which the objects reference directly: C++ contracts in a
+/// link that may hold C++, and C contracts, unless it is a C++ link with
+/// libc++, whose C++ ABI library hosts the runtime, or under -nostdlib++.
+/// Every toolchain that links a C++ standard library asks this.
+bool needsContractsRuntime(const ToolChain &TC, const JobAction &JA,
+                           const llvm::opt::ArgList &Args);
 // Parse -mtls-dialect=. Return true if the target supports both general-dynamic
 // and TLSDESC, and TLSDESC is requested.
 bool isTLSDESCEnabled(const ToolChain &TC, const llvm::opt::ArgList &Args);
