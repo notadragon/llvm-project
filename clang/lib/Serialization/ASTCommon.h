@@ -45,7 +45,8 @@ enum class DeclUpdateKind {
   AddedAttrToRecord,
   CXXResolvedDtorGlobDelete,
   CXXResolvedDtorArrayDelete,
-  CXXResolvedDtorGlobArrayDelete
+  CXXResolvedDtorGlobArrayDelete,
+  ContractSpecifierManglingIndex
 };
 
 TypeIdx TypeIdxFromBuiltin(const BuiltinType *BT);

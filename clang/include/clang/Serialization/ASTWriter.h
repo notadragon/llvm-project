@@ -1017,6 +1017,7 @@ private:
                               const RecordDecl *Record) override;
   void AddedManglingNumber(const Decl *D, unsigned) override;
   void AddedStaticLocalNumbers(const Decl *D, unsigned) override;
+  void AddedContractSpecifierManglingIndex(const Decl *D, unsigned) override;
   void AddedAnonymousNamespace(const TranslationUnitDecl *,
                                NamespaceDecl *AnonNamespace) override;
 };

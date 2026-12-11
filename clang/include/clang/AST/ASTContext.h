@@ -725,6 +725,16 @@ private:
   mutable llvm::DenseMap<const CXXRecordDecl *, unsigned>
       DeviceLambdaManglingNumbers;
 
+  /// The mangling numbering contexts of the function contract specifiers of
+  /// functions, by canonical declaration and specifier position.
+  llvm::DenseMap<std::pair<const FunctionDecl *, unsigned>,
+                 std::unique_ptr<MangleNumberingContext>>
+      ContractSpecifierMangleNumberingContexts;
+  /// For the local entities declared in a function contract specifier
+  /// (closure types, block literals, static local variables, local types),
+  /// the specifier's position.
+  llvm::DenseMap<const Decl *, unsigned> ContractSpecifierManglingIndices;
+
   /// Mapping that stores parameterIndex values for ParmVarDecls when
   /// that value exceeds the bitfield size of ParmVarDeclBits.ParameterIndex.
   using ParameterIndexTable = llvm::DenseMap<const VarDecl *, unsigned>;
@@ -3816,6 +3826,26 @@ public:
   enum NeedExtraManglingDecl_t { NeedExtraManglingDecl };
   MangleNumberingContext &getManglingNumberContext(NeedExtraManglingDecl_t,
                                                    const Decl *D);
+
+  /// Retrieve the context for computing the mangling numbers of the closure
+  /// types and block literals in the function contract specifier at position
+  /// \p Index of \p FD's function-contract-specifier-seq.
+  MangleNumberingContext &
+  getContractSpecifierManglingNumberContext(const FunctionDecl *FD,
+                                            unsigned Index);
+
+  /// Record that the local entity \p D (a closure type, block literal, static
+  /// local variable or local type) is in the function contract specifier at
+  /// position \p Index, within which it is numbered.
+  void setContractSpecifierManglingIndex(const Decl *D, unsigned Index);
+  /// The position of the function contract specifier the local entity \p D
+  /// is in and numbered within, if it is in one.
+  UnsignedOrNone getContractSpecifierManglingIndex(const Decl *D) const {
+    auto It = ContractSpecifierManglingIndices.find(D);
+    if (It == ContractSpecifierManglingIndices.end())
+      return std::nullopt;
+    return It->second;
+  }
 
   std::unique_ptr<MangleNumberingContext> createMangleNumberingContext() const;
 

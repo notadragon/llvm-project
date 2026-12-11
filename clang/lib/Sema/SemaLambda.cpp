@@ -130,7 +130,15 @@ static inline UnsignedOrNone getStackIndexOfNearestEnclosingCaptureReadyLambda(
     EnclosingDC = getLambdaAwareParentOfDeclContext(EnclosingDC)
                       ->getEnclosingNonExpansionStatementContext();
 
-    assert(CurScopeIndex);
+    // A lambda in the contract of a free function's declarator, which is
+    // parsed outside any function, is the outermost function scope; it is
+    // capture-ready for the declarator's parameters and result name if its
+    // enclosing context is not dependent.
+    if (CurScopeIndex == 0) {
+      if (EnclosingDC->isDependentContext())
+        return NoLambdaIsCaptureReady;
+      return 0u;
+    }
     --CurScopeIndex;
   } while (!EnclosingDC->isTranslationUnit() &&
            EnclosingDC->isDependentContext() &&
@@ -261,6 +269,50 @@ Sema::createLambdaClosureType(SourceRange IntroducerRange, TypeSourceInfo *Info,
   return Class;
 }
 
+Sema::ContractSpecifierManglingRAII::ContractSpecifierManglingRAII(
+    Sema &S, FunctionDecl *FD, unsigned Index)
+    : S(S),
+      SavedManglingContextDecl(
+          S.currentEvaluationContext().ManglingContextDecl),
+      SavedInfo(S.ContractSpecifierMangling) {
+  S.currentEvaluationContext().ManglingContextDecl = FD;
+  S.ContractSpecifierMangling = {FD, Index};
+}
+
+Sema::ContractSpecifierManglingRAII::~ContractSpecifierManglingRAII() {
+  S.currentEvaluationContext().ManglingContextDecl = SavedManglingContextDecl;
+  S.ContractSpecifierMangling = SavedInfo;
+}
+
+bool Sema::reachesContractSpecifierManglingContext(unsigned Depth) const {
+  if (!ContractSpecifierMangling.Function)
+    return false;
+  for (unsigned I = ExprEvalContexts.size() - Depth; I-- > 0;) {
+    const Decl *D = ExprEvalContexts[I].ManglingContextDecl;
+    if (D == ContractSpecifierMangling.Function)
+      return true;
+    const auto *Var = dyn_cast_if_present<VarDecl>(D);
+    if (!Var || !Var->isLocalVarDecl())
+      return false;
+  }
+  return false;
+}
+
+void Sema::inheritContractSpecifierManglingContext() {
+  if (reachesContractSpecifierManglingContext(/*Depth=*/1))
+    currentEvaluationContext().ManglingContextDecl =
+        const_cast<FunctionDecl *>(ContractSpecifierMangling.Function);
+}
+
+void Sema::noteContractSpecifierMangling(const Decl *D,
+                                         const Decl *ManglingContextDecl) {
+  // Only a function contract specifier's numbering context has a function as
+  // its mangling context declaration.
+  if (isa_and_present<FunctionDecl>(ManglingContextDecl))
+    Context.setContractSpecifierManglingIndex(D,
+                                              ContractSpecifierMangling.Index);
+}
+
 std::tuple<MangleNumberingContext *, Decl *>
 Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
   // Compute the context for allocating mangling numbers in the current
@@ -275,6 +327,7 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     TemplatedVariable,
     ExternallyVisibleVariableInModulePurview,
     Concept,
+    ContractSpecifier,
   } Kind = Normal;
 
   bool IsInNonspecializedTemplate =
@@ -309,6 +362,11 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
         if (LexicalDC->isRecord())
           return DefaultArgument;
     } else if (VarDecl *Var = dyn_cast<VarDecl>(ManglingContextDecl)) {
+      // The initializer of a local variable declared in a function contract
+      // specifier (in a statement expression) is in the specifier.
+      if (Var->isLocalVarDecl() && reachesContractSpecifierManglingContext())
+        return ContractSpecifier;
+
       if (Var->getMostRecentDecl()->isInline())
         return InlineVariable;
 
@@ -330,6 +388,8 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     } else if (isa<ImplicitConceptSpecializationDecl, ConceptDecl>(
                    ManglingContextDecl)) {
       return Concept;
+    } else if (ManglingContextDecl == ContractSpecifierMangling.Function) {
+      return ContractSpecifier;
     }
 
     return Normal;
@@ -370,6 +430,29 @@ Sema::getCurrentMangleNumberContext(const DeclContext *DC) {
     }
 
     return std::make_tuple(nullptr, nullptr);
+  }
+
+  case ContractSpecifier: {
+    //  -- the function contract specifiers of a function (not yet part of the
+    //     Itanium ABI): each specifier is a numbering context of its own, in
+    //     which its closure types are encoded as
+    //       Z <function encoding> Ec [<specifier number>] _ <entity name>
+    //     and numbered apart from those of the function's body and of its
+    //     other specifiers, also in a template instantiation.  They are
+    //     numbered whatever the function's linkage, inline or not: its
+    //     contract assertions may be evaluated in any translation unit that
+    //     calls it.  Only the closure types of the function's first
+    //     declaration are; a redeclaration that repeats a lambda-expression
+    //     in a contract is ill-formed.
+    auto *FD = const_cast<FunctionDecl *>(ContractSpecifierMangling.Function);
+    if (!inTemplateInstantiation())
+      for (const FunctionDecl *Prev = FD->getPreviousDecl(); Prev;
+           Prev = Prev->getPreviousDecl())
+        if (Prev->getContracts())
+          return std::make_tuple(nullptr, nullptr);
+    return std::make_tuple(&Context.getContractSpecifierManglingNumberContext(
+                               FD, ContractSpecifierMangling.Index),
+                           FD);
   }
 
   case Concept:
@@ -546,12 +629,25 @@ void Sema::handleLambdaNumbering(
     return;
   }
 
+  // A lambda in a function contract specifier: its context declaration is
+  // the function (and only such a lambda's is).
+  auto *ContractFunction = dyn_cast_if_present<FunctionDecl>(ContextDecl);
   if (NumberingOverride) {
     Numbering = *NumberingOverride;
   } else {
-    Numbering.IndexInContext = MCtx->getNextLambdaIndex();
+    // A function's contract lambdas are numbered for mangling within their
+    // specifier, but indexed for merging among all of the function's.
+    Numbering.IndexInContext =
+        ContractFunction
+            ? Context
+                  .getManglingNumberContext(ASTContext::NeedExtraManglingDecl,
+                                            ContractFunction->getCanonicalDecl())
+                  .getNextLambdaIndex()
+            : MCtx->getNextLambdaIndex();
     Numbering.ManglingNumber = MCtx->getManglingNumber(Method);
     Numbering.DeviceManglingNumber = MCtx->getDeviceManglingNumber(Method);
+    if (ContractFunction)
+      Numbering.ContractSpecifierIndex = ContractSpecifierMangling.Index;
   }
 
   Class->setLambdaNumbering(Numbering);
@@ -568,6 +664,14 @@ void Sema::handleLambdaNumbering(
   // another translation unit.
   auto *&Slot = Context.getLambdaDeclarationSlotForMerging(
       ContextDecl, Numbering.IndexInContext);
+  // A contract lambda given its number again is the copy that replaces it in
+  // a predicate rebuilt once the function's return type is deduced; the
+  // original, made dependent by the undeduced result name, is not a
+  // declaration of the same closure type.
+  if (ContractFunction && NumberingOverride) {
+    Slot = Class;
+    return;
+  }
   if (auto *Previous = Slot) {
     Class->setPreviousDecl(Previous);
     makeMergedDefinitionVisible(Previous);
@@ -946,7 +1050,8 @@ void Sema::addInitCapture(LambdaScopeInfo *LSI, VarDecl *Var, bool ByRef) {
   assert(Var->isInitCapture() && "init capture flag should be set");
   LSI->addCapture(Var, /*isBlock=*/false, ByRef,
                   /*isNested=*/false, Var->getLocation(), SourceLocation(),
-                  Var->getType(), /*Invalid=*/false);
+                  Var->getType(), /*AcrossContract=*/false,
+                  /*Invalid=*/false);
 }
 
 // Unlike getCurLambda, getCurrentLambdaScopeUnsafe doesn't
@@ -1188,6 +1293,9 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
         }))
       LambdaDependencyKind = CXXRecordDecl::LDK_AlwaysDependent;
   }
+  if (LambdaDependencyKind == CXXRecordDecl::LDK_Unknown &&
+      isInPredicateWithUndeducedResultName(CurScope))
+    LambdaDependencyKind = CXXRecordDecl::LDK_AlwaysDependent;
 
   CXXRecordDecl *Class = createLambdaClosureType(
       Intro.Range, /*Info=*/nullptr, LambdaDependencyKind, Intro.Default);
@@ -1332,6 +1440,8 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
 
       if (auto *BD = R.getAsSingle<BindingDecl>())
         Var = BD;
+      else if (auto *RND = R.getAsSingle<ContractResultBindingDecl>())
+        Var = RND;
       else if (R.getAsSingle<FieldDecl>()) {
         Diag(C->Loc, diag::err_capture_class_member_does_not_name_variable)
             << C->Id;
@@ -1377,9 +1487,12 @@ void Sema::ActOnLambdaExpressionAfterIntroducer(LambdaIntroducer &Intro,
     if (Var->isInvalidDecl())
       continue;
 
-    VarDecl *Underlying = Var->getPotentiallyDecomposedVarDecl();
+    // A result name has no underlying variable and is always local.
+    VarDecl *Underlying = isa<ContractResultBindingDecl>(Var)
+                              ? nullptr
+                              : Var->getPotentiallyDecomposedVarDecl();
 
-    if (!Underlying->hasLocalStorage()) {
+    if (Underlying && !Underlying->hasLocalStorage()) {
       Diag(C->Loc, diag::err_capture_non_automatic_variable) << C->Id;
       Diag(Var->getLocation(), diag::note_previous_decl) << C->Id;
       continue;
@@ -1436,10 +1549,17 @@ void Sema::ActOnLambdaClosureQualifiers(LambdaIntroducer &Intro,
   // For DR1632, we also allow a capture-default in any context where we can
   // odr-use 'this' (in particular, in a default initializer for a non-static
   // data member).
+  // As with DR1632, a capture-default is also allowed where the lambda appears
+  // within a contract assertion and its innermost enclosing scope is the
+  // corresponding contract-assertion scope
+  // ([expr.prim.lambda.capture]/3.3). On a free function the predicate is
+  // parsed off the declarator, so the lambda's parent is not yet a function
+  // and this check would otherwise reject a well-formed [&] or [=].
   if (Intro.Default != LCD_None &&
       !LSI->Lambda->getParent()
            ->getEnclosingNonExpansionStatementContext()
            ->isFunctionOrMethod() &&
+      !getFirstEnclosingContractScopeForContext(CurContext) &&
       (getCurrentThisType().isNull() ||
        CheckCXXThisCapture(SourceLocation(), /*Explicit=*/true,
                            /*BuildAndDiagnose=*/false)))
@@ -1499,6 +1619,7 @@ void Sema::ActOnStartOfLambdaDefinition(LambdaIntroducer &Intro,
 
   CXXRecordDecl *Class = LSI->Lambda;
   CXXMethodDecl *Method = LSI->CallOperator;
+  Method->setContracts(ParamInfo.getContracts());
 
   TypeSourceInfo *MethodTyInfo = getLambdaType(
       *this, Intro, ParamInfo, getCurScope(), TypeLoc, ExplicitResultType);
@@ -2034,8 +2155,16 @@ ExprResult Sema::BuildCaptureInit(const Capture &Cap,
     return ExprError();
 
   Expr *InitExpr = Init.get();
-  InitializedEntity Entity = InitializedEntity::InitializeLambdaCapture(
-      Name, Cap.getCaptureType(), Loc);
+
+  // A capture by reference that a use inside a contract assertion made binds
+  // a reference to const.
+  QualType CapT = Cap.getCaptureType();
+  if (CapT->isReferenceType() && isa<DeclRefExpr>(InitExpr) &&
+      Cap.isCapturedAcrossContract() && !Cap.isCopyCapture())
+    CapT = getCapturedAcrossContractReferenceType(CapT);
+
+  InitializedEntity Entity =
+      InitializedEntity::InitializeLambdaCapture(Name, CapT, Loc);
   InitializationKind InitKind =
       InitializationKind::CreateDirect(Loc, Loc, Loc);
   InitializationSequence InitSeq(*this, Entity, InitKind, InitExpr);
@@ -2125,12 +2254,22 @@ bool Sema::DiagnoseUnusedLambdaCapture(SourceRange CaptureRange,
   return true;
 }
 
+QualType Sema::getCapturedAcrossContractReferenceType(QualType T) {
+  return Context.getLValueReferenceType(T.getNonReferenceType().withConst());
+}
+
 /// Create a field within the lambda class or captured statement record for the
 /// given capture.
 FieldDecl *Sema::BuildCaptureField(RecordDecl *RD, const sema::Capture &Capture,
                                    bool IsOpenMP) {
   SourceLocation Loc = Capture.getLocation();
   QualType FieldType = Capture.getCaptureType();
+  if (Capture.isCapturedAcrossContract() && Capture.isVariableCapture() &&
+      FieldType->isReferenceType()) {
+    assert(!FieldType->isRValueReferenceType());
+    FieldType = getCapturedAcrossContractReferenceType(FieldType);
+  }
+
   TypeSourceInfo *TSI = nullptr;
   if (Capture.isVariableCapture()) {
     const VarDecl *Var = nullptr;
@@ -2189,6 +2328,9 @@ FieldDecl *Sema::BuildCaptureField(RecordDecl *RD, const sema::Capture &Capture,
 
   if (Capture.isVLATypeCapture())
     Field->setCapturedVLAType(Capture.getCapturedVLAType());
+
+  if (Capture.isCapturedAcrossContract())
+    Field->setIsConstifiedCapture(true);
 
   return Field;
 }
@@ -2328,8 +2470,13 @@ ExprResult Sema::BuildLambdaExpr(SourceLocation StartLoc,
         assert(From.isVariableCapture() && "unknown kind of capture");
         ValueDecl *Var = From.getVariable();
         LambdaCaptureKind Kind = From.isCopyCapture() ? LCK_ByCopy : LCK_ByRef;
-        return LambdaCapture(From.getLocation(), IsImplicit, Kind, Var,
-                             From.getEllipsisLoc());
+
+        LambdaCapture Cap(From.getLocation(), IsImplicit, Kind, Var,
+                          From.getEllipsisLoc());
+        if (From.isCapturedAcrossContract() && !From.isCopyCapture())
+          Cap.setCapturedAcrossContract(true);
+
+        return Cap;
       }
     }();
 
@@ -2430,6 +2577,9 @@ ExprResult Sema::BuildLambdaExpr(SourceLocation StartLoc,
     }
     maybeAddDeclWithEffects(LSI->CallOperator);
   }
+  // Diagnose lambda captures that occur exclusively within contract statements
+  // within the lambda.
+  CheckLambdaCapturesForContracts(Lambda);
 
   return MaybeBindToTemporary(Lambda);
 }

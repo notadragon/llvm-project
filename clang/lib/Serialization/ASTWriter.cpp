@@ -6507,6 +6507,14 @@ void ASTWriter::AddedStaticLocalNumbers(const Decl *D, unsigned Number) {
   DeclUpdates[D].push_back(
       DeclUpdate(DeclUpdateKind::StaticLocalNumber, Number));
 }
+void ASTWriter::AddedContractSpecifierManglingIndex(const Decl *D,
+                                                    unsigned Index) {
+  if (D->isFromASTFile())
+    return;
+
+  DeclUpdates[D].push_back(
+      DeclUpdate(DeclUpdateKind::ContractSpecifierManglingIndex, Index));
+}
 
 void ASTWriter::AddedAnonymousNamespace(const TranslationUnitDecl *TU,
                                         NamespaceDecl *AnonNamespace) {
@@ -6828,6 +6836,7 @@ void ASTWriter::WriteDeclUpdatesBlocks(ASTContext &Context,
 
       case DeclUpdateKind::ManglingNumber:
       case DeclUpdateKind::StaticLocalNumber:
+      case DeclUpdateKind::ContractSpecifierManglingIndex:
         Record.push_back(Update.getNumber());
         break;
 
@@ -7689,6 +7698,11 @@ void ASTRecordWriter::AddCXXDefinitionData(const CXXRecordDecl *D) {
     Record->push_back(Lambda.NumExplicitCaptures);
     Record->push_back(Lambda.ManglingNumber);
     Record->push_back(D->getDeviceLambdaManglingNumber());
+    // The function contract specifier the lambda is numbered within, plus one;
+    // zero for none.
+    UnsignedOrNone ContractSpecifierIndex =
+        D->getLambdaContractSpecifierIndex();
+    Record->push_back(ContractSpecifierIndex ? *ContractSpecifierIndex + 1 : 0);
     // The lambda context declaration and index within the context are provided
     // separately, so that they can be used for merging.
     AddTypeSourceInfo(Lambda.MethodTyInfo);
@@ -7699,6 +7713,7 @@ void ASTRecordWriter::AddCXXDefinitionData(const CXXRecordDecl *D) {
       BitsPacker CaptureBits;
       CaptureBits.addBit(Capture.isImplicit());
       CaptureBits.addBits(Capture.getCaptureKind(), /*Width=*/3);
+      CaptureBits.addBit(Capture.isCapturedAcrossContract());
       Record->push_back(CaptureBits);
 
       switch (Capture.getCaptureKind()) {

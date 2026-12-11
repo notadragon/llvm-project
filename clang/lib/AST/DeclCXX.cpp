@@ -1853,11 +1853,19 @@ void CXXRecordDecl::setLambdaNumbering(LambdaNumbering Numbering) {
         Numbering.DeviceManglingNumber;
   getLambdaData().IndexInContext = Numbering.IndexInContext;
   getLambdaData().HasKnownInternalLinkage = Numbering.HasKnownInternalLinkage;
+  if (Numbering.ContractSpecifierIndex)
+    getASTContext().setContractSpecifierManglingIndex(
+        this, *Numbering.ContractSpecifierIndex);
 }
 
 unsigned CXXRecordDecl::getDeviceLambdaManglingNumber() const {
   assert(isLambda() && "Not a lambda closure type!");
   return getASTContext().DeviceLambdaManglingNumbers.lookup(this);
+}
+
+UnsignedOrNone CXXRecordDecl::getLambdaContractSpecifierIndex() const {
+  assert(isLambda() && "Not a lambda closure type!");
+  return getASTContext().getContractSpecifierManglingIndex(this);
 }
 
 static CanQualType GetConversionType(ASTContext &Context, NamedDecl *Conv) {

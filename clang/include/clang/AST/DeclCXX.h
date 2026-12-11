@@ -1826,6 +1826,9 @@ public:
     unsigned ManglingNumber = 0;
     unsigned DeviceManglingNumber = 0;
     bool HasKnownInternalLinkage = false;
+    /// For a lambda in a function contract specifier, the specifier's
+    /// position in the function's function-contract-specifier-seq.
+    UnsignedOrNone ContractSpecifierIndex = std::nullopt;
   };
 
   /// Set the mangling numbers for a lambda class.
@@ -1834,8 +1837,14 @@ public:
   // Get the mangling numbers for a lambda class.
   LambdaNumbering getLambdaNumbering() const {
     return {getLambdaIndexInContext(), getLambdaManglingNumber(),
-            getDeviceLambdaManglingNumber(), hasKnownLambdaInternalLinkage()};
+            getDeviceLambdaManglingNumber(), hasKnownLambdaInternalLinkage(),
+            getLambdaContractSpecifierIndex()};
   }
+
+  /// For a lambda in a function contract specifier, the position of the
+  /// specifier in the function's function-contract-specifier-seq, within
+  /// which the lambda is numbered.
+  UnsignedOrNone getLambdaContractSpecifierIndex() const;
 
   /// Retrieve the device side mangling number.
   unsigned getDeviceLambdaManglingNumber() const;

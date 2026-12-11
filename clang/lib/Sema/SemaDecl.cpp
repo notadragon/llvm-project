@@ -5200,6 +5200,7 @@ void Sema::handleTagNumbering(const TagDecl *Tag, Scope *TagScope) {
     Context.setManglingNumber(
         Tag, MCtx->getManglingNumber(
                  Tag, getMSManglingNumber(getLangOpts(), TagScope)));
+    noteContractSpecifierMangling(Tag, ManglingContextDecl);
   }
 }
 
@@ -6098,6 +6099,7 @@ Decl *Sema::BuildAnonymousStructOrUnion(Scope *S, DeclSpec &DS,
             NewVD, MCtx->getManglingNumber(
                        NewVD, getMSManglingNumber(getLangOpts(), S)));
         Context.setStaticLocalNumber(NewVD, MCtx->getStaticLocalNumber(NewVD));
+        noteContractSpecifierMangling(NewVD, ManglingContextDecl);
       }
     }
   }
@@ -8601,6 +8603,7 @@ NamedDecl *Sema::ActOnVariableDeclarator(
           NewVD, MCtx->getManglingNumber(
                      NewVD, getMSManglingNumber(getLangOpts(), S)));
       Context.setStaticLocalNumber(NewVD, MCtx->getStaticLocalNumber(NewVD));
+      noteContractSpecifierMangling(NewVD, ManglingContextDecl);
     }
   }
 
@@ -16619,11 +16622,16 @@ LambdaScopeInfo *Sema::RebuildLambdaScopeInfo(CXXMethodDecl *CallOperator) {
       if (VD->isInitCapture())
         CurrentInstantiationScope->InstantiatedLocal(VD, VD);
       const bool ByRef = C.getCaptureKind() == LCK_ByRef;
-      LSI->addCapture(VD, /*IsBlock*/false, ByRef,
-          /*RefersToEnclosingVariableOrCapture*/true, C.getLocation(),
-          /*EllipsisLoc*/C.isPackExpansion()
-                         ? C.getEllipsisLoc() : SourceLocation(),
-          I->getType(), /*Invalid*/false);
+      QualType IT = I->getType();
+      if (C.isCapturedAcrossContract() && ByRef)
+        IT = getCapturedAcrossContractReferenceType(IT);
+      LSI->addCapture(VD, /*IsBlock*/ false, ByRef,
+                      /*RefersToEnclosingVariableOrCapture*/ true,
+                      C.getLocation(),
+                      /*EllipsisLoc*/ C.isPackExpansion() ? C.getEllipsisLoc()
+                                                          : SourceLocation(),
+                      IT, /*IsAcrossContract*/ C.isCapturedAcrossContract(),
+                      /*Invalid*/ false);
 
     } else if (C.capturesThis()) {
       LSI->addThisCapture(/*Nested*/ false, C.getLocation(), I->getType(),
@@ -19444,6 +19452,12 @@ CreateNewDecl:
 void Sema::ActOnTagStartDefinition(Scope *S, Decl *TagD) {
   AdjustDeclIfTemplate(TagD);
   TagDecl *Tag = cast<TagDecl>(TagD);
+
+  // A local class or enumeration defined in a function contract specifier
+  // records the specifier before its members are: its linkage depends on it.
+  if (getLangOpts().CPlusPlus && Tag->getDeclContext()->isFunctionOrMethod())
+    noteContractSpecifierMangling(
+        Tag, std::get<1>(getCurrentMangleNumberContext(Tag->getDeclContext())));
 
   // Enter the tag context.
   PushDeclContext(S, Tag);

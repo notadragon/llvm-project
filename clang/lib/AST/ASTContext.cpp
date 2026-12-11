@@ -13536,6 +13536,12 @@ static GVALinkage basicGVALinkageForVariable(const ASTContext &Context,
     if (StaticLocalLinkage == GVA_StrongODR ||
         StaticLocalLinkage == GVA_AvailableExternally)
       return GVA_DiscardableODR;
+    // One declared in a function contract specifier of a function that is
+    // not inline: the specifier's contents are treated as an inline
+    // function's body, so it is emitted wherever they are.
+    if (StaticLocalLinkage == GVA_StrongExternal &&
+        Context.getContractSpecifierManglingIndex(VD))
+      return GVA_DiscardableODR;
     return StaticLocalLinkage;
   }
 
@@ -14117,6 +14123,27 @@ ASTContext::getManglingNumberContext(NeedExtraManglingDecl_t, const Decl *D) {
   assert(LangOpts.CPlusPlus); // We don't need mangling numbers for plain C.
   std::unique_ptr<MangleNumberingContext> &MCtx =
       ExtraMangleNumberingContexts[D];
+  if (!MCtx)
+    MCtx = createMangleNumberingContext();
+  return *MCtx;
+}
+
+void ASTContext::setContractSpecifierManglingIndex(const Decl *D,
+                                                   unsigned Index) {
+  ContractSpecifierManglingIndices[D] = Index;
+  // A closure type's is serialized with its lambda numbering.
+  if (const auto *RD = dyn_cast<CXXRecordDecl>(D); RD && RD->isLambda())
+    return;
+  if (Listener)
+    Listener->AddedContractSpecifierManglingIndex(D, Index);
+}
+
+MangleNumberingContext &
+ASTContext::getContractSpecifierManglingNumberContext(const FunctionDecl *FD,
+                                                      unsigned Index) {
+  assert(LangOpts.CPlusPlus); // We don't need mangling numbers for plain C.
+  std::unique_ptr<MangleNumberingContext> &MCtx =
+      ContractSpecifierMangleNumberingContexts[{FD->getCanonicalDecl(), Index}];
   if (!MCtx)
     MCtx = createMangleNumberingContext();
   return *MCtx;

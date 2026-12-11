@@ -128,6 +128,7 @@ public:
                               const RecordDecl *Record) override;
   void AddedManglingNumber(const Decl *D, unsigned) override;
   void AddedStaticLocalNumbers(const Decl *D, unsigned) override;
+  void AddedContractSpecifierManglingIndex(const Decl *D, unsigned) override;
   void AddedAnonymousNamespace(const TranslationUnitDecl *,
                                NamespaceDecl *AnonNamespace) override;
 
@@ -272,6 +273,11 @@ void MultiplexASTMutationListener::AddedStaticLocalNumbers(const Decl *D,
                                                            unsigned Number) {
   for (auto *L : Listeners)
     L->AddedStaticLocalNumbers(D, Number);
+}
+void MultiplexASTMutationListener::AddedContractSpecifierManglingIndex(
+    const Decl *D, unsigned Index) {
+  for (auto *L : Listeners)
+    L->AddedContractSpecifierManglingIndex(D, Index);
 }
 void MultiplexASTMutationListener::AddedAnonymousNamespace(
     const TranslationUnitDecl *TU, NamespaceDecl *AnonNamespace) {

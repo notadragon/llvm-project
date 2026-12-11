@@ -16715,7 +16715,11 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
           }
 
           // Capture the transformed variable.
-          getSema().tryCaptureVariable(CapturedVar, C->getLocation(), Kind);
+          getSema().tryCaptureVariable(
+              CapturedVar, C->getLocation(), Kind, SourceLocation(),
+              C->isCapturedAcrossContract()
+                  ? Sema::CaptureContractContext::AcrossContract
+                  : Sema::CaptureContractContext::Ordinary);
         }
 
         // FIXME: Retain a pack expansion if RetainExpansion is true.
@@ -16740,8 +16744,11 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
       LSI->ContainsUnexpandedParameterPack |= VD->isParameterPack();
 
     // Capture the transformed variable.
-    getSema().tryCaptureVariable(CapturedVar, C->getLocation(), Kind,
-                                 EllipsisLoc);
+    getSema().tryCaptureVariable(
+        CapturedVar, C->getLocation(), Kind, EllipsisLoc,
+        C->isCapturedAcrossContract()
+            ? Sema::CaptureContractContext::AcrossContract
+            : Sema::CaptureContractContext::Ordinary);
   }
   getSema().finishLambdaExplicitCaptures(LSI);
 
@@ -16804,6 +16811,49 @@ TreeTransform<Derived>::TransformLambdaExpr(LambdaExpr *E) {
     }
 
     getSema().handleLambdaNumbering(Class, NewCallOperator, Numbering);
+  }
+
+  // Carry the contracts over to the new call operator, which
+  // CreateLambdaCallOperator builds fresh without them.  This has to happen
+  // after CompleteLambdaCallOperator above, so the
+  // parameters the predicates name have been transformed and registered,
+  // after the lambda is numbered, so the local entities of its contracts (a
+  // local class's member function, instantiated with them) can be mangled and
+  // given linkage, and before the body below, which is where the checks are
+  // emitted from.
+  if (ContractSpecifierDecl *OldCSD = E->getCallOperator()->getContracts()) {
+    SmallVector<ContractStmt *, 4> NewContracts;
+    for (auto [Index, CS] : llvm::enumerate(OldCSD->contracts())) {
+      // The lambda-expressions in each specifier are numbered within it.
+      Sema::ContractSpecifierManglingRAII Mangling(getSema(), NewCallOperator,
+                                                   Index);
+      StmtResult NewCS = getDerived().TransformContractStmt(CS);
+      if (NewCS.isInvalid()) {
+        NewContracts.push_back(getSema().BuildInvalidContractStmt(
+            CS->getContractKind(), CS->getKeywordLoc()));
+        continue;
+      }
+      // A contract the transform discards transforms away (a null statement);
+      // there is simply nothing to carry over for it.  An invalid one stays
+      // invalid.
+      if (auto *CStmt = dyn_cast_or_null<ContractStmt>(NewCS.get())) {
+        if (CS->isInvalid())
+          CStmt->setInvalid();
+        NewContracts.push_back(CStmt);
+      }
+    }
+
+    // When every contract was discarded so, the call operator has none: an
+    // empty specifier sequence is not one, as on the other paths that
+    // instantiate contracts.
+    if (!NewContracts.empty()) {
+      if (ContractSpecifierDecl *NewCSD =
+              getDerived().RebuildContractSpecifierDecl(NewContracts,
+                                                        OldCSD->getLocation()))
+        NewCallOperator->setContracts(NewCSD);
+      else
+        Invalid = true;
+    }
   }
 
   // FIXME: Sema's lambda-building mechanism expects us to push an expression
@@ -16922,7 +16972,12 @@ TreeTransform<Derived>::SkipLambdaBody(LambdaExpr *E, Stmt *S) {
       return StmtError();
 
     // Capture the transformed variable.
-    getSema().tryCaptureVariable(CapturedVar, C->getLocation());
+    getSema().tryCaptureVariable(
+        CapturedVar, C->getLocation(), TryCaptureKind::Implicit,
+        SourceLocation(),
+        C->isCapturedAcrossContract()
+            ? Sema::CaptureContractContext::AcrossContract
+            : Sema::CaptureContractContext::Ordinary);
   }
 
   return S;

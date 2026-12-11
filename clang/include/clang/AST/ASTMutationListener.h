@@ -187,6 +187,16 @@ public:
   /// \param Number The static local number that was added to the Decl
   virtual void AddedStaticLocalNumbers(const Decl *D, unsigned Number) {}
 
+  /// A local entity other than a closure type was found to be declared in a
+  /// function contract specifier, within which it is numbered and mangled.
+  ///
+  /// \param D The local entity
+  ///
+  /// \param Index The specifier's position in the function's
+  /// function-contract-specifier-seq
+  virtual void AddedContractSpecifierManglingIndex(const Decl *D,
+                                                   unsigned Index) {}
+
   /// An anonymous namespace was added the translation unit decl
   ///
   /// \param TU The translation unit decl that got a new anonymous namespace

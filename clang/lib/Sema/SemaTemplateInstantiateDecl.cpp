@@ -2452,6 +2452,10 @@ Decl *TemplateDeclInstantiator::VisitEnumDecl(EnumDecl *D) {
   Enum->setAccess(D->getAccess());
   // Forward the mangling number from the template to the instantiated decl.
   SemaRef.Context.setManglingNumber(Enum, SemaRef.Context.getManglingNumber(D));
+  // And the function contract specifier it is numbered within, if any.
+  if (UnsignedOrNone Index =
+          SemaRef.Context.getContractSpecifierManglingIndex(D))
+    SemaRef.Context.setContractSpecifierManglingIndex(Enum, *Index);
   // See if the old tag was defined along with a declarator.
   // If it did, mark the new tag as being associated with that declarator.
   if (DeclaratorDecl *DD = SemaRef.Context.getDeclaratorForUnnamedTagDecl(D))
@@ -2938,6 +2942,10 @@ Decl *TemplateDeclInstantiator::VisitCXXRecordDecl(CXXRecordDecl *D) {
   // Forward the mangling number from the template to the instantiated decl.
   SemaRef.Context.setManglingNumber(Record,
                                     SemaRef.Context.getManglingNumber(D));
+  // And the function contract specifier it is numbered within, if any.
+  if (UnsignedOrNone Index =
+          SemaRef.Context.getContractSpecifierManglingIndex(D))
+    SemaRef.Context.setContractSpecifierManglingIndex(Record, *Index);
 
   // See if the old tag was defined along with a declarator.
   // If it did, mark the new tag as being associated with that declarator.
@@ -5675,7 +5683,8 @@ void Sema::addInstantiatedLocalVarsToScope(FunctionDecl *Function,
     Scope.InstantiatedLocal(VD, *it);
     LSI->addCapture(cast<VarDecl>(*it), /*isBlock=*/false, /*isByref=*/false,
                     /*isNested=*/false, VD->getLocation(), SourceLocation(),
-                    VD->getType(), /*Invalid=*/false);
+                    VD->getType(), /*AcrossContract=*/false,
+                    /*Invalid=*/false);
   }
 }
 
@@ -6654,6 +6663,9 @@ void Sema::BuildVariableInstantiation(
   // Forward the mangling number from the template to the instantiated decl.
   Context.setManglingNumber(NewVar, Context.getManglingNumber(OldVar));
   Context.setStaticLocalNumber(NewVar, Context.getStaticLocalNumber(OldVar));
+  // And the function contract specifier it is numbered within, if any.
+  if (UnsignedOrNone Index = Context.getContractSpecifierManglingIndex(OldVar))
+    Context.setContractSpecifierManglingIndex(NewVar, *Index);
 
   // Figure out whether to eagerly instantiate the initializer.
   if (InstantiatingVarTemplate || InstantiatingVarTemplatePartialSpec) {

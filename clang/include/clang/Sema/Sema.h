@@ -7482,6 +7482,59 @@ public:
     Sema &S;
   };
 
+  /// The function contract specifier whose lambda-expressions and block
+  /// literals are being numbered: the function and the specifier's position
+  /// in its function-contract-specifier-seq, counted from zero.  Each
+  /// specifier is a numbering context of its own, apart from the function's
+  /// body and its other specifiers; it applies while the current expression
+  /// evaluation context's mangling context declaration is the function.
+  struct ContractSpecifierManglingInfo {
+    const FunctionDecl *Function = nullptr;
+    unsigned Index = 0;
+  };
+  ContractSpecifierManglingInfo ContractSpecifierMangling;
+
+  /// Number the lambda-expressions and block literals that follow in the
+  /// current expression evaluation context -- and in the contexts nested in
+  /// it that reuse its mangling context declaration -- in the function
+  /// contract specifier at position \p Index of \p FD; or, with a null \p FD,
+  /// in no contract specifier (an eager parse that has no function yet).
+  class ContractSpecifierManglingRAII {
+  public:
+    ContractSpecifierManglingRAII(Sema &S, FunctionDecl *FD, unsigned Index);
+    ~ContractSpecifierManglingRAII();
+    ContractSpecifierManglingRAII(const ContractSpecifierManglingRAII &) =
+        delete;
+    ContractSpecifierManglingRAII &
+    operator=(const ContractSpecifierManglingRAII &) = delete;
+
+  private:
+    Sema &S;
+    Decl *SavedManglingContextDecl;
+    ContractSpecifierManglingInfo SavedInfo;
+  };
+
+  /// In an expression evaluation context just pushed for the initializer of
+  /// an init-capture or for a statement expression, keep numbering
+  /// lambda-expressions and local entities in the function contract specifier
+  /// the enclosing context numbers them in, if any: a lambda-expression in a
+  /// capture initializer shares its lambda's context, and what a statement
+  /// expression declares is as much in the specifier as the expression is.
+  void inheritContractSpecifierManglingContext();
+
+  /// Whether the expression evaluation context \p Depth levels out from the
+  /// current one is in the current function contract specifier's numbering
+  /// context: it, or each context out to the specifier's, is the initializer
+  /// of a local variable (declared in a statement expression there).
+  bool reachesContractSpecifierManglingContext(unsigned Depth = 0) const;
+
+  /// Record that the local entity \p D (a closure type, block literal, static
+  /// local variable or local type), just numbered in the context of
+  /// \p ManglingContextDecl, is in the current function contract specifier if
+  /// that is what the context is: it is then mangled in the specifier's scope.
+  void noteContractSpecifierMangling(const Decl *D,
+                                     const Decl *ManglingContextDecl);
+
   // The contract whose condition is the current expression evaluation context.
   // or null if we're not inside a contract.
   const ContractScopeRecord *getCurrentContractEntry() const;
@@ -7629,6 +7682,14 @@ public:
   ExprResult CheckLValueToRValueConversionOperand(Expr *E);
   void CleanupVarDeclMarking();
 
+  /// Whether tryCaptureVariable is rebuilding a capture that a use inside a
+  /// contract assertion made, which is therefore const.
+  enum class CaptureContractContext { Ordinary, AcrossContract };
+
+  /// The type of a capture by reference made across a contract assertion: an
+  /// lvalue reference to the const-qualified type \p T refers to.
+  QualType getCapturedAcrossContractReferenceType(QualType T);
+
   /// Try to capture the given variable.
   ///
   /// \param Var The variable to capture.
@@ -7662,16 +7723,18 @@ public:
   ///
   /// \returns true if an error occurred (i.e., the variable cannot be
   /// captured) and false if the capture succeeded.
-  bool tryCaptureVariable(ValueDecl *Var, SourceLocation Loc,
-                          TryCaptureKind Kind, SourceLocation EllipsisLoc,
-                          bool BuildAndDiagnose, QualType &CaptureType,
-                          QualType &DeclRefType,
-                          const unsigned *const FunctionScopeIndexToStopAt);
+  bool tryCaptureVariable(
+      ValueDecl *Var, SourceLocation Loc, TryCaptureKind Kind,
+      SourceLocation EllipsisLoc, bool BuildAndDiagnose, QualType &CaptureType,
+      QualType &DeclRefType, const unsigned *const FunctionScopeIndexToStopAt,
+      CaptureContractContext CaptureContext = CaptureContractContext::Ordinary);
 
   /// Try to capture the given variable.
-  bool tryCaptureVariable(ValueDecl *Var, SourceLocation Loc,
-                          TryCaptureKind Kind = TryCaptureKind::Implicit,
-                          SourceLocation EllipsisLoc = SourceLocation());
+  bool tryCaptureVariable(
+      ValueDecl *Var, SourceLocation Loc,
+      TryCaptureKind Kind = TryCaptureKind::Implicit,
+      SourceLocation EllipsisLoc = SourceLocation(),
+      CaptureContractContext CaptureContext = CaptureContractContext::Ordinary);
 
   /// Checks if the variable must be captured.
   bool NeedToCaptureVariable(ValueDecl *Var, SourceLocation Loc);

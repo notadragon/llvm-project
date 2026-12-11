@@ -10646,6 +10646,26 @@ TEST_P(ASTImporterContractsTest, AutoResultName) {
   EXPECT_TRUE(RND->getType()->isIntegerType());
 }
 
+// A lambda capture made across a contract keeps that mark.
+TEST_P(ASTImporterContractsTest, LambdaCaptureAcrossContract) {
+  Decl *FromTU =
+      getTuDecl("int foo(int x) __pre([&] { return x > 0; }()) { return x; }",
+                Lang_CXX23);
+  auto *FromLambda = FirstDeclMatcher<CXXRecordDecl>().match(
+      FromTU, cxxRecordDecl(isLambda()));
+  ASSERT_EQ(FromLambda->capture_size(), 1u);
+  ASSERT_TRUE(FromLambda->captures().begin()->isCapturedAcrossContract());
+
+  auto *From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To);
+  auto *ToLambda = FirstDeclMatcher<CXXRecordDecl>().match(
+      To->getTranslationUnitDecl(), cxxRecordDecl(isLambda()));
+  ASSERT_EQ(ToLambda->capture_size(), 1u);
+  EXPECT_TRUE(ToLambda->captures().begin()->isCapturedAcrossContract());
+}
+
 // Ensure we correctly import a sequence's result names, the first of which
 // is the sequence's canonical result name, into the imported function.
 TEST_P(ASTImporterContractsTest, CanonicalResultName) {

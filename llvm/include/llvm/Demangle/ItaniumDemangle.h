@@ -1167,6 +1167,41 @@ struct LocalName : Node {
   }
 };
 
+/// An entity local to a function contract specifier (a precondition or
+/// postcondition assertion) of the enclosing function, within which it is
+/// numbered: Ec [<contract-specifier number>] _ <entity name>
+/// [<discriminator>].
+class ContractScopedName final : public Node {
+  // The specifier number as mangled: empty for the first specifier, n-2 for
+  // the nth.
+  std::string_view Number;
+  const Node *Entity;
+
+public:
+  ContractScopedName(std::string_view Number_, const Node *Entity_)
+      : Node(KContractScopedName), Number(Number_), Entity(Entity_) {}
+
+  template <typename Fn> void match(Fn F) const { F(Number, Entity); }
+
+  std::string_view getBaseName() const override {
+    return Entity->getBaseName();
+  }
+
+  void printLeft(OutputBuffer &OB) const override {
+    unsigned long long Position = 1;
+    if (!Number.empty()) {
+      Position = 0;
+      for (char C : Number)
+        Position = Position * 10 + static_cast<unsigned long long>(C - '0');
+      Position += 2;
+    }
+    OB += "{contract#";
+    OB << Position;
+    OB += "}::";
+    Entity->print(OB);
+  }
+};
+
 class QualifiedName final : public Node {
   // qualifier::name
   const Node *Qualifier;
@@ -3147,6 +3182,25 @@ Node *AbstractManglingParser<Derived, Alloc>::parseLocalName(NameState *State) {
     if (N == nullptr)
       return nullptr;
     return make<LocalName>(Encoding, N);
+  }
+
+  // An entity declared in a function contract specifier (a closure type,
+  // block literal, static local variable or local type):
+  //   Ec [<contract-specifier number>] _ <entity name> [<discriminator>]
+  // (proposed; no operator name has '_' or a digit as its second character).
+  if (look() == 'c' && (look(1) == '_' || std::isdigit(look(1)))) {
+    ++First;
+    std::string_view Number = parseNumber();
+    if (!consumeIf('_'))
+      return nullptr;
+    Node *N = getDerived().parseName(State);
+    if (N == nullptr)
+      return nullptr;
+    First = parse_discriminator(First, Last);
+    Node *Scoped = make<ContractScopedName>(Number, N);
+    if (Scoped == nullptr)
+      return nullptr;
+    return make<LocalName>(Encoding, Scoped);
   }
 
   Node *Entity = getDerived().parseName(State);

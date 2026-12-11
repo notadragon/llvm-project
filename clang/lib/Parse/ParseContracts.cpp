@@ -332,11 +332,24 @@ void Parser::ParseContractSpecifierSequence(Declarator &DeclarationInfo,
   }
   SourceLocation StartLoc = Tok.getLocation();
 
+  // A lambda's contracts are parsed here, in its call operator's context;
+  // the lambda-expressions in them are numbered in their specifier.  Any
+  // other function's are parsed here only when it does not exist yet (an
+  // eager parse, e.g. for code completion), and its lambda-expressions are
+  // not numbered.
+  FunctionDecl *ManglingFunction = nullptr;
+  if (!EnterScope)
+    if (auto *Method = dyn_cast<CXXMethodDecl>(Actions.CurContext);
+        Method && isLambdaCallOperator(Method))
+      ManglingFunction = Method;
+
   SmallVector<ContractStmt *, 4> Contracts;
   while (isFunctionContractKeyword(Tok)) {
     ContractKind CK = *getContractKeyword(Tok);
     DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
+    Sema::ContractSpecifierManglingRAII Mangling(Actions, ManglingFunction,
+                                                 Contracts.size());
     Contracts.push_back(ParseFunctionContractSpecifier(
         CK, KeywordLoc, ReturnTypeResolver,
         EnterScope ? ContractScopeOffset::ParentContext
@@ -639,6 +652,9 @@ void Parser::ParseLexedFunctionContracts(
     ContractKind CK = *getContractKeyword(Tok);
     DiagnoseContractKeywordCompat(Tok, CK);
     SourceLocation KeywordLoc = ConsumeToken();
+    // The lambda-expressions in each specifier are numbered within it.
+    Sema::ContractSpecifierManglingRAII Mangling(Actions, FunctionToPush,
+                                                 Contracts.size());
     Contracts.push_back(
         ParseFunctionContractSpecifier(CK, KeywordLoc, ReturnTypeResolver,
                                        ContractScopeOffset::FunctionContext));

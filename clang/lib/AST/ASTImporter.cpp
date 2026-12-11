@@ -1265,9 +1265,11 @@ Expected<LambdaCapture> ASTNodeImporter::import(const LambdaCapture &From) {
     if (Error Err = importInto(EllipsisLoc, From.getEllipsisLoc()))
       return std::move(Err);
 
-  return LambdaCapture(
-      *LocationOrErr, From.isImplicit(), From.getCaptureKind(), Var,
-      EllipsisLoc);
+  LambdaCapture To(*LocationOrErr, From.isImplicit(), From.getCaptureKind(),
+                   Var, EllipsisLoc);
+  if (From.isCapturedAcrossContract())
+    To.setCapturedAcrossContract(true);
+  return To;
 }
 
 template <typename T>
