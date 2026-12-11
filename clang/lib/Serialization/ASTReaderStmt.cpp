@@ -40,6 +40,7 @@
 #include "clang/AST/UnresolvedSet.h"
 #include "clang/Basic/BuiltinTraits.h"
 #include "clang/Basic/CapturedStmt.h"
+#include "clang/Basic/ContractOptions.h"
 #include "clang/Basic/LLVM.h"
 #include "clang/Basic/LangOptions.h"
 #include "clang/Basic/OpenMPKinds.h"
@@ -510,6 +511,38 @@ void ASTStmtReader::VisitDependentCoawaitExpr(DependentCoawaitExpr *E) {
   E->KeywordLoc = readSourceLocation();
   for (auto &SubExpr: E->SubExprs)
     SubExpr = Record.readSubStmt();
+}
+
+void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
+  VisitStmt(S);
+  // Skip the packed bit field.  ReadStmtFromStream has already unpacked it,
+  // because CreateEmpty needs the sizing bits (the kind, and which optional
+  // trailing objects are present) before the object exists to visit.
+  Record.skipInts(1);
+  unsigned NumAttrs = Record.readInt();
+
+  S->KeywordLoc = Record.readSourceLocation();
+  S->RParenLoc = Record.readSourceLocation();
+  S->setCondition(Record.readExpr());
+  if (S->hasResultName())
+    S->setResultName(cast<DeclStmt>(Record.readStmt()));
+  AttrVec Attrs;
+  Record.readAttributes(Attrs);
+  assert(Attrs.size() == NumAttrs);
+  ((void)NumAttrs);
+  S->copyAttrs(Attrs);
+  if (Record.readInt())
+    S->setInvalid();
+
+  // The recorded predicate text and presumed location.
+  if (Record.readInt()) {
+    std::string Text = Record.readString();
+    std::string File = Record.readString();
+    unsigned Line = Record.readInt();
+    unsigned Column = Record.readInt();
+    S->setRecordedSource(Record.getContext().backupStr(Text),
+                         Record.getContext().backupStr(File), Line, Column);
+  }
 }
 
 void ASTStmtReader::VisitCapturedStmt(CapturedStmt *S) {
@@ -4627,6 +4660,21 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
     case EXPR_DEPENDENT_COAWAIT:
       S = new (Context) DependentCoawaitExpr(Empty);
       break;
+
+    case STMT_CXX_CONTRACT: {
+      // The bits ASTStmtWriter::VisitContractStmt packs, in its order.
+      BitsUnpacker ContractBits(Record[ASTStmtReader::NumStmtFields]);
+      ContractKind CK = static_cast<ContractKind>(
+          ContractBits.getNextBits(NumContractKindBits));
+      ContractStmtShape Shape;
+      Shape.HasResultName = ContractBits.getNextBit();
+      bool PredicateCanThrow = ContractBits.getNextBit();
+      Shape.NumAttrs = Record[ASTStmtReader::NumStmtFields + 1];
+
+      S = ContractStmt::CreateEmpty(Context, CK, Shape);
+      cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      break;
+    }
 
     case EXPR_CONCEPT_SPECIALIZATION: {
       S = new (Context) ConceptSpecializationExpr(Empty);

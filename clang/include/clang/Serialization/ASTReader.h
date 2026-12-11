@@ -635,6 +635,11 @@ private:
   /// return type by iterating the redecls in other modules.
   llvm::SmallVector<FunctionDecl *, 4> PendingUndeducedFunctionDecls;
 
+  /// Function declarations with contracts read since the last check that
+  /// have earlier declarations, whose contracts Sema compares with the first
+  /// declaration's once deserialization finishes.
+  llvm::SmallVector<FunctionDecl *, 4> PendingMergedContractChecks;
+
   /// Declarations that have been imported and have typedef names for
   /// linkage purposes.
   llvm::DenseMap<std::pair<DeclContext *, IdentifierInfo *>, NamedDecl *>

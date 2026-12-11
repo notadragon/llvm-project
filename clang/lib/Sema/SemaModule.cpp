@@ -1134,6 +1134,8 @@ public:
   bool checkExposure(const Stmt *S, bool Diag);
   bool checkExposure(const FunctionDecl *D, bool Diag);
   bool checkExposure(const NamedDecl *D, bool Diag);
+  bool checkContractExposure(const ContractSpecifierDecl *Contracts,
+                             bool Diag);
   void checkExposureInContext(const DeclContext *DC);
   bool isExposureCandidate(const NamedDecl *D);
 
@@ -1366,6 +1368,13 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
   bool IsImplicitInstantiation =
       FD->getTemplateSpecializationKind() == TSK_ImplicitInstantiation;
 
+  // [basic.link]p14 ignores only the function-body of a non-inline function,
+  // and a function-contract-specifier is not part of it, so the contract
+  // assertions are checked for every function.
+  if (const ContractSpecifierDecl *Contracts = FD->getContracts())
+    IsExposure |=
+        checkContractExposure(Contracts, Diag && !FD->isDependentContext());
+
   // [basic.link]p14:
   //      A declaration is an exposure if it either names a TU-local entity
   //      (defined below), ignoring:
@@ -1381,6 +1390,19 @@ bool ExposureChecker::checkExposure(const FunctionDecl *FD, bool Diag) {
   if (IsExposure)
     ExposureSet.insert(FD);
 
+  return IsExposure;
+}
+
+bool ExposureChecker::checkContractExposure(
+    const ContractSpecifierDecl *Contracts, bool Diag) {
+  // The contents of a function contract specifier are treated as those of an
+  // inline function's body, whether or not the function is inline: a closure
+  // type there is numbered within the specifier and takes the function's
+  // linkage, so it is not TU-local and a lambda-expression is no exposure by
+  // itself.  An internal-linkage entity named there is.
+  bool IsExposure = false;
+  for (const ContractStmt *CS : Contracts->contracts())
+    IsExposure |= checkExposure(CS, Diag);
   return IsExposure;
 }
 

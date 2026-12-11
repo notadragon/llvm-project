@@ -501,6 +501,59 @@ void ASTStmtWriter::VisitDependentCoawaitExpr(DependentCoawaitExpr *E) {
   Code = serialization::EXPR_DEPENDENT_COAWAIT;
 }
 
+void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
+  VisitStmt(S);
+
+  // The bits ASTReader::ReadStmtFromStream unpacks before it creates the
+  // statement, in its order.
+  CurrentPackingBits.updateBits();
+  CurrentPackingBits.addBits(S->ContractStmtBits.ContractKind,
+                             /*BitsWidth=*/NumContractKindBits);
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
+  CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  Record.push_back(S->getAttrs().size());
+
+  Record.AddSourceLocation(S->getKeywordLoc());
+  Record.AddSourceLocation(S->getRParenLoc());
+  Record.AddStmt(S->getCond());
+  if (S->hasResultName())
+    Record.AddStmt(S->getContractResultBindingDeclStmt());
+  Record.AddAttributes(S->getAttrs());
+  Record.push_back(S->isInvalid());
+
+  // The predicate's text and the assertion's presumed location, which the
+  // violation report carries: an importer generating code for the
+  // assertion takes them from here, not from a source file it may not have.
+  StringRef File;
+  unsigned Line = 0, Column = 0;
+  std::string Text;
+  const ASTContext &Ctx = Record.getASTContext();
+  if (S->hasRecordedSource()) {
+    File = S->getRecordedFile();
+    Line = S->getRecordedLine();
+    Column = S->getRecordedColumn();
+    Text = S->getRecordedSourceText().str();
+  } else if (SourceLocation Loc = S->getBeginLoc(); Loc.isValid()) {
+    const SourceManager &SM = Ctx.getSourceManager();
+    PresumedLoc PLoc = SM.getPresumedLoc(SM.getExpansionRange(Loc).getEnd());
+    if (PLoc.isValid()) {
+      File = PLoc.getFilename();
+      Line = PLoc.getLine();
+      Column = PLoc.getColumn();
+      Text = S->getSourceText(Ctx);
+    }
+  }
+  Record.push_back(!File.empty());
+  if (!File.empty()) {
+    Record.AddString(Text);
+    Record.AddString(File);
+    Record.push_back(Line);
+    Record.push_back(Column);
+  }
+
+  Code = serialization::STMT_CXX_CONTRACT;
+}
+
 static void
 addConstraintSatisfaction(ASTRecordWriter &Record,
                           const ASTConstraintSatisfaction &Satisfaction) {

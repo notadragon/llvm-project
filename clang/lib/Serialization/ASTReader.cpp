@@ -11556,6 +11556,15 @@ void ASTReader::FinishedDeserializing() {
       ReadTimeRegion.reset();
 
       diagnoseOdrViolations();
+
+      // Contracts of declarations merged across module files.
+      while (!PendingMergedContractChecks.empty()) {
+        auto Checks = std::move(PendingMergedContractChecks);
+        PendingMergedContractChecks.clear();
+        if (SemaObj)
+          for (FunctionDecl *FD : Checks)
+            SemaObj->CheckMergedFunctionContracts(FD);
+      }
     }
 
     // We are not in recursive loading, so it's safe to pass the "interesting"
