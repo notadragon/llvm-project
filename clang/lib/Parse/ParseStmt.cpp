@@ -346,6 +346,15 @@ Retry:
   case tok::kw__Defer: // C defer TS: defer-statement
     return ParseDeferStatement(TrailingElseLoc);
 
+  case tok::kw_contract_assert: // C++26 contract-assert-statement
+    // An attribute-specifier-seq before the keyword appertains to the
+    // statement, as before any statement ([stmt.pre]); the caller attaches it.
+    // The assertion's own attributes go after the keyword.
+    ProhibitAttributes(GNUAttrs);
+    SemiError = "contract_assert";
+    Res = ParseContractAssertStatement();
+    break;
+
   case tok::kw_asm: {
     for (const ParsedAttr &AL : CXX11Attrs)
       // Could be relaxed if asm-related regular keyword attributes are
@@ -1014,7 +1023,7 @@ StmtResult Parser::ParseCompoundStatement(bool isStmtExpr,
                                 StmtExprHasResult);
 }
 
-StmtResult Parser::ParseCompoundStatement(bool isStmtExpr, unsigned ScopeFlags,
+StmtResult Parser::ParseCompoundStatement(bool isStmtExpr, uint64_t ScopeFlags,
                                           bool *StmtExprHasResult) {
   assert(Tok.is(tok::l_brace) && "Not a compound stmt!");
 
@@ -1729,7 +1738,7 @@ Parser::ParseSwitchStatement(SourceLocation *TrailingElseLoc,
   // while, for, and switch statements are local to the if, while, for, or
   // switch statement (including the controlled statement).
   //
-  unsigned ScopeFlags = Scope::SwitchScope;
+  uint64_t ScopeFlags = Scope::SwitchScope;
   if (C99orCXX)
     ScopeFlags |= Scope::DeclScope | Scope::ControlScope;
   ParseScope SwitchScope(this, ScopeFlags);

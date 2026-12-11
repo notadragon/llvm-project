@@ -908,6 +908,11 @@ public:
   ArrayRef<Decl *> getTraversalScope() const { return TraversalScope; }
   void setTraversalScope(const std::vector<Decl *> &);
 
+  /// The location of the first contract assertion of the translation unit.
+  /// Contracts are parsed and their predicates checked, then discarded, so
+  /// code generation rejects a translation unit that has any.
+  SourceLocation FirstDiscardedContractLoc;
+
   /// Forwards to get node parents from the ParentMapContext. New callers should
   /// use ParentMapContext::getParents() directly.
   template <typename NodeT> DynTypedNodeList getParents(const NodeT &Node);

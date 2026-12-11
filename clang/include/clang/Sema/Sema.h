@@ -128,6 +128,12 @@ class CXXBasePaths;
 class CXXFieldCollector;
 class CodeCompleteConsumer;
 enum class ComparisonCategoryType : unsigned char;
+class ContractResultBindingDecl;
+class ContractSpecifierDecl;
+class ContractStmt;
+/// The parts of a contract assertion beyond its kind and predicate that an
+/// extension of the base facility adds; the base facility adds none.
+struct ContractStmtParts {};
 class ConstraintSatisfaction;
 class DarwinSDKInfo;
 class DeclGroupRef;
@@ -3389,6 +3395,61 @@ public:
   /// Check that the expression co_await promise.final_suspend() shall not be
   /// potentially-throwing.
   bool checkFinalSuspendNoThrow(const Stmt *FinalSuspend);
+
+  ///@}
+
+  //
+  //
+  // -------------------------------------------------------------------------
+  //
+  //
+
+  /// \name C++ Contracts
+  /// Implementations are in SemaContract.cpp
+  ///@{
+
+  // Contract assertions are parsed and their predicates checked, but nothing
+  // is built from them yet: a contract is neither attached to its function
+  // nor evaluated.  So the entry points that would build a contract
+  // assertion or a function-contract-specifier-seq return null.
+
+public:
+  /// The statement for a contract_assert, or nothing for a precondition or
+  /// postcondition.
+  StmtResult ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
+                                 Expr *Cond, ContractResultBindingDecl *RND,
+                                 ParsedAttributes &Attrs,
+                                 ContractStmtParts Parts = {});
+
+  /// Declare the result name \p II of a postcondition in scope \p S, so that
+  /// its predicate can name it.
+  VarDecl *ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
+                                     SourceLocation IDLoc, IdentifierInfo *II,
+                                     unsigned FunctionScopeDepth);
+
+  /// Check the predicate \p Cond of a contract assertion: contextually
+  /// converted to bool, as a condition is.
+  ExprResult ActOnContractAssertCondition(Expr *Cond);
+
+  ContractSpecifierDecl *
+  ActOnFinishContractSpecifierSequence(ArrayRef<ContractStmt *> ContractStmts,
+                                       SourceLocation Loc);
+
+  ContractStmt *BuildInvalidContractStmt(ContractKind CK,
+                                         SourceLocation KeywordLoc);
+
+  /// Build the condition of a contract assertion whose predicate could not
+  /// be built, spanning \p Begin to \p End.
+  Expr *BuildInvalidContractCondition(SourceLocation Begin,
+                                      SourceLocation End);
+
+  void ActOnLateParsedFunctionContracts(FunctionDecl *FD, bool IsDefinition);
+
+  /// Entered while the predicate of a contract assertion is parsed.
+  struct ContractScopeRAII {
+    ContractScopeRAII(Sema &S, ContractKind CK, ContractScopeOffset Offset,
+                      SourceLocation ContractLoc) {}
+  };
 
   ///@}
 
