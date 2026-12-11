@@ -10628,6 +10628,24 @@ TEST_P(ASTImporterContractsTest, ImportDeclarationWithContracts) {
   ASSERT_TRUE(To->hasContracts());
 }
 
+// Test that a non-template function with an placeholder return type has its
+// return type and contracts rebuilt prior to export (because we can't/don't
+// export that representation).
+TEST_P(ASTImporterContractsTest, AutoResultName) {
+  Decl *FromTU = getTuDecl("auto foo(const int x) __post(r : r) { return x; }",
+                           Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+  ContractSpecifierDecl *CSD = To->getContracts();
+  ASSERT_TRUE(CSD->hasCanonicalResultName());
+  EXPECT_FALSE(CSD->hasInventedPlaceholderTypes());
+  const ContractResultBindingDecl *RND = CSD->getCanonicalResultName();
+  EXPECT_TRUE(RND->getType()->isIntegerType());
+}
+
 // Ensure we correctly import a sequence's result names, the first of which
 // is the sequence's canonical result name, into the imported function.
 TEST_P(ASTImporterContractsTest, CanonicalResultName) {

@@ -145,6 +145,61 @@ static QualType getContractViolationType(Sema &S, SourceLocation Loc) {
   return !T.isNull() && T->getAsCXXRecordDecl() ? T : QualType();
 }
 
+std::optional<ExprResult> Sema::BuildImplicitMemberExprInContract(
+    const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
+    const TemplateArgumentListInfo *TemplateArgs) {
+  // [over.call.func]/3.1 and [expr.prim.id.general]: an unqualified reference
+  // to a non-static member -- which forms an implied 'this' access here -- is
+  // ill-formed in a constructor precondition or a destructor postcondition,
+  // because no object is within its lifetime at that point.  Only a
+  // potentially evaluated reference is: the paragraph's own example has
+  // `C() pre(sizeof(b) > 0);  // OK, b is not potentially evaluated`.
+  if (isUnevaluatedContext())
+    return std::nullopt;
+  const ContractScopeRecord *CSR = getCurrentContractEntry();
+  const DeclContext *FnDC = getFunctionLevelDeclContext();
+  // Where the reference is, as the diagnostic's %select: a constructor's
+  // precondition (0), a destructor's postcondition (1); -1 where the rule
+  // does not apply.
+  unsigned DiagID = diag::err_contract_member_access_without_object;
+  int Where = -1;
+  if (CSR && CSR->Kind == ContractKind::Pre &&
+      isa_and_nonnull<CXXConstructorDecl>(FnDC))
+    Where = 0;
+  else if (CSR && CSR->Kind == ContractKind::Post &&
+           isa_and_nonnull<CXXDestructorDecl>(FnDC))
+    Where = 1;
+  if (Where < 0)
+    return std::nullopt;
+  // A call is ill-formed only if overload resolution selects a
+  // non-static member function ([over.call.func]/3).  For an overload set
+  // that also has a static member, build the reference as in a static
+  // member function, where resolution diagnoses a non-static selection.
+  bool HasStatic = llvm::any_of(R, [](const NamedDecl *D) {
+    const auto *MD = dyn_cast<CXXMethodDecl>(D->getUnderlyingDecl());
+    if (const auto *FTD =
+            dyn_cast<FunctionTemplateDecl>(D->getUnderlyingDecl()))
+      MD = dyn_cast<CXXMethodDecl>(FTD->getTemplatedDecl());
+    return MD && MD->isStatic();
+  });
+  if (HasStatic) {
+    if (TemplateArgs || TemplateKWLoc.isValid())
+      return BuildTemplateIdExpr(SS, TemplateKWLoc, R,
+                                 /*RequiresADL=*/false, TemplateArgs);
+    return BuildDeclarationNameExpr(SS, R, /*NeedsADL=*/false,
+                                    /*AcceptInvalidDecl=*/false);
+  }
+  Diag(R.getNameLoc(), DiagID) << R.getLookupName() << Where;
+  // Recover a data member as an erroneous expression of its type, so the
+  // expression around it keeps its type: a lambda in the predicate that
+  // returns it then deduces the right return type, instead of void and a
+  // second error where the predicate is converted to bool.
+  if (const auto *FD = R.getAsSingle<FieldDecl>())
+    return CreateRecoveryExpr(R.getNameLoc(), R.getNameLoc(), {},
+                              FD->getType().getNonReferenceType());
+  return ExprResult(ExprError());
+}
+
 bool Sema::isReplaceableContractViolationHandler(const FunctionDecl *FD) {
   if (!getLangOpts().Contracts || !getLangOpts().CPlusPlus)
     return false;
@@ -417,6 +472,182 @@ Sema::ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType RetType,
 }
 
 using ContractScopeRecord = Sema::ContractScopeRecord;
+
+namespace {
+struct ScopeEntry {
+  const DeclContext *Ctx = nullptr;
+  const FunctionScopeInfo *FSI = nullptr;
+  const ContractScopeRecord *CSR = nullptr;
+
+  ScopeEntry(const DeclContext *DC, const FunctionScopeInfo *FSI,
+             const ContractScopeRecord *CSR)
+      : Ctx(DC), FSI(FSI), CSR(CSR) {}
+};
+} // namespace
+
+/// The context a use in \p DC is judged from.  A requires-expression's body
+/// is a DeclContext of its own but pushes no function scope, so a use inside
+/// one (in a predicate, as `pre(!requires { ++x; })') is judged from the
+/// enclosing context; judged from the body it matches no contract scope, and
+/// the use is taken to be outside every contract.
+static const DeclContext *walkStartContext(const DeclContext *DC) {
+  while (DC && isa<RequiresExprBodyDecl>(DC))
+    DC = DC->getParent();
+  return DC;
+}
+
+namespace {
+struct ScopeWalker {
+  explicit ScopeWalker(const Sema &S)
+      : S(S), CurCtx(walkStartContext(S.CurContext)),
+        FunctionScopes(S.FunctionScopes),
+        FunctionScopeIndex(FunctionScopes.size()) {
+    assert(CurCtx && "the walk starts in a context");
+  }
+
+  ScopeWalker(ScopeWalker const &) = delete;
+  ScopeWalker &operator=(ScopeWalker const &) = delete;
+
+  FunctionScopeInfo *nextFuncScope() {
+    --FunctionScopeIndex;
+    assert(FunctionScopeIndex < FunctionScopes.size() &&
+           "more contexts than function scopes");
+    return FunctionScopes[FunctionScopeIndex];
+  }
+
+  SmallVector<ScopeEntry> doIt() {
+    while (CurCtx) {
+      auto *FSI = nextFuncScope();
+      assert(FSI && "every function scope is live");
+      const ContractScopeRecord *CSR = nullptr;
+      if (FSI->ContractScopeIndex != unsigned(-1)) {
+        CSR = &S.ContractScopeStack[FSI->ContractScopeIndex];
+        assert(CSR->FunctionScopeAtPush == FSI &&
+               "a contract scope belongs to the function scope that pushed it");
+      }
+      Scopes.emplace_back(CurCtx, FSI, CSR);
+
+      // We must be in a function declaration
+      if (!CurCtx->isFunctionOrMethod()) {
+        break;
+      }
+
+      CurCtx =
+          getLambdaAwareParentOfDeclContext(const_cast<DeclContext *>(CurCtx));
+      if (!CurCtx || !CurCtx->isFunctionOrMethod())
+        break;
+      if (Scopes.size() == FunctionScopes.size())
+        break;
+    }
+
+    // The walk stops early at a class: a use in a local class's member
+    // function, at any depth of lambdas and contracts, sees nothing of the
+    // enclosing functions' scopes.
+    const bool StoppedAtClass = CurCtx && CurCtx->isRecord();
+    assert((Scopes.size() <= FunctionScopes.size() &&
+            Scopes.size() >= S.getFunctionScopes().size()) ||
+           (Scopes.size() < FunctionScopes.size() && StoppedAtClass));
+    assert(Scopes.size() >= S.getContractScopes().size() || StoppedAtClass);
+    std::reverse(Scopes.begin(), Scopes.end());
+    return Scopes;
+  }
+
+  const Sema &S;
+  const DeclContext *CurCtx;
+
+  SmallVector<FunctionScopeInfo *, 4> FunctionScopes;
+  unsigned FunctionScopeIndex;
+
+  SmallVector<ScopeEntry> Scopes;
+};
+} // namespace
+
+static SmallVector<ScopeEntry> getScopeEntries(const Sema &S) {
+  ScopeWalker Walker(S);
+  return Walker.doIt();
+}
+
+static SmallVector<ScopeEntry>
+getInterveningScopeEntries(const Sema &S, const ValueDecl *Var) {
+  // A local variable or parameter, or a result name, which a lambda in a
+  // postcondition captures as it would a parameter.
+  ValueDecl *VD = const_cast<ValueDecl *>(Var);
+  if (auto *V = dyn_cast<VarDecl>(VD)) {
+    if (!V->isLocalVarDeclOrParm())
+      return {};
+    VD = V->getCanonicalDecl();
+  } else if (!isa<ContractResultBindingDecl>(VD)) {
+    return {};
+  }
+  [[maybe_unused]] ValueDecl *OldVD = const_cast<ValueDecl *>(Var);
+
+  SmallVector<ScopeEntry> Result = getScopeEntries(S);
+  if (Result.empty())
+    return Result;
+
+  const DeclContext *VarCtx = VD->getDeclContext();
+  assert(VarCtx && VarCtx->isFunctionOrMethod() &&
+         "a local variable belongs to a function");
+
+  // A use from a local class's member function does not reach the variable's
+  // scope at all (the walk stops at the class).  Such a use is ill-formed,
+  // and diagnosed when the capture is attempted; nothing intervenes.
+  if (std::none_of(Result.begin(), Result.end(),
+                   [&](ScopeEntry Ent) { return Ent.Ctx->Equals(VarCtx); }))
+    return {};
+
+  ArrayRef ScopeEntries = Result;
+
+  while (!ScopeEntries.empty() && !VarCtx->Equals(ScopeEntries.front().Ctx)) {
+    ScopeEntries = ScopeEntries.drop_front(1);
+  }
+
+  std::optional<unsigned> LastCopyCaptureIdx;
+  unsigned Idx = 0;
+  for (auto Pos = ScopeEntries.begin(); Pos != ScopeEntries.end();
+       ++Pos, ++Idx) {
+
+    assert(VarCtx->Encloses(Pos->Ctx) &&
+           "the walk visits contexts inside the variable's");
+    auto *CSI = dyn_cast<CapturingScopeInfo>(Pos->FSI);
+    if (!CSI)
+      continue;
+    // A capture is recorded against the canonical declaration.
+    assert((OldVD == VD || !CSI->isCaptured(OldVD)) &&
+           "a capture is recorded against the canonical declaration");
+    if (CSI->isCaptured(VD)) {
+      Capture C = CSI->getCapture(VD);
+      if (C.isCopyCapture()) {
+        LastCopyCaptureIdx = Idx;
+      }
+    } else if (Idx != 0 &&
+               CSI->ImpCaptureStyle == CapturingScopeInfo::ImpCap_LambdaByval) {
+      // An implicit capture under a [=] default is a copy, although it is not
+      // yet recorded when this is asked.  (Not in the variable's own scope,
+      // where it is a local and nothing captures it.)
+      LastCopyCaptureIdx = Idx;
+    }
+  }
+  // The innermost copy names the lambda's own member, which is declared
+  // outside every contract scope that lambda opened: keep its entry, whose
+  // contract scope, if any, encloses this use (a contract assertion in the
+  // body of a mutable `[=]` lambda whose predicate's lambda captures the copy
+  // by reference).  Only the scopes outside the copy stop counting.
+  if (LastCopyCaptureIdx) {
+    ScopeEntries = ScopeEntries.drop_front(LastCopyCaptureIdx.value());
+  }
+  return SmallVector<ScopeEntry>(ScopeEntries.begin(), ScopeEntries.end());
+}
+
+static const ContractScopeRecord *
+getInterveningContractEntry(const Sema &S, const ValueDecl *VD) {
+  auto Entries = getInterveningScopeEntries(S, VD);
+  for (auto &Ent : Entries) {
+    if (Ent.CSR)
+      return Ent.CSR;
+  }
+  return nullptr;
+}
 
 /// Whether \p FD is the pattern of a member template of a class template
 /// specialization that has been explicitly specialized.  The member template
@@ -805,6 +1036,528 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
   return true;
 }
 
+/// The name to give FD's parameter \p Idx in a diagnostic.  The declaration
+/// whose parameters a check sees -- a definition, or an instantiation from
+/// one -- may leave the parameter unnamed, where the declaration whose
+/// postcondition names it does not: then take the name from another
+/// declaration of FD, or of the template it was instantiated from
+/// (rather than printing "(null)" in the diagnostic).
+static const IdentifierInfo *getParamNameForDiag(const FunctionDecl *FD,
+                                                 unsigned Idx) {
+  auto NameIn = [&](const FunctionDecl *D) -> const IdentifierInfo * {
+    for (const FunctionDecl *R : D->redecls())
+      if (R->getNumParams() == FD->getNumParams())
+        if (const IdentifierInfo *II = R->getParamDecl(Idx)->getIdentifier())
+          return II;
+    return nullptr;
+  };
+  if (const IdentifierInfo *II = FD->getParamDecl(Idx)->getIdentifier())
+    return II;
+  if (const IdentifierInfo *II = NameIn(FD))
+    return II;
+  if (const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern())
+    if (const IdentifierInfo *II = NameIn(Pattern))
+      return II;
+  if (const FunctionTemplateDecl *FTD = FD->getPrimaryTemplate())
+    return NameIn(FTD->getTemplatedDecl());
+  return nullptr;
+}
+
+/// Is USAGE an odr-use of one of FD's own non-reference parameters?  That is
+/// what makes [dcl.contract.func]'s const requirement apply at all (and what
+/// [dcl.fct.def.coroutine] forbids in a coroutine's postcondition), and it is
+/// a separate question from whether any particular declaration's parameter
+/// satisfies it.
+static bool isOwnValueParmOdrUse(const FunctionDecl *FD, const ParmVarDecl *PVD,
+                                 const DeclRefExpr *Usage) {
+  if (PVD->getFunctionScopeIndex() >= FD->getNumParams() ||
+      FD->getParamDecl(PVD->getFunctionScopeIndex()) != PVD)
+    return false;
+  // [dcl.contract.func] p2900r8 --
+  //   If a  postcondition  odr-uses ([basic.def.odr]) a non-reference
+  //   parameter...
+  return !PVD->getType()->isReferenceType() && !Usage->isNonOdrUse();
+}
+
+// The odr-uses of a function's parameters in its postconditions
+// ([dcl.contract.func]).
+namespace {
+template <class T> struct ValueRAII {
+  ValueRAII(T &XDest, T const &Value, bool Enter = true) : Dest(&XDest) {
+    if (Enter)
+      push(Value);
+  }
+
+  ~ValueRAII() { pop(); }
+
+  ValueRAII(ValueRAII const &) = delete;
+  ValueRAII &operator=(ValueRAII const &) = delete;
+
+  void push(T const &Value) {
+    assert(!Entered && "a ValueRAII sets its value once");
+    OldValue = *Dest;
+    *Dest = Value;
+    Entered = true;
+  }
+
+  void pop() {
+    if (Entered)
+      *Dest = OldValue;
+    Entered = false;
+  }
+
+private:
+  bool Entered = false;
+  T *Dest;
+  T OldValue;
+};
+
+template <class T> ValueRAII(T &, T const &) -> ValueRAII<T>;
+
+/// A visitor of a postcondition that does not visit the potential results of
+/// a discarded-value expression in it, which are not odr-used: the visitors
+/// that look for the odr-uses of a function's parameters there derive from
+/// it.
+template <typename Derived>
+struct PostconditionOdrUseVisitor : RecursiveASTVisitor<Derived> {
+  using super = RecursiveASTVisitor<Derived>;
+
+  Derived &derived() { return *static_cast<Derived *>(this); }
+
+  // [expr.context]: the left operand of a comma is a discarded-value
+  // expression, and the lvalue-to-rvalue conversion is applied to one only
+  // when it is a volatile glvalue.  So by [basic.def.odr]/5 a parameter that
+  // is among its POTENTIAL RESULTS is not odr-used, and
+  // [dcl.contract.func]/7 does not reach it:
+  // `void f (bool b) post ((b, true)) {}`.
+  bool TraverseBinaryOperator(BinaryOperator *E) {
+    if (E->getOpcode() != BO_Comma)
+      return super::TraverseBinaryOperator(E);
+    if (!TraverseDiscardedValue(E->getLHS()))
+      return false;
+    return derived().TraverseStmt(E->getRHS());
+  }
+
+  // Traverse E as a discarded-value expression.  Its potential results
+  // ([basic.def.odr]/2) are exempt; everything else in it is traversed
+  // normally, because a subexpression that is not a potential result -- an
+  // argument to a call, the condition of a ?: -- is evaluated and odr-uses
+  // whatever it names.  So `(f (b), true)` still diagnoses `b`.
+  //
+  // The AST already draws this line where the wording does: in `(b, true)`
+  // the operand is a bare lvalue DeclRefExpr, while in `(true, b)` the
+  // LValueToRValue conversion wraps the whole comma -- so the potential
+  // result there IS converted, and stays an odr-use.
+  bool TraverseDiscardedValue(Expr *E) {
+    if (!E)
+      return true;
+
+    Expr *S = E->IgnoreParens();
+
+    // A cast to void makes its operand a discarded-value expression
+    // ([expr.static.cast]).
+    if (auto *CE = dyn_cast<CastExpr>(S))
+      if (CE->getCastKind() == CK_ToVoid)
+        return TraverseDiscardedValue(CE->getSubExpr());
+
+    if (auto *BO = dyn_cast<BinaryOperator>(S))
+      if (BO->getOpcode() == BO_Comma) {
+        // `(a, b)` discarded: b supplies the potential results, and a is
+        // itself a discarded-value expression.  `(x, y, true)` parses as
+        // `((x, y), true)`, so this has to recurse.
+        if (!TraverseDiscardedValue(BO->getLHS()))
+          return false;
+        return TraverseDiscardedValue(BO->getRHS());
+      }
+
+    if (auto *CO = dyn_cast<ConditionalOperator>(S)) {
+      // The condition is evaluated for its value; the arms supply the
+      // potential results.
+      if (!derived().TraverseStmt(CO->getCond()))
+        return false;
+      if (!TraverseDiscardedValue(CO->getTrueExpr()))
+        return false;
+      return TraverseDiscardedValue(CO->getFalseExpr());
+    }
+
+    // A class member access naming a non-static data member has the
+    // potential results of its object expression ([basic.def.odr]/2), so
+    // `(s.m, true)` does not odr-use `s` either.  A `->` operand is a prvalue,
+    // which is evaluated, and a volatile member is loaded: the lvalue-to-
+    // rvalue conversion wraps it, as it wraps a volatile parameter, so neither
+    // reaches here.
+    if (auto *ME = dyn_cast<MemberExpr>(S))
+      if (!ME->isArrow() && isa<FieldDecl>(ME->getMemberDecl()))
+        return TraverseDiscardedValue(ME->getBase());
+
+    // A potential result naming a parameter: exempt, and nothing below it
+    // needs visiting.
+    if (isa<DeclRefExpr>(S))
+      return true;
+
+    return derived().TraverseStmt(E);
+  }
+};
+
+/// Finds, in the postcondition predicates of a function, the odr-uses of its
+/// non-reference parameters that [dcl.contract.func]/7 requires to be const.
+struct ParamReferenceChecker
+    : PostconditionOdrUseVisitor<ParamReferenceChecker> {
+  using super = PostconditionOdrUseVisitor<ParamReferenceChecker>;
+
+private:
+  Sema &Actions;
+  const FunctionDecl *FD;
+
+public:
+  ContractStmt *CurrentContract = nullptr;
+  ContractSpecifierDecl *CSD = nullptr;
+
+public:
+  /// \p CSD is \p FD's own specifier, or that of the declaration that
+  /// introduces the contracts \p FD omits, whose parameters stand for \p FD's.
+  ParamReferenceChecker(Sema &S, const FunctionDecl *FD,
+                        ContractSpecifierDecl *CSD)
+      : Actions(S), FD(FD), CSD(CSD) {
+    assert(CSD && "only functions with contracts are checked");
+  }
+
+  bool TraverseContractStmt(ContractStmt *CS) {
+    ValueRAII<ContractStmt *> SetCurrent(CurrentContract, CS,
+                                         CurrentContract == nullptr);
+    if (CS->getCond())
+      TraverseStmt(CS->getCond());
+    return true;
+  }
+
+  bool TraversePackIndexingExpr(PackIndexingExpr *E) {
+    if (!super::TraversePackIndexingExpr(E))
+      return false;
+    // A pack-indexing expression (args...[i]) odr-uses only the *selected*
+    // element.  That element lives among the trailing substituted expressions,
+    // not among children() -- which the base visitor traverses and which hold
+    // only the dependent pack pattern and the index.  Traverse the selected
+    // element so its parameter reference reaches VisitDeclRefExpr and is
+    // checked.  In an uninstantiated template the index is not yet known (there
+    // is no selected element); the dependent parameter is diagnosed once the
+    // pack-indexing expression is substituted at instantiation.
+    if (E->isFullySubstituted())
+      return TraverseStmt(E->getSelectedExpr());
+    return true;
+  }
+
+  enum DiagSelector {
+    DS_None = -1,
+    DS_Array = 0,
+    DS_Function = 1,
+    DS_NotConst = 2
+  };
+
+  /// Which requirement, if any, the non-dependent PVD violates, given that a
+  /// postcondition odr-uses it (isOwnValueParmOdrUse).
+  DiagSelector classifyDiagnosableParmVar(const ParmVarDecl *PVD) const {
+    QualType PVDType = PVD->getOriginalType();
+
+    // that parameter shall not have an array type...
+    if (PVDType->isArrayType() || PVDType->isArrayParameterType())
+      return DS_Array;
+
+    // or function type...
+    if (PVDType->isFunctionType())
+      return DS_Function;
+
+    // ...and that parameter shall be declared const
+    if (!PVDType.isConstQualified())
+      return DS_NotConst;
+
+    return DS_None;
+  }
+
+  bool VisitDeclRefExpr(DeclRefExpr *E) {
+    assert(CurrentContract && "No current contract to use in diagnostics?");
+
+    // [dcl.contract.func] p2900r8 --
+    //   If a  postcondition  odr-uses ([basic.def.odr]) a non-reference
+    //   parameter, ... that parameter shall be declared const and shall not
+    //   have array or function type. [ Note: This requirement applies even to
+    //   declarations that do not specify the postcondition-specifier.]
+    auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
+    if (PVD)
+      PVD = const_cast<ParmVarDecl *>(FD->getCorrespondingParam(PVD));
+    if (!PVD || PVD->getType()->isDependentType() || DiagnosedDecls.count(PVD))
+      return true;
+
+    // Record it whether or not THIS declaration's parameter is const: the rule
+    // reaches the corresponding parameter on every declaration, and the one
+    // that violates it may have been merged away.
+    if (!isOwnValueParmOdrUse(FD, PVD, E))
+      return true;
+    OdrUsedParms.try_emplace(PVD->getFunctionScopeIndex(), E->getLocation());
+
+    if (DiagSelector DiagSelect = classifyDiagnosableParmVar(PVD);
+        DiagSelect != DS_None) {
+      DiagnosedDecls.insert(PVD);
+      // Another declaration's contracts are not invalid for this one's
+      // parameter.
+      if (CSD->getDeclContext() == FD)
+        CSD->setInvalidDecl(true);
+
+      Actions.Diag(E->getLocation(),
+                   diag::err_contract_postcondition_parameter_type_invalid)
+          << getParamNameForDiag(FD, PVD->getFunctionScopeIndex())
+          << DiagSelect
+          << CurrentContract->getSourceRange();
+      Actions.Diag(PVD->getTypeSpecStartLoc(), diag::note_parameter_type)
+          << (DiagSelect == DS_NotConst ? PVD->getType()
+                                        : PVD->getOriginalType())
+          << PVD->getSourceRange();
+    }
+
+    return true;
+  }
+
+  /// Index -> location of the first odr-use, for each of FD's own
+  /// non-reference parameters a postcondition odr-uses.
+  llvm::MapVector<unsigned, SourceLocation> OdrUsedParms;
+
+private:
+  DenseSet<ParmVarDecl *> DiagnosedDecls;
+};
+
+} // namespace
+
+/// [dcl.contract.func]: a parameter a postcondition odr-uses must have const
+/// type on that declaration "and the corresponding parameter on all
+/// declarations of f".  A declaration that violates it may no longer exist by
+/// the time the question can be answered: redeclarations are merged, one set
+/// of parameters survives, and with a DEPENDENT parameter type there is
+/// nothing to judge until the template arguments are known.  So consult the
+/// other declarations of the pattern here, substituting each one's written
+/// parameter type with this specialization's arguments.
+///
+/// Substituting is what makes this correct rather than approximate.  The
+/// declarations may disagree about writing `const` and still both be const
+/// after substitution -- `f<const int>` for `T a` and `T const a` -- so
+/// comparing the written qualifiers would reject a well-formed program.
+static void diagnoseRedeclParamConst(
+    Sema &S, FunctionDecl *FD,
+    const llvm::MapVector<unsigned, SourceLocation> &Used) {
+  if (Used.empty())
+    return;
+
+  // Only an instantiation can have lost a declaration this way: every
+  // declaration of a non-template function is checked when it is written
+  // (Sema::CheckPostconditionParamsOnRedecl).  The declarations to consult are
+  // those of the function template, or of the member function of a class
+  // template that this specializes, with the matching template arguments.
+  SmallVector<const FunctionDecl *, 4> Patterns;
+  std::optional<MultiLevelTemplateArgumentList> TemplateArgs;
+  FunctionTemplateDecl *FTD = FD->getPrimaryTemplate();
+  if (FTD && FD->getTemplateSpecializationArgs()) {
+    // redecls() on a RedeclarableTemplateDecl yields the base type.
+    for (auto *RD : FTD->redecls())
+      Patterns.push_back(cast<FunctionTemplateDecl>(RD)->getTemplatedDecl());
+    // Exactly one level, holding this function template's own arguments.
+    // The pattern belongs to an already-instantiated enclosing class if
+    // there is one, so its template parameters are at depth 0 either way;
+    // adding the class's arguments as an outer level made `U` in
+    // Foo<int>::bar<const int> resolve to the class's `int` and rejected a
+    // well-formed program.
+    TemplateArgs.emplace(FTD, FD->getTemplateSpecializationArgs()->asArray(),
+                         /*Final=*/true);
+  } else if (FunctionDecl *Member = FD->getInstantiatedFromMemberFunction()) {
+    for (const FunctionDecl *RD : Member->redecls())
+      Patterns.push_back(RD);
+    TemplateArgs = S.getTemplateInstantiationArgs(FD);
+  } else {
+    return;
+  }
+
+  for (const auto &[Idx, UseLoc] : Used) {
+    // Already ill-formed on its own account and diagnosed there; saying it
+    // twice for one parameter helps nobody.  This exists for the case where
+    // the surviving parameter looks fine and another declaration did not.
+    if (!FD->getParamDecl(Idx)->getType().isConstQualified())
+      continue;
+
+    for (const FunctionDecl *Pattern : Patterns) {
+
+      // A pack breaks the index correspondence this relies on: one written
+      // parameter becomes N in the instantiation, so Idx does not name the
+      // same parameter on both sides.  Packs are covered where they are
+      // expanded, not here.
+      if (Pattern->getNumParams() != FD->getNumParams())
+        continue;
+      if (Idx >= Pattern->getNumParams())
+        continue;
+
+      const ParmVarDecl *P = Pattern->getParamDecl(Idx);
+      if (P->isParameterPack())
+        continue;
+
+      QualType T = P->getType();
+      if (T->isReferenceType() || T->containsUnexpandedParameterPack())
+        continue;
+
+      if (T->isDependentType()) {
+        Sema::InstantiatingTemplate Inst(S, UseLoc, FD);
+        if (Inst.isInvalid())
+          return;
+        Sema::SFINAETrap Trap(S);
+        QualType Subst =
+            S.SubstType(T, *TemplateArgs, P->getLocation(), P->getDeclName());
+        if (Subst.isNull() || Trap.hasErrorOccurred())
+          continue;
+        // Still dependent means this declaration's parameter type mentions
+        // something these arguments do not supply; there is nothing to judge.
+        if (Subst->isDependentType())
+          continue;
+        T = Subst;
+      }
+
+      if (T.isConstQualified())
+        continue;
+
+      S.Diag(UseLoc, diag::err_contract_postcondition_parameter_type_invalid)
+          << getParamNameForDiag(FD, Idx) << ParamReferenceChecker::DS_NotConst;
+      S.Diag(P->getTypeSpecStartLoc(), diag::note_parameter_type)
+          << T << P->getSourceRange();
+      FD->getContracts()->setInvalidDecl(true);
+      FD->setInvalidDecl(true);
+      break;
+    }
+  }
+}
+
+static void diagnoseParamTypes(Sema &S, FunctionDecl *FD,
+                               ContractSpecifierDecl *CSD) {
+
+  // Diagnose postconditions that odr-use a non-reference parameter of
+  // non-const, array, or function type ([dcl.contract.func]).  The checker
+  // emits the diagnostics as it traverses each postcondition predicate.
+  ParamReferenceChecker Checker(S, FD, CSD);
+  for (auto *CS : CSD->postconditions())
+    Checker.TraverseContractStmt(CS);
+
+  diagnoseRedeclParamConst(S, FD, Checker.OdrUsedParms);
+}
+
+// The parameters a redeclaration's postconditions odr-use.
+namespace {
+/// Collects the parameters of a function -- by index, with the first odr-use
+/// and the parameter it names -- that its postconditions odr-use:
+/// non-reference parameters of the function itself, not of a lambda in a
+/// predicate.
+class PostconditionParamUseCollector
+    : public PostconditionOdrUseVisitor<PostconditionParamUseCollector> {
+public:
+  struct Use {
+    SourceLocation Loc;
+    const ParmVarDecl *Parm;
+  };
+  llvm::MapVector<unsigned, Use> Used;
+
+  bool VisitDeclRefExpr(DeclRefExpr *E) {
+    const auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
+    if (!PVD || E->isNonOdrUse() || PVD->getFunctionScopeDepth() != 0 ||
+        PVD->getType()->isReferenceType() ||
+        !isa_and_present<FunctionDecl>(PVD->getDeclContext()))
+      return true;
+    Used.insert({PVD->getFunctionScopeIndex(), {E->getExprLoc(), PVD}});
+    return true;
+  }
+};
+} // namespace
+
+void Sema::CheckPostconditionParamsOnRedecl(FunctionDecl *OldDecl,
+                                            FunctionDecl *NewDecl) {
+  // The contracts in effect, not OldDecl's own: a redeclaration that omits
+  // them carries none, and the rule binds every declaration after the one
+  // that introduced them, however many come between.
+  ContractSpecifierDecl *CSD = OldDecl->getContractsInEffect();
+  if (!CSD || CSD->isInvalidDecl())
+    return;
+  PostconditionParamUseCollector Collector;
+  for (ContractStmt *CS : CSD->postconditions())
+    Collector.TraverseStmt(CS);
+
+  for (const auto &[Idx, Use] : Collector.Used) {
+    if (Idx >= NewDecl->getNumParams())
+      continue;
+    const ParmVarDecl *P = NewDecl->getParamDecl(Idx);
+    QualType T = P->getType();
+    // A dependent type is judged on instantiation (diagnoseRedeclParamConst),
+    // and a pack does not correspond by index.
+    if (T->isDependentType() || T->isReferenceType() || P->isParameterPack() ||
+        T.isConstQualified())
+      continue;
+    // The redeclaration may leave the parameter unnamed; then name it as the
+    // postcondition does.
+    const IdentifierInfo *Name =
+        P->getIdentifier() ? P->getIdentifier() : Use.Parm->getIdentifier();
+    Diag(P->getTypeSpecStartLoc(),
+         diag::err_contract_postcondition_parameter_type_invalid)
+        << Name << ParamReferenceChecker::DS_NotConst;
+    Diag(Use.Loc, diag::note_contract_postcondition_parameter_use);
+  }
+}
+
+// The parameters a coroutine's postconditions odr-use.
+namespace {
+/// Finds an odr-use of a non-reference parameter of FD in a postcondition.
+class CoroutineParamUseFinder
+    : public PostconditionOdrUseVisitor<CoroutineParamUseFinder> {
+  const FunctionDecl *FD;
+
+public:
+  llvm::SmallVector<const ParmVarDecl *, 4> Found;
+
+  explicit CoroutineParamUseFinder(const FunctionDecl *FD) : FD(FD) {}
+
+  bool VisitDeclRefExpr(DeclRefExpr *E) {
+    // A reference parameter is fine: [dcl.fct.def.coroutine]/5 binds its copy
+    // to the same object.
+    const auto *PVD = dyn_cast_if_present<ParmVarDecl>(E->getDecl());
+    if (!PVD || !isOwnValueParmOdrUse(FD, PVD, E))
+      return true;
+    if (!llvm::is_contained(Found, PVD))
+      Found.push_back(PVD);
+    return true;
+  }
+};
+} // namespace
+
+void Sema::diagnoseCoroutinePostconditionParams(FunctionDecl *FD) {
+  const ContractSpecifierDecl *CSD = FD->getContractsInEffect();
+  if (!CSD)
+    return;
+
+  // [dcl.contract.func] requires a non-reference parameter odr-used in a
+  // postcondition to be const, and [dcl.fct.def.coroutine]/5 makes the
+  // coroutine's copy of such a parameter direct-initialized from an xvalue of
+  // the UNQUALIFIED type -- which cannot be formed from a const parameter.
+  // The two cannot both be satisfied, and [dcl.fct.def.coroutine] says so
+  // directly: "An odr-use of a non-reference parameter in a postcondition
+  // assertion of a coroutine is ill-formed."
+  //
+  // So the non-const spelling is rejected by the const rule and the const
+  // spelling by this one; there is no third.  A precondition is unaffected,
+  // being outside the const rule.
+  // The predicates name the parameters of the declaration that owns them,
+  // which a definition omitting the contracts is not; diagnose this one's.
+  CoroutineParamUseFinder Finder(FD->getContractsOwner());
+  for (auto *CS : CSD->postconditions())
+    Finder.TraverseStmt(CS);
+
+  for (const ParmVarDecl *OwnerPVD : Finder.Found) {
+    const ParmVarDecl *PVD = FD->getCorrespondingParam(OwnerPVD);
+    Diag(PVD->getLocation(), diag::err_contract_coroutine_postcondition_param)
+        << getParamNameForDiag(FD, PVD->getFunctionScopeIndex());
+    Diag(PVD->getLocation(), diag::note_contract_coroutine_postcondition_param);
+    FD->setInvalidDecl();
+  }
+}
+
 void Sema::DiagnoseContractOnDeletedOrDefaulted(FunctionDecl *FD) {
   if (!FD->hasContracts())
     return;
@@ -849,6 +1602,116 @@ void Sema::CheckFunctionContracts(FunctionDecl *FD, bool IsDefinition,
     return;
   }
 
+  // [dcl.contract.func]: the parameters the postconditions odr-use.
+  diagnoseParamTypes(*this, FD, FD->getContracts());
+}
+
+bool Sema::holdsPatternContractSpecifier(const FunctionDecl *Instantiation,
+                                         const FunctionDecl *Pattern) {
+  const ContractSpecifierDecl *CSD = Instantiation->getContracts();
+  if (!CSD)
+    return false;
+  for (const FunctionDecl *RD : Pattern->redecls())
+    if (RD->getContracts() == CSD)
+      return true;
+  return false;
+}
+
+void Sema::InstantiateContractSpecifier(
+    SourceLocation PointOfInstantiation, FunctionDecl *Instantiation,
+    const FunctionDecl *Pattern,
+    const MultiLevelTemplateArgumentList &TemplateArgs) {
+
+  // The pattern's contracts may be those of another declaration of the
+  // template, which the pattern (its definition, say) omits.  Their
+  // predicates name that declaration's parameters, which the enclosing
+  // LocalInstantiationScope maps as it maps Pattern's: it keys a parameter by
+  // the corresponding one of the first declaration.
+  ContractSpecifierDecl *PatternCSD = Pattern->getContractsInEffect();
+  if (!PatternCSD)
+    return;
+
+  // Idempotent: at class-template instantiation the member is given a
+  // pattern's own (dependent) contract specifier as a placeholder
+  // (VisitCXXMethodDecl).  Once we have replaced it with a substituted
+  // specifier, the instantiation carries a ContractSpecifierDecl that belongs
+  // to no redeclaration chain, so there is nothing more to do.  This lets the
+  // contracts be instantiated on-demand at the point of an odr-use (see
+  // InstantiateVirtualFunctionContractsOnUse) without being re-substituted
+  // when the function's definition is later instantiated.
+  //
+  // Ask the whole chain, not just PatternCSD: for a member declared in-class
+  // and defined out-of-line repeating the contracts, the placeholder comes
+  // from the declaration while PatternCSD is the definition's own, so
+  // comparing against PatternCSD alone reads the placeholder as
+  // already-substituted and leaves the instantiation holding a predicate that
+  // references the *pattern's* parameters -- which CodeGen then trips over.
+  if (Instantiation->getContracts() &&
+      !holdsPatternContractSpecifier(Instantiation, Pattern))
+    return;
+
+  auto *Method = const_cast<CXXMethodDecl *>(
+      dyn_cast_if_present<CXXMethodDecl>(Instantiation));
+
+  Sema::ContextRAII SavedContext(*this, Instantiation);
+  // A function's preconditions and postconditions are not its function-body
+  // ([dcl.contract.func]), so an immediate invocation in them never makes the
+  // function immediate-escalating ([expr.const]): one that is not a constant
+  // expression is ill-formed, in a specialization as in a non-template
+  // function.
+  llvm::SaveAndRestore NotEscalating(
+      currentEvaluationContext().InImmediateEscalatingFunctionContext, false);
+  Sema::CXXThisScopeRAII ThisScope(
+      SemaRef, Method ? Method->getParent() : nullptr,
+      Method ? Method->getMethodQualifiers().withConst() : Qualifiers{},
+      Method != nullptr);
+
+  LocalInstantiationScope Scope(*this, true);
+
+  // If the substitution discards every contract (SetTransformedContracts),
+  // the instantiation's contracts are cleared rather than left alone.  Leaving
+  // them would leave the instantiation pointing at the pattern's dependent
+  // contract specifier (the placeholder installed at class-template
+  // instantiation), so downstream consumers would emit the pattern's
+  // discarded contract and reference the pattern's parameters (crashing in
+  // CodeGen).  A null specifier makes hasContracts() false, so no check is
+  // emitted; the on-use re-entry guard also treats a null specifier as
+  // "already resolved".
+  if (!SetTransformedContracts(
+          Instantiation, PatternCSD->contracts(), PatternCSD->getLocation(),
+          [&](ContractStmt *CS) { return SubstStmt(CS, TemplateArgs); }))
+    return;
+
+  if (!Instantiation->isDependentContext())
+    CheckFunctionContracts(Instantiation, /*IsDefinition=*/false,
+                           /*IsInstantiation=*/true);
+}
+
+ContractSpecifierDecl *Sema::SetTransformedContracts(
+    FunctionDecl *FD, ArrayRef<ContractStmt *> Contracts, SourceLocation Loc,
+    llvm::function_ref<StmtResult(ContractStmt *)> Transform) {
+  SmallVector<ContractStmt *> NewContracts;
+  for (auto [Index, CS] : llvm::enumerate(Contracts)) {
+    StmtResult NewStmt = Transform(CS);
+    if (NewStmt.isInvalid())
+      NewContracts.push_back(
+          BuildInvalidContractStmt(CS->getContractKind(), CS->getKeywordLoc()));
+    // dyn_cast, not ActionResult::getAs, which is a static_cast: a contract
+    // the transform discards comes back as a NullStmt and must be dropped,
+    // not stored as a bogus ContractStmt.
+    else if (auto *NewCS = dyn_cast_if_present<ContractStmt>(NewStmt.get()))
+      NewContracts.push_back(NewCS);
+  }
+
+  // Every contract discarded is not an error: the function simply has no
+  // contracts, and a specifier has at least one.
+  if (NewContracts.empty()) {
+    FD->setContracts(nullptr);
+    return nullptr;
+  }
+  auto *CSD = ContractSpecifierDecl::Create(Context, FD, Loc, NewContracts);
+  FD->setContracts(CSD);
+  return CSD;
 }
 
 /// ActOnFinishContractSpecifierSequence - This is called after a
@@ -890,6 +1753,8 @@ void Sema::ActOnLateParsedFunctionContracts(FunctionDecl *FD,
     return;
   }
   ActOnContractsOnFinishFunctionDecl(FD, IsDefinition);
+  if (!IsDefinition && Prev && !FD->isInvalidDecl())
+    CheckPostconditionParamsOnRedecl(Prev, FD);
 }
 
 /// A definition that omits its function's contracts does not name its own
@@ -986,6 +1851,7 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
            "the contracts in effect are those of the introducing declaration");
     if (IsDefinition && !FD->isTemplateInstantiation() &&
         !FD->isInvalidDecl()) {
+      diagnoseParamTypes(*this, FD, First->getContracts());
       markParamsNamedInContractsReferenced(First, FD);
     }
     return;
@@ -1023,6 +1889,360 @@ void Sema::ActOnContractsOnFinishFunctionDecl(FunctionDecl *D,
   }
 }
 
+// Rebuilding contracts once a placeholder return type is deduced.
+namespace {
+
+/// Rebuilds a contract specifier once the return type it names as a
+/// placeholder is deduced (RebuildContractsWithPlaceholderReturnType);
+/// AlwaysRebuild forces a fresh copy of every node rather than reusing
+/// unchanged ones.
+struct RebuildFunctionContracts
+    : public TreeTransform<RebuildFunctionContracts> {
+  bool IsAlwaysRebuild = false;
+  bool AlwaysRebuild() const { return IsAlwaysRebuild; }
+  /// A lambda's copy replaces it, and keeps the number it was given when the
+  /// predicate was parsed.
+  bool ReplacingOriginal() const { return true; }
+
+  RebuildFunctionContracts(Sema &S, bool Rebuild = false)
+      : TreeTransform<RebuildFunctionContracts>(S), IsAlwaysRebuild(Rebuild) {}
+
+  /// The function whose own local variables the predicates may declare -- in
+  /// a GNU statement expression, which only a lambda's contract can contain
+  /// -- and whose predicates' lambdas may declare theirs.  Null when no such
+  /// variable can occur.
+  const DeclContext *LocalsOf = nullptr;
+
+  /// A lambda in a predicate naming a result name of placeholder type was
+  /// made dependent (Sema::ActOnLambdaExpressionAfterIntroducer); its copy,
+  /// built with the deduced type, is dependent only if its context makes it
+  /// so.
+  CXXRecordDecl::LambdaDependencyKind
+  ComputeLambdaDependency(LambdaScopeInfo *LSI) {
+    return CXXRecordDecl::LDK_Unknown;
+  }
+
+  /// A local variable declared in a predicate gets a copy whose type and
+  /// initializer are rebuilt with the rest of it.  The default keeps the
+  /// original declaration, whose initializer may name a result name of the
+  /// placeholder type this rebuild exists to replace, and that type would
+  /// then reach code generation undeduced.  A local of a lambda in the
+  /// predicate gets one in the copy of the lambda's call operator, being
+  /// built now; kept, it would be a variable of the original lambda, which
+  /// the copy could name only by capturing it.
+  Decl *TransformDefinition(SourceLocation Loc, Decl *D) {
+    auto *OldVar = dyn_cast<VarDecl>(D);
+    if (!LocalsOf || !OldVar || !OldVar->hasLocalStorage() ||
+        isa<ParmVarDecl, DecompositionDecl>(OldVar))
+      return TreeTransform::TransformDefinition(Loc, D);
+    DeclContext *NewDC = OldVar->getDeclContext();
+    if (NewDC != LocalsOf) {
+      if (!isLambdaCallOperator(NewDC) || !LocalsOf->Encloses(NewDC) ||
+          !isLambdaCallOperator(SemaRef.CurContext))
+        return TreeTransform::TransformDefinition(Loc, D);
+      NewDC = SemaRef.CurContext;
+    }
+
+    TypeSourceInfo *TSI =
+        getDerived().TransformType(OldVar->getTypeSourceInfo());
+    if (!TSI)
+      return nullptr;
+    auto *NewVar = VarDecl::Create(
+        SemaRef.Context, NewDC, OldVar->getInnerLocStart(),
+        OldVar->getLocation(), OldVar->getIdentifier(), TSI->getType(), TSI,
+        OldVar->getStorageClass());
+    NewVar->setConstexpr(OldVar->isConstexpr());
+    NewDC->addHiddenDecl(NewVar);
+    transformedLocalDecl(OldVar, {NewVar});
+
+    if (Expr *OldInit = OldVar->getInit()) {
+      ExprResult Init = getDerived().TransformInitializer(
+          OldInit, OldVar->getInitStyle() == VarDecl::CallInit);
+      if (Init.isInvalid())
+        NewVar->setInvalidDecl();
+      else
+        SemaRef.AddInitializerToDecl(NewVar, Init.get(),
+                                     OldVar->isDirectInit());
+    } else {
+      SemaRef.ActOnUninitializedDecl(NewVar);
+    }
+    return NewVar;
+  }
+};
+
+} // namespace
+
+DeclResult Sema::RebuildContractsWithPlaceholderReturnType(FunctionDecl *FD) {
+
+  ContractSpecifierDecl *CSD = FD->getContracts();
+  assert(CSD && CSD->hasInventedPlaceholderTypes() &&
+         "Cannot rebuild contracts without placeholders");
+  if (FD->isInvalidDecl()) {
+    CSD->setInvalidDecl(true);
+    return DeclResult(/*IsInvalid*/ true);
+  }
+
+  RebuildFunctionContracts Rebuilder(*this, true);
+  Rebuilder.LocalsOf = FD;
+  // Not the function-body: no immediate escalation (as in
+  // InstantiateContractSpecifier).
+  llvm::SaveAndRestore NotEscalating(
+      currentEvaluationContext().InImmediateEscalatingFunctionContext, false);
+
+  QualType Replacement;
+  auto CheckFunctionReturnType = [&](SourceLocation Loc) -> bool {
+    if (!Replacement.isNull())
+      return false;
+
+    if (FD->getReturnType()->isUndeducedType()) {
+      assert(!FD->isInvalidDecl() &&
+             "an invalid function has no undeduced return type to wait for");
+      assert(!CSD->isInvalidDecl() &&
+             "an invalid specifier has no placeholder to rebuild");
+      // DeduceReturnType emits its own diagnostic on failure.
+      if (DeduceReturnType(FD, Loc, true))
+        return true;
+    }
+    assert(!FD->getReturnType()->isUndeducedType() &&
+           "the return type is deduced by now");
+    Replacement = FD->getReturnType();
+    return false;
+  };
+
+  SmallVector<
+      std::pair<ContractResultBindingDecl *, ContractResultBindingDecl *>>
+      Transformed;
+
+  for (auto *RND : FD->getContracts()->result_names()) {
+    if (Replacement.isNull()) {
+      if (CheckFunctionReturnType(RND->getLocation())) {
+        FD->setInvalidDecl(true);
+        return DeclResult(/*IsInvalid*/ true);
+      }
+    }
+    assert(!Replacement.isNull() && "every placeholder has a replacement");
+    auto *NewRND = ActOnResultNameDeclarator(
+        ContractKind::Post, nullptr, Replacement, RND->getLocation(),
+        RND->getIdentifier(), RND->getFunctionScopeDepth());
+    Transformed.emplace_back(RND, NewRND);
+  }
+
+  for (auto [K, V] : Transformed)
+    Rebuilder.transformedLocalDecl(K, {V});
+
+  ContractSpecifierDecl *NewCSD = SetTransformedContracts(
+      FD, FD->contracts(), FD->getContracts()->getLocation(),
+      [&](ContractStmt *CS) { return Rebuilder.TransformContractStmt(CS); });
+  if (!NewCSD)
+    return DeclResult(/*IsInvalid*/ false);
+  if (NewCSD->isInvalidDecl())
+    FD->setInvalidDecl();
+  return NewCSD;
+}
+
+/// Once a definition's body is complete, a placeholder return type its
+/// contracts name (a result name's type) is deduced, so the contracts are
+/// rebuilt with the deduced type (RebuildContractsWithPlaceholderReturnType).
+void Sema::ActOnContractsOnFinishFunctionBody(FunctionDecl *Def) {
+  assert(Def && "the function has a definition");
+  // If we had a deduced return type on a non-template function, we can now
+  // attempt to deduce the return type and rebuild the contracts with the
+  // deduced return type.
+  if (Def->hasContracts() &&
+      Def->getContracts()->hasInventedPlaceholderTypes()) {
+    assert((Def->isThisDeclarationADefinition() ||
+            Def->isTemplateInstantiation()) &&
+           "Wrong declaration passed?");
+
+    DeclResult Res = RebuildContractsWithPlaceholderReturnType(Def);
+    if (Res.isInvalid()) {
+      Def->setInvalidDecl(true);
+      return;
+    }
+    // Null when the rebuild discarded every contract (SetTransformedContracts);
+    // it has already cleared the specifier.
+    if (auto *NewCSD = dyn_cast_if_present<ContractSpecifierDecl>(Res.get())) {
+      Def->setContracts(NewCSD);
+      if (NewCSD->isInvalidDecl())
+        Def->setInvalidDecl(true);
+    }
+  }
+}
+
+bool Sema::isUsageAcrossContract(const ValueDecl *VD) {
+  // There's no contract scope anywhere above us.
+  if (!getCurrentContractEntry())
+    return false;
+
+  // Fast Path: We're in an immediate contract assertion expression evaluation
+  // context.
+  if (isDirectlyInContractPredicate())
+    return true;
+
+  // A variable that needs no capture to be named is visible everywhere, so
+  // there is nothing to walk: if a contract scope is current at all, naming it
+  // here is a use from inside a predicate.  That covers both a variable that
+  // is not local to a function AND a local one with static or thread storage
+  // duration.
+  //
+  // The intervening-scope walk below exists to decide the case those exclude:
+  // a variable an intervening lambda may have COPY-CAPTURED, where which
+  // object is named depends on the captures in between.  A local static is
+  // never captured, so putting it through that walk would ask a question with
+  // no answer: it would be constified when named directly in a predicate (the
+  // fast path above) and not when named from inside a lambda there.
+  //
+  // The non-local half must answer true as well: P2900R9 constifies every
+  // variable, not only those with automatic storage duration, so
+  // namespace-scope variables, thread_locals and static data members named in
+  // a predicate are across the contract too.
+  if (const auto *Var = dyn_cast<VarDecl>(VD))
+    if (!Var->isLocalVarDeclOrParm() ||
+        Var->getStorageDuration() == SD_Static ||
+        Var->getStorageDuration() == SD_Thread)
+      return true;
+  // Nor is a template parameter captured.
+  if (isa<NonTypeTemplateParmDecl>(VD))
+    return true;
+
+  // Nothing has pushed a function scope, so there is no scope stack to walk
+  // and nothing can lie between this use and the contract.  A contract scope
+  // is current -- checked at the top -- so the use is inside a predicate.
+  //
+  // A function's contracts are late-parsed (ParseContracts.cpp, CES_Function),
+  // which pushes a FunctionScopeInfo, so this is only a contract parsed where
+  // it appears on a declarator that declares no function, which is diagnosed
+  // and discarded.
+  //
+  // Reaching here at all requires an unevaluated operand in the predicate: the
+  // isDirectlyInContractPredicate() fast path above answers every use that is
+  // directly in the predicate.  A requires-expression is the case that gets
+  // this far, and without this guard it walks off the bottom of the scope
+  // stack and fails ScopeWalker::nextFuncScope's assertion.
+  if (FunctionScopes.empty())
+    return true;
+
+  assert(VD && "only a declaration is asked about");
+  return getInterveningContractEntry(*this, VD) != nullptr;
+}
+
+/// [expr.prim.id.unqual]/3+d
+/// Within the predicate of a contract assertion C, an id-expression naming a
+/// variable declared outside of C of object type T -- or of type "reference to
+/// T", or a structured binding whose variable is declared outside of C -- has
+/// type const T.  There is no storage-duration restriction: P2900R9 removed
+/// one ("Made implicit const in contract predicates apply to all variables,
+/// rather than just those with automatic storage duration"), and the
+/// paragraph's own example opens with a namespace-scope `int n` and
+/// `pre(++n) // error: attempting to modify const lvalue`.
+ContractConstification Sema::getContractConstification(const ValueDecl *VD) {
+  assert(VD && "only a declaration is asked about");
+  const ContractScopeRecord *CSR = getCurrentContractEntry();
+
+  // Only constify entities that are declared *outside* the contract predicate
+  // and referenced across the contract boundary.  An entity declared *inside*
+  // the predicate itself (e.g. a local of a lambda that appears in the
+  // predicate) is not constified.
+  //
+  // ContextAtPush is the DeclContext active when the contract scope was
+  // entered: the enclosing namespace/class for a function pre/post (parsed at
+  // declarator stage), or the function itself for a body-level
+  // contract_assert.  A predicate-local entity is one whose DeclContext is
+  // *strictly* enclosed by ContextAtPush.  A parameter, result name, or local
+  // of the contracted function has a DeclContext that is equal to (or
+  // encloses) ContextAtPush, and must be constified -- so we must not treat the
+  // equal case as "declared inside the predicate" (DeclContext::Encloses is
+  // reflexive, hence the explicit !Equals).
+  //
+  // The enclosure test is only a proxy for "declared inside the predicate",
+  // and it is the wrong proxy for a variable that is not local to a function:
+  // a static data member's DeclContext is its CLASS, which the enclosing
+  // namespace strictly encloses, so `void f() pre(++H::s)` read as though
+  // `H::s` had been declared inside the predicate.  Nothing declared inside a
+  // predicate is a non-local variable -- what can be declared there are the
+  // parameters and locals of lambdas within it -- so exempt those from the
+  // proxy entirely.  This also covers [expr.prim.id.qual]/5+a, which P2900
+  // adds alongside the unqualified rule in the same words.
+  if (!CSR)
+    return CC_None;
+  const auto *AsVar = dyn_cast<VarDecl>(VD);
+  const bool NonLocalVar = AsVar && !AsVar->isLocalVarDeclOrParm();
+  if (!NonLocalVar && CSR->ContextAtPush->Encloses(VD->getDeclContext()) &&
+      !CSR->ContextAtPush->Equals(VD->getDeclContext()))
+    return CC_None;
+
+  // A local variable declared in a statement expression in the predicate is
+  // declared inside C too, but a statement expression opens no DeclContext,
+  // so the proxy above sees a local of the function.  While the contract is
+  // being parsed or instantiated, a local variable declared after its keyword
+  // can only be one of the predicate's own.  (The result name follows the
+  // keyword too, and is not a VarDecl of this kind.)
+  if (AsVar && AsVar->isLocalVarDecl() &&
+      CSR->KeywordLoc.isValid() &&
+      AsVar->getLocation().isValid() &&
+      getSourceManager().isBeforeInTranslationUnit(CSR->KeywordLoc,
+                                                   AsVar->getLocation()))
+    return CC_None;
+
+  // If there is no contract scope that encloses the current context, then we
+  // don't need to constify the variable.
+  if (getLastEnclosingContractScopeForContext(CurContext) == nullptr)
+    return CC_None;
+
+  // Make sure that there's a contract scope intervening between the current
+  // context and the declaration of the variable. If there isn't, we don't need
+  // to constify the variable.
+  if (!isUsageAcrossContract(VD))
+    return CC_None;
+
+  // if the unqualified-id appears in the predicate of a contract assertion
+  //  ([basic.contract]) and the entity is
+  // ...
+
+  // -- the result object of (possibly deduced, see [dcl.spec.auto]) type T of a
+  // function
+  //  call and the unqualified-id is the result name ([dcl.contract.res]) in a
+  //  postcondition assertion,
+  if (isa<ContractResultBindingDecl>(VD))
+    return CC_ApplyConst;
+
+  // -- a structured binding of type T whose corresponding variable is declared
+  //  outside of C, or
+  //
+  // "Declared outside of C" is what the checks above already established, so
+  // there is nothing further to test here: a binding of any storage duration
+  // qualifies.
+  if (isa<BindingDecl>(VD))
+    return CC_ApplyConst;
+
+  // -- a template parameter of type "reference to T", which names an object
+  //  declared outside of C as a reference variable does ([expr.prim.id.unqual]
+  //  example, `R' in the pre of f).
+  if (auto *NTTP = dyn_cast<NonTypeTemplateParmDecl>(VD))
+    if (NTTP->getType()->isReferenceType() &&
+        NTTP->getType().getNonReferenceType()->isObjectType())
+      return CC_ApplyConst;
+
+  // -- a variable declared outside of C ...
+  //
+  // Any storage duration: a namespace-scope variable, a function-local static,
+  // a thread_local and a static data member are all "a variable declared
+  // outside of C".  Restricting this to automatic storage was P2900's pre-R9
+  // rule.
+  if (auto Var = dyn_cast<VarDecl>(VD)) {
+    // ... of object type T, or
+    if (Var->getType()->isObjectType())
+      return CC_ApplyConst;
+
+    // of type 'reference to T'
+    if (Var->getType()->isReferenceType() &&
+        Var->getType().getNonReferenceType()->isObjectType())
+      return CC_ApplyConst;
+  }
+
+  return CC_None;
+}
+
 static const DeclContext *
 walkUpDeclContextToFunction(const DeclContext *DC, bool AllowLambda = false) {
   while (true) {
@@ -1050,6 +2270,50 @@ walkUpDeclContextToFunction(const DeclContext *DC, bool AllowLambda = false) {
   if (DC && !DC->isFunctionOrMethod())
     return nullptr;
   return DC;
+}
+
+QualType Sema::adjustCXXThisTypeForContracts(QualType QT) {
+  if (!getCurrentContractEntry())
+    return QT;
+
+  // 'this' is constified any time the `this` object that is captured by a
+  // lambda which exists fully within a contract.
+  //
+  // We need to ensure that we haven't entered a nested member function context,
+  // because in that case we don't want to constify the `this` object. For
+  // example:
+  // ```
+  // struct A {
+  //   void f() {
+  //     [&]() {
+  //        contract_assert([&] {
+  //           struct B { int x; void f() { ++x; } };
+  //            return true;
+  //          }());
+  //      }();
+  //   }};
+  // ```
+  const DeclContext *ContractContext =
+      walkUpDeclContextToFunction(getCurrentContractEntry()->ContextAtPush);
+  if (!ContractContext)
+    return QT;
+  const DeclContext *QTContext = walkUpDeclContextToFunction(CurContext);
+  if (!QTContext)
+    return QT;
+  if (!ContractContext->Equals(QTContext))
+    return QT;
+
+  return Context.getPointerType(QT->getPointeeType().withConst());
+}
+
+bool Sema::isDirectlyInContractPredicate() const {
+  auto *CR = getCurrentContractEntry();
+  if (!CR)
+    return false;
+
+  // A requires-expression in the predicate has a body DeclContext of its own;
+  // a use inside it is still directly in the predicate.
+  return CR->ContextAtPush->Equals(walkStartContext(CurContext));
 }
 
 ArrayRef<Sema::ContractScopeRecord> Sema::getContractScopes() const {

@@ -11597,6 +11597,14 @@ Sema::ActOnFunctionDeclarator(Scope *S, Declarator &D, DeclContext *DC,
   if (getLangOpts().OpenACC)
     OpenACC().ActOnFunctionDeclarator(NewFD);
 
+  // A redeclaration that is not a definition: a definition's parameters are
+  // checked by ActOnContractsOnFinishFunctionDecl, and a declaration whose
+  // contracts are still to be parsed, with them.
+  if (getLangOpts().Contracts && !D.isFunctionDefinition() &&
+      !NewFD->isInvalidDecl() && !FunctionContractsPending)
+    if (FunctionDecl *Prev = NewFD->getPreviousDecl())
+      CheckPostconditionParamsOnRedecl(Prev, NewFD);
+
   return NewFD;
 }
 
@@ -17421,6 +17429,9 @@ Decl *Sema::ActOnFinishFunctionBody(Decl *dcl, Stmt *Body, bool IsInstantiation,
       PopFunctionScopeInfo(ActivePolicy, dcl);
       return nullptr;
     }
+
+    if (FD)
+      ActOnContractsOnFinishFunctionBody(FD);
 
     if (Body) {
       if (FSI->HasPotentialAvailabilityViolations)
