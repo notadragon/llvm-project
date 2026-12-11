@@ -1117,6 +1117,8 @@ struct ContractStmtParts {
   // P3099: the diagnostic message.
   Expr *Message = nullptr;
   ArrayRef<const Attr *> Attrs;
+  // P3400: the label, an assertion-control expression.
+  Expr *Label = nullptr;
   // P3098: a postcondition's captures.
   DeclStmt *Captures = nullptr;
   // P4451: whether the assertion has an assertion-control-specifier naming
@@ -1132,6 +1134,8 @@ struct ContractStmtShape {
   // P3099: the diagnostic message.
   bool HasMessage = false;
   unsigned NumAttrs = 0;
+  // P3400: the label.
+  bool HasLabel = false;
   // P3098: the captures.
   bool HasCaptures = false;
 };
@@ -1186,6 +1190,8 @@ private:
     unsigned N = 1 + Shape.HasResultName;
     // P3099: the diagnostic message.
     N += Shape.HasMessage;
+    // P3400: the label.
+    N += Shape.HasLabel;
     // P3098: the captures.
     N += Shape.HasCaptures;
     return N;
@@ -1198,6 +1204,8 @@ private:
     // P3099: the diagnostic message.
     Shape.HasMessage = Parts.Message != nullptr;
     Shape.NumAttrs = Parts.Attrs.size();
+    // P3400: the label.
+    Shape.HasLabel = Parts.Label != nullptr;
     // P3098: the captures.
     Shape.HasCaptures = Parts.Captures != nullptr;
     return Shape;
@@ -1210,6 +1218,8 @@ private:
     // P3099: the diagnostic message.
     Shape.HasMessage = ContractStmtBits.HasMessage;
     Shape.NumAttrs = NumAttrs;
+    // P3400: the label.
+    Shape.HasLabel = ContractStmtBits.HasLabel;
     // P3098: the captures.
     Shape.HasCaptures = ContractStmtBits.HasCaptures;
     return Shape;
@@ -1275,6 +1285,18 @@ private:
   // P3595: the caller-side semantic, once resolved (0 = not yet).
   mutable uint8_t CachedCallerSemantic = 0;
 
+  // P3400: the comment the label's compute_comment facet produced
+  // (ASTContext storage).
+  StringRef TransformedComment;
+
+  // P3400: the functions through which the runtime calls the label's local
+  // violation handler and query facets, synthesized by Sema when it detects
+  // the facet (null when the label has none).  CodeGen has no Sema, so the
+  // call -- overload resolution, default arguments, result conversion -- is
+  // built there and only emitted here.
+  FunctionDecl *LocalHandlerFn = nullptr;
+  FunctionDecl *QueryFn = nullptr;
+
 public:
   // P3595: the raw selector values a dynamic table covers: every semantic.
   static constexpr unsigned NumDynRawSemantics = LastContractEvaluationSemantic;
@@ -1321,6 +1343,8 @@ private:
   // assertion's children in that order: each optional one has a slot only
   // when its bit says it is present.
   enum class SubStmtKind {
+    // P3400: the label.
+    Label,
     // P3098: the captures.
     Captures,
     ResultName,
@@ -1331,6 +1355,10 @@ private:
 
   unsigned getSubStmtIndex(SubStmtKind K) const {
     unsigned I = 0;
+    // P3400: the label comes first.
+    if (K == SubStmtKind::Label)
+      return I;
+    I += ContractStmtBits.HasLabel;
     // P3098: the captures.
     if (K == SubStmtKind::Captures)
       return I;
@@ -1369,6 +1397,12 @@ private:
     std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
   }
 
+  // P3400: the label.
+  void setLabel(Expr *E) {
+    assert(ContractStmtBits.HasLabel && "no label slot");
+    getSubStmt(SubStmtKind::Label) = E;
+  }
+
   // P3098: the captures.
   void setCaptures(DeclStmt *D) {
     assert(ContractStmtBits.HasCaptures && "no captures slot");
@@ -1385,6 +1419,10 @@ private:
     NumAttrs = Shape.NumAttrs;
     // P3099: the diagnostic message.
     ContractStmtBits.HasMessage = Shape.HasMessage;
+    // P3400: the label, and its local handler and query facets.
+    ContractStmtBits.HasLabel = Shape.HasLabel;
+    ContractStmtBits.HasLocalHandler = false;
+    ContractStmtBits.HasQuery = false;
     // P3098: the captures.
     ContractStmtBits.HasCaptures = Shape.HasCaptures;
     // P4451: set later, by setTerminating.
@@ -1497,6 +1535,18 @@ public:
   bool isInvalid() const { return Invalid; }
   void setInvalid() { Invalid = true; }
 
+  /// P3400: the label.
+  bool hasLabel() const { return ContractStmtBits.HasLabel; }
+
+  Expr *getLabelExpr() {
+    if (!hasLabel())
+      return nullptr;
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::Label));
+  }
+  const Expr *getLabelExpr() const {
+    return const_cast<ContractStmt *>(this)->getLabelExpr();
+  }
+
   /// P3098: the captures.
   bool hasCaptures() const { return ContractStmtBits.HasCaptures; }
 
@@ -1526,6 +1576,32 @@ public:
   /// there is no label object.
   bool isTerminating() const { return ContractStmtBits.IsTerminating; }
   void setTerminating(bool V = true) { ContractStmtBits.IsTerminating = V; }
+
+  /// P3400: whether the label has the local_violation_label facet.
+  bool hasLocalHandler() const { return ContractStmtBits.HasLocalHandler; }
+  void setHasLocalHandler(bool V = true) {
+    ContractStmtBits.HasLocalHandler = V;
+  }
+
+  /// P3400: whether the label has the queryable_label facet.
+  bool hasQuery() const { return ContractStmtBits.HasQuery; }
+  void setHasQuery(bool V = true) { ContractStmtBits.HasQuery = V; }
+
+  /// P3400: the synthesized trampolines for those facets (see
+  /// LocalHandlerFn).
+  FunctionDecl *getLocalHandlerFn() const { return LocalHandlerFn; }
+  void setLocalHandlerFn(FunctionDecl *FD) { LocalHandlerFn = FD; }
+  FunctionDecl *getQueryFn() const { return QueryFn; }
+  void setQueryFn(FunctionDecl *FD) { QueryFn = FD; }
+
+  /// P3400: the comment the label's compute_comment facet produced.  Set
+  /// but empty is a result (a facet that redacts): test for having been set,
+  /// not for being non-empty.
+  bool hasTransformedComment() const {
+    return TransformedComment.data() != nullptr;
+  }
+  void setTransformedComment(StringRef S) { TransformedComment = S; }
+  StringRef getTransformedComment() const { return TransformedComment; }
 
   /// P3595: the caller-side semantic, once resolved (see
   /// ensureCallerSemantic).

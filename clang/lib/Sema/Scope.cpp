@@ -97,6 +97,7 @@ void Scope::Init(Scope *parent, uint64_t flags) {
 
   DeclsInScope.clear();
   UsingDirectives.clear();
+  ContractControlUsingDirectives.clear();
   Entity = nullptr;
   ErrorTrap.reset();
   PrecedingLabels.clear();

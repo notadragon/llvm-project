@@ -75,6 +75,10 @@ TypeResult Parser::ParseTypeName(SourceRange *Range, DeclaratorContext Context,
   // follow the type. Do not attempt an abstract-declarator when a contract
   // introducer follows in a trailing-return context; the contract belongs to
   // the enclosing declarator (see ParseDeclGroup, which takes it there).
+  // P3400: a labelled contract such as `pre<lbl>(...)` otherwise looks like a
+  // template-id and is consumed (and annotated) here as part of the
+  // abstract-declarator, dropping the contract and leaving the enclosing
+  // declarator unable to parse it.
   Declarator DeclaratorInfo(DS, ParsedAttributesView::none(), Context);
   if (!((Context == DeclaratorContext::TrailingReturn ||
          Context == DeclaratorContext::TrailingReturnVar) &&

@@ -7593,8 +7593,13 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
   // P3099: the diagnostic message.
   Parts.Message = importChecked(Err, S->getMessageExpr());
+  // P3400: the label.
+  Parts.Label = importChecked(Err, S->getLabelExpr());
   // P3098: the captures.
   Parts.Captures = importChecked(Err, S->getCapturesDeclStmt());
+  // P3400: the trampolines of the label's local handler and query facets.
+  auto ToLocalHandlerFn = importChecked(Err, S->getLocalHandlerFn());
+  auto ToQueryFn = importChecked(Err, S->getQueryFn());
   if (Err)
     return std::move(Err);
 
@@ -7629,6 +7634,13 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   // P3099: the evaluated diagnostic message.
   if (S->hasTransformedMessage())
     ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
+  // P3400: the label's facets, and the comment they produced.
+  ToCS->setHasLocalHandler(S->hasLocalHandler());
+  ToCS->setLocalHandlerFn(ToLocalHandlerFn);
+  ToCS->setHasQuery(S->hasQuery());
+  ToCS->setQueryFn(ToQueryFn);
+  if (S->hasTransformedComment())
+    ToCS->setTransformedComment(ToCtx.backupStr(S->getTransformedComment()));
   // P4451: the allowed semantics, and whether the assertion is terminating.
   ToCS->setAllowedMask(S->getAllowedMask());
   ToCS->setTerminating(S->isTerminating());

@@ -42,12 +42,14 @@ def KEYFIXEDPOINT : TokenKey<0x10000000>;
 def KEYDEFERTS : TokenKey<0x20000000>;
 def KEYNOHLSL : TokenKey<0x40000000>;
 def KEYCONTRACTS : TokenKey<0x80000000>;
+def KEYCONTRACTSP3400 : TokenKey<0x100000000>;
 
 // The keys from KEYNOHLSL up, or'ed together: KEYALL below sets every bit up to
 // the highest of them, which needs those keys to be consecutive bits.  A key
 // added after KEYNOHLSL is or'ed in here on a line of its own.
 def KEYMAX : TokenKey<!or(KEYNOHLSL.Value,
                           KEYCONTRACTS.Value,
+                          KEYCONTRACTSP3400.Value,
                           0)>;
 def KEYALLCXX : TokenKey<!or(KEYCXX.Value, KEYCXX11.Value, KEYCXX20.Value)>;
 def KEYALL : TokenKey<!and(!or(KEYMAX.Value, !sub(KEYMAX.Value, 1)),

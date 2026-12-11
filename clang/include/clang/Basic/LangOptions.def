@@ -121,6 +121,7 @@ LANGOPT(ContractsP3099    , 1, 0, NotCompatible, "P3099 user-defined diagnostic 
 LANGOPT(ContractsP3290    , 1, 0, NotCompatible, "P3290 contract violation trigger API and assert integration")
 LANGOPT(ContractsP3097    , 1, 0, NotCompatible, "P3097 contract assertions on virtual functions")
 LANGOPT(ContractsP3098    , 1, 0, NotCompatible, "P3098 postcondition captures on contract assertions")
+LANGOPT(ContractsP3400    , 1, 0, NotCompatible, "P3400 assertion-control labels on contract assertions")
 LANGOPT(ContractsP4451    , 1, 0, NotCompatible, "P4451 terminating contract assertions")
 LANGOPT(ContractsP3850    , 1, 0, NotCompatible, "all P3850 contract extensions for C++29")
 LANGOPT(DllExportInlines  , 1, 1, NotCompatible, "dllexported classes dllexport inline methods")

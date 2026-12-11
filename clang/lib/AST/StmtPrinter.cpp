@@ -2955,6 +2955,13 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     Indent();
   OS << Node->getContractKindString();
 
+  // Then the P3400 label (if present)...
+  if (Node->hasLabel()) {
+    OS << "<";
+    PrintExpr(Node->getLabelExpr());
+    OS << ">";
+  }
+
   // ...or P4451's assertion-control-specifier, which keeps no expression (an
   // assertion is terminating only without P3400): printed with the
   // qualified name, which names the label wherever <contracts> is

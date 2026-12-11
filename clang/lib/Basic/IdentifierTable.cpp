@@ -155,6 +155,8 @@ static KeywordStatus getKeywordStatusHelper(const LangOptions &LangOpts,
     return (LangOpts.CPlusPlus && (LangOpts.Contracts || LangOpts.CPlusPlus26))
                ? KS_Enabled
                : KS_Unknown;
+  case KEYCONTRACTSP3400:
+    return LangOpts.ContractsP3400 ? KS_Enabled : KS_Unknown;
   case KEYMODULES:
     return KS_Unknown;
   case KEYOPENCLCXX:

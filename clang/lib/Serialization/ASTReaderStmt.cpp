@@ -542,6 +542,19 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   if (HasTM)
     S->setTransformedMessage(Record.getContext().backupStr(TM));
 
+  // P3400: the label, the comment its facet produced, and the trampolines
+  // of its local handler and query facets.
+  if (S->hasLabel())
+    S->setLabel(Record.readExpr());
+  bool HasTC = Record.readInt();
+  std::string TC = Record.readString();
+  if (HasTC)
+    S->setTransformedComment(Record.getContext().backupStr(TC));
+  if (S->hasLocalHandler())
+    S->setLocalHandlerFn(readDeclAs<FunctionDecl>());
+  if (S->hasQuery())
+    S->setQueryFn(readDeclAs<FunctionDecl>());
+
   // P3098: the captures.
   if (S->hasCaptures())
     S->setCaptures(cast<DeclStmt>(Record.readStmt()));
@@ -4702,6 +4715,10 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       bool PredicateCanThrow = ContractBits.getNextBit();
       // P3099: the diagnostic message.
       Shape.HasMessage = ContractBits.getNextBit();
+      // P3400: the label and its facets.
+      Shape.HasLabel = ContractBits.getNextBit();
+      bool HasLocalHandler = ContractBits.getNextBit();
+      bool HasQuery = ContractBits.getNextBit();
       // P3098: the captures.
       Shape.HasCaptures = ContractBits.getNextBit();
       // P4451: terminating.
@@ -4711,6 +4728,11 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
 
       S = ContractStmt::CreateEmpty(Context, CK, Shape);
       cast<ContractStmt>(S)->setPredicateCanThrow(PredicateCanThrow);
+      // P3400: the label's facets.
+      if (HasLocalHandler)
+        cast<ContractStmt>(S)->setHasLocalHandler(true);
+      if (HasQuery)
+        cast<ContractStmt>(S)->setHasQuery(true);
       // P4451: terminating.
       cast<ContractStmt>(S)->setTerminating(IsTerminating);
       break;

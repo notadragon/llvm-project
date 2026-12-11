@@ -104,6 +104,9 @@ enum __cxa_field_id_t : __UINT8_TYPE__ {
   CXA_FIELD_DETECTION_MODE      = 0x09,
   // P3099: the diagnostic message.
   CXA_FIELD_MESSAGE = 0x03,
+  // P3400: the label's control object, and the function that queries it.
+  CXA_FIELD_QUERY_FUNCTION = 0x05,
+  CXA_FIELD_LABEL_PTR      = 0x06,
   // Extended fields (>= 0x40): a direct pointer, not an offset.
   CXA_FIELD_EXTENDED = 0x40,
   // 0x40 - 0x7F: vendor-specific extensions.
@@ -160,6 +163,9 @@ struct __cxa_contract_data_block {
   // Field data follows (laid out as the descriptor says, at byte offsets from
   // the start of this struct).
 };
+
+// P3400: the function that queries a label's control object.
+using __cxa_query_fn_t = void* (*)(const void* /*label_ptr*/, const void* /*key*/, std::size_t /*index*/);
 
 // Chain walking: walks the chain head to tail, looking in each block's
 // descriptor for any of the 'ids', and returns the address of the field data

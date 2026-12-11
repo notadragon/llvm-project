@@ -352,6 +352,10 @@
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
 #  endif
 
+#  ifdef __cpp_lib_contracts_labels
+#    error "__cpp_lib_contracts_labels should not be defined before c++20"
+#  endif
+
 #  ifdef __cpp_lib_contracts_message
 #    error "__cpp_lib_contracts_message should not be defined before c++20"
 #  endif
@@ -1582,6 +1586,10 @@
 
 #  ifdef __cpp_lib_contracts_api
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_labels
+#    error "__cpp_lib_contracts_labels should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_contracts_message
@@ -2922,6 +2930,10 @@
 
 #  ifdef __cpp_lib_contracts_api
 #    error "__cpp_lib_contracts_api should not be defined before c++20"
+#  endif
+
+#  ifdef __cpp_lib_contracts_labels
+#    error "__cpp_lib_contracts_labels should not be defined before c++20"
 #  endif
 
 #  ifdef __cpp_lib_contracts_message
@@ -4553,6 +4565,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_labels)
+#    ifndef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should be defined in c++20"
+#    endif
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++20"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should not be defined when the requirement 'defined(__cpp_contracts_labels)' is not met!"
 #    endif
 #  endif
 
@@ -6422,6 +6447,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_labels)
+#    ifndef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should be defined in c++23"
+#    endif
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++23"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should not be defined when the requirement 'defined(__cpp_contracts_labels)' is not met!"
 #    endif
 #  endif
 
@@ -8666,6 +8704,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_labels)
+#    ifndef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should be defined in c++26"
+#    endif
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++26"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should not be defined when the requirement 'defined(__cpp_contracts_labels)' is not met!"
 #    endif
 #  endif
 
@@ -11531,6 +11582,19 @@
 #  else
 #    ifdef __cpp_lib_contracts_api
 #      error "__cpp_lib_contracts_api should not be defined when the requirement 'defined(__clang_contracts_p3290)' is not met!"
+#    endif
+#  endif
+
+#  if defined(__cpp_contracts_labels)
+#    ifndef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should be defined in c++29"
+#    endif
+#    if __cpp_lib_contracts_labels != 202612L
+#      error "__cpp_lib_contracts_labels should have the value 202612L in c++29"
+#    endif
+#  else
+#    ifdef __cpp_lib_contracts_labels
+#      error "__cpp_lib_contracts_labels should not be defined when the requirement 'defined(__cpp_contracts_labels)' is not met!"
 #    endif
 #  endif
 

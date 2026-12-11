@@ -9474,6 +9474,21 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
     Parts.Message = MsgRes.get();
   }
 
+  if (S->hasLabel()) {
+    // The label is a compile-time facet: it is only constant-evaluated (its
+    // allowed_semantics / compute_* members are queried at compile time), never
+    // code-generated.  Transform it in a constant-evaluated context so that
+    // referencing the label object does not leave a deferred odr-use in the
+    // enclosing function's MaybeODRUseExprs -- which, at template
+    // instantiation, would trip the assert in ActOnFinishFunctionBody.
+    EnterExpressionEvaluationContext ConstCtx(
+        SemaRef, Sema::ExpressionEvaluationContext::ConstantEvaluated);
+    ExprResult LabelRes = getDerived().TransformExpr(S->getLabelExpr());
+    if (LabelRes.isInvalid())
+      return StmtError();
+    Parts.Label = LabelRes.get();
+  }
+
   // P4451: whether the assertion is terminating.
   Parts.IsTerminating = S->isTerminating();
 

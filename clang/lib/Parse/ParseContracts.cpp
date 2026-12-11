@@ -186,12 +186,20 @@ bool Parser::LateParseAngleBracketedTokens(CachedTokens &Toks) {
 bool Parser::LateParseContractAssertionControlSpecifier(CachedTokens &Toks) {
   const size_t LabelStart = Toks.size();
   bool Keep = false, Diagnosed = false;
+  // P3400: a label is kept.
+  if (getLangOpts().ContractsP3400)
+    Keep = true;
   // P4451: so is the specifier under -fcontracts-p4451; without it, one
   // naming `enforced' points at -fcontracts-p4451.
   if (getLangOpts().ContractsP4451)
     Keep = true;
   if (!Keep && isTerminatingSpecifier()) {
     Diag(Tok, diag::err_contract_terminating_require_flag);
+    Diagnosed = true;
+  }
+  // P3400: any other is diagnosed as a label.
+  if (!Keep && !isTerminatingSpecifier()) {
+    Diag(Tok, diag::err_contract_label_require_flag);
     Diagnosed = true;
   }
   if (!LateParseAngleBracketedTokens(Toks))
@@ -539,6 +547,14 @@ static bool splitTerminatingSpecifier(ArrayRef<Token> Toks, bool &Global,
 bool Parser::ParseContractAssertionControlSpecifier(ContractStmtParts &Parts) {
   if (Tok.isNot(tok::less))
     return true;
+  // P3400: the label, an assertion-control expression.
+  if (getLangOpts().ContractsP3400) {
+    ConsumeToken();
+    llvm::SaveAndRestore OldGreater(GreaterThanIsOperator, false);
+    llvm::SaveAndRestore SetFlag(Actions.InAssertionControlExpression, true);
+    Parts.Label = ParseConstantExpression().get();
+    return !ExpectAndConsume(tok::greater);
+  }
   // P4451: without P3400, `< id-expression >' under -fcontracts-p4451 marks a
   // terminating contract assertion.  The id-expression is not evaluated; it
   // must not be dependent and name lookup for it must find the standard
@@ -571,6 +587,12 @@ bool Parser::ParseContractAssertionControlSpecifier(ContractStmtParts &Parts) {
   // skipped as the late-parse cache skips it.
   if (isTerminatingSpecifier()) {
     Diag(Tok, diag::err_contract_terminating_require_flag);
+    CachedTokens Discarded;
+    return LateParseAngleBracketedTokens(Discarded);
+  }
+  // P3400: a label without -fcontracts-p3400.
+  {
+    Diag(Tok, diag::err_contract_label_require_flag);
     CachedTokens Discarded;
     return LateParseAngleBracketedTokens(Discarded);
   }

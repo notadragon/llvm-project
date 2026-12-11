@@ -3441,6 +3441,13 @@ public:
   StmtResult BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                Expr *Cond, const ContractStmtParts &Parts);
 
+  /// P3400: populate a ContractStmt's label-facet and P3595
+  /// dynamic-selection state.
+  /// Shared by the primary-parse and template-instantiation paths (both via
+  /// BuildContractStmt); must only be called in a non-dependent context, where
+  /// the label type and any config resolution are concrete.
+  void populateContractSemanticState(ContractStmt *CS);
+
   /// Check the contracts of \p FD, a function declaration read from an AST
   /// file and merged with a declaration from another, against those of the
   /// first declaration.
@@ -3487,6 +3494,12 @@ public:
   std::optional<ExprResult> BuildImplicitMemberExprInContract(
       const CXXScopeSpec &SS, SourceLocation TemplateKWLoc, LookupResult &R,
       const TemplateArgumentListInfo *TemplateArgs);
+
+  /// P3400: whether name lookup goes through the using-directive \p UD
+  /// here: it is visible, and it is not a contract_control directive outside
+  /// an assertion-control expression, which is the only place one nominates
+  /// its namespace, for qualified lookup as for unqualified.
+  bool isUsingDirectiveInEffect(const UsingDirectiveDecl *UD);
 
   /// Whether \p FD declares the replaceable contract-violation handler,
   /// ::handle_contract_violation(const std::contracts::contract_violation&),
@@ -5815,6 +5828,10 @@ public:
 
   void PushUsingDirective(Scope *S, UsingDirectiveDecl *UDir);
 
+  Decl *ActOnContractControlUsingDirective(
+      Scope *CurScope, SourceLocation UsingLoc, SourceLocation NamespcLoc,
+      CXXScopeSpec &SS, SourceLocation IdentLoc, IdentifierInfo *NamespcName);
+
   Decl *ActOnNamespaceAliasDef(Scope *CurScope, SourceLocation NamespaceLoc,
                                SourceLocation AliasLoc, IdentifierInfo *Alias,
                                CXXScopeSpec &SS, SourceLocation IdentLoc,
@@ -7500,6 +7517,28 @@ public:
 
   SmallVector<ContractScopeRecord, 4> ContractScopeStack;
   llvm::DenseMap<const DeclContext *, unsigned> ContractScopeIndexMap;
+
+  /// True while an assertion-control expression (P3400: a contract label) is
+  /// parsed, where a `using namespace contract_control` directive's names are
+  /// visible to lookup.
+  bool InAssertionControlExpression = false;
+
+  /// P3400 [expr.contract.control]: contract_control (E) is an lvalue denoting
+  /// a constexpr object of E's deduced type initialized by E.  A dependent E
+  /// is kept as a call to __builtin_contract_control and finished at
+  /// instantiation.
+  ExprResult ActOnContractControlExpr(SourceLocation KwLoc, Expr *E,
+                                      SourceLocation RParenLoc);
+  ExprResult BuildContractControlObject(SourceLocation Loc, Expr *E);
+
+  /// Label types already checked for near-miss facets, so that a label named
+  /// by a hundred contracts does not warn a hundred times.  The answer depends
+  /// only on the type.
+  llvm::DenseSet<const CXXRecordDecl *> ContractNearMissCheckedLabels;
+  /// The synthesized functions through which the runtime calls a label's local
+  /// violation handler (false) or query (true) facet, by label type.
+  llvm::DenseMap<std::pair<const Type *, unsigned>, FunctionDecl *>
+      ContractLabelFacetTrampolines;
 
   const ContractScopeRecord *
   getFirstEnclosingContractScopeForContext(const DeclContext *DC) const;
