@@ -20,6 +20,8 @@ export namespace std::contracts {
   using std::contracts::is_continuing;
   using std::contracts::is_terminating;
   using std::contracts::is_unchecked;
+  // P4298: and whether a semantic lets an exception leave the check.
+  using std::contracts::is_nonthrowing;
 #if defined(__cpp_lib_contracts_api)
   // Also the nothrow_t overloads, whichever namespace declares them.
   using std::contracts::handle_enforced_contract_violation;

@@ -44,6 +44,11 @@ constexpr ContractEvaluationSemantic Observe =
     ContractEvaluationSemantic::Observe;
 constexpr ContractEvaluationSemantic Ignore =
     ContractEvaluationSemantic::Ignore;
+constexpr ContractEvaluationSemantic NoexceptEnforce =
+    ContractEvaluationSemantic::NoexceptEnforce;
+constexpr ContractEvaluationSemantic NoexceptObserve =
+    ContractEvaluationSemantic::NoexceptObserve;
+
 constexpr ContractDetectionMode PredicateFailed =
     ContractDetectionMode::PredicateFailed;
 
@@ -279,6 +284,12 @@ static std::string GetCxaEntryPointName(
   case Observe:
     SemStr = "observe";
     break;
+  case NoexceptEnforce:
+    SemStr = "noexcept_enforce";
+    break;
+  case NoexceptObserve:
+    SemStr = "noexcept_observe";
+    break;
   default:
     llvm_unreachable("bad semantic for cxa entry point");
   }
@@ -288,6 +299,9 @@ static std::string GetCxaEntryPointName(
   std::string Name = (llvm::Twine("__cxa_contract_violation_") + KindStr +
                       "_" + SemStr + "_" + ModeStr)
                          .str();
+  // P4298: the noexcept semantics' entry points.
+  if (isNoexceptContractSemantic(Semantic))
+    Name += "_noexcept";
   return Name;
 }
 
@@ -1800,6 +1814,8 @@ void CodeGenFunction::emitCheckForSemantic(
     }
       [[fallthrough]];
     case Observe:
+    case NoexceptEnforce:
+    case NoexceptObserve:
       return ContractEmissionStyle::Inline;
     case QuickEnforce:
       return ContractEmissionStyle::Shared;
