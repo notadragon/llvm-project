@@ -804,6 +804,9 @@ bool CodeGenFunction::structorVariantDelegates() const {
     case Dtor_VectorDeleting:
       return true;
     case Dtor_Complete:
+      // D4405: an override shadow runs the whole destructor.
+      if (isContractOverrideWholeDestructor())
+        return false;
       return !completeDestructorRunsBody(Dtor);
     default:
       return false;
@@ -1560,6 +1563,9 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
     // (Not initialized here: the case below is entered by a fallthrough.)
     bool DelegateToBase;
     DelegateToBase = !completeDestructorRunsBody(Dtor);
+    // D4405: an override shadow runs the whole destructor.
+    if (isContractOverrideWholeDestructor())
+      DelegateToBase = false;
     if (DelegateToBase) {
       QualType ThisTy = Dtor->getFunctionObjectParameterType();
       EmitCXXDestructorCall(Dtor, Dtor_Base, /*ForVirtualBase=*/false,
