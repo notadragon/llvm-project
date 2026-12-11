@@ -194,6 +194,23 @@ Function *Program::getFunction(const FunctionDecl *F) {
   return It == Funcs.end() ? nullptr : It->second;
 }
 
+Function *Program::getOrCreateInterfaceWrapper(const Function *F) {
+  Function *&Wrapper = InterfaceWrappers[F];
+  if (!Wrapper) {
+    llvm::SmallVector<Function::ParamDescriptor> ParamDescriptors(
+        F->ParamDescriptors);
+    // An anonymous function: F's declaration names F in Funcs.
+    Wrapper = new Function(F->getDecl(), F->getArgSize(),
+                           std::move(ParamDescriptors), F->hasThisPointer(),
+                           F->hasRVO(), /*IsLambdaStaticInvoker=*/false);
+    AnonFuncs.emplace_back(Wrapper);
+    Wrapper->InterfaceWrapper = true;
+    // It checks contracts and calls; the call checks the overrider.
+    Wrapper->Constexpr = true;
+  }
+  return Wrapper;
+}
+
 Record *Program::getOrCreateRecord(const RecordDecl *RD) {
   // Use the actual definition as a key.
   RD = RD->getDefinition();

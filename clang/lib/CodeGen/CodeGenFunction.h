@@ -4840,6 +4840,43 @@ public:
   /// which need not be \p FD: make those denote \p FD's, already emitted.
   void MapContractParameters(const FunctionDecl *FD);
 
+  /// P3097: emit the preconditions of MD, the static type of a virtual call,
+  /// and initialize its postcondition captures, in lexical order.  Shared by
+  /// the virtual-call wrapper and EmitCallWithCallSiteContracts.
+  void EmitInterfacePreconditionsAndCaptures(const CXXMethodDecl *MD);
+
+  /// P3097: emit a virtual call to MD, a C-variadic member function, with
+  /// MD's contracts checked at the call site: a wrapper
+  /// cannot pass the variadic arguments on.  ARGS are the evaluated call
+  /// arguments; MD's parameters are bound to them for the checks, and
+  /// CONTRACTTHIS is the object pointer the contracts see.
+  RValue EmitCallWithCallSiteContracts(const CXXMethodDecl *MD,
+                                       const CGFunctionInfo &FnInfo,
+                                       const CGCallee &Callee,
+                                       ReturnValueSlot Slot, CallArgList &Args,
+                                       llvm::Value *ContractThis,
+                                       const CallExpr *CE,
+                                       llvm::CallBase **CallOrInvoke);
+
+  /// P3097: a virtually dispatched call of DTOR, the
+  /// static type's destructor, evaluates DTOR's contracts around the call
+  /// that EMITCALL emits, as for any virtual call; THIS is the object.
+  void EmitVirtualDtorCallWithContracts(const CXXDestructorDecl *Dtor,
+                                        llvm::Value *This,
+                                        llvm::function_ref<void()> EmitCall);
+
+  /// P3097: emit a virtual member call of MD with call-site contract checks;
+  /// see EmitCallWithCallSiteContracts.
+  RValue EmitCXXMemberCallWithCallSiteContracts(
+      const CXXMethodDecl *MD, const CGCallee &Callee, ReturnValueSlot Slot,
+      llvm::Value *This, llvm::Value *ContractThis, const CallExpr *CE,
+      llvm::CallBase **CallOrInvoke);
+
+  /// P3097: emit a virtual contract wrapper function body: interface pre,
+  /// vtable dispatch, interface post.
+  void EmitVirtualContractWrapperBody(llvm::Function *Fn,
+                                      const CXXMethodDecl *MD);
+
 private:
   void EmitContractStmtAsFullStmt(const ContractStmt &S);
 

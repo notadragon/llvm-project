@@ -8246,6 +8246,54 @@ bool Compiler<Emitter>::compileUnionAssignmentOperator(
   return this->emitMemcpy(MD) && this->emitRet(PT_Ptr, MD);
 }
 
+/// P3097: the body of \p MD's interface wrapper, for a virtual call whose
+/// final overrider is another function: checks MD's preconditions, forwards
+/// the arguments to a virtual call of MD (CallVirt, which then calls the
+/// overrider, whose own contracts are its), and checks MD's postconditions
+/// on its result -- what ExprConstant.cpp does around the overrider's call,
+/// and the call-site wrapper at run time.
+template <class Emitter>
+bool Compiler<Emitter>::visitInterfaceWrapper(const CXXMethodDecl *MD) {
+  if (MD->getReturnType()->isDependentType())
+    return false;
+  ReturnType = this->classify(MD->getReturnType());
+  this->CompilingFunction = MD;
+
+  const Function *Func = this->getFunction(MD);
+  if (!Func)
+    return false;
+
+  std::optional<LocalScope<Emitter>> ContractsScope;
+  if (!startFunctionContracts(MD, ContractsScope))
+    return false;
+
+  if (Func->hasRVO() && !this->emitRVOPtr(MD))
+    return false;
+  if (!this->emitThis(MD))
+    return false;
+  for (const ParmVarDecl *PVD : MD->parameters()) {
+    auto It = this->Params.find(PVD);
+    assert(It != this->Params.end());
+    // As in emitLambdaStaticInvokerBody: the lvalue-to-rvalue conversion is
+    // done here, so references need no care.
+    PrimType ParamType = this->classify(PVD->getType()).value_or(PT_Ptr);
+    if (!this->emitGetParam(ParamType, It->second.Index, MD))
+      return false;
+  }
+  // The source is MD itself, which is how CallVirt tells this call from a
+  // virtual call of MD in a predicate.
+  if (!this->emitCallVirt(Func, 0, MD))
+    return false;
+
+  if (PostconditionLabel)
+    return finishFunctionContracts(MD, ContractsScope);
+  if (ContractsScope && !ContractsScope->destroyLocals())
+    return false;
+  if (ReturnType)
+    return this->emitRet(*ReturnType, MD);
+  return this->emitRetVoid(MD);
+}
+
 template <class Emitter>
 bool Compiler<Emitter>::visitFunc(const FunctionDecl *F) {
   if (F->getReturnType()->isDependentType())

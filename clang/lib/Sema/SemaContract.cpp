@@ -1709,11 +1709,16 @@ static bool diagnoseContractOnVirtualFunction(Sema &S, FunctionDecl *FD,
   const auto *MD = dyn_cast<CXXMethodDecl>(FD);
   if (!MD || !MD->isVirtual())
     return false;
+  // P3097 allows contracts on a virtual function.
+  if (S.getLangOpts().ContractsP3097)
+    return false;
   const auto *Pattern = dyn_cast_if_present<CXXMethodDecl>(
       IsInstantiation ? FD->getTemplateInstantiationPattern() : nullptr);
   if (Pattern && Pattern->isVirtual())
     return true;
   S.Diag(FD->getLocation(), diag::err_contract_on_virtual_function) << FD;
+  // P3097: name the flag that allows it.
+  S.Diag(FD->getLocation(), diag::note_contract_on_virtual_function_p3097);
   return true;
 }
 

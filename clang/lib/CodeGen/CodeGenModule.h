@@ -535,6 +535,10 @@ private:
   llvm::DenseMap<QualType, llvm::Constant *> AtomicSetterHelperFnMap;
   llvm::DenseMap<QualType, llvm::Constant *> AtomicGetterHelperFnMap;
 
+  /// Cache of virtual contract wrapper functions (P3097).
+  llvm::DenseMap<const CXXMethodDecl *, llvm::Function *>
+      VirtualContractWrappers;
+
   /// Map used to get unique type descriptor constants for sanitizers.
   llvm::DenseMap<QualType, llvm::Constant *> TypeDescriptorMap;
 
@@ -1115,6 +1119,12 @@ public:
                                     bool DontDefer = false,
                                     ForDefinition_t IsForDefinition
                                       = NotForDefinition);
+
+  /// Get or emit a virtual contract wrapper function for the given virtual
+  /// method declaration with contracts (P3097). The wrapper evaluates
+  /// interface preconditions, dispatches through the vtable, then evaluates
+  /// interface postconditions.
+  llvm::Function *getOrEmitVirtualContractWrapper(const CXXMethodDecl *MD);
 
   // Return the function body address of the given function.
   llvm::Constant *GetFunctionStart(const ValueDecl *Decl);

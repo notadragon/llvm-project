@@ -3558,6 +3558,11 @@ public:
   /// (not its body) if it is still carrying the dependent pattern copy.
   /// Idempotent.
   ///
+  /// P3097: a virtual function needs this for a second reason: its
+  /// interface contracts are checked by a contract wrapper around the vtable
+  /// dispatch, so they must exist as a non-dependent specifier even when the
+  /// function's own definition is never instantiated (e.g. an inline virtual
+  /// member of a class template only ever called polymorphically).
   void
   InstantiateFunctionContractsOnUse(SourceLocation PointOfInstantiation,
                                     FunctionDecl *Function);

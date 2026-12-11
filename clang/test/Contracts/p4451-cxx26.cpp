@@ -19,6 +19,12 @@
 // RUN: %clangxx %libcxx_flags -std=c++26 -fcontract-evaluation-semantic=ignore \
 // RUN:   -DON -S -emit-llvm -o - %s | FileCheck --check-prefix=IR %s
 //
+// C++29 implies P4451 too.  These runs turn off P3097, which C++29 also
+// implies and which would raise __cpp_contracts to 202612L (p3097-cxx29.cpp).
+// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -Xclang -verify=on -DON
+// RUN: %{cc} -std=gnu++2d -fno-contracts-p3097 -Xclang -verify=on -DON
+// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p4451 -fno-contracts-p4451 -Xclang -verify=off -DOFF
+//
 // REQUIRES: contracts-libcxx
 
 // P4451R2 is part of C++26:
