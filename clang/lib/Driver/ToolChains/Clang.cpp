@@ -8086,6 +8086,18 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
       CmdArgs.push_back("-faligned-allocation");
   }
 
+  // Contracts (C++26).  -fcontracts is enabled by the base flag, by C++26 mode,
+  // or by any per-paper C++ contracts sub-flag; an explicit -fno-contracts
+  // suppresses it.  tools::wantsCxxContracts is the single predicate shared
+  // with the link decision in Gnu.cpp so the two never disagree.
+  const bool RenderCxxContracts =
+      types::isCXX(InputType) && tools::wantsCxxContracts(Args);
+  if (RenderCxxContracts)
+    CmdArgs.push_back("-fcontracts");
+  else if (types::isCXX(InputType) && Args.hasArg(options::OPT_fno_contracts))
+    // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
+    CmdArgs.push_back("-fno-contracts");
+
   // The default new alignment can be specified using a dedicated option or via
   // a GCC-compatible option that also turns on aligned allocation.
   if (Arg *A = Args.getLastArg(options::OPT_fnew_alignment_EQ,
