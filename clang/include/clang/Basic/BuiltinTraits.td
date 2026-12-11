@@ -43,6 +43,7 @@ def KEYDEFERTS : TokenKey<0x20000000>;
 def KEYNOHLSL : TokenKey<0x40000000>;
 def KEYCONTRACTS : TokenKey<0x80000000>;
 def KEYCONTRACTSP3400 : TokenKey<0x100000000>;
+def KEYCONTRACTSP4299 : TokenKey<0x200000000>;
 
 // The keys from KEYNOHLSL up, or'ed together: KEYALL below sets every bit up to
 // the highest of them, which needs those keys to be consecutive bits.  A key
@@ -50,6 +51,7 @@ def KEYCONTRACTSP3400 : TokenKey<0x100000000>;
 def KEYMAX : TokenKey<!or(KEYNOHLSL.Value,
                           KEYCONTRACTS.Value,
                           KEYCONTRACTSP3400.Value,
+                          KEYCONTRACTSP4299.Value,
                           0)>;
 def KEYALLCXX : TokenKey<!or(KEYCXX.Value, KEYCXX11.Value, KEYCXX20.Value)>;
 def KEYALL : TokenKey<!and(!or(KEYMAX.Value, !sub(KEYMAX.Value, 1)),

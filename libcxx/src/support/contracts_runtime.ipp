@@ -470,3 +470,118 @@ stdc_handle_quick_enforced_contract_violation_explicit(const char*, const char*,
   __builtin_trap();
 }
 
+// P4299: the C runtime's dispatch primitives.
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void
+__contract_dispatch_core(const __cxa_contract_data_block* chain, uint8_t semantic) {
+  dispatch(chain, semantic);
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void
+__contract_dispatch_core_noexcept(const __cxa_contract_data_block* chain, uint8_t semantic) noexcept {
+  dispatch_noexcept(chain, semantic);
+}
+
+// A noexcept semantic must not let the handler's exception escape: this is
+// how C code reports one, since it cannot name the noexcept entry points.
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void
+__dispatch_with_override_core(void* data, uint8_t kind, uint8_t semantic, uint8_t mode) {
+  if (semantic == CXA_ES_NOEXCEPT_OBSERVE || semantic == CXA_ES_NOEXCEPT_ENFORCE)
+    dispatch_with_override<true>(data, kind, semantic, mode);
+  else
+    dispatch_with_override<false>(data, kind, semantic, mode);
+}
+
+// P4299: the C runtime's check helpers.
+extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_enforce(
+    const char* comment, const char* file, const char* func, unsigned line, unsigned char kind) {
+  c_data_block_t data = make_c_data_block(comment, file, func, line, kind, CXA_ES_ENFORCE, CXA_DM_PREDICATE_FALSE);
+  __cxa_contract_violation(&data);
+  std::abort();
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_observe(
+    const char* comment, const char* file, const char* func, unsigned line, unsigned char kind) {
+  c_data_block_t data = make_c_data_block(comment, file, func, line, kind, CXA_ES_OBSERVE, CXA_DM_PREDICATE_FALSE);
+  __cxa_contract_violation(&data);
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __c_contract_check_noexcept(
+    const char* comment, const char* file, const char* func, unsigned line, unsigned char kind, unsigned char semantic) {
+  c_data_block_t data = make_c_data_block(comment, file, func, line, kind, semantic, CXA_DM_PREDICATE_FALSE);
+  dispatch_noexcept(reinterpret_cast<const __cxa_contract_data_block*>(&data), semantic);
+}
+
+// P4299: the C accessors of a contract_violation_t, which is a
+// std::contracts::contract_violation: a pointer to the chain.  Clang's
+// <contracts.h> declares them for C.
+extern "C" {
+_LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_comment(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_file(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_function(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS unsigned stdc_contract_violation_line(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS unsigned stdc_contract_violation_column(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_kind(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_semantic(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_detection_mode(const void*);
+_LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_is_terminating(const void*);
+}
+
+// The accessors' helpers.
+namespace {
+
+const __cxa_contract_data_block* c_chain(const void* violation) {
+  return static_cast<const violation_t*>(violation)->chain;
+}
+
+const __cxa_source_location* c_location(const void* violation) {
+  return __cxa_find_field_ptr<__cxa_source_location>(c_chain(violation), CXA_FIELD_SOURCE_LOCATION);
+}
+
+int c_byte(const void* violation, uint8_t id) {
+  return __cxa_find_field_value<uint8_t>(c_chain(violation), id, 0);
+}
+
+} // namespace
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_comment(const void* violation) {
+  const char* comment = find_string(c_chain(violation), CXA_FIELD_COMMENT);
+  return comment ? comment : "";
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_file(const void* violation) {
+  const __cxa_source_location* loc = c_location(violation);
+  return loc && loc->file_name ? loc->file_name : "";
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS const char* stdc_contract_violation_function(const void* violation) {
+  const __cxa_source_location* loc = c_location(violation);
+  return loc && loc->function_name ? loc->function_name : "";
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS unsigned stdc_contract_violation_line(const void* violation) {
+  const __cxa_source_location* loc = c_location(violation);
+  return loc ? loc->line : 0;
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS unsigned stdc_contract_violation_column(const void* violation) {
+  const __cxa_source_location* loc = c_location(violation);
+  return loc ? loc->column : 0;
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_kind(const void* violation) {
+  return c_byte(violation, CXA_FIELD_ASSERTION_KIND);
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_semantic(const void* violation) {
+  return c_byte(violation, CXA_FIELD_EVALUATION_SEMANTIC);
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_detection_mode(const void* violation) {
+  return c_byte(violation, CXA_FIELD_DETECTION_MODE);
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_is_terminating(const void* violation) {
+  int semantic = c_byte(violation, CXA_FIELD_EVALUATION_SEMANTIC);
+  return semantic == CXA_ES_ENFORCE || semantic == CXA_ES_QUICK_ENFORCE || semantic == CXA_ES_NOEXCEPT_ENFORCE;
+}
+

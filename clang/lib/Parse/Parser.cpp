@@ -1366,6 +1366,9 @@ Decl *Parser::ParseFunctionDefinition(ParsingDeclarator &D,
   // ParseDeclGroup caches so that the function can be named in its own
   // contracts.
   bool ReplayContracts = getLangOpts().CPlusPlus;
+  // P4299: and C's.
+  if (getLangOpts().ContractsP4299)
+    ReplayContracts = true;
   if (!D.getLateParsedContracts().empty() && ReplayContracts) {
     if (FunctionDecl *FD = Res ? Res->getAsFunction() : nullptr) {
       ParseLexedFunctionContracts(D.getLateParsedContracts(), Res,

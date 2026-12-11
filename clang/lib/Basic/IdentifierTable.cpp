@@ -157,6 +157,10 @@ static KeywordStatus getKeywordStatusHelper(const LangOptions &LangOpts,
                : KS_Unknown;
   case KEYCONTRACTSP3400:
     return LangOpts.ContractsP3400 ? KS_Enabled : KS_Unknown;
+  // P4299: C's keywords.  C spells contract_assert _ContractAssert
+  // (<stdcontracts.h> maps the C++ spelling to it).
+  case KEYCONTRACTSP4299:
+    return LangOpts.ContractsP4299 ? KS_Enabled : KS_Unknown;
   case KEYMODULES:
     return KS_Unknown;
   case KEYOPENCLCXX:

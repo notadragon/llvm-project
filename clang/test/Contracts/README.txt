@@ -6,6 +6,7 @@ Layout
                unsupported unless the libc++ and contracts runtime built with
                this compiler are present and the target runs natively
                (Runnable/lit.local.cfg).
+  C/           Contracts in C (-fcontracts-p4299).
   Sema/        Semantic-analysis tests; those named for a section of the
                working draft (decl.contract.func.cpp) check its examples.
   OpenBugs/    Watch tests for open defects, each marked XFAIL: * until

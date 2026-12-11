@@ -186,6 +186,14 @@ void addSeparateSectionFlags(const llvm::Triple &Triple,
 /// cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
+/// P4299: returns true if C contracts (-fcontracts-p4299) are effectively
+/// enabled:
+/// the last of -fcontracts-p4299 and -fno-contracts-p4299 decides; without
+/// either, -fcontracts-p3100, -fcontracts-p4298, -fcontracts-p4405 or the
+/// umbrella -fcontracts-p3850 left on turns them on, as a per-paper option
+/// turns -fcontracts on in C++.
+bool wantsCContracts(const llvm::opt::ArgList &Args);
+
 /// P3850: whether the per-paper contracts flag \p Pos, whose negation is
 /// \p Neg, is in effect: given explicitly, or implied by -fcontracts-p3850 as
 /// CompilerInvocation::ParseLangArgs implies it for the LangOptions.

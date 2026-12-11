@@ -34,6 +34,14 @@ using namespace clang;
 
 std::optional<ContractKind>
 Parser::getContractKeyword(const Token &T) const {
+  // C contracts (P4299): keyword tokens
+  if (T.is(tok::kw__Pre))
+    return ContractKind::Pre;
+  if (T.is(tok::kw__Post))
+    return ContractKind::Post;
+  if (T.is(tok::kw__ContractAssert))
+    return ContractKind::Assert;
+
   // contract_assert is a keyword only where it is enabled -- C++26 and later,
   // or any C++ mode with -fcontracts (as __contract_assert it is one in every
   // C++11 mode) -- so it needs no language check here.
@@ -78,6 +86,9 @@ Parser::getContractKeyword(const Token &T) const {
 /// reserved spellings __pre, __post and __contract_assert are this
 /// implementation's own (__contract_assert from C++11 on), and draw nothing.
 void Parser::DiagnoseContractKeywordCompat(const Token &T, ContractKind CK) {
+  // P4299: neither do C's keywords.
+  if (!getLangOpts().CPlusPlus)
+    return;
   const IdentifierInfo *II = T.getIdentifierInfo();
   if (!II || II->getName().starts_with("__"))
     return;

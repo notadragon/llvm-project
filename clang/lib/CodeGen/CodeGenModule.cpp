@@ -7278,6 +7278,38 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
                               "__handle_contract_violation", Fn, &getModule());
   }
 
+  // P4299: Emit __handle_contract_violation alias for C-defined
+  // handle_contract_violation(const contract_violation_t*).
+  if (getLangOpts().ContractsP4299 && D->getDeclName().isIdentifier() &&
+      D->getName() == "handle_contract_violation" &&
+      D->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
+      D->isExternC()) {
+    // Validate signature: void(const contract_violation_t*)
+    const auto *FD = dyn_cast<FunctionDecl>(D);
+    bool Valid = false;
+    if (FD && FD->getReturnType()->isVoidType() && FD->getNumParams() == 1 &&
+        !FD->isVariadic()) {
+      QualType PT = FD->getParamDecl(0)->getType();
+      if (PT->isPointerType()) {
+        QualType Pointee = PT->getPointeeType();
+        if (Pointee.getQualifiers() ==
+            Qualifiers::fromCVRMask(Qualifiers::Const)) {
+          const RecordType *RT = Pointee->getAs<RecordType>();
+          if (RT && RT->getDecl()->getName() == "contract_violation_t")
+            Valid = true;
+        }
+      }
+    }
+    if (Valid) {
+      llvm::GlobalAlias::create(Fn->getValueType(), 0,
+                                llvm::GlobalValue::ExternalLinkage,
+                                "__handle_contract_violation", Fn,
+                                &getModule());
+    } else if (FD) {
+      getDiags().Report(FD->getLocation(),
+                        diag::err_c_contract_handler_signature);
+    }
+  }
 }
 
 void CodeGenModule::EmitAliasDefinition(GlobalDecl GD) {
