@@ -426,6 +426,48 @@ void CodeGenFunction::EmitCxaContractViolationCall(
   }
 }
 
+/// The method the local-handler trampoline calls, or null.  The rethrow
+/// analysis below has to reason about exactly that method.  Sema synthesized
+/// the trampoline (getLabelFacetTrampoline in SemaContract.cpp); its body is
+/// the handler call, possibly converted to violation_handled through a
+/// conversion function, so look for the call by name.
+static const CXXMethodDecl *findLocalViolationHandler(const ContractStmt &S) {
+  const FunctionDecl *FD = S.getLocalHandlerFn();
+  if (!FD || !FD->getBody())
+    return nullptr;
+  SmallVector<const Stmt *, 8> Work = {FD->getBody()};
+  while (!Work.empty()) {
+    const Stmt *St = Work.pop_back_val();
+    if (!St)
+      continue;
+    if (const auto *CE = dyn_cast<CallExpr>(St))
+      if (const auto *MD =
+              dyn_cast_or_null<CXXMethodDecl>(CE->getDirectCallee()))
+        if (MD->getDeclName().isIdentifier() &&
+            MD->getName() == "handle_contract_violation")
+          return MD;
+    for (const Stmt *Child : St->children())
+      Work.push_back(Child);
+  }
+  return nullptr;
+}
+
+/// The llvm::Function for a facet trampoline Sema synthesized.  Every contract
+/// naming the same label type shares one, and a TU can hold two declarations
+/// of it (one read from a module) that are the same function: reuse what the
+/// module already holds under the name rather than define it twice.
+static llvm::Function *getFacetTrampoline(CodeGenModule &CGM,
+                                          const FunctionDecl *FD) {
+  if (!FD)
+    return nullptr;
+  GlobalDecl GD(FD);
+  if (llvm::Function *F = CGM.getModule().getFunction(CGM.getMangledName(GD)))
+    return F;
+  // An internal function is emitted only once it is known to be needed.
+  CGM.EmitGlobal(GD);
+  return cast<llvm::Function>(CGM.GetAddrOfFunction(GD));
+}
+
 // Emit the contract expression.
 void CodeGenFunction::EmitContractStmt(const ContractStmt &S) {
   EmitContractStmtAsFullStmt(S);
@@ -944,12 +986,123 @@ void CodeGenFunction::EmitContractStmtAsFullStmt(const ContractStmt &S) {
   emitCheckForSemantic(S, Semantic);
 }
 
+/// P3400: the per-assertion data block of an assertion whose label carries a
+/// local handler or a query, as a stack copy of the global block
+/// \p BasicBlock with the label's facet pointers appended; null for any
+/// other assertion.
+///
+/// Both detection paths need this -- the predicate-false path and the
+/// exception path -- or a throwing predicate is reported through a block
+/// carrying neither facet: the local violation handler is not dispatched to,
+/// and query_control_object answers null.  (GCC passes one shared block to
+/// both entry points.)
+///
+/// Built at the use site rather than hoisted above the try: both callers are
+/// cold (a violation has already been detected), whereas hoisting would put
+/// the label expression's evaluation on the hot path of every check.
+static llvm::Value *emitLabelFacetDataBlock(CodeGenFunction &CGF,
+                                            const ContractStmt &S,
+                                            llvm::Value *BasicBlock) {
+  bool HasLocalHandler = S.hasLocalHandler() && S.getLabelExpr();
+  bool HasQuery = S.hasQuery() && S.getLabelExpr();
+  if (!HasLocalHandler && !HasQuery)
+    return nullptr;
+
+  CodeGenModule &CGM = CGF.CGM;
+  llvm::Function *HandlerTrampoline =
+      HasLocalHandler ? getFacetTrampoline(CGM, S.getLocalHandlerFn())
+                      : nullptr;
+  llvm::Function *QueryTrampoline =
+      HasQuery ? getFacetTrampoline(CGM, S.getQueryFn()) : nullptr;
+
+  bool EmitHandler = HandlerTrampoline != nullptr;
+  bool EmitQuery = QueryTrampoline != nullptr;
+  if (!EmitHandler && !EmitQuery)
+    return nullptr;
+
+  auto &Builder = CGF.Builder;
+  llvm::Value *LabelAddr = CGF.EmitLValue(S.getLabelExpr()).getPointer(CGF);
+
+  // Extended struct: 8 basic fields + handler? + query? + label_ptr.
+  llvm::Type *PtrTy = CGM.VoidPtrTy;
+  llvm::Type *I32Ty = llvm::Type::getInt32Ty(CGF.getLLVMContext());
+  SmallVector<llvm::Type *, 11> FieldTypes = {PtrTy, PtrTy, PtrTy, PtrTy,
+                                              I32Ty, I32Ty, PtrTy, PtrTy};
+  if (EmitHandler)
+    FieldTypes.push_back(PtrTy);
+  if (EmitQuery)
+    FieldTypes.push_back(PtrTy);
+  FieldTypes.push_back(PtrTy); // label_ptr
+
+  llvm::StructType *ExtBlockTy =
+      llvm::StructType::get(CGF.getLLVMContext(), FieldTypes,
+                            /*isPacked=*/false);
+
+  Address ExtBlock = CGF.CreateTempAlloca(
+      ExtBlockTy, CharUnits::fromQuantity(8), "contract.ext.data");
+
+  // The descriptor table names the extra fields: the local handler, the
+  // query function and the label's address, in that order.
+  const char *DescName = "__clang_contract_desc_query";
+  if (EmitHandler && EmitQuery)
+    DescName = "__clang_contract_desc_full";
+  else if (EmitHandler)
+    DescName = "__clang_contract_desc_label";
+  SmallVector<uint8_t, 3> ExtraFieldIDs;
+  if (EmitHandler)
+    ExtraFieldIDs.push_back(0x04);
+  if (EmitQuery)
+    ExtraFieldIDs.push_back(0x05);
+  ExtraFieldIDs.push_back(0x06);
+  llvm::Constant *ExtDescTable =
+      getOrCreateDescriptorTable(CGM, DescName, ExtraFieldIDs);
+  llvm::Value *ExtBlockRaw = ExtBlock.emitRawPointer(CGF);
+  const llvm::DataLayout &DL = CGM.getModule().getDataLayout();
+
+  for (unsigned i = 0; i < 8; ++i) {
+    llvm::Value *DstFieldPtr =
+        Builder.CreateStructGEP(ExtBlockTy, ExtBlockRaw, i);
+    if (i == 0) {
+      Builder.CreateDefaultAlignedStore(ExtDescTable, DstFieldPtr);
+    } else {
+      llvm::Value *SrcFieldPtr =
+          Builder.CreateStructGEP(ExtBlockTy, BasicBlock, i);
+      llvm::Value *Val = Builder.CreateAlignedLoad(
+          ExtBlockTy->getStructElementType(i), SrcFieldPtr,
+          CharUnits::fromQuantity(
+              DL.getABITypeAlign(ExtBlockTy->getStructElementType(i)).value()));
+      Builder.CreateDefaultAlignedStore(Val, DstFieldPtr);
+    }
+  }
+
+  unsigned ExtIdx = 8;
+  if (EmitHandler) {
+    llvm::Value *Field =
+        Builder.CreateStructGEP(ExtBlockTy, ExtBlockRaw, ExtIdx++);
+    Builder.CreateDefaultAlignedStore(HandlerTrampoline, Field);
+  }
+  if (EmitQuery) {
+    llvm::Value *Field =
+        Builder.CreateStructGEP(ExtBlockTy, ExtBlockRaw, ExtIdx++);
+    Builder.CreateDefaultAlignedStore(QueryTrampoline, Field);
+  }
+  // label_ptr is always last.
+  llvm::Value *LabelField =
+      Builder.CreateStructGEP(ExtBlockTy, ExtBlockRaw, ExtIdx);
+  Builder.CreateDefaultAlignedStore(LabelAddr, LabelField);
+
+  return ExtBlockRaw;
+}
+
 /// Build the per-assertion data block the runtime walks, and return the
 /// pointer to hand the entry point: the global block \p BasicBlock, unless
 /// the assertion needs one of its own.
 static llvm::Value *emitContractDataBlock(CodeGenFunction &CGF,
                                           const ContractStmt &S,
                                           llvm::Value *BasicBlock) {
+  // P3400: a label's facets extend a stack copy of the block.
+  if (llvm::Value *Extended = emitLabelFacetDataBlock(CGF, S, BasicBlock))
+    return Extended;
   return BasicBlock;
 }
 

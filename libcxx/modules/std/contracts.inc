@@ -14,6 +14,7 @@ export namespace std::contracts {
   using std::contracts::evaluation_semantic;
   using std::contracts::evaluation_semantic_set;
   using std::contracts::invoke_default_contract_violation_handler;
+  using std::contracts::violation_handled;
   // P3400: the semantic classifications.
   using std::contracts::is_checked;
   using std::contracts::is_continuing;
