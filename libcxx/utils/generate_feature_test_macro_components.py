@@ -189,6 +189,14 @@ feature_test_macros = [
             "headers": ["utility"],
         },
         {
+            "name": "__cpp_lib_assert_can_use_contracts",
+            # P3290; see __cpp_lib_contracts for the C++20 floor
+            "values": {"c++20": 202612},
+            "headers": ["cassert"],
+            "test_suite_guard": "defined(__clang_contracts_p3290)",
+            "libcxx_guard": "defined(__clang_contracts_p3290)",
+        },
+        {
             "name": "__cpp_lib_associative_heterogeneous_erasure",
             "values": {"c++23": 202110},
             "headers": ["map", "set", "unordered_map", "unordered_set"],
@@ -629,6 +637,14 @@ feature_test_macros = [
             # used as is (not a private date), keyed on the compiler's
             # vendor macro.
             "raised": ("defined(__clang_contracts_p4451)", 202611),
+        },
+        {
+            "name": "__cpp_lib_contracts_api",
+            # P3290
+            "values": {"c++20": 202612},
+            "headers": ["contracts"],
+            "test_suite_guard": "defined(__clang_contracts_p3290)",
+            "libcxx_guard": "defined(__clang_contracts_p3290)",
         },
         {
             "name": "__cpp_lib_copyable_function",

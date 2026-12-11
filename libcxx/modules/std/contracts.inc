@@ -13,6 +13,12 @@ export namespace std::contracts {
   using std::contracts::detection_mode;
   using std::contracts::evaluation_semantic;
   using std::contracts::invoke_default_contract_violation_handler;
+#if defined(__cpp_lib_contracts_api)
+  // Also the nothrow_t overloads, whichever namespace declares them.
+  using std::contracts::handle_enforced_contract_violation;
+  using std::contracts::handle_observed_contract_violation;
+  using std::contracts::handle_quick_enforced_contract_violation;
+#endif // __cpp_lib_contracts_api
 } // namespace std::contracts
 
 // P4451 without P3400: the enforced label alone, under the condition

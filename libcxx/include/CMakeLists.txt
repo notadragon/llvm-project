@@ -246,6 +246,7 @@ set(files
   __bit/rotate.h
   __bit/shift.h
   __bit_reference
+  __cassert/assert_contract.h
   __charconv/chars_format.h
   __charconv/from_chars_floating_point.h
   __charconv/from_chars_integral.h
@@ -1021,6 +1022,7 @@ set(files
   algorithm
   any
   array
+  assert.h
   atomic
   barrier
   bit
