@@ -534,6 +534,14 @@ void ASTStmtReader::VisitContractStmt(ContractStmt *S) {
   if (Record.readInt())
     S->setInvalid();
 
+  // P3099: the diagnostic message, and its evaluated text.
+  if (S->hasMessage())
+    S->setMessage(Record.readExpr());
+  bool HasTM = Record.readInt();
+  std::string TM = Record.readString();
+  if (HasTM)
+    S->setTransformedMessage(Record.getContext().backupStr(TM));
+
   // P4451: the semantics the assertion may be evaluated with.
   S->setAllowedMask(Record.readInt());
 
@@ -4688,6 +4696,8 @@ Stmt *ASTReader::ReadStmtFromStream(ModuleFile &F) {
       ContractStmtShape Shape;
       Shape.HasResultName = ContractBits.getNextBit();
       bool PredicateCanThrow = ContractBits.getNextBit();
+      // P3099: the diagnostic message.
+      Shape.HasMessage = ContractBits.getNextBit();
       // P4451: terminating.
       bool IsTerminating = ContractBits.getNextBit();
 

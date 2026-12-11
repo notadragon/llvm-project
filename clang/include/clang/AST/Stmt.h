@@ -920,6 +920,10 @@ protected:
     LLVM_PREFERRED_TYPE(ContractKind)
     unsigned ContractKind : 2;
 
+    // P3099: whether the assertion has a diagnostic message.
+    LLVM_PREFERRED_TYPE(bool)
+    unsigned HasMessage : 1;
+
     // Whether evaluating the predicate can throw, as Sema::canThrow answers
     // it when the contract is built (true until then).  CodeGen guards the
     // predicate for an evaluation_exception violation only if it can.

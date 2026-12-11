@@ -9342,6 +9342,14 @@ StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
 
   Cond = CondRes.get().second;
 
+  // P3099: the diagnostic message.
+  if (S->hasMessage()) {
+    ExprResult MsgRes = getDerived().TransformExpr(S->getMessageExpr());
+    if (MsgRes.isInvalid())
+      return StmtError();
+    Parts.Message = MsgRes.get();
+  }
+
   // P4451: whether the assertion is terminating.
   Parts.IsTerminating = S->isTerminating();
 

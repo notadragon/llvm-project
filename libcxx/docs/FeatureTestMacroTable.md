@@ -127,6 +127,7 @@ This file documents the feature test macros currently supported by libc++.
 | `__cpp_lib_constexpr_vector`                           | `201907L`       |
 | `__cpp_lib_contracts`                                  | `202502L`       |
 | `__cpp_lib_contracts_api`                              | `202612L`       |
+| `__cpp_lib_contracts_message`                          | `202612L`       |
 | `__cpp_lib_coroutine`                                  | `201902L`       |
 | `__cpp_lib_destroy_at`                                 | *unimplemented* |
 | `__cpp_lib_destroying_delete`                          | `201806L`       |

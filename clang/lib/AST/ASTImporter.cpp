@@ -7554,6 +7554,8 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
   auto ToCond = importChecked(Err, S->getCond());
   ContractStmtParts Parts;
   Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
+  // P3099: the diagnostic message.
+  Parts.Message = importChecked(Err, S->getMessageExpr());
   if (Err)
     return std::move(Err);
 
@@ -7585,6 +7587,9 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
                             ToCtx.backupStr(S->getRecordedFile()),
                             S->getRecordedLine(), S->getRecordedColumn());
+  // P3099: the evaluated diagnostic message.
+  if (S->hasTransformedMessage())
+    ToCS->setTransformedMessage(ToCtx.backupStr(S->getTransformedMessage()));
   // P4451: the allowed semantics, and whether the assertion is terminating.
   ToCS->setAllowedMask(S->getAllowedMask());
   ToCS->setTerminating(S->isTerminating());

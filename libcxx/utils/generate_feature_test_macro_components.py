@@ -647,6 +647,14 @@ feature_test_macros = [
             "libcxx_guard": "defined(__clang_contracts_p3290)",
         },
         {
+            "name": "__cpp_lib_contracts_message",
+            # P3099
+            "values": {"c++20": 202612},
+            "headers": ["contracts"],
+            "test_suite_guard": "defined(__cpp_contracts_message)",
+            "libcxx_guard": "defined(__cpp_contracts_message)",
+        },
+        {
             "name": "__cpp_lib_copyable_function",
             "values": {"c++26": 202306},  # P2548R6 copyable_function
             "headers": ["functional"],

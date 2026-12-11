@@ -296,6 +296,10 @@ extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __contract_invoke_default_handler(
     // Nothing was evaluated.
     break;
   }
+  // P3099: the diagnostic message, unless it repeats the comment.
+  const char* message = find_string(chain, CXA_FIELD_MESSAGE);
+  if (message && *message && (!comment || std::strcmp(message, comment) != 0))
+    std::fprintf(stderr, ": %s", message);
   std::fputc('\n', stderr);
   std::fflush(stderr);
 }

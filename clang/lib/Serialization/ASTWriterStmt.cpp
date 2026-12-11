@@ -511,6 +511,8 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
                              /*BitsWidth=*/NumContractKindBits);
   CurrentPackingBits.addBit(S->ContractStmtBits.HasResultName);
   CurrentPackingBits.addBit(S->ContractStmtBits.PredicateCanThrow);
+  // P3099: the diagnostic message.
+  CurrentPackingBits.addBit(S->ContractStmtBits.HasMessage);
   // P4451: terminating.
   CurrentPackingBits.addBit(S->ContractStmtBits.IsTerminating);
   Record.push_back(S->getAttrs().size());
@@ -522,6 +524,12 @@ void ASTStmtWriter::VisitContractStmt(ContractStmt *S) {
     Record.AddStmt(S->getContractResultBindingDeclStmt());
   Record.AddAttributes(S->getAttrs());
   Record.push_back(S->isInvalid());
+
+  // P3099: the diagnostic message, and its evaluated text.
+  if (S->hasMessage())
+    Record.AddStmt(S->getMessageExpr());
+  Record.push_back(S->hasTransformedMessage());
+  Record.AddString(S->getTransformedMessage());
 
   // P4451: the semantics the assertion may be evaluated with.
   Record.push_back(S->getAllowedMask());

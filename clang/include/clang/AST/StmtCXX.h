@@ -1114,6 +1114,8 @@ class SemaContractHelper;
 /// that adding one changes no signature.
 struct ContractStmtParts {
   DeclStmt *ResultName = nullptr;
+  // P3099: the diagnostic message.
+  Expr *Message = nullptr;
   ArrayRef<const Attr *> Attrs;
   // P4451: whether the assertion has an assertion-control-specifier naming
   // std::contracts::controls::enforced (without P3400).  Sema's
@@ -1125,6 +1127,8 @@ struct ContractStmtParts {
 /// allocates for an AST reader to fill in.
 struct ContractStmtShape {
   bool HasResultName = false;
+  // P3099: the diagnostic message.
+  bool HasMessage = false;
   unsigned NumAttrs = 0;
 };
 
@@ -1176,6 +1180,8 @@ private:
   /// predicate, and each optional part that is present.
   static unsigned numSubStmts(const ContractStmtShape &Shape) {
     unsigned N = 1 + Shape.HasResultName;
+    // P3099: the diagnostic message.
+    N += Shape.HasMessage;
     return N;
   }
 
@@ -1183,6 +1189,8 @@ private:
   static ContractStmtShape shapeOf(const ContractStmtParts &Parts) {
     ContractStmtShape Shape;
     Shape.HasResultName = Parts.ResultName != nullptr;
+    // P3099: the diagnostic message.
+    Shape.HasMessage = Parts.Message != nullptr;
     Shape.NumAttrs = Parts.Attrs.size();
     return Shape;
   }
@@ -1191,6 +1199,8 @@ private:
   ContractStmtShape getShape() const {
     ContractStmtShape Shape;
     Shape.HasResultName = ContractStmtBits.HasResultName;
+    // P3099: the diagnostic message.
+    Shape.HasMessage = ContractStmtBits.HasMessage;
     Shape.NumAttrs = NumAttrs;
     return Shape;
   }
@@ -1223,6 +1233,10 @@ private:
   unsigned RecordedLine = 0;
   unsigned RecordedColumn = 0;
   bool HasRecordedSource = false;
+
+  // P3099: the message as a string (ASTContext storage): a message that is
+  // not a string literal, evaluated.
+  StringRef TransformedMessage;
 
   // Whether this assertion is invalid: its predicate or its result name
   // could not be built, or nothing of it could (an invalid placeholder,
@@ -1299,6 +1313,8 @@ private:
   enum class SubStmtKind {
     ResultName,
     Cond,
+    // P3099: the diagnostic message.
+    Message,
   };
 
   unsigned getSubStmtIndex(SubStmtKind K) const {
@@ -1308,6 +1324,9 @@ private:
     I += ContractStmtBits.HasResultName;
     if (K == SubStmtKind::Cond)
       return I;
+    // P3099: the diagnostic message follows the predicate.
+    if (K == SubStmtKind::Message)
+      return I + 1;
     llvm_unreachable("unknown contract sub-statement");
   }
 
@@ -1323,6 +1342,12 @@ private:
     getSubStmt(SubStmtKind::Cond) = E;
   }
 
+  // P3099: the diagnostic message.
+  void setMessage(Expr *E) {
+    assert(ContractStmtBits.HasMessage && "no message slot");
+    getSubStmt(SubStmtKind::Message) = E;
+  }
+
   void copyAttrs(ArrayRef<const Attr *> Attrs) {
     assert(Attrs.size() == NumAttrs && "wrong number of attributes");
     std::copy(Attrs.begin(), Attrs.end(), getAttrPtr());
@@ -1336,6 +1361,8 @@ private:
     ContractStmtBits.HasResultName = Shape.HasResultName;
     ContractStmtBits.PredicateCanThrow = true;
     NumAttrs = Shape.NumAttrs;
+    // P3099: the diagnostic message.
+    ContractStmtBits.HasMessage = Shape.HasMessage;
     // P4451: set later, by setTerminating.
     ContractStmtBits.IsTerminating = false;
   }
@@ -1376,6 +1403,18 @@ public:
   Expr *getCond() { return static_cast<Expr *>(getSubStmt(SubStmtKind::Cond)); }
   const Expr *getCond() const {
     return const_cast<ContractStmt *>(this)->getCond();
+  }
+
+  /// P3099: the diagnostic message.
+  bool hasMessage() const { return ContractStmtBits.HasMessage; }
+
+  Expr *getMessageExpr() {
+    if (!hasMessage())
+      return nullptr;
+    return static_cast<Expr *>(getSubStmt(SubStmtKind::Message));
+  }
+  const Expr *getMessageExpr() const {
+    return const_cast<ContractStmt *>(this)->getMessageExpr();
   }
 
   /// The runtime callee-side semantic, once resolved (ensureRuntimeSemantic,
@@ -1420,6 +1459,15 @@ public:
   StringRef getRecordedFile() const { return RecordedFile; }
   unsigned getRecordedLine() const { return RecordedLine; }
   unsigned getRecordedColumn() const { return RecordedColumn; }
+
+  /// P3099: the message as a string, once evaluated (see
+  /// TransformedMessage).  Set but empty is a result: test for having been
+  /// set, not for being non-empty.
+  bool hasTransformedMessage() const {
+    return TransformedMessage.data() != nullptr;
+  }
+  void setTransformedMessage(StringRef S) { TransformedMessage = S; }
+  StringRef getTransformedMessage() const { return TransformedMessage; }
 
   /// Whether this assertion is invalid (see Invalid).
   bool isInvalid() const { return Invalid; }
