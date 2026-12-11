@@ -103,6 +103,8 @@ void Parser::DiagnoseContractKeywordCompat(const Token &T, ContractKind CK) {
   case ContractKind::Assert:
     Index = 2;
     break;
+  case ContractKind::Implicit:
+    return;
   }
   DiagCompat(T, diag_compat::contract_assertions) << Index;
 }
@@ -123,6 +125,8 @@ static const char *getContractKeywordStr(ContractKind CK) {
     return "post";
   case ContractKind::Assert:
     return "contract_assert";
+  case ContractKind::Implicit:
+    return "implicit";
   }
   llvm_unreachable("unhandled case");
 }

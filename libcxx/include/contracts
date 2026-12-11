@@ -76,6 +76,8 @@ enum class assertion_kind : unsigned char {
 #  if defined(__cpp_contracts_postcondition_captures) || defined(_LIBCPP_BUILDING_LIBRARY)
   post_capture = 6,
 #  endif
+  // P3100: an implicit contract assertion guarding language UB.
+  implicit = 7,
 };
 // 16-bit underlying type to match libstdc++ (which spells it __UINT16_TYPE__),
 // so a function returning evaluation_semantic by value has a consistent
@@ -86,6 +88,8 @@ enum class evaluation_semantic : __UINT16_TYPE__ {
   observe          = 2,
   enforce          = 3,
   quick_enforce    = 4,
+  // P3100: the assume semantic.
+  assume           = 5,
   // P4298: the noexcept semantics.
   noexcept_observe = 6,
   noexcept_enforce = 7,

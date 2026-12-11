@@ -10558,6 +10558,18 @@ UnnamedGlobalConstantDecl *ASTContext::BuildViolationObject(
   return GV;
 }
 
+// P3100: build a violation object for a compiler-synthesized implicit contract
+// assertion (no ContractStmt), from a raw source location and comment.
+UnnamedGlobalConstantDecl *
+ASTContext::BuildViolationObject(SourceLocation Loc, StringRef Comment,
+                                 std::optional<StringRef> Message,
+                                 const FunctionDecl *CurDecl) {
+  PresumedLoc PLoc = getSourceManager().getPresumedLoc(
+      getSourceManager().getExpansionRange(Loc).getEnd());
+  return BuildViolationObject(PLoc.getFilename(), PLoc.getLine(),
+                              PLoc.getColumn(), Comment, Message, CurDecl);
+}
+
 static TypedefDecl *CreateHexagonBuiltinVaListDecl(const ASTContext *Context) {
   // typedef struct __va_list_tag {
   RecordDecl *VaListTagDecl;

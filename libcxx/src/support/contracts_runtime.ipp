@@ -258,6 +258,9 @@ const char* kind_name(uint8_t kind) {
   // P3098: a postcondition's captures'.
   case CXA_AK_POST_CAPTURE:
     return "post capture";
+  // P3100: an implicit contract assertion's.
+  case CXA_AK_IMPLICIT:
+    return "implicit";
   // P3290: a manual violation's, which names no assertion.
   case CXA_AK_MANUAL:
   default:
@@ -385,6 +388,9 @@ CONTRACT_VIOLATION_ENTRY_POINTS(post, CXA_AK_POST)
 CONTRACT_VIOLATION_ENTRY_POINTS(assert, CXA_AK_ASSERT)
 // P3098: a postcondition's captures.
 CONTRACT_VIOLATION_ENTRY_POINTS(post_capture, CXA_AK_POST_CAPTURE)
+// P3100: implicit contract assertions.
+CONTRACT_VIOLATION_ENTRY_POINTS(implicit, CXA_AK_IMPLICIT)
+
 // P4298: the noexcept semantics' entry points, which are all noexcept.
 #define CONTRACT_VIOLATION_NOEXCEPT_OBSERVE_ENTRY_POINT(name, kind, mode)                                              \
   extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name##_noexcept(void* data) noexcept {      \
@@ -408,6 +414,9 @@ CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(pre, CXA_AK_PRE)
 CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post, CXA_AK_POST)
 CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(assert, CXA_AK_ASSERT)
 CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(post_capture, CXA_AK_POST_CAPTURE)
+// P3100: implicit contract assertions under the noexcept semantics.
+CONTRACT_VIOLATION_NOEXCEPT_SEMANTIC_ENTRY_POINTS(implicit, CXA_AK_IMPLICIT)
+
 // P3290: the data block of a violation reported through the C API, and of the
 // C runtime's check helpers: libcontracts' c_api.c builds the same one, and
 // libc++'s manual-violation API one with the same fields.
@@ -605,5 +614,63 @@ extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_detection_m
 extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS int stdc_contract_violation_is_terminating(const void* violation) {
   int semantic = c_byte(violation, CXA_FIELD_EVALUATION_SEMANTIC);
   return semantic == CXA_ES_ENFORCE || semantic == CXA_ES_QUICK_ENFORCE || semantic == CXA_ES_NOEXCEPT_ENFORCE;
+}
+
+// P3100: a sanitizer runtime reports an error it detected through the
+// contract-violation handler, as an implicit contract violation.  'semantic'
+// is the sanitizer's wire value: 2 is noexcept_enforce, anything else
+// noexcept_observe.  The handler always returns here: terminating is the
+// sanitizer's job.  'report', when it has a populator, is chained on as the
+// violation's report field.  ABI-identical to libcontracts' and GCC's.
+namespace {
+
+struct c_report_block_t {
+  const __cxa_descriptor_table_t* descriptor;
+  const __cxa_contract_data_block* next;
+  __cxa_contract_report_populator report;
+};
+
+struct c_report_descriptor_t {
+  uint8_t header;
+  uint8_t num_entries;
+  uint8_t field_ids[1];
+  uint8_t padding[(3 + alignof(__cxa_descriptor_data_t) - 1) / alignof(__cxa_descriptor_data_t) *
+                      alignof(__cxa_descriptor_data_t) -
+                  3];
+  __cxa_descriptor_data_t data[1];
+};
+
+constexpr c_report_descriptor_t c_report_descriptor = {
+    (1u << 4) | CXA_VENDOR_CLANG, // version 1
+    1,
+    {CXA_FIELD_REPORT},
+    {},
+    {{offsetof(c_report_block_t, report)}},
+};
+
+} // namespace
+
+// The sanitizer runtimes declare it (sanitizer_contract_routing.h).
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_sanitizer(
+    const char*, const char*, unsigned, unsigned char, const __cxa_contract_report_populator*);
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_sanitizer(
+    const char* comment, const char* file, unsigned line, unsigned char semantic, const __cxa_contract_report_populator* report) {
+  c_data_block_t data = make_c_data_block(
+      comment,
+      file,
+      "",
+      line,
+      CXA_AK_IMPLICIT,
+      semantic == 2 ? CXA_ES_NOEXCEPT_ENFORCE : CXA_ES_NOEXCEPT_OBSERVE,
+      CXA_DM_PREDICATE_FALSE);
+  c_report_block_t report_block;
+  if (report && report->populate) {
+    report_block = {reinterpret_cast<const __cxa_descriptor_table_t*>(&c_report_descriptor), nullptr, *report};
+    data.next    = reinterpret_cast<const __cxa_contract_data_block*>(&report_block);
+  }
+  // Dispatched as observe, so that the dispatch never terminates, and under
+  // the noexcept barrier: the sanitizer's report path cannot be unwound.
+  dispatch_noexcept(reinterpret_cast<const __cxa_contract_data_block*>(&data), CXA_ES_OBSERVE);
 }
 

@@ -43,6 +43,9 @@ semanticFromString(StringRef Str) {
 
 unsigned clang::gatedContractSemanticsMask(const LangOptions &LangOpts) {
   unsigned Mask = AllContractSemanticsMask;
+  // P3100: assume, with -fcontracts-allow-assume.
+  if (LangOpts.ContractOpts.AllowAssume)
+    Mask |= 1u << static_cast<unsigned>(ContractEvaluationSemantic::Assume);
   // P4298: noexcept_enforce and noexcept_observe, with -fcontracts-p4298.
   if (LangOpts.ContractsP4298)
     Mask |= (1u << static_cast<unsigned>(

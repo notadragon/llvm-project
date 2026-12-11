@@ -382,6 +382,8 @@ StringRef ContractStmt::ContractKindAsString(ContractKind K) {
     return "pre";
   case ContractKind::Post:
     return "post";
+  case ContractKind::Implicit:
+    return "implicit";
   }
   llvm_unreachable("Unknown contract kind");
 }
