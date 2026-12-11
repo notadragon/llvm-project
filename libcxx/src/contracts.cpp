@@ -27,3 +27,9 @@ void std::contracts::invoke_default_contract_violation_handler(const contract_vi
   __contract_invoke_default_handler(&violation);
 }
 
+// When libc++ is not built on libc++abi, nothing else provides the runtime, so
+// libc++ hosts it, the same way it hosts operator new; the entry points are
+// exported from libc++ instead of libc++abi.
+#if !defined(LIBCXX_BUILDING_LIBCXXABI)
+#  include "support/contracts_runtime.ipp"
+#endif

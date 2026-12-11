@@ -1,0 +1,339 @@
+// -*- C++ -*-
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// The contract-violation runtime of the Itanium C++ Contracts ABI
+// (https://github.com/notadragon/efcs_contracts-abi-specification).
+//
+// When a contract assertion is violated, the compiler calls one of the entry
+// points below with the address of a chain of data blocks describing the
+// violation (see <__contracts/abi.h>).  An entry point dispatches the
+// violation to the contract-violation handler: the program's replacement of
+// ::handle_contract_violation if it has one, otherwise the default handler,
+// which prints a diagnostic.  If the evaluation semantic is 'enforce', the
+// program is then terminated.
+//
+// This file is compiled into the library that hosts the runtime:
+//
+//  * libc++abi, when libc++ is built on it (libcxxabi/src/cxa_contracts.cpp).
+//    Keeping the dispatch and the default handler together there means
+//    nothing here calls up into libc++, which matters for static linking and
+//    for Mach-O's two-level namespace.
+//
+//  * libc++ itself, when it is built on another ABI library
+//    (libcxx/src/contracts.cpp), as is done for operator new.
+//
+// std::contracts::contract_violation and
+// std::contracts::invoke_default_contract_violation_handler live in libc++
+// and call down into this runtime.  A C program uses libcontracts instead, a
+// C implementation of the same ABI; the two never meet in one program.
+//
+//===----------------------------------------------------------------------===//
+
+#include <__config>
+#include <__contracts/abi.h>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+
+using namespace __cxxabiv1;
+
+//===----------------------------------------------------------------------===//
+// Chain walking
+//===----------------------------------------------------------------------===//
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS const void*
+__cxa_find_field(const __cxa_contract_data_block* chain, const uint8_t* ids, uint8_t num_ids) {
+  // The first block of the chain that has any of the requested fields
+  // provides it.  Fields with unknown IDs, and blocks without a descriptor,
+  // are skipped.
+  for (const __cxa_contract_data_block* block = chain; block; block = block->next) {
+    const __cxa_descriptor_table_t* desc = block->descriptor;
+    if (!desc)
+      continue;
+    const __cxa_descriptor_data_t* data = desc->data();
+    for (uint8_t i = 0; i < desc->num_entries; ++i) {
+      for (uint8_t j = 0; j < num_ids; ++j) {
+        if (desc->field_ids[i] != ids[j])
+          continue;
+        if (desc->field_ids[i] >= CXA_FIELD_EXTENDED)
+          return data[i].pointer;
+        return reinterpret_cast<const char*>(block) + data[i].offset;
+      }
+    }
+  }
+  return nullptr;
+}
+
+// The runtime's own helpers.
+namespace {
+
+// The value of a string field, or nullptr if the chain has no such field or
+// the field is null.
+const char* find_string(const __cxa_contract_data_block* chain, uint8_t id) {
+  const char* const* p = __cxa_find_field_ptr<const char*>(chain, id);
+  return p ? *p : nullptr;
+}
+
+// std::contracts::contract_violation holds nothing but the chain pointer, so
+// this has the same layout and the handlers can be called with its address.
+struct violation_t {
+  const __cxa_contract_data_block* chain;
+};
+
+//===----------------------------------------------------------------------===//
+// Override blocks
+//===----------------------------------------------------------------------===//
+
+// A specialized entry point knows the assertion kind, evaluation semantic and
+// detection mode from its name.  It makes them available to the handler by
+// prepending an override block with these three fields to the chain it was
+// called with; since the first block that has a field provides it, they take
+// precedence over anything in the compiler-emitted block.
+struct override_block_t {
+  const __cxa_descriptor_table_t* descriptor;
+  const __cxa_contract_data_block* next;
+  uint8_t kind;
+  uint8_t semantic;
+  uint8_t mode;
+};
+
+// The override block's descriptor table, laid out by hand with the padding
+// the ABI requires between the field IDs and the data entries.
+struct override_descriptor_t {
+  uint8_t header;
+  uint8_t num_entries;
+  uint8_t field_ids[3];
+  uint8_t padding[(5 + alignof(__cxa_descriptor_data_t) - 1) / alignof(__cxa_descriptor_data_t) *
+                      alignof(__cxa_descriptor_data_t) -
+                  5];
+  __cxa_descriptor_data_t data[3];
+};
+
+static_assert(offsetof(override_descriptor_t, data) % alignof(__cxa_descriptor_data_t) == 0 &&
+                  offsetof(override_descriptor_t, data) - 5 < alignof(__cxa_descriptor_data_t),
+              "the override descriptor's data entries are misplaced");
+
+constexpr override_descriptor_t override_descriptor = {
+    (1u << 4) | CXA_VENDOR_GENERIC, // version 1
+    3,
+    {CXA_FIELD_ASSERTION_KIND, CXA_FIELD_EVALUATION_SEMANTIC, CXA_FIELD_DETECTION_MODE},
+    {},
+    {{offsetof(override_block_t, kind)}, {offsetof(override_block_t, semantic)}, {offsetof(override_block_t, mode)}},
+};
+
+} // namespace
+
+//===----------------------------------------------------------------------===//
+// Handler resolution
+//===----------------------------------------------------------------------===//
+
+// The program's replacement of ::handle_contract_violation, if any, is reached
+// through the C-linkage symbol __handle_contract_violation, which the compiler
+// defines as an alias of the replacement.  The dispatch must find out whether
+// the program defines it, which the object formats support differently.
+#if defined(__MACH__)
+// Mach-O's two-level namespace cannot express a reference to a symbol that
+// the program may or may not define.  Instead, this is a weak definition that
+// the program's strong definition overrides (as for operator new).
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS __attribute__((__weak__)) void
+__handle_contract_violation(const void* violation) {
+  __contract_invoke_default_handler(violation);
+}
+#elif defined(_WIN32)
+// FIXME: Neither weak references nor weak definitions resolve across DLL
+// boundaries on Windows (MinGW and Windows Itanium alike).  Until a mechanism
+// exists, the default handler is always used there.
+#else
+extern "C" __attribute__((__weak__)) void __handle_contract_violation(const void* violation);
+#endif
+
+// The dispatch.
+namespace {
+
+// Call the contract-violation handler: the program's replacement if it has
+// one, otherwise the default handler.
+void call_handler(const violation_t& violation) {
+#if defined(_WIN32)
+  __contract_invoke_default_handler(&violation);
+#else
+  if (&__handle_contract_violation)
+    __handle_contract_violation(&violation);
+  else
+    __contract_invoke_default_handler(&violation);
+#endif
+}
+
+//===----------------------------------------------------------------------===//
+// Dispatch
+//===----------------------------------------------------------------------===//
+
+// Dispatch a violation to the handler, and terminate the program when the
+// handler returns from a violation with a terminating semantic.  The
+// termination is std::abort(), which a std::terminate handler does not affect.
+void dispatch(const __cxa_contract_data_block* chain, uint8_t semantic) {
+  violation_t violation = {chain};
+  call_handler(violation);
+  if (semantic == CXA_ES_ENFORCE)
+    std::abort();
+}
+
+// Dispatch under the noexcept barrier: a handler that exits via an exception
+// terminates the program, with the exception still active for the terminate
+// handler to inspect.
+void dispatch_noexcept(const __cxa_contract_data_block* chain, uint8_t semantic) noexcept {
+#if _LIBCPP_HAS_EXCEPTIONS
+  try {
+    dispatch(chain, semantic);
+  } catch (...) {
+    std::terminate();
+  }
+#else
+  dispatch(chain, semantic);
+#endif
+}
+
+template <bool IsNoexcept>
+void dispatch_with_override(void* data, uint8_t kind, uint8_t semantic, uint8_t mode) {
+  override_block_t block = {
+      reinterpret_cast<const __cxa_descriptor_table_t*>(&override_descriptor),
+      static_cast<const __cxa_contract_data_block*>(data),
+      kind,
+      semantic,
+      mode,
+  };
+  const __cxa_contract_data_block* chain = reinterpret_cast<const __cxa_contract_data_block*>(&block);
+  if (IsNoexcept)
+    dispatch_noexcept(chain, semantic);
+  else
+    dispatch(chain, semantic);
+}
+
+// The semantic a universal entry point reads from the chain.  A quick_enforce
+// violation never reaches the handler: it terminates at once.
+uint8_t universal_semantic(const __cxa_contract_data_block* chain) {
+  uint8_t semantic = __cxa_find_field_value<uint8_t>(chain, CXA_FIELD_EVALUATION_SEMANTIC, CXA_ES_UNSPECIFIED);
+  if (semantic == CXA_ES_QUICK_ENFORCE)
+    __builtin_trap();
+  return semantic;
+}
+
+//===----------------------------------------------------------------------===//
+// The default handler
+//===----------------------------------------------------------------------===//
+
+// The name of an assertion kind as the diagnostic writes it, or nullptr for
+// a violation that has no assertion to name.
+const char* kind_name(uint8_t kind) {
+  switch (kind) {
+  case CXA_AK_PRE:
+    return "pre";
+  case CXA_AK_POST:
+    return "post";
+  case CXA_AK_ASSERT:
+    return "contract_assert";
+  default:
+    return nullptr;
+  }
+}
+
+} // namespace
+
+// The diagnostic is "file:line: kind(comment) failed", or "exited via
+// exception" for a predicate whose evaluation exited via an exception.  A
+// location part or comment the violation leaves empty is left out
+// (-fcontract-violation-information=none records neither): no ":0: " and no
+// "()".
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __contract_invoke_default_handler(const void* violation) {
+  const __cxa_contract_data_block* chain = static_cast<const violation_t*>(violation)->chain;
+
+  const char* file = "";
+  unsigned line    = 0;
+  if (const __cxa_source_location* loc = __cxa_find_field_ptr<__cxa_source_location>(chain, CXA_FIELD_SOURCE_LOCATION)) {
+    file = loc->file_name ? loc->file_name : "";
+    line = loc->line;
+  }
+  if (*file)
+    std::fprintf(stderr, "%s:%u: ", file, line);
+  else if (line != 0)
+    std::fprintf(stderr, "line %u: ", line);
+
+  const char* kind    = kind_name(__cxa_find_field_value<uint8_t>(chain, CXA_FIELD_ASSERTION_KIND, CXA_AK_UNSPECIFIED));
+  const char* comment = find_string(chain, CXA_FIELD_COMMENT);
+  if (comment && *comment && kind)
+    std::fprintf(stderr, "%s(%s)", kind, comment);
+  else if (comment && *comment)
+    std::fputs(comment, stderr);
+  else if (kind)
+    // The kind without the empty parentheses: "pre failed".
+    std::fputs(kind, stderr);
+  else
+    // A violation of no kind with no comment: say what it is rather than
+    // nothing.
+    std::fputs("contract violation", stderr);
+
+  switch (__cxa_find_field_value<uint8_t>(chain, CXA_FIELD_DETECTION_MODE, CXA_DM_UNSPECIFIED)) {
+  case CXA_DM_PREDICATE_FALSE:
+    std::fputs(" failed", stderr);
+    break;
+  case CXA_DM_EVALUATION_EXCEPTION:
+    std::fputs(" exited via exception", stderr);
+    break;
+  default:
+    // Nothing was evaluated.
+    break;
+  }
+  std::fputc('\n', stderr);
+  std::fflush(stderr);
+}
+
+//===----------------------------------------------------------------------===//
+// Entry points
+//===----------------------------------------------------------------------===//
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation(void* data) {
+  const __cxa_contract_data_block* chain = static_cast<const __cxa_contract_data_block*>(data);
+  dispatch(chain, universal_semantic(chain));
+}
+
+extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_noexcept(void* data) noexcept {
+  const __cxa_contract_data_block* chain = static_cast<const __cxa_contract_data_block*>(data);
+  dispatch_noexcept(chain, universal_semantic(chain));
+}
+
+#define CONTRACT_VIOLATION_OBSERVE_ENTRY_POINT(name, kind, semantic, mode)                                             \
+  extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name(void* data) {                          \
+    dispatch_with_override<false>(data, kind, semantic, mode);                                                         \
+  }                                                                                                                    \
+  extern "C" _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name##_noexcept(void* data) noexcept {      \
+    dispatch_with_override<true>(data, kind, semantic, mode);                                                          \
+  }
+
+#define CONTRACT_VIOLATION_ENFORCE_ENTRY_POINT(name, kind, semantic, mode)                                             \
+  extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name(void* data) {             \
+    dispatch_with_override<false>(data, kind, semantic, mode);                                                         \
+    __builtin_unreachable();                                                                                           \
+  }                                                                                                                    \
+  extern "C" [[noreturn]] _LIBCPP_CONTRACTS_RUNTIME_VIS void __cxa_contract_violation_##name##_noexcept(void* data)    \
+      noexcept {                                                                                                       \
+    dispatch_with_override<true>(data, kind, semantic, mode);                                                          \
+    __builtin_unreachable();                                                                                           \
+  }
+
+#define CONTRACT_VIOLATION_ENTRY_POINTS(name, kind)                                                                    \
+  CONTRACT_VIOLATION_OBSERVE_ENTRY_POINT(name##_observe_pf, kind, CXA_ES_OBSERVE, CXA_DM_PREDICATE_FALSE)              \
+  CONTRACT_VIOLATION_OBSERVE_ENTRY_POINT(name##_observe_ex, kind, CXA_ES_OBSERVE, CXA_DM_EVALUATION_EXCEPTION)         \
+  CONTRACT_VIOLATION_ENFORCE_ENTRY_POINT(name##_enforce_pf, kind, CXA_ES_ENFORCE, CXA_DM_PREDICATE_FALSE)              \
+  CONTRACT_VIOLATION_ENFORCE_ENTRY_POINT(name##_enforce_ex, kind, CXA_ES_ENFORCE, CXA_DM_EVALUATION_EXCEPTION)
+
+CONTRACT_VIOLATION_ENTRY_POINTS(pre, CXA_AK_PRE)
+CONTRACT_VIOLATION_ENTRY_POINTS(post, CXA_AK_POST)
+CONTRACT_VIOLATION_ENTRY_POINTS(assert, CXA_AK_ASSERT)
