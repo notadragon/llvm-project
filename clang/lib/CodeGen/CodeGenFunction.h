@@ -107,6 +107,13 @@ class RegionCodeGenTy;
 class TargetCodeGenInfo;
 struct OMPTaskDataTy;
 struct CGCoroData;
+struct CurrentContractInfo;
+struct CGContractData;
+struct CGContractDataDeleter {
+  static CGContractData *Create();
+
+  void operator()(CGContractData *) const;
+};
 
 // clang-format off
 /// The kind of evaluation to perform on values of a particular
@@ -433,9 +440,43 @@ public:
   /// This is invalid if sret is not in use.
   Address ReturnValuePointer = Address::invalid();
 
+  /// A flag recording whether the returned object has been initialized, so
+  /// that an exception escaping the function afterwards destroys it -- see
+  /// [except.ctor]/2.  Null when the return type needs no destruction, or
+  /// when exceptions are off.  The analogue of GCC's current_retval_sentinel.
+  llvm::Value *ReturnValueLiveFlag = nullptr;
+
+  /// Records that the returned object now exists, arming ReturnValueLiveFlag.
+  void setReturnValueLive() {
+    if (ReturnValueLiveFlag)
+      Builder.CreateStore(
+          Builder.getTrue(),
+          Address(ReturnValueLiveFlag, Builder.getInt1Ty(), CharUnits::One()));
+  }
+
   /// If a return statement is being visited, this holds the return statment's
   /// result expression.
   const Expr *RetExpr = nullptr;
+
+  /// If a contract attribute is being visited, this holds the contract
+  std::unique_ptr<CGContractData, CGContractDataDeleter> ContractData{
+      CGContractDataDeleter::Create()};
+
+  CurrentContractInfo *CurContract();
+
+  /// The function being emitted holds a contract evaluation whose semantic
+  /// another translation unit's copy of it may choose differently (see
+  /// noteContractEvaluation).
+  bool CurFnHoldsUnsettledContract = false;
+  /// Note an evaluation of \p S in the function being emitted.
+  void noteContractEvaluation(const ContractStmt &S);
+
+  /// True once GenerateCode has pushed a prologue cleanup that calls
+  /// EmitPostContracts ahead of the prologue's other cleanups
+  /// (EmitPendingPostContracts). When set, EmitFunctionEpilog's own
+  /// EmitPostContracts calls are skipped -- the cleanup already evaluated
+  /// every postcondition.
+  bool PostContractsHandledByPrologueCleanup = false;
 
   /// Return true if a label was seen in the current scope.
   bool hasLabelBeenSeenInCurrentScope() const {
@@ -2728,6 +2769,52 @@ public:
   /// Emit a test that checks if the return value \p RV is nonnull.
   void EmitReturnValueCheck(llvm::Value *RV);
 
+  /// Set by EmitPostContracts when it bound a postcondition's result name to
+  /// the return slot, meaning a predicate may have rewritten that slot and
+  /// whatever the caller is about to return needs re-reading from it.
+  bool ContractResultBoundToReturnSlot = false;
+
+  /// Emit the postconditions.  Returns the value the function should return:
+  /// a postcondition's result binding names the return slot, so a predicate
+  /// may have written to it and RV can be stale on return.
+  llvm::Value *EmitPostContracts(llvm::Value *RV);
+
+  /// Whether the constructor or destructor variant being generated delegates
+  /// to another variant instead of running the user-written body, so that its
+  /// contracts are evaluated there and must not be evaluated here as well.
+  bool structorVariantDelegates() const;
+
+  /// Whether the complete-object variant of \p Dtor runs the body itself
+  /// instead of calling the base-object variant: for a function-try-block,
+  /// and for a postcondition of a class with virtual bases, which is
+  /// evaluated after the virtual bases are destroyed ([expr.call]) and so
+  /// cannot be evaluated by the base-object variant.
+  static bool completeDestructorRunsBody(const CXXDestructorDecl *Dtor);
+
+  /// Emit the preconditions of the destructor being generated, once its
+  /// vtable pointers name its own class ([class.cdtor]) and the cleanups
+  /// destroying its subobjects are in place ([except.ctor]).
+  void EmitDestructorPreconditions(const CXXDestructorDecl *Dtor);
+
+  /// Push EH-only cleanups destroying the subobjects of the object being
+  /// constructed or destroyed (its virtual bases too if \p ForCompleteObject),
+  /// for a violation handler exiting via an exception ([except.ctor]).
+  void pushSubobjectEHCleanups(const CXXRecordDecl *RD, bool ForCompleteObject);
+
+  /// The same for the postconditions of the constructor \p Ctor (variant
+  /// \p Type): its subobjects, or, for a delegating constructor, the whole
+  /// object through its destructor.
+  void pushConstructorPostconditionEHCleanups(const CXXConstructorDecl *Ctor,
+                                              CXXCtorType Type);
+
+  /// As EmitPostContracts, but with a cleanup that destroys the returned
+  /// object if a violation handler throws out of the checks.  By then the
+  /// object has been initialized ([stmt.return]/5 sequences postcondition
+  /// evaluation after it), but the prologue cleanup that would otherwise
+  /// cover it has already been popped -- the epilogue runs after
+  /// PopCleanupBlocks(PrologueCleanupDepth).
+  llvm::Value *EmitPostContractsWithRetvalCleanup(llvm::Value *RV);
+
   /// EmitStartEHSpec - Emit the start of the exception spec.
   void EmitStartEHSpec(const Decl *D);
 
@@ -3822,6 +3909,16 @@ public:
   void EnterCXXTryStmt(const CXXTryStmt &S, bool IsFnTryBlock = false);
   void ExitCXXTryStmt(const CXXTryStmt &S, bool IsFnTryBlock = false);
 
+  /// A variant of ExitCXXTryStmt for a synthetic try whose (single) catch-all
+  /// handler has no AST representation: instead of emitting the handler body
+  /// with EmitStmt, it is produced by \p EmitCatchBody as direct IR.  \p S must
+  /// have exactly one catch-all handler.  The personality-specific dispatch and
+  /// funclet setup are shared with ExitCXXTryStmt so this stays portable across
+  /// EH models.  Used by contract codegen, whose exception-raised catch(...)
+  /// reports a violation via a runtime call that no Stmt lowers to.
+  void ExitCXXTryStmtWithCatchIR(const CXXTryStmt &S,
+                                 llvm::function_ref<void()> EmitCatchBody);
+
   void EmitCXXTryStmt(const CXXTryStmt &S);
   void EmitSEHTryStmt(const SEHTryStmt &S);
   void EmitSEHLeaveStmt(const SEHLeaveStmt &S);
@@ -4721,6 +4818,28 @@ public:
   LValue EmitObjCSelectorLValue(const ObjCSelectorExpr *E);
   void EmitDeclRefExprDbgValue(const DeclRefExpr *E, const APValue &Init);
 
+  /// Violation blocks shared by the function's contract checks: the trap every
+  /// quick_enforce check ends in, and -- only when exceptions are disabled, so
+  /// that an enforced violation always terminates and no cleanups or
+  /// continuation matter -- the enforce path for a contract kind.
+  llvm::BasicBlock *GetSharedContractViolationTrapBlock(bool Create = true);
+  void EmitContractStmt(const ContractStmt &S);
+
+  /// The predicates of \p FD's contract assertions name the parameters of
+  /// the declaration that introduces them (FunctionDecl::getContractsOwner),
+  /// which need not be \p FD: make those denote \p FD's, already emitted.
+  void MapContractParameters(const FunctionDecl *FD);
+
+private:
+  void EmitContractStmtAsFullStmt(const ContractStmt &S);
+
+  // Emit the per-semantic check body for a single, already-resolved evaluation
+  // semantic (ignore -> nothing, observe/enforce -> violation handler,
+  // quick_enforce -> trap).
+  void emitCheckForSemantic(const ContractStmt &S,
+                            ContractEvaluationSemantic Semantic);
+
+public:
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission
   //===--------------------------------------------------------------------===//

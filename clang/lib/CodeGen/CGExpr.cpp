@@ -3687,6 +3687,22 @@ LValue CodeGenFunction::EmitDeclRefLValue(const DeclRefExpr *E) {
   assert(E->isNonOdrUse() != NOUR_Unevaluated &&
          "should not emit an unevaluated operand");
 
+  if (const auto *RND = dyn_cast<ContractResultBindingDecl>(ND)) {
+    // In a lambda in the postcondition, the result name is a capture.
+    if (E->refersToEnclosingVariableOrCapture())
+      if (auto *FD = LambdaCaptureFields.lookup(RND))
+        return EmitCapturedFieldLValue(*this, FD, CXXABIThisValue);
+    // For a reference-returning function the return slot holds the reference
+    // itself -- a pointer -- while the binding names the referred-to object,
+    // so load the slot rather than reinterpreting it as that object.  T is
+    // already the pointee type: a reference-typed declaration's DeclRefExpr
+    // has the referred-to type and is an lvalue.
+    if (RND->getType()->isReferenceType())
+      return MakeNaturalAlignPointeeAddrLValue(Builder.CreateLoad(ReturnValue),
+                                               T);
+    return MakeAddrLValue(ReturnValue, T, AlignmentSource::Decl);
+  }
+
   if (const auto *VD = dyn_cast<VarDecl>(ND)) {
     // Global Named registers access via intrinsics only
     if (VD->getStorageClass() == SC_Register &&

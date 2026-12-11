@@ -98,6 +98,11 @@ bool canSkipVTablePointerInitialization(ASTContext &Ctx,
   if (ClassDecl->isEffectivelyFinal())
     return true;
 
+  // Contracts: a precondition may make a virtual call, which must reach the
+  // destructor's own class's final overrider ([class.cdtor]).
+  if (!Dtor->preconditions().empty())
+    return false;
+
   if (!Dtor->hasTrivialBody())
     return false;
 
