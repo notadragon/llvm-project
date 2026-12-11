@@ -10597,6 +10597,94 @@ TEST_P(ImportTemplateParmDeclDefaultValue,
       FromD, FromDInherited);
 }
 
+// The contract tests need contracts enabled, which the extension spellings
+// (__pre, __post) they use require as the standard ones do.
+class ASTImporterContractsTest : public ASTImporterOptionSpecificTestBase {
+protected:
+  std::vector<std::string> getExtraArgs() const override {
+    std::vector<std::string> Args = GetParam();
+    Args.push_back("-fcontracts");
+    return Args;
+  }
+};
+
+TEST_P(ASTImporterContractsTest, BasicImportTest) {
+  Decl *FromTU = getTuDecl(
+      "int foo(const int x) __pre(x) __post(x) { return x; }", Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+}
+
+TEST_P(ASTImporterContractsTest, ImportDeclarationWithContracts) {
+  Decl *FromTU =
+      getTuDecl("int foo(const int x) __pre(x) __post(x);", Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+}
+
+// Ensure we correctly import a sequence's result names, the first of which
+// is the sequence's canonical result name, into the imported function.
+TEST_P(ASTImporterContractsTest, CanonicalResultName) {
+  Decl *FromTU = getTuDecl(
+      "int foo(const int x) __post(r : r) __post(r1 : r1) { return x; }",
+      Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+  ContractSpecifierDecl *CSD = To->getContracts();
+  ASSERT_NE(CSD->getDeclContext(), nullptr);
+  if (CSD->getDeclContext() != To) {
+    CSD->getDeclContext()->dumpAsDecl();
+  }
+  ASSERT_EQ(dyn_cast_or_null<FunctionDecl>(CSD->getDeclContext()), To);
+  ASSERT_TRUE(CSD->hasCanonicalResultName());
+  SmallVector<const ContractResultBindingDecl *> ResultNames(
+      CSD->result_names().begin(), CSD->result_names().end());
+  ASSERT_EQ(ResultNames.size(), 2ul);
+  ASSERT_EQ(CSD->getCanonicalResultName(), ResultNames[0]);
+  ASSERT_EQ(ResultNames[0]->getDeclContext(), CSD->getDeclContext());
+  ASSERT_EQ(ResultNames[1]->getDeclContext(), CSD->getDeclContext());
+}
+
+// Interleaved preconditions and postconditions keep their source order, and
+// a contract_assert in the body is imported with it.
+TEST_P(ASTImporterContractsTest, SourceOrderAndContractAssert) {
+  Decl *FromTU = getTuDecl("int foo(const int x) __post(r : r >= x) __pre(x) "
+                           "__post(r : r < 100) { "
+                           "  __contract_assert(x != 42); return x; }",
+                           Lang_CXX23);
+  auto From = FirstDeclMatcher<FunctionDecl>().match(
+      FromTU, functionDecl(hasName("foo")));
+
+  FunctionDecl *To = Import(From, Lang_CXX23);
+  ASSERT_TRUE(To->hasContracts());
+  SmallVector<const ContractStmt *> Contracts(
+      To->getContracts()->contracts().begin(),
+      To->getContracts()->contracts().end());
+  ASSERT_EQ(Contracts.size(), 3ul);
+  EXPECT_EQ(Contracts[0]->getContractKind(), ContractKind::Post);
+  EXPECT_TRUE(Contracts[0]->hasResultName());
+  EXPECT_EQ(Contracts[1]->getContractKind(), ContractKind::Pre);
+  EXPECT_FALSE(Contracts[1]->hasResultName());
+  EXPECT_EQ(Contracts[2]->getContractKind(), ContractKind::Post);
+  EXPECT_TRUE(Contracts[2]->hasResultName());
+
+  auto *Body = cast<CompoundStmt>(To->getBody());
+  ASSERT_FALSE(Body->body_empty());
+  auto *Assert = dyn_cast<ContractStmt>(*Body->body_begin());
+  ASSERT_TRUE(Assert);
+  EXPECT_EQ(Assert->getContractKind(), ContractKind::Assert);
+}
+
+
 TEST_P(ASTImporterOptionSpecificTestBase, ImportIntoReopenedNamespaceNoMatch1) {
   const char *ToCode =
       R"(
@@ -11006,6 +11094,9 @@ INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ImportDecl,
                          DefaultTestValuesForRunOptions);
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ASTImporterOptionSpecificTestBase,
+                         DefaultTestValuesForRunOptions);
+
+INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ASTImporterContractsTest,
                          DefaultTestValuesForRunOptions);
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedTests, ErrorHandlingTest,

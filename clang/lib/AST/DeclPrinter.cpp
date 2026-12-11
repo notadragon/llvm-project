@@ -79,6 +79,10 @@ namespace {
     void VisitDecompositionDecl(DecompositionDecl *D);
     void VisitLabelDecl(LabelDecl *D);
     void VisitParmVarDecl(ParmVarDecl *D);
+    void VisitContractResultBindingDecl(ContractResultBindingDecl *RND);
+    void VisitContractSpecifierDecl(ContractSpecifierDecl *D);
+    void printContractSpecifierSeq(const ContractSpecifierDecl *D,
+                                   const PrintingPolicy &P);
     void VisitFileScopeAsmDecl(FileScopeAsmDecl *D);
     void VisitTopLevelStmtDecl(TopLevelStmtDecl *D);
     void VisitImportDecl(ImportDecl *D);
@@ -679,6 +683,7 @@ static void printExplicitSpecifier(ExplicitSpecifier ES, llvm::raw_ostream &Out,
 }
 
 void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
+  bool PrintContracts = false;
   if (!D->getDescribedFunctionTemplate() &&
       !D->isFunctionTemplateSpecialization()) {
     prettyPrintPragmas(D);
@@ -828,8 +833,8 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
     }
 
     if (CDecl) {
-      if (!Policy.TerseOutput)
-        PrintConstructorInitializers(CDecl, Proto);
+      // The ctor-initializer is printed after the contract specifiers, which
+      // belong to the declarator.
     } else if (!ConversionDecl && !isa<CXXDestructorDecl>(D)) {
       if (FT && FT->hasTrailingReturn()) {
         if (!GuideDecl)
@@ -851,13 +856,35 @@ void DeclPrinter::VisitFunctionDecl(FunctionDecl *D) {
       TrailingRequiresClause.ConstraintExpr->printPretty(
           Out, nullptr, SubPolicy, Indentation, "\n", &Context);
     }
+
+    PrintContracts = true;
   } else {
     Ty.print(Out, Policy, Proto);
   }
 
+  // The virt-specifiers (override, final) are among these.
   if (std::optional<std::string> Attrs =
           prettyPrintAttributes(D, AttrPosAsWritten::Right))
     Out << ' ' << *Attrs;
+
+  // A function-contract-specifier-seq is written bare after the declarator,
+  // any trailing requires-clause and the virt-specifiers --
+  // `void f() override pre(x) post(r : r > 0)` ([dcl.fct], [class.mem],
+  // [dcl.contract.func]) -- so print the specifiers separated by a space and
+  // with no enclosing brackets.
+  if (PrintContracts)
+    if (const ContractSpecifierDecl *Contracts = D->getContracts()) {
+      Out << ' ';
+      printContractSpecifierSeq(Contracts, SubPolicy);
+    }
+
+  // The ctor-initializer begins the function-body, after the declarator and
+  // its contract specifiers.
+  if (CDecl && PrintContracts && !Policy.TerseOutput) {
+    std::string Inits;
+    PrintConstructorInitializers(CDecl, Inits);
+    Out << Inits;
+  }
 
   if (D->isPureVirtual())
     Out << " = 0";
@@ -2042,6 +2069,29 @@ void DeclPrinter::VisitNonTypeTemplateParmDecl(
     Out << " = ";
     NTTP->getDefaultArgument().getArgument().print(Policy, Out,
                                                    /*IncludeType=*/false);
+  }
+}
+void DeclPrinter::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *RND) {
+  StringRef Name = "";
+  if (IdentifierInfo *II = RND->getIdentifier()) {
+    Name =
+        Policy.CleanUglifiedParameters ? II->deuglifiedName() : II->getName();
+  }
+  printDeclType(RND->getType(), Name, false);
+}
+
+// A function-contract-specifier-seq, its specifiers separated by a space.
+void DeclPrinter::VisitContractSpecifierDecl(ContractSpecifierDecl *D) {
+  printContractSpecifierSeq(D, Policy);
+}
+
+void DeclPrinter::printContractSpecifierSeq(const ContractSpecifierDecl *D,
+                                            const PrintingPolicy &P) {
+  llvm::ListSeparator Sep(" ");
+  for (const ContractStmt *Contract : D->contracts()) {
+    Out << Sep;
+    Contract->printPretty(Out, nullptr, P, Indentation, "\n", &Context);
   }
 }
 

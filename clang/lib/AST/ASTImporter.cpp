@@ -545,6 +545,8 @@ namespace clang {
     ExpectedDecl VisitVarDecl(VarDecl *D);
     ExpectedDecl VisitImplicitParamDecl(ImplicitParamDecl *D);
     ExpectedDecl VisitParmVarDecl(ParmVarDecl *D);
+    ExpectedDecl VisitContractResultBindingDecl(ContractResultBindingDecl *D);
+    ExpectedDecl VisitContractSpecifierDecl(ContractSpecifierDecl *D);
     ExpectedDecl VisitObjCMethodDecl(ObjCMethodDecl *D);
     ExpectedDecl VisitObjCTypeParamDecl(ObjCTypeParamDecl *D);
     ExpectedDecl VisitObjCCategoryDecl(ObjCCategoryDecl *D);
@@ -614,6 +616,7 @@ namespace clang {
     ExpectedStmt VisitCXXCatchStmt(CXXCatchStmt *S);
     ExpectedStmt VisitCXXTryStmt(CXXTryStmt *S);
     ExpectedStmt VisitCXXForRangeStmt(CXXForRangeStmt *S);
+    ExpectedStmt VisitContractStmt(ContractStmt *S);
     ExpectedStmt VisitCXXExpansionStmtPattern(CXXExpansionStmtPattern *S);
     ExpectedStmt
     VisitCXXExpansionStmtInstantiation(CXXExpansionStmtInstantiation *S);
@@ -3989,6 +3992,9 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
   AssociatedConstraint TrailingRequiresClause = D->getTrailingRequiresClause();
   TrailingRequiresClause.ConstraintExpr =
       importChecked(Err, TrailingRequiresClause.ConstraintExpr);
+  // Imported below, once the parameters the contracts name exist.
+  ContractSpecifierDecl *Contracts = nullptr;
+
   if (Err)
     return std::move(Err);
 
@@ -4020,7 +4026,7 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
             ToFunction, D, Importer.getToContext(), cast<CXXRecordDecl>(DC),
             ToInnerLocStart, NameInfo, T, TInfo, ESpec, D->UsesFPIntrin(),
             D->isInlineSpecified(), D->isImplicit(), D->getConstexprKind(),
-            ToInheritedConstructor, TrailingRequiresClause))
+            ToInheritedConstructor, TrailingRequiresClause, Contracts))
       return ToFunction;
   } else if (CXXDestructorDecl *FromDtor = dyn_cast<CXXDestructorDecl>(D)) {
 
@@ -4035,7 +4041,7 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
             ToFunction, D, Importer.getToContext(), cast<CXXRecordDecl>(DC),
             ToInnerLocStart, NameInfo, T, TInfo, D->UsesFPIntrin(),
             D->isInlineSpecified(), D->isImplicit(), D->getConstexprKind(),
-            TrailingRequiresClause))
+            TrailingRequiresClause, Contracts))
       return ToFunction;
 
     CXXDestructorDecl *ToDtor = cast<CXXDestructorDecl>(ToFunction);
@@ -4051,14 +4057,15 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
             ToFunction, D, Importer.getToContext(), cast<CXXRecordDecl>(DC),
             ToInnerLocStart, NameInfo, T, TInfo, D->UsesFPIntrin(),
             D->isInlineSpecified(), ESpec, D->getConstexprKind(),
-            SourceLocation(), TrailingRequiresClause))
+            SourceLocation(), TrailingRequiresClause, Contracts))
       return ToFunction;
   } else if (auto *Method = dyn_cast<CXXMethodDecl>(D)) {
     if (GetImportedOrCreateDecl<CXXMethodDecl>(
             ToFunction, D, Importer.getToContext(), cast<CXXRecordDecl>(DC),
             ToInnerLocStart, NameInfo, T, TInfo, Method->getStorageClass(),
             Method->UsesFPIntrin(), Method->isInlineSpecified(),
-            D->getConstexprKind(), SourceLocation(), TrailingRequiresClause))
+            D->getConstexprKind(), SourceLocation(), TrailingRequiresClause,
+            Contracts))
       return ToFunction;
   } else if (auto *Guide = dyn_cast<CXXDeductionGuideDecl>(D)) {
     ExplicitSpecifier ESpec =
@@ -4080,7 +4087,7 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
             ToFunction, D, Importer.getToContext(), DC, ToInnerLocStart,
             NameInfo, T, TInfo, D->getStorageClass(), D->UsesFPIntrin(),
             D->isInlineSpecified(), D->hasWrittenPrototype(),
-            D->getConstexprKind(), TrailingRequiresClause))
+            D->getConstexprKind(), TrailingRequiresClause, Contracts))
       return ToFunction;
   }
 
@@ -4146,6 +4153,14 @@ ExpectedDecl ASTNodeImporter::VisitFunctionDecl(FunctionDecl *D) {
       LT->update(Param, Importer.getToContext().getTranslationUnitDecl());
   }
   ToFunction->setParams(Parameters);
+
+  if (ContractSpecifierDecl *FromContracts = D->getContracts()) {
+    if (Expected<ContractSpecifierDecl *> ToContractsOrErr =
+            import(FromContracts))
+      ToFunction->setContracts(*ToContractsOrErr);
+    else
+      return ToContractsOrErr.takeError();
+  }
 
   // We need to complete creation of FunctionProtoTypeLoc manually with setting
   // params it refers to.
@@ -4922,6 +4937,55 @@ ExpectedDecl ASTNodeImporter::VisitParmVarDecl(ParmVarDecl *D) {
   }
 
   return ToParm;
+}
+
+ExpectedDecl
+ASTNodeImporter::VisitContractResultBindingDecl(ContractResultBindingDecl *D) {
+  DeclContext *DC, *LexicalDC;
+  DeclarationName Name;
+  SourceLocation Loc;
+  NamedDecl *ToD;
+  if (Error Err = ImportDeclParts(D, DC, LexicalDC, Name, ToD, Loc))
+    return std::move(Err);
+  if (ToD)
+    return ToD;
+
+  ExpectedType ToTypeOrErr = import(D->getType());
+  if (!ToTypeOrErr)
+    return ToTypeOrErr.takeError();
+
+  ContractResultBindingDecl *ToResultName;
+  if (GetImportedOrCreateDecl(ToResultName, D, Importer.getToContext(), DC, Loc,
+                              Name.getAsIdentifierInfo(), *ToTypeOrErr,
+                              D->hasInventedPlaceholderType(),
+                              D->getFunctionScopeDepth()))
+    return ToResultName;
+  ToResultName->setLexicalDeclContext(LexicalDC);
+  return ToResultName;
+}
+
+ExpectedDecl
+ASTNodeImporter::VisitContractSpecifierDecl(ContractSpecifierDecl *D) {
+  auto DCOrErr = Importer.ImportContext(D->getDeclContext());
+  if (!DCOrErr)
+    return DCOrErr.takeError();
+  ExpectedSLoc LocOrErr = import(D->getLocation());
+  if (!LocOrErr)
+    return LocOrErr.takeError();
+
+  SmallVector<ContractStmt *, 4> ToContracts;
+  for (ContractStmt *FromCS : D->contracts()) {
+    Expected<ContractStmt *> ToCSOrErr = import(FromCS);
+    if (!ToCSOrErr)
+      return ToCSOrErr.takeError();
+    ToContracts.push_back(*ToCSOrErr);
+  }
+
+  ContractSpecifierDecl *ToCSD;
+  if (GetImportedOrCreateDecl(ToCSD, D, Importer.getToContext(), *DCOrErr,
+                              *LocOrErr, ToContracts))
+    return ToCSD;
+  return ToCSD;
 }
 
 ExpectedDecl ASTNodeImporter::VisitObjCMethodDecl(ObjCMethodDecl *D) {
@@ -7479,6 +7543,47 @@ ExpectedStmt ASTNodeImporter::VisitCXXForRangeStmt(CXXForRangeStmt *S) {
   return new (Importer.getToContext()) CXXForRangeStmt(
       ToInit, ToRangeStmt, ToBeginStmt, ToEndStmt, ToCond, ToInc, ToLoopVarStmt,
       ToBody, ToForLoc, ToCoawaitLoc, ToColonLoc, ToRParenLoc);
+}
+
+ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
+  Error Err = Error::success();
+  auto ToKeywordLoc = importChecked(Err, S->getKeywordLoc());
+  auto ToRParenLoc = importChecked(Err, S->getRParenLoc());
+  auto ToCond = importChecked(Err, S->getCond());
+  ContractStmtParts Parts;
+  Parts.ResultName = importChecked(Err, S->getContractResultBindingDeclStmt());
+  if (Err)
+    return std::move(Err);
+
+  SmallVector<const Attr *, 2> ToAttrs;
+  for (const Attr *FromAttr : S->getAttrs()) {
+    Expected<Attr *> ToAttrOrErr = Importer.Import(FromAttr);
+    if (!ToAttrOrErr)
+      return ToAttrOrErr.takeError();
+    ToAttrs.push_back(*ToAttrOrErr);
+  }
+  Parts.Attrs = ToAttrs;
+
+  ASTContext &ToCtx = Importer.getToContext();
+  ContractStmt *ToCS = ContractStmt::Create(ToCtx, S->getContractKind(),
+                                            ToKeywordLoc, ToCond, Parts);
+
+  // What Sema computed for the assertion -- the semantics it resolved and
+  // stored, and what a later paper's machinery decided -- cannot be
+  // recomputed without Sema.
+  ToCS->setRParenLoc(ToRParenLoc);
+  if (S->hasTransformedSemantic())
+    ToCS->setTransformedSemantic(S->getTransformedSemantic());
+  if (S->hasCESemantic())
+    ToCS->setCESemantic(S->getCESemantic());
+  ToCS->setPredicateCanThrow(S->predicateCanThrow());
+  if (S->isInvalid())
+    ToCS->setInvalid();
+  if (S->hasRecordedSource())
+    ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
+                            ToCtx.backupStr(S->getRecordedFile()),
+                            S->getRecordedLine(), S->getRecordedColumn());
+  return ToCS;
 }
 
 ExpectedStmt

@@ -1447,6 +1447,59 @@ public:
   // The decl is built when constructing 'BuiltinVaListDecl'.
   mutable Decl *VaListTagDecl = nullptr;
 
+  // Decl used to define the data structure for the contract violation object
+  // used for C++ contracts
+  mutable RecordDecl *BuiltinContractViolationRecordDecl = nullptr;
+
+  /// A contract violation constant evaluation has reported: the contract
+  /// statement, a location (see below), and the template substitution or
+  /// instantiation it was met in (ContractReportContext; 0 for none).
+  using ReportedContractViolationKey =
+      std::tuple<const Stmt *, SourceLocation::UIntTy, unsigned>;
+
+  /// The contract warnings constant evaluation has issued, and the terminating
+  /// contract violations it has reported from an evaluation that keeps its
+  /// value, keyed with the location of the outermost evaluated expression, so
+  /// an expression evaluated more than once reports once.
+  mutable llvm::DenseSet<ReportedContractViolationKey>
+      ReportedConstexprContractWarnings;
+
+  /// The contract violations the narrowing check of a braced initializer has
+  /// reported, keyed with the location of the outermost call that reached
+  /// them, so the construct the initializer belongs to does not report them
+  /// again.
+  mutable llvm::DenseSet<ReportedContractViolationKey>
+      NarrowingReportedContractViolations;
+
+  /// How constant evaluation asks the semantic analysis that requested it
+  /// where a contract violation it reports was met, and emits the diagnostics
+  /// of one Sema would otherwise trap.  Implemented by Sema and installed in
+  /// ContractReports when contracts are enabled.
+  class ContractReportContext {
+  public:
+    virtual ~ContractReportContext() = default;
+
+    /// Identifies the template substitution or instantiation the current
+    /// evaluation runs in -- the innermost template being substituted into
+    /// or instantiated, and its arguments -- so that a contract violation is
+    /// reported once per (assertion, template, arguments): once however
+    /// often one signature is substituted, once for each specialization.
+    /// Two argument lists of one template are the same context
+    /// where both have an argument (explicitly specified arguments, then the
+    /// deduced ones).  0 outside any template, which covers every
+    /// specialization: an expression evaluated where its template is
+    /// defined is not dependent.
+    virtual unsigned getTemplateContextID() = 0;
+
+    /// Emits the diagnostics of a terminating contract violation whose
+    /// evaluation keeps its value
+    /// (Expr::EvalStatus::ContractViolationKeepsValue) as real diagnostics,
+    /// even in the immediate context of a substitution.
+    virtual void
+    emitKeptValueContractDiagnostics(ArrayRef<PartialDiagnosticAt> Diags) = 0;
+  };
+  ContractReportContext *ContractReports = nullptr;
+
   // Implicitly-declared type 'struct _GUID'.
   mutable TagDecl *MSGuidTagDecl = nullptr;
 
@@ -2646,6 +2699,20 @@ public:
     return getCanonicalTagType(MSGuidTagDecl);
   }
 
+  CanQualType getBuiltinContractViolationRecordType() const {
+    return getCanonicalTagType(getBuiltinContractViolationRecordDecl());
+  }
+
+  RecordDecl *getBuiltinContractViolationRecordDecl() const;
+  UnnamedGlobalConstantDecl *
+  BuildViolationObject(const ContractStmt *CS,
+                       const FunctionDecl *CurDecl = nullptr);
+  /// Build a violation object for an assertion at presumed location \p File,
+  /// \p Line, \p Column.
+  UnnamedGlobalConstantDecl *
+  BuildViolationObject(StringRef File, unsigned Line, unsigned Column,
+                       StringRef Comment, std::optional<StringRef> Message,
+                       const FunctionDecl *CurDecl);
   /// Retrieve the implicitly-predeclared 'struct type_info' declaration.
   TagDecl *getMSTypeInfoTagDecl() const {
     // Lazily create this type on demand - it's only needed for MS builds.

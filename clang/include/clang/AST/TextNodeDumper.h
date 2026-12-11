@@ -441,6 +441,9 @@ public:
   void VisitOpenACCRoutineDeclAttr(const OpenACCRoutineDeclAttr *A);
   void VisitOMPCaptureKindAttr(const OMPCaptureKindAttr *A);
   void VisitEmbedExpr(const EmbedExpr *S);
+  void VisitContractResultBindingDecl(const ContractResultBindingDecl *D);
+  void VisitContractSpecifierDecl(const ContractSpecifierDecl *D);
+  void VisitContractStmt(const ContractStmt *S);
   void VisitAtomicExpr(const AtomicExpr *AE);
   void VisitConvertVectorExpr(const ConvertVectorExpr *S);
 };
