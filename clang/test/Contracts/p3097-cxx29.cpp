@@ -13,6 +13,9 @@
 // RUN: %clang_cc1 -std=c++2d -fcontracts -fsyntax-only -verify=on -DVALUE=202612L %s
 // RUN: %clang_cc1 -std=c++2d -fcontracts -fno-contracts-p3097 -fsyntax-only -verify=off -DVALUE=202611L %s
 // RUN: %clang_cc1 -std=c++2d -fsyntax-only -verify=none -DNONE %s
+// With the umbrella option on too, -fno-contracts-p3097 leaves
+// __cpp_contracts at P4451's value.
+// RUN: %{cc} -std=c++2d -fno-contracts-p3097 -fcontracts-p3850 -Xclang -verify=off -DVALUE=202611L
 
 // C++29 adds P3097: with contracts on,
 // -std=c++2d, -std=gnu++2d and every later standard imply -fcontracts-p3097,

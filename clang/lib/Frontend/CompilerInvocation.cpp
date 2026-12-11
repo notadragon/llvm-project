@@ -3880,13 +3880,20 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
       GenerateArg(Consumer, OPT_fno_contracts_p4405);
   }
 
+  // -fcontracts-p3850 enables P4451 unless explicitly disabled; record an
+  // explicit -fno- likewise.
+  if (Opts.ContractsP3850 && !Opts.ContractsP4451)
+    GenerateArg(Consumer, OPT_fno_contracts_p4451);
+
   // C++26 with contracts on enables P4451 unless explicitly disabled; record
   // an explicit -fno- likewise.
   if (Opts.Contracts && Opts.CPlusPlus26 && !Opts.ContractsP4451)
     GenerateArg(Consumer, OPT_fno_contracts_p4451);
 
-  // C++29 with contracts on enables P3097 likewise.
-  if (Opts.Contracts && Opts.CPlusPlus29 && !Opts.ContractsP3097)
+  // C++29 with contracts on enables P3097 likewise (recorded once when
+  // -fcontracts-p3850 is on too).
+  if (Opts.Contracts && Opts.CPlusPlus29 && !Opts.ContractsP3850 &&
+      !Opts.ContractsP3097)
     GenerateArg(Consumer, OPT_fno_contracts_p3097);
 
   // -fcontracts-p4405 enables each P4405 proving strategy from its proof
@@ -4963,6 +4970,11 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.ContractsP4405 =
         Args.hasFlag(OPT_fcontracts_p4405, OPT_fno_contracts_p4405, true);
   }
+  // -fcontracts-p3850 implies -fcontracts-p4451 too, whatever the order,
+  // even with -fno-contracts-p3400.
+  if (Opts.ContractsP3850)
+    Opts.ContractsP4451 =
+        Args.hasFlag(OPT_fcontracts_p4451, OPT_fno_contracts_p4451, true);
   // Any per-paper C++ contracts sub-flag implies the base -fcontracts feature.
   // The driver forwards -fcontracts alongside a sub-flag (tools::
   // wantsCxxContracts), but a direct -cc1 invocation may pass only a sub-flag;

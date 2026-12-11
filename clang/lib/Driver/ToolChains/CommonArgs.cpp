@@ -1045,6 +1045,8 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
       SubFlags = {
           // P3097
           {options::OPT_fcontracts_p3097, options::OPT_fno_contracts_p3097},
+          // P3850, the umbrella
+          {options::OPT_fcontracts_p3850, options::OPT_fno_contracts_p3850},
           // P4451
           {options::OPT_fcontracts_p4451, options::OPT_fno_contracts_p4451},
       };
@@ -1052,6 +1054,13 @@ bool tools::wantsCxxContracts(const ArgList &Args) {
     if (Args.hasFlag(Pos, Neg, false))
       return true;
   return false;
+}
+
+bool tools::hasContractsPaperFlag(const ArgList &Args, OptSpecifier Pos,
+                                  OptSpecifier Neg) {
+  return Args.hasFlag(Pos, Neg,
+                      Args.hasFlag(options::OPT_fcontracts_p3850,
+                                   options::OPT_fno_contracts_p3850, false));
 }
 
 bool tools::linksCxxOrUnknownInput(const Action &A) {

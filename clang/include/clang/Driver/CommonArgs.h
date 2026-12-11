@@ -186,6 +186,13 @@ void addSeparateSectionFlags(const llvm::Triple &Triple,
 /// cc1-stage LangOpts implication).
 bool wantsCxxContracts(const llvm::opt::ArgList &Args);
 
+/// P3850: whether the per-paper contracts flag \p Pos, whose negation is
+/// \p Neg, is in effect: given explicitly, or implied by -fcontracts-p3850 as
+/// CompilerInvocation::ParseLangArgs implies it for the LangOptions.
+bool hasContractsPaperFlag(const llvm::opt::ArgList &Args,
+                           llvm::opt::OptSpecifier Pos,
+                           llvm::opt::OptSpecifier Neg);
+
 /// Whether the inputs of action A, followed down to the source files, include
 /// C++ or anything whose language is unknown (an object file, a library).
 bool linksCxxOrUnknownInput(const Action &A);
