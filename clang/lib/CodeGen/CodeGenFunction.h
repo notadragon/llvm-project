@@ -264,6 +264,13 @@ public:
   ~ApplyAtomGroup();
 };
 
+/// What a contract-violation report tells the runtime beyond the kind, the
+/// semantic and the detection mode (CodeGenFunction::
+/// EmitCxaContractViolationCall): each later paper's part is a field of its
+/// own (as in ContractStmtParts).
+struct ContractViolationCallExtras {
+};
+
 /// CodeGenFunction - This class organizes the per-function state that is used
 /// while generating LLVM code.
 class CodeGenFunction : public CodeGenTypeCache {
@@ -4823,6 +4830,9 @@ public:
   /// that an enforced violation always terminates and no cleanups or
   /// continuation matter -- the enforce path for a contract kind.
   llvm::BasicBlock *GetSharedContractViolationTrapBlock(bool Create = true);
+  llvm::BasicBlock *GetSharedContractViolationEnforceBlock(ContractKind Kind,
+                                                           bool Create = true);
+
   void EmitContractStmt(const ContractStmt &S);
 
   /// The predicates of \p FD's contract assertions name the parameters of
@@ -4840,6 +4850,14 @@ private:
                             ContractEvaluationSemantic Semantic);
 
 public:
+  /// Emit a call to a __cxa_contract_violation_* entry point.
+  /// The entry point name encodes kind, semantic, and detection mode.
+  void EmitCxaContractViolationCall(ContractKind Kind,
+                                    ContractEvaluationSemantic Semantic,
+                                    ContractDetectionMode Mode,
+                                    llvm::Value *DataBlockPtr,
+                                    ContractViolationCallExtras Extras = {});
+
   //===--------------------------------------------------------------------===//
   //                         Scalar Expression Emission
   //===--------------------------------------------------------------------===//

@@ -484,6 +484,11 @@ void CodeGenFunction::FinishFunction(SourceLocation EndLoc) {
     }
   }
 
+  // One shared enforce block may exist per kind of written contract
+  // (CGContractData::NumEnforceBlockKinds of them).
+  for (ContractKind Kind :
+       {ContractKind::Pre, ContractKind::Post, ContractKind::Assert})
+    EmitIfUsed(*this, GetSharedContractViolationEnforceBlock(Kind, false));
   EmitIfUsed(*this, GetSharedContractViolationTrapBlock(false));
   EmitIfUsed(*this, EHResumeBlock);
   EmitIfUsed(*this, TerminateLandingPad);
