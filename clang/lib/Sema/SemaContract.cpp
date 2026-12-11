@@ -255,6 +255,18 @@ StmtResult Sema::BuildContractStmt(ContractKind CK, SourceLocation KeywordLoc,
                                    Expr *Cond, const ContractStmtParts &Parts) {
   StmtResult Res = ContractStmt::Create(Context, CK, KeywordLoc, Cond, Parts);
 
+  // P4451: a terminating contract assertion may use exactly the semantics
+  // P3400's std::contracts::controls::enforced allows, so a configured,
+  // dynamically selected or constant-evaluation semantic outside them is
+  // adjusted as it is for that label; set before the resolution below reads
+  // the mask.  No label object is involved, so the violation is reported as
+  // an unlabelled assertion's.
+  if (Parts.IsTerminating)
+    if (auto *CS = Res.getAs<ContractStmt>()) {
+      CS->setTerminating();
+      CS->setAllowedMask(TerminatingContractSemanticsMask);
+    }
+
   if (auto *CS = Res.getAs<ContractStmt>()) {
     // Whether the predicate can throw decides whether CodeGen guards it for an
     // evaluation_exception violation.  Only Sema can answer that completely
@@ -333,6 +345,113 @@ StmtResult Sema::ActOnContractAssert(ContractKind CK, SourceLocation KeywordLoc,
   CleanupVarDeclMarking();
   DiscardCleanupsInEvaluationContext();
   return Res;
+}
+
+bool Sema::CheckTerminatingSpecifier(SourceLocation Loc, bool IsName,
+                                     bool Global,
+                                     ArrayRef<IdentifierLoc> Names,
+                                     Scope *S) {
+  // The library declaration is whatever qualified lookup finds -- under
+  // -fcontracts-p4451 alone libc++ declares it in an inline namespace -- and
+  // lookup finds only what is visible: declared earlier, or exported from an
+  // imported unit.
+  auto LookupIn = [&](DeclContext *DC, StringRef Name,
+                      LookupNameKind Kind) -> NamedDecl * {
+    LookupResult R(*this, &Context.Idents.get(Name), Loc, Kind);
+    bool Found = LookupQualifiedName(R, DC);
+    R.suppressDiagnostics();
+    if (!Found || !R.isSingleResult())
+      return nullptr;
+    return R.getFoundDecl()->getUnderlyingDecl();
+  };
+  DeclContext *Std = getStdNamespace();
+  if (!Std)
+    Std = dyn_cast_if_present<NamespaceDecl>(LookupIn(
+        Context.getTranslationUnitDecl(), "std", LookupNamespaceName));
+  VarDecl *Entity = nullptr;
+  if (Std)
+    if (auto *Contracts = dyn_cast_if_present<NamespaceDecl>(
+            LookupIn(Std, "contracts", LookupNamespaceName)))
+      if (auto *Controls = dyn_cast_if_present<NamespaceDecl>(
+              LookupIn(Contracts, "controls", LookupNamespaceName)))
+        Entity = dyn_cast_if_present<VarDecl>(
+            LookupIn(Controls, "enforced", LookupOrdinaryName));
+
+  // One diagnostic per specifier: why it does not name the label, a note per
+  // declaration lookup found instead, and where the label comes from when it
+  // is not visible at all.
+  enum { NotAName, FindsNothing, FindsOther, FindsAmbiguous, IsDependent };
+  auto Fail = [&](unsigned Why, const LookupResult *R = nullptr) {
+    Diag(Loc, diag::err_contract_terminating_specifier) << Why;
+    if (R)
+      for (NamedDecl *D : *R)
+        Diag(D->getLocation(), diag::note_entity_declared_at) << D;
+    if (!Entity)
+      Diag(Loc, diag::note_contract_terminating_declared_by);
+    return false;
+  };
+  if (!IsName || Names.empty())
+    return Fail(NotAName);
+
+  // The nested-name-specifier: each name is looked up as one, from the
+  // specifier's scope first (unqualified) and then in the namespace before
+  // it.  Only a namespace (or a namespace alias) can lead to a variable at
+  // namespace scope; a dependent type makes the id-expression dependent, and
+  // any other type names something that is not the label.
+  DeclContext *DC = Global ? Context.getTranslationUnitDecl() : nullptr;
+  for (const IdentifierLoc &Q : Names.drop_back()) {
+    LookupResult R(*this, Q.getIdentifierInfo(), Q.getLoc(),
+                   LookupNestedNameSpecifierName);
+    if (DC)
+      LookupQualifiedName(R, DC);
+    else
+      LookupName(R, S);
+    R.suppressDiagnostics();
+    if (R.isAmbiguous())
+      return Fail(FindsAmbiguous, &R);
+    if (R.empty())
+      return Fail(FindsNothing);
+    NamedDecl *D = R.getRepresentativeDecl()->getUnderlyingDecl();
+    if (auto *Alias = dyn_cast<NamespaceAliasDecl>(D))
+      D = Alias->getNamespace();
+    if (auto *NS = dyn_cast<NamespaceDecl>(D)) {
+      DC = NS;
+      continue;
+    }
+    if (auto *TD = dyn_cast<TypeDecl>(D))
+      if (Context.getCanonicalTypeDeclType(TD)->isDependentType())
+        return Fail(IsDependent, &R);
+    return Fail(FindsOther, &R);
+  }
+
+  // The name itself: ordinary lookup, unqualified from the specifier (for a
+  // function's contract its parameters are in scope, and a member function's
+  // is parsed in complete-class context, so a member declared later is
+  // found) or qualified in the namespace.
+  const IdentifierLoc &Last = Names.back();
+  LookupResult R(*this, Last.getIdentifierInfo(), Last.getLoc(),
+                 LookupOrdinaryName);
+  if (DC)
+    LookupQualifiedName(R, DC);
+  else
+    LookupName(R, S);
+  R.suppressDiagnostics();
+  if (R.isAmbiguous())
+    return Fail(FindsAmbiguous, &R);
+  if (R.empty())
+    return Fail(FindsNothing);
+  if (Entity && llvm::all_of(R, [&](NamedDecl *D) {
+        return D->getUnderlyingDecl()->getCanonicalDecl() ==
+               Entity->getCanonicalDecl();
+      }))
+    return true;
+  // A template parameter makes the id-expression dependent.
+  if (llvm::any_of(R, [](NamedDecl *D) {
+        return isa<NonTypeTemplateParmDecl, TemplateTypeParmDecl,
+                   TemplateTemplateParmDecl>(D->getUnderlyingDecl());
+      }))
+    return Fail(IsDependent, &R);
+  return Fail(FindsOther, &R);
 }
 
 /// Whether \p PVD is a parameter of the function whose contract is being
@@ -911,6 +1030,8 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     DK_Kind,
     DK_ResultName,
     DK_Cond,
+    // P4451: the assertion-control-specifier.
+    DK_Terminating,
   };
   unsigned ContractIndex = 0;
 
@@ -956,6 +1077,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
           !isSamePredicateUpToInternalConstants(Context, OrigDecl, NewDecl,
                                                 OC->getCond(), NC->getCond()))
         return DK_Cond;
+      // P4451: both have an assertion-control-specifier or neither does.
+      if (OC->isTerminating() != NC->isTerminating())
+        return DK_Terminating;
     }
     return DK_None;
   }();
@@ -1004,6 +1128,9 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
                                  : CS->getCond()->getSourceRange();
     case DK_Cond:
       return CS->getCond()->getSourceRange();
+    // P4451: the assertion-control-specifier.
+    case DK_Terminating:
+      return SourceRange(CS->getBeginLoc(), CS->getBeginLoc());
     case DK_OrigMissing:
     case DK_NumContracts:
     case DK_None:
@@ -1026,6 +1153,11 @@ bool Sema::CheckEquivalentContractSequence(FunctionDecl *OldDecl,
     Diag(OC->getBeginLoc(), diag::note_previous_contracts)
         << (DK - DK_Kind) << (int)OC->getContractKind() << OC->hasResultName()
         << GetRangeForNote(OC);
+    break;
+  // P4451: the assertion-control-specifier.
+  case DK_Terminating:
+    Diag(OC->getBeginLoc(), diag::note_previous_contracts_terminating)
+        << OC->isTerminating() << GetRangeForNote(OC);
     break;
   case DK_OrigMissing:
   case DK_NumContracts:

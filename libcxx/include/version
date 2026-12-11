@@ -512,7 +512,11 @@ __cpp_lib_void_t                                        201411L <type_traits>
 # define __cpp_lib_constexpr_utility                    201811L
 # define __cpp_lib_constexpr_vector                     201907L
 # if defined(__cpp_contracts)
-#   define __cpp_lib_contracts                          202502L
+#   if defined(__clang_contracts_p4451)
+#     define __cpp_lib_contracts                        202611L
+#   else
+#     define __cpp_lib_contracts                        202502L
+#   endif
 # endif
 # define __cpp_lib_coroutine                            201902L
 // # define __cpp_lib_destroy_at                           202611L

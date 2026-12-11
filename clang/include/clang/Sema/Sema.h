@@ -3411,6 +3411,17 @@ public:
                                  ParsedAttributes &Attrs,
                                  ContractStmtParts Parts = {});
 
+  /// P4451 [basic.contract.control]: check the assertion-control-specifier
+  /// at \p Loc, parsed in scope \p S, without P3400.  Its id-expression,
+  /// when it has the only form that can name a variable at namespace scope
+  /// (\p IsName: an optional leading `::' when \p Global, then
+  /// \p Names separated by `::'), shall not be dependent, and name lookup
+  /// for it shall find the standard library declaration of
+  /// std::contracts::controls::enforced.  False after a diagnostic, which
+  /// is all that is reported when \p IsName is false.
+  bool CheckTerminatingSpecifier(SourceLocation Loc, bool IsName, bool Global,
+                                 ArrayRef<IdentifierLoc> Names, Scope *S);
+
   ContractResultBindingDecl *
   ActOnResultNameDeclarator(ContractKind CK, Scope *S, QualType T,
                             SourceLocation IDLoc, IdentifierInfo *II,

@@ -2955,6 +2955,13 @@ void StmtPrinter::VisitContractStmt(ContractStmt *Node) {
     Indent();
   OS << Node->getContractKindString();
 
+  // ...or P4451's assertion-control-specifier, which keeps no expression (an
+  // assertion is terminating only without P3400): printed with the
+  // qualified name, which names the label wherever <contracts> is
+  // included...
+  if (Node->isTerminating())
+    OS << "<std::contracts::controls::enforced>";
+
   // Then any attributes...
   // FIXME: We assume any attributes appear in this position rather than at the
   // start of the statement.

@@ -9261,6 +9261,10 @@ private:
       llvm::function_ref<QualType()> ReturnTypeResolver,
       ContractScopeOffset ScopeOffset);
 
+  /// P4451: the assertion-control-specifier (P3400: the label).
+  bool ParseContractAssertionControlSpecifier(ContractStmtParts &Parts);
+  bool LateParseContractAssertionControlSpecifier(CachedTokens &Toks);
+  bool isTerminatingSpecifier();
   bool ParseContractOpenParen(const char *CKStr, BalancedDelimiterTracker &T,
                               SourceLocation &ExprLoc);
   bool
@@ -9281,6 +9285,10 @@ private:
   /// Cache the tokens of one function-contract-specifier in \p Toks; false on
   /// error.
   bool LateParseFunctionContractSpecifier(CachedTokens &Toks);
+
+  /// Cache a '<'-delimited list through its matching '>' in \p Toks; false
+  /// on error.
+  bool LateParseAngleBracketedTokens(CachedTokens &Toks);
 
   /// Parse the cached contract specifiers \p ContractToks of \p FD, having
   /// re-entered \p ScopesToEnter.

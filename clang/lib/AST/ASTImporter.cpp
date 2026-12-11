@@ -7585,6 +7585,9 @@ ExpectedStmt ASTNodeImporter::VisitContractStmt(ContractStmt *S) {
     ToCS->setRecordedSource(ToCtx.backupStr(S->getRecordedSourceText()),
                             ToCtx.backupStr(S->getRecordedFile()),
                             S->getRecordedLine(), S->getRecordedColumn());
+  // P4451: the allowed semantics, and whether the assertion is terminating.
+  ToCS->setAllowedMask(S->getAllowedMask());
+  ToCS->setTerminating(S->isTerminating());
   return ToCS;
 }
 
