@@ -470,7 +470,9 @@ class Sema;
                                    APValue &ConstantValue,
                                    QualType &ConstantType,
                                    bool IgnoreFloatToIntegralConversion = false,
-                                   bool AllowRelaxedEval = false) const;
+                                   bool AllowRelaxedEval = false,
+                                   SmallVectorImpl<PartialDiagnosticAt>
+                                       *ContractDiags = nullptr) const;
     bool isPointerConversionToBool() const;
     bool isPointerConversionToVoidPointer(ASTContext& Context) const;
     void dump() const;

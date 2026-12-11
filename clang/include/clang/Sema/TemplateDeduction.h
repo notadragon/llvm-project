@@ -113,6 +113,10 @@ public:
     return Result;
   }
 
+  /// The canonical deduced, or so far explicitly specified, template
+  /// arguments, without taking them.
+  const TemplateArgumentList *peekCanonical() const { return DeducedCanonical; }
+
   /// Take ownership of the SFINAE diagnostic.
   void takeSFINAEDiagnostic(PartialDiagnosticAt &PD) {
     assert(HasSFINAEDiagnostic);

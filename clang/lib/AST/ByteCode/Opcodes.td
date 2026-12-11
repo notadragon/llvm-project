@@ -77,6 +77,7 @@ def ArgVoidPtr : ArgType { let Name = "const void *"; }
 def ArgReflectionKind : ArgType { let Name = "ReflectionKind"; }
 def ArgDeclOrExpr : ArgType { let Name = "DeclOrExpr"; }
 def ArgCtorDecl : ArgType { let Name = "const CXXConstructorDecl *"; }
+def ArgContractStmt : ArgType { let Name = "const ContractStmt *"; }
 
 //===----------------------------------------------------------------------===//
 // Classes of types instructions operate on.
@@ -188,6 +189,26 @@ def Jmp : JumpOpcode;
 def Jt : JumpOpcode;
 // [Bool] -> [], jumps if false.
 def Jf : JumpOpcode;
+
+// [] -> [Bool], whether a contract assertion is evaluated at all: contracts
+// can be switched off for an evaluation, and a check of whether a function is
+// potentially constant has no return value for a result name to denote.
+def ShouldEvalContract : Opcode {
+  let Args = [ArgBool];
+  let NeedsOpPC = 0;
+}
+// [] -> [], evaluates the predicate of a contract assertion -- the code from
+// here to the EndSpeculation that ends it -- and acts on its value, as
+// EvaluateContract in ExprConstant.cpp does: in a constant context a contract
+// violation (a predicate that is false or not a core constant expression) is
+// recorded and the evaluation continues past the predicate, which the
+// Sint32 jumps over when it cannot be evaluated.  What the predicate modifies
+// is undone (PredicateRollback).  The Bool says whether the semantic is
+// non-terminating (observe).
+def ContractPredicate : Opcode {
+  let HasCustomEval = 1;
+  let Args = [ArgSint32, ArgContractStmt, ArgBool];
+}
 
 def PushIgnoreDiags : SuccessOpcode;
 def PopIgnoreDiags : SuccessOpcode;

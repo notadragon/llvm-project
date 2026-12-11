@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "clang/AST/Decl.h"
+#include "ByteCode/Context.h"
 #include "Linkage.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/ASTDiagnostic.h"
@@ -2650,6 +2651,7 @@ VarDecl::evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
           : Init->EvaluateAsInitializer(Ctx, this, EStatus,
                                         IsConstantInitialization);
   Eval->Evaluated = std::move(EStatus.Val);
+  Eval->SkippedContract = EStatus.SkippedContract;
 
   // In C++, or in C23 if we're initialising a 'constexpr' variable, this isn't
   // a constant initializer if we produced notes. In that case, we can't keep
@@ -2671,8 +2673,10 @@ VarDecl::evaluateValueImpl(SmallVectorImpl<PartialDiagnosticAt> *Notes,
       for (auto &Info : MSWarning)
         getASTContext().getDiagnostics().Report(Info.first,
                                                 Info.second.getDiagID());
-    if (Eval->Evaluated.needsCleanup())
+    if (Eval->Evaluated.needsCleanup() && !Eval->RegisteredForDestruction) {
+      Eval->RegisteredForDestruction = true;
       Ctx.addDestruction(&Eval->Evaluated);
+    }
   }
 
   Eval->IsEvaluating = false;
@@ -2741,6 +2745,36 @@ bool VarDecl::checkForConstantInitialization(
     Eval->WasEvaluated = false;
 
   return Eval->HasConstantInitialization;
+}
+
+bool VarDecl::recheckForConstantInitialization(
+    SmallVectorImpl<PartialDiagnosticAt> &Notes, SemaProxy &SProxy) const {
+  EvaluatedStmt *Eval = ensureEvaluatedStmt();
+
+  assert((Eval->WasEvaluated && Eval->HasConstantInitialization) &&
+         "Trial initialization should have been performed first");
+
+  assert((getASTContext().getLangOpts().CPlusPlus ||
+          getASTContext().getLangOpts().C23) &&
+         "only meaningful in C++/C23");
+  assert(Notes.empty() && "Reevaluating with old notes?");
+  assert(!getInit()->isValueDependent());
+
+  // An evaluation that met no contract assertion it skipped is the same with
+  // contracts evaluated.
+  if (!Eval->SkippedContract)
+    return true;
+
+  Eval->WasEvaluated = false;
+
+  // Wipe out the previously computed value.
+  // FIXME: We should diagnose when the initializer produces a different
+  // value the second time around.
+  Eval->Evaluated = APValue();
+  if (getASTContext().getLangOpts().EnableNewConstInterp)
+    getASTContext().getInterpContext().forgetInitializer(this);
+
+  return evaluateValueImpl(&Notes, &SProxy, true) && Notes.empty();
 }
 
 bool VarDecl::isEscapingByref() const {

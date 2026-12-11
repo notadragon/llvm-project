@@ -15434,6 +15434,28 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
     // do this lazily, because the result might depend on things that change
     // later, such as which constexpr functions happen to be defined.
     SmallVector<PartialDiagnosticAt, 8> Notes;
+
+    // Evaluate the initializer to see if it's a constant initializer.
+    //
+    // For variables that can fallback to dynamic initialization
+    // C++ contracts require us to do this in two phases:
+    //
+    // (1) evaluate the initializer with all contracts disabled. If it succeeds
+    //     the variable is 'constant initialized'. Otherwise, perform dynamic
+    //     initialization.
+    //
+    // (2) On success, reevaluate the initializer with contracts having
+    //     their user-specified
+    //     semantics. If it fails, we need to diagnose the failure instead
+    //     of falling back to dynamic initializer.
+    //
+    // A variable that requires a constant initializer gets one evaluation,
+    // with contracts enabled.  The ignore semantic evaluates no predicate, so
+    // enabling contracts can only make an initializer fail, never succeed:
+    // that single evaluation accepts exactly what the two phases would.
+    bool ConstantInitializerIsRequired =
+        var->isConstexpr() || (GlobalStorage && var->hasAttr<ConstInitAttr>());
+
     if (!getLangOpts().CPlusPlus11 && !getLangOpts().C23) {
       // Prior to C++11, in contexts where a constant initializer is required,
       // the set of valid constant initializers is described by syntactic rules
@@ -15465,9 +15487,40 @@ void Sema::CheckCompleteVariableDeclaration(VarDecl *var) {
         Notes.back().second << CacheCulprit->getSourceRange();
       }
     } else {
-      // Evaluate the initializer to see if it's a constant initializer.
+      // [expr.const]/2 (P2900)
+      // A variable or temporary object o is constant-initialized if
+      // ...
+      //    its initialization is a constant expression when interpreted
+      //    ... with all contract assertions having the ignore evaluation
+      //    semantic.
+
       EvalProxy SProxy(*this);
+      IgnoreContractsInConstantEvaluationRAII IgnoreContracts(
+          *this, /*Ignore=*/!ConstantInitializerIsRequired);
       HasConstInit = var->checkForConstantInitialization(Notes, SProxy);
+    }
+
+    // [intro.compliance]/2 (P2900)
+    // If a program contains ...
+    //    - a contract assertion ([basic.contract.eval]) evaluated with a
+    //    checking semantic
+    //      in a manifestly constant-evaluated context resulting in a contract
+    //      violation
+    //  ... shall issue a diagnostic.
+    if (HasConstInit && getLangOpts().Contracts &&
+        !ConstantInitializerIsRequired) {
+      EvalProxy SProxy(*this);
+      if (!var->recheckForConstantInitialization(Notes, SProxy)) {
+        // The variable would silently fall back to dynamic initialization, so
+        // say that it was a contract, not the initializer, that failed.
+        SourceLocation DiagLoc = var->getLocation();
+        Diag(DiagLoc,
+             diag::err_contract_constant_initialization_failed)
+            << var;
+        Diag(DiagLoc, diag::note_initialization_changed_contract_semantic);
+        for (unsigned I = 0, N = Notes.size(); I != N; ++I)
+          Diag(Notes[I].first, Notes[I].second);
+      }
     }
 
     if (HasConstInit) {

@@ -365,6 +365,12 @@ Sema::Sema(Preprocessor &pp, ASTContext &ctxt, ASTConsumer &consumer,
   SemaPPCallbackHandler->set(*this);
 
   CurFPFeatures.setFPEvalMethod(PP.getCurrentFPEvalMethod());
+
+  // The contract violations a constant evaluation that keeps its value finds
+  // are reported through Sema (EmitKeptValueContractDiagnostics).
+  if (getLangOpts().Contracts)
+    installContractReportContext();
+
 }
 
 // Anchor Sema's type info to this TU.

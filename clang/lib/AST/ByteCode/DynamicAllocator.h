@@ -100,6 +100,12 @@ public:
 
   bool hasAllocations() const { return !AllocationSites.empty(); }
 
+  /// Undoes the deallocation of \p B, made at \p Source in form \p F, which
+  /// still has pointers: B is live again, with its constructor invoked.
+  /// Returns false if B is not a dead allocation.  (Contract predicate
+  /// rollback, PredicateRollback.)
+  bool revive(const Expr *Source, Form F, Block *B);
+
 private:
   llvm::DenseMap<const Expr *, AllocationSite> AllocationSites;
   // Allocations that have already been deallocated but had pointers

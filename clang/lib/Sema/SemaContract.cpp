@@ -2854,3 +2854,118 @@ Sema::getFirstEnclosedContractScopeForContext(const DeclContext *DC) const {
   return nullptr;
 }
 
+// Contract violations found where an evaluation keeps its value.
+namespace {
+/// Sema's ASTContext::ContractReportContext.
+class SemaContractReportContext final
+    : public ASTContext::ContractReportContext {
+  Sema &S;
+
+  /// The template contexts reports have been made in; an ID is an index + 1.
+  struct TemplateContext {
+    const Decl *Template;
+    SmallVector<TemplateArgument, 4> Args;
+  };
+  SmallVector<TemplateContext, 4> Contexts;
+
+public:
+  explicit SemaContractReportContext(Sema &S) : S(S) {}
+  ~SemaContractReportContext() override {
+    if (S.Context.ContractReports == this)
+      S.Context.ContractReports = nullptr;
+  }
+
+  unsigned getTemplateContextID() override {
+    using CSC = Sema::CodeSynthesisContext;
+    for (const CSC &C : llvm::reverse(S.CodeSynthesisContexts)) {
+      const Decl *D;
+      switch (C.Kind) {
+      // The entity is the template substituted into, or the specialization
+      // instantiated.
+      case CSC::TemplateInstantiation:
+      case CSC::ExceptionSpecInstantiation:
+      case CSC::ExplicitTemplateArgumentSubstitution:
+      case CSC::DeducedTemplateArgumentSubstitution:
+      case CSC::TypeAliasTemplateInstantiation:
+      case CSC::ConstraintsCheck:
+        D = C.Entity;
+        break;
+      // The entity is a parameter of the template.
+      case CSC::DefaultTemplateArgumentInstantiation:
+      case CSC::PriorTemplateArgumentSubstitution:
+      case CSC::DefaultTemplateArgumentChecking:
+        D = C.Template;
+        break;
+      // No template, or a template without its arguments (a constraint's
+      // substitution, inside the ConstraintsCheck that has them).
+      default:
+        continue;
+      }
+      if (!D)
+        continue;
+      ArrayRef<TemplateArgument> Args = C.template_arguments();
+      // The substitution of explicitly specified arguments is entered before
+      // they are known; the deduction's TemplateDeductionInfo has them.
+      if (C.Kind == CSC::ExplicitTemplateArgumentSubstitution && Args.empty())
+        if (Sema::SFINAETrap *Trap = S.getSFINAEContext())
+          if (sema::TemplateDeductionInfo *Info = Trap->getDeductionInfo())
+            if (const TemplateArgumentList *L = Info->peekCanonical())
+              Args = L->asArray();
+      return getID(D->getCanonicalDecl(), Args);
+    }
+    return 0;
+  }
+
+  void emitKeptValueContractDiagnostics(
+      ArrayRef<PartialDiagnosticAt> Diags) override {
+    S.EmitKeptValueContractDiagnostics(Diags);
+  }
+
+private:
+  unsigned getID(const Decl *D, ArrayRef<TemplateArgument> Args) {
+    SmallVector<TemplateArgument, 4> Canon;
+    for (const TemplateArgument &A : Args)
+      Canon.push_back(A.isNull() ? A
+                                 : S.Context.getCanonicalTemplateArgument(A));
+    // The same template with arguments that agree where both lists have one:
+    // the explicitly specified arguments, then the deduced ones.  An exact
+    // match first.
+    unsigned Compatible = 0;
+    for (unsigned I = 0, E = Contexts.size(); I != E; ++I) {
+      const TemplateContext &C = Contexts[I];
+      if (C.Template != D)
+        continue;
+      bool Agree = true;
+      for (size_t J = 0, N = std::min(C.Args.size(), Canon.size());
+           Agree && J != N; ++J)
+        Agree = C.Args[J].structurallyEquals(Canon[J]);
+      if (!Agree)
+        continue;
+      if (C.Args.size() == Canon.size())
+        return I + 1;
+      if (!Compatible)
+        Compatible = I + 1;
+    }
+    if (Compatible)
+      return Compatible;
+    Contexts.push_back({D, std::move(Canon)});
+    return Contexts.size();
+  }
+};
+} // namespace
+
+void Sema::installContractReportContext() {
+  ContractReports = std::make_unique<SemaContractReportContext>(*this);
+  Context.ContractReports = ContractReports.get();
+}
+
+void Sema::EmitKeptValueContractDiagnostics(
+    ArrayRef<PartialDiagnosticAt> Diags) {
+  // A contract violation in a constant evaluation that is part of a
+  // declaration is always reported: never a substitution failure, never
+  // suppressed, whether or not overload resolution then selects the
+  // candidate.
+  NonSFINAEContext NonSFINAE(*this);
+  for (const PartialDiagnosticAt &D : Diags)
+    Diag(D.first, D.second);
+}

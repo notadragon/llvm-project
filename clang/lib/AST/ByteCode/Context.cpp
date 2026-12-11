@@ -54,7 +54,24 @@ bool Context::isPotentialConstantExpr(const EvalSettings &Settings,
 
   ++EvalID;
   // And run it.
-  return Run(Settings, Func);
+  bool Result = Run(Settings, Func);
+
+  // A precondition is evaluated before the body and so is always reached,
+  // but a postcondition only if the body evaluates, which with unknown
+  // arguments it usually does not.  Check the postconditions on their own, as
+  // Expr::isPotentialConstantExpr does for the tree evaluator.  If the body
+  // did reach them, this repeats a check that found nothing.
+  if (Settings.EvalStatus.Diag && Settings.EvalStatus.Diag->empty() &&
+      !isa<CXXConstructorDecl, CXXDestructorDecl>(FD) &&
+      FD->getContractsInEffect()) {
+    ++EvalID;
+    size_t StackSizeBefore = Stk.size();
+    Compiler<EvalEmitter> C(*this, *P, Settings, Stk, FrameAlloc);
+    C.visitPostconditionsAlone(FD);
+    C.cleanup();
+    Stk.clearTo(StackSizeBefore);
+  }
+  return Result;
 }
 
 void Context::isPotentialConstantExprUnevaluated(const EvalSettings &Settings,
@@ -162,6 +179,29 @@ bool Context::evaluateAsInitializer(const EvalSettings &Settings,
 
   Result = Res.stealAPValue();
   return true;
+}
+
+void Context::noteInitializerFailed(const VarDecl *VD) {
+  if (!shouldBeGloballyIndexed(VD))
+    return;
+  UnsignedOrNone GlobalIndex = P->getGlobal(VD);
+  if (!GlobalIndex)
+    return;
+  Block *GlobalBlock = P->getGlobal(*GlobalIndex);
+  auto &GD = GlobalBlock->getBlockDesc<GlobalInlineDescriptor>();
+  if (GD.InitState != GlobalInitState::Initialized)
+    return;
+  GD.InitState = GlobalInitState::InitializerFailed;
+  if (GlobalBlock->isInitialized())
+    GlobalBlock->invokeDtor();
+}
+
+void Context::forgetInitializer(const VarDecl *VD) {
+  if (!shouldBeGloballyIndexed(VD))
+    return;
+  if (UnsignedOrNone GlobalIndex = P->getGlobal(VD))
+    P->getGlobal(*GlobalIndex)->getBlockDesc<GlobalInlineDescriptor>().InitState =
+        GlobalInitState::InitializerFailed;
 }
 
 bool Context::evaluateDestruction(const EvalSettings &Settings,

@@ -588,6 +588,19 @@ public:
   bool isCXX11ConstantExpr(const ASTContext &Ctx, APValue &Result,
                            bool AllowRelaxedEval = false) const;
 
+  /// For the narrowing check of a braced initializer, when isCXX11ConstantExpr
+  /// found this source not constant: evaluate it again in a constant context,
+  /// where a contract predicate that is false or not a core constant
+  /// expression does not end the evaluation.  Succeeds, setting
+  /// \p Result, only if the evaluation completes and met such a contract
+  /// violation: the source is then a constant, and the violation is reported --
+  /// under observe as a warning, under a terminating semantic as the errors
+  /// appended to \p ContractDiags for the caller to emit -- once.  Otherwise
+  /// fails and reports nothing.
+  bool EvaluateNarrowingSourceWithContracts(
+      const ASTContext &Ctx, APValue &Result,
+      SmallVectorImpl<PartialDiagnosticAt> &ContractDiags) const;
+
   /// isPotentialConstantExpr - Return true if this function's definition
   /// might be usable in a constant expression in C++11, if it were marked
   /// constexpr. Return false if the function can never produce a constant
@@ -633,6 +646,36 @@ public:
     /// Whether any diagnostic has been emitted. This is set regardless of
     /// whether @ref #Diag is set or not.
     bool DiagEmitted = false;
+
+    /// Whether the evaluation reached a contract assertion that it did not
+    /// evaluate, because it was asked to evaluate with contracts disabled.
+    /// Without one, evaluating again with contracts enabled gives the same
+    /// result.
+    bool SkippedContract = false;
+
+    /// Set by the caller of a manifestly constant evaluation whose value the
+    /// program needs whatever its contract assertions find: an array bound,
+    /// and an evaluation that decides a template argument substitution or a
+    /// constraint (a contract never makes an expression non-constant, so the
+    /// semantic never changes which overload or specialization is chosen).
+    /// A terminating contract violation of a completed
+    /// evaluation is then reported as an error at once, through
+    /// ASTContext::ContractReportContext, and the evaluation keeps its value
+    /// instead of failing.
+    bool ContractViolationKeepsValue = false;
+
+    /// Set by a manifestly constant evaluation that completed and failed
+    /// only because of a contract violation under a terminating semantic.  The
+    /// violation is diagnosed, but a contract never makes an expression
+    /// non-constant: such an immediate invocation does not make the
+    /// enclosing function immediate-escalating.
+    bool ContractViolationFailed = false;
+
+    /// Set by the caller of an evaluation that repeats one whose contract
+    /// violations were reported already (a variable's initializer, evaluated
+    /// again where its value was stored, possibly in an AST file): the
+    /// observed violations are not reported again.
+    bool ContractViolationsReported = false;
 
     /// Diag - If this is non-null, it will be filled in with a stack of notes
     /// indicating why evaluation failed (or why it failed to produce a constant

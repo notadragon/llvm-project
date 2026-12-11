@@ -17,8 +17,10 @@
 #include "clang/AST/ASTDiagnostic.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/OptionalDiagnostic.h"
+#include "clang/AST/SemaProxy.h"
 
 namespace clang {
+class ContractStmt;
 class SemaProxy;
 
 /// Kinds of access we can perform on an object, for diagnostics. Note that
@@ -82,7 +84,8 @@ class SourceInfo;
 class State {
 public:
   State(ASTContext &ASTCtx, SemaProxy *SProxy, Expr::EvalStatus &EvalStatus)
-      : Ctx(ASTCtx), SProxy(SProxy), EvalStatus(EvalStatus) {}
+      : EvaluateContracts(!SProxy || SProxy->evaluateContracts()), Ctx(ASTCtx),
+        SProxy(SProxy), EvalStatus(EvalStatus) {}
   virtual ~State();
 
   virtual const Frame *getCurrentFrame() = 0;
@@ -178,6 +181,44 @@ public:
   /// constant value.
   bool InConstantContext = false;
 
+  /// Whether contract assertions are evaluated: false when the evaluation's
+  /// SemaProxy gives them all the ignore semantic (Sema's
+  /// IgnoreContractsInConstantEvaluationRAII).
+  bool EvaluateContracts = true;
+
+  // Whether the evaluation reached a contract assertion it did not evaluate
+  // because EvaluateContracts is false.  Kept here rather than in the
+  // EvalStatus, which a speculative evaluation restores, and reported in it
+  // when the evaluation finishes (EvalStatus::SkippedContract).
+  bool SkippedContract = false;
+
+  /// A contract violation met during a constant evaluation in a constant
+  /// context ([basic.contract.eval]).  There are three kinds: the predicate
+  /// of a checked assertion is false; its evaluation exits via an exception;
+  /// or it is not a core constant expression.  Clang does not implement
+  /// exceptions in constant evaluation (P3068), so evaluating a
+  /// throw-expression is itself not a core constant expression, and a
+  /// predicate that would exit via an exception is recorded as the third
+  /// kind, its note pointing at the throw.  Recorded are the assertion,
+  /// whether its semantic terminates, and for a terminating one the
+  /// diagnostics to report -- the error at the assertion with the call stack
+  /// where it was met, and for a predicate that was not a core constant
+  /// expression the notes saying why.  Call is where the outermost call of
+  /// the evaluation that reached the assertion begins.  Both evaluators
+  /// record them; ContractViolationReport in ExprConstant.cpp reports them
+  /// once the evaluation is known to have completed.
+  struct RecordedContractViolation {
+    const ContractStmt *S;
+    bool Terminating;
+    SmallVector<PartialDiagnosticAt, 2> Diags;
+    SourceLocation Call;
+  };
+  using ContractViolationList = SmallVector<RecordedContractViolation, 2>;
+
+  /// The contract violations of this evaluation, once per assertion, in
+  /// evaluation order.  Reported only if the evaluation completes.
+  ContractViolationList ContractViolations;
+
   /// Whether we're checking that an expression is a potential constant
   /// expression. If so, do not fail on constructs that could become constant
   /// later on (such as a use of an undefined global).
@@ -191,6 +232,7 @@ public:
   /// is set; this is used when evaluating ICEs in C.
   bool CheckingForUndefinedBehavior = false;
 
+  // TODO: Use EvalMode instead of EvaluateContracts?
   EvaluationMode EvalMode;
   ASTContext &Ctx;
   SemaProxy *SProxy;

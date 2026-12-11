@@ -1807,6 +1807,11 @@ static bool interp__builtin_operator_delete(InterpState &S, CodePtr OpPC,
   std::optional<DynamicAllocator::Form> AllocForm =
       Allocator.getAllocationForm(Source);
 
+  // A contract predicate's deallocation is undone after it
+  // (PredicateRollback).
+  if (S.Rollback)
+    S.noteModifiedInPredicate(const_cast<Block *>(BlockToDelete));
+
   if (!Allocator.deallocate(Source, BlockToDelete)) {
     // Nothing has been deallocated, this must be a double-delete.
     const SourceInfo &Loc = S.Current->getSource(OpPC);

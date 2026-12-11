@@ -33,6 +33,10 @@ public:
   virtual void
   instantiateFunctionDefinition(SourceLocation PointOfInstantiation,
                                 FunctionDecl *Function) = 0;
+
+  /// Whether contract assertions are evaluated, rather than all having the
+  /// ignore evaluation semantic.  Read once, when an evaluation starts.
+  virtual bool evaluateContracts() const { return true; }
 };
 
 } // namespace clang

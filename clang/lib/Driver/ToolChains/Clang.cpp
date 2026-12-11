@@ -8098,6 +8098,10 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     // Explicitly disabled (e.g. -std=c++26 -fno-contracts): tell -cc1.
     CmdArgs.push_back("-fno-contracts");
 
+  // The translation unit's contract evaluation semantic.
+  if (RenderCxxContracts)
+    Args.AddLastArg(CmdArgs, options::OPT_fcontract_evaluation_semantic_EQ);
+
   // The default new alignment can be specified using a dedicated option or via
   // a GCC-compatible option that also turns on aligned allocation.
   if (Arg *A = Args.getLastArg(options::OPT_fnew_alignment_EQ,
