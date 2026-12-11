@@ -134,6 +134,24 @@ static unsigned getContractSequenceLength(const FormatToken &First,
     // Find this specifier's predicate, never past where the specifier must
     // have ended.
     do {
+      // P3400/P4451: step over a label, which can hold braces.
+      if (Tok->is(TT_TemplateOpener) && Tok->MatchingParen)
+        Tok = Tok->MatchingParen;
+      // P3098, P4283: and a capture list or a requires-clause's group,
+      // which can too.
+      if (Tok->isOneOf(tok::l_paren, tok::l_square) &&
+          Tok->isNot(TT_ContractLParen) && Tok->MatchingParen) {
+        Tok = Tok->MatchingParen;
+      }
+      // P4283: and a requires-expression's body, before the search stops at
+      // its '{'.  The body is a child line; its '}' follows the '{' here.
+      if (Tok->Next && Tok->Next->is(TT_RequiresExpressionLBrace)) {
+        const FormatToken *LBrace = Tok->Next;
+        if (LBrace->MatchingParen)
+          Tok = LBrace->MatchingParen;
+        else if (LBrace->Next && LBrace->Next->is(tok::r_brace))
+          Tok = LBrace->Next;
+      }
       Tok = Tok->Next;
     } while (Tok && Tok->isNot(TT_ContractLParen) &&
              Tok->isNoneOf(tok::semi, tok::l_brace, tok::r_brace,

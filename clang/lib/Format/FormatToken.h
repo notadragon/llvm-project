@@ -57,9 +57,14 @@ namespace format {
   TYPE(ConflictEnd)                                                            \
   TYPE(ConflictStart)                                                          \
   TYPE(ContractAssertKeyword)                                                  \
+  /* P3098: a contract's capture list */                                       \
+  TYPE(ContractCaptureLSquare)                                                 \
+  TYPE(ContractCaptureRSquare)                                                 \
   TYPE(ContractLParen)                                                         \
   TYPE(ContractResultColon)                                                    \
   TYPE(ContractRParen)                                                         \
+  /* P4283: a contract's requires-clause */                                    \
+  TYPE(ContractRequiresClause)                                                 \
   TYPE(ContractSpecifierKeyword)                                               \
   /* l_brace of if/for/while/switch/catch */                                   \
   TYPE(ControlStatementLBrace)                                                 \
@@ -1134,6 +1139,10 @@ struct AdditionalKeywords {
     kw___post = &IdentTable.get("__post");
     kw_contract_assert = &IdentTable.get("contract_assert");
     kw___contract_assert = &IdentTable.get("__contract_assert");
+    // P4299: the C spellings.
+    kw__Pre = &IdentTable.get("_Pre");
+    kw__Post = &IdentTable.get("_Post");
+    kw__ContractAssert = &IdentTable.get("_ContractAssert");
     kw_in = &IdentTable.get("in");
     kw_of = &IdentTable.get("of");
     kw_CF_CLOSED_ENUM = &IdentTable.get("CF_CLOSED_ENUM");
@@ -1562,6 +1571,10 @@ struct AdditionalKeywords {
   IdentifierInfo *kw___post;
   IdentifierInfo *kw_contract_assert;
   IdentifierInfo *kw___contract_assert;
+  // P4299: the C spellings.
+  IdentifierInfo *kw__Pre;
+  IdentifierInfo *kw__Post;
+  IdentifierInfo *kw__ContractAssert;
   IdentifierInfo *kw_in;
   IdentifierInfo *kw_of;
   IdentifierInfo *kw_CF_CLOSED_ENUM;
@@ -1835,6 +1848,9 @@ struct AdditionalKeywords {
   bool isContractSpecifierSpelling(const FormatToken &Tok) const {
     if (Tok.isOneOf(kw_pre, kw_post, kw___pre, kw___post))
       return true;
+    // P4299: _Pre and _Post.
+    if (Tok.isOneOf(kw__Pre, kw__Post))
+      return true;
     return false;
   }
 
@@ -1842,12 +1858,18 @@ struct AdditionalKeywords {
   bool isPostconditionSpelling(const FormatToken &Tok) const {
     if (Tok.isOneOf(kw_post, kw___post))
       return true;
+    // P4299: _Post.
+    if (Tok.is(kw__Post))
+      return true;
     return false;
   }
 
   /// Whether \p Tok spells the keyword of an assertion-statement.
   bool isContractAssertSpelling(const FormatToken &Tok) const {
     if (Tok.isOneOf(kw_contract_assert, kw___contract_assert))
+      return true;
+    // P4299: _ContractAssert.
+    if (Tok.is(kw__ContractAssert))
       return true;
     return false;
   }
