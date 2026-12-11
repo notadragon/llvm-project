@@ -32,6 +32,7 @@
 #include "clang/Sema/SemaOpenMP.h"
 #include "clang/Sema/SemaSwift.h"
 #include "clang/Sema/Template.h"
+#include "llvm/ADT/ScopeExit.h"
 #include "llvm/Support/SaveAndRestore.h"
 #include "llvm/Support/TimeProfiler.h"
 #include <optional>
@@ -3095,6 +3096,13 @@ Decl *TemplateDeclInstantiator::VisitFunctionDecl(
                                    /*TPLs=*/{}, /*IsInstantiation=*/true))
     return nullptr;
 
+  // For function template specializations, don't copy the pattern's contracts.
+  // If this becomes an implicit instantiation, InstantiateContractSpecifier
+  // will properly instantiate them later. For explicit specializations,
+  // the user provides their own contracts per [temp.expl.spec]p12.
+  ContractSpecifierDecl *Contracts = nullptr;
+  if (D->hasContracts() && !FunctionTemplate)
+    Contracts = D->getContracts();
   AssociatedConstraint TrailingRequiresClause = D->getTrailingRequiresClause();
 
   // If we're instantiating a local function declaration, put the result
@@ -3135,7 +3143,7 @@ Decl *TemplateDeclInstantiator::VisitFunctionDecl(
         SemaRef.Context, DC, D->getInnerLocStart(), NameInfo, T, TInfo,
         D->getCanonicalDecl()->getStorageClass(), D->UsesFPIntrin(),
         D->isInlineSpecified(), D->hasWrittenPrototype(), D->getConstexprKind(),
-        TrailingRequiresClause);
+        TrailingRequiresClause, Contracts);
     Function->setFriendConstraintRefersToEnclosingTemplate(
         D->FriendConstraintRefersToEnclosingTemplate());
     Function->setRangeEnd(D->getSourceRange().getEnd());
@@ -3535,6 +3543,13 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
   CXXRecordDecl *Record = cast<CXXRecordDecl>(DC);
   AssociatedConstraint TrailingRequiresClause = D->getTrailingRequiresClause();
 
+  // As in VisitFunctionDecl, a specialization does not copy the pattern's
+  // contracts.  When TemplateParams is set this is a member function template
+  // (not a specialization), so they are copied.
+  ContractSpecifierDecl *Contracts = nullptr;
+  if (D->hasContracts() && (TemplateParams || !FunctionTemplate))
+    Contracts = D->getContracts();
+
   DeclarationNameInfo NameInfo
     = SemaRef.SubstDeclarationNameInfo(D->getNameInfo(), TemplateArgs);
 
@@ -3556,13 +3571,13 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
         InstantiatedExplicitSpecifier, Constructor->UsesFPIntrin(),
         Constructor->isInlineSpecified(), false,
         Constructor->getConstexprKind(), InheritedConstructor(),
-        TrailingRequiresClause);
+        TrailingRequiresClause, Contracts);
     Method->setRangeEnd(Constructor->getEndLoc());
   } else if (CXXDestructorDecl *Destructor = dyn_cast<CXXDestructorDecl>(D)) {
     Method = CXXDestructorDecl::Create(
         SemaRef.Context, Record, StartLoc, NameInfo, T, TInfo,
         Destructor->UsesFPIntrin(), Destructor->isInlineSpecified(), false,
-        Destructor->getConstexprKind(), TrailingRequiresClause);
+        Destructor->getConstexprKind(), TrailingRequiresClause, Contracts);
     Method->setIneligibleOrNotSelected(true);
     Method->setRangeEnd(Destructor->getEndLoc());
     Method->setDeclName(SemaRef.Context.DeclarationNames.getCXXDestructorName(
@@ -3573,13 +3588,13 @@ Decl *TemplateDeclInstantiator::VisitCXXMethodDecl(
         SemaRef.Context, Record, StartLoc, NameInfo, T, TInfo,
         Conversion->UsesFPIntrin(), Conversion->isInlineSpecified(),
         InstantiatedExplicitSpecifier, Conversion->getConstexprKind(),
-        Conversion->getEndLoc(), TrailingRequiresClause);
+        Conversion->getEndLoc(), TrailingRequiresClause, Contracts);
   } else {
     StorageClass SC = D->isStatic() ? SC_Static : SC_None;
     Method = CXXMethodDecl::Create(
         SemaRef.Context, Record, StartLoc, NameInfo, T, TInfo, SC,
         D->UsesFPIntrin(), D->isInlineSpecified(), D->getConstexprKind(),
-        D->getEndLoc(), TrailingRequiresClause);
+        D->getEndLoc(), TrailingRequiresClause, Contracts);
   }
 
   if (D->isInlined())
@@ -6407,6 +6422,9 @@ void Sema::InstantiateFunctionDefinition(SourceLocation PointOfInstantiation,
 
       if (Body.isInvalid())
         Function->setInvalidDecl();
+      if (PatternDecl->hasContractsInEffect())
+        InstantiateContractSpecifier(PointOfInstantiation, Function,
+                                     PatternDecl, TemplateArgs);
     }
     // FIXME: finishing the function body while in an expression evaluation
     // context seems wrong. Investigate more.
@@ -7352,7 +7370,25 @@ NamedDecl *Sema::FindInstantiatedDecl(SourceLocation Loc, NamedDecl *D,
   if (isa<ParmVarDecl>(D) && !ParentDependsOnArgs &&
       !cast<ParmVarDecl>(D)->getType()->isInstantiationDependentType())
     return D;
+  // Likewise a result name, named from a generic lambda in its postcondition --
+  // unless this substitution has rebuilt it.  A class template member's
+  // contract specifier is substituted on its own, and the result name it
+  // declares belongs to the class, so its parent does not depend on the
+  // function-level arguments; but the specifier now has a new result name,
+  // and the predicate must name that one, or constant evaluation, which binds
+  // the new one, cannot read it.
+  if (isa<ContractResultBindingDecl>(D) && !ParentDependsOnArgs &&
+      !cast<ContractResultBindingDecl>(D)
+           ->getType()
+           ->isInstantiationDependentType()) {
+    if (CurrentInstantiationScope)
+      if (auto *Found = CurrentInstantiationScope->getInstantiationOfIfExists(D))
+        if (auto *Inst = dyn_cast_if_present<NamedDecl>(Found->dyn_cast<Decl *>()))
+          return Inst;
+    return D;
+  }
   if (isa<ParmVarDecl>(D) || isa<NonTypeTemplateParmDecl>(D) ||
+      isa<ContractResultBindingDecl>(D) ||
       isa<TemplateTypeParmDecl>(D) || isa<TemplateTemplateParmDecl>(D) ||
       (ParentDependsOnArgs && (ParentDC->isFunctionOrMethod() ||
                                isa<OMPDeclareReductionDecl>(ParentDC) ||
