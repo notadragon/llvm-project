@@ -11782,7 +11782,7 @@ def warn_duplicate_attribute : Warning<
 def err_duplicate_attribute
     : Error<"attribute %0 is already applied with different arguments">;
 def err_disallowed_duplicate_attribute : Error<
-  "attribute %0 cannot appear more than once on a declaration">;
+  "attribute %0 cannot appear more than once on a %select{declaration|contract assertion}1">;
 
 def warn_sync_fetch_and_nand_semantics_change : Warning<
   "the semantics of this intrinsic changed with GCC "
@@ -13330,8 +13330,63 @@ def warn_coroutine_type_aware_allocator_ignored : Warning <
   InGroup<CoroTypeAwareAllocationFunction>;
 } // end of coroutines issue category
 
+def select_contract_kind : TextSubstitution<
+  "%select{pre|post|contract_assert}0">;
+
+let CategoryName = "Contract Issue" in {
+def err_contract_on_deleted_or_defaulted : Error<
+  "%select{deleted function %1|function %1 defaulted on its first "
+  "declaration}0 cannot have a function-contract-specifier">;
+def err_contract_on_virtual_function : Error<
+  "virtual function %0 cannot have a function-contract-specifier">;
+def err_contract_on_deduction_guide : Error<
+  "a deduction guide cannot have a function-contract-specifier">;
+def err_contract_on_naked_function : Error<
+  "naked function %0 cannot have a function-contract-specifier">;
 def err_contract_on_explicit_instantiation : Error<
   "'%0' cannot appear on an explicit instantiation">;
+def err_contract_violation_handler_invalid : Error<
+  "%select{"
+  "'::handle_contract_violation' must not be declared 'inline'|"
+  "'::handle_contract_violation' must have C++ language linkage|"
+  "'::handle_contract_violation' must be attached to the global module|"
+  "'::handle_contract_violation' must return 'void'|"
+  "'::handle_contract_violation' must not be deleted}0">;
+
+def err_contract_result_name_shadows_param : Error<
+  "declaration of result name %0 shadows parameter">;
+def err_contract_result_name_shadows_capture : Error<
+  "declaration of result name %0 shadows lambda capture">;
+def err_contract_result_name_void_return : Error<
+  "result name %0 cannot appear in a postcondition for a function with a "
+  "void return type">;
+def err_contract_result_name_not_allowed : Error<
+  "result name %0 not allowed outside of a postcondition">;
+
+// Redeclaration of contract attributes
+def err_function_different_contract_seq : Error<
+  "%select{function|method}0 %select{redeclaration|out-of-line definition}0 differs in contract specifier sequence">;
+def note_contract_spec_seq_arity_mismatch : Note<
+  "previously declared %select{with additional|with fewer|without}0 contracts here%select{ (%1 vs %2)| (%1 vs %2)|}0">;
+
+def note_mismatched_contract : Note<
+  "in contract specified here">;
+def note_previous_contracts : Note<
+  "contract previously specified %select{"
+  "as '%sub{select_contract_kind}1'"
+  "|%select{without|with}2 result name"
+  "|with a non-equivalent condition}0">;
+def err_contract_result_name_deduced_non_definition : Error<
+  "result name %0 cannot appear in a postcondition for a function "
+  "declaration with a deduced return type unless it is a definition">;
+def note_contract_function_return_type : Note<
+    "function return type declared here">;
+
+def note_contract_context : Note<
+  "within contract context introduced here">;
+def err_keyword_not_allowed_in_contract : Error<
+    "'%0' cannot be used inside a contract">;
+} // end of contracts issues
 let CategoryName = "Documentation Issue" in {
 def warn_not_a_doxygen_trailing_member_comment : Warning<
   "not a Doxygen trailing comment">, InGroup<Documentation>, DefaultIgnore;

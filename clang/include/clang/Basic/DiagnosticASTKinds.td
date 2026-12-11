@@ -52,6 +52,9 @@ def note_constexpr_no_return : Note<
 def note_constexpr_virtual_call : Note<
   "cannot evaluate call to virtual function in a constant expression "
   "in C++ standards before C++20">;
+def note_constexpr_contract_not_implemented : Note<
+  "evaluation of a contract assertion in a constant expression is not yet "
+  "implemented">;
 def note_constexpr_pure_virtual_call : Note<
   "pure virtual function %q0 called">;
 def note_constexpr_polymorphic_unknown_dynamic_type : Note<

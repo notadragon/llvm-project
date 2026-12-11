@@ -4817,6 +4817,21 @@ Decl *TemplateDeclInstantiator::VisitRecordDecl(RecordDecl *D) {
   llvm_unreachable("There are only CXXRecordDecls in C++");
 }
 
+Decl *TemplateDeclInstantiator::VisitContractResultBindingDecl(
+    ContractResultBindingDecl *D) {
+  QualType NewType = SemaRef.SubstType(D->getType(), TemplateArgs,
+                                       D->getLocation(), D->getDeclName());
+  if (NewType.isNull())
+    NewType = D->getType();
+
+  ContractResultBindingDecl *NewRND = SemaRef.ActOnResultNameDeclarator(
+      ContractKind::Post, nullptr, NewType, D->getLocation(),
+      D->getIdentifier(), D->getFunctionScopeDepth());
+  NewRND->setDeclContext(Owner);
+
+  return NewRND;
+}
+
 Decl *
 TemplateDeclInstantiator::VisitClassTemplateSpecializationDecl(
     ClassTemplateSpecializationDecl *D) {

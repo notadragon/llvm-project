@@ -3598,6 +3598,19 @@ ExprResult Sema::BuildDeclarationNameExpr(
     break;
   }
 
+  case Decl::ContractResultBinding: {
+    // A result name is an lvalue naming the returned object.  It is a local
+    // entity ([basic.pre]), so a lambda in the postcondition captures it.
+    valueKind = VK_LValue;
+    type = type.getNonReferenceType();
+    if (!isUnevaluatedContext()) {
+      QualType CapturedType = getCapturedDeclRefType(cast<ValueDecl>(VD), Loc);
+      if (!CapturedType.isNull())
+        type = CapturedType;
+    }
+    break;
+  }
+
   case Decl::Function: {
     if (unsigned BID = cast<FunctionDecl>(VD)->getBuiltinID()) {
       if (!Context.BuiltinInfo.isDirectlyAddressable(BID)) {

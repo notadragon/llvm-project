@@ -16,6 +16,7 @@
 #include "CoroutineStmtBuilder.h"
 #include "TypeLocBuilder.h"
 #include "clang/AST/Decl.h"
+#include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclObjC.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/Expr.h"
@@ -34,6 +35,7 @@
 #include "clang/Basic/OpenMPKinds.h"
 #include "clang/Sema/Designator.h"
 #include "clang/Sema/EnterExpressionEvaluationContext.h"
+#include "clang/Sema/Initialization.h"
 #include "clang/Sema/Lookup.h"
 #include "clang/Sema/Ownership.h"
 #include "clang/Sema/ParsedTemplate.h"
@@ -1633,6 +1635,25 @@ public:
 
   StmtResult RebuildCoroutineBodyStmt(CoroutineBodyStmt::CtorArgs Args) {
     return getSema().BuildCoroutineBodyStmt(Args);
+  }
+
+  /// Build a new contract_assert, pre, or post statement.
+  ///
+  /// By default, performs semantic analysis to build the new statement.
+  /// Subclasses may override this routine to provide different behavior.
+  StmtResult RebuildContractStmt(ContractKind K, SourceLocation KeywordLoc,
+                                 Expr *Cond, const ContractStmtParts &Parts) {
+    return getSema().BuildContractStmt(K, KeywordLoc, Cond, Parts);
+  }
+
+  /// Build a new contract specifier sequence from its contracts.
+  ///
+  /// By default, performs semantic analysis to build the new declaration.
+  /// Subclasses may override this routine to provide different behavior.
+  ContractSpecifierDecl *
+  RebuildContractSpecifierDecl(ArrayRef<ContractStmt *> Stmts,
+                               SourceLocation Loc) {
+    return getSema().ActOnFinishContractSpecifierSequence(Stmts, Loc);
   }
 
   /// Build a new Objective-C \@try statement.
@@ -9259,6 +9280,73 @@ TreeTransform<Derived>::TransformCoyieldExpr(CoyieldExpr *E) {
   // Always rebuild; we don't know if this needs to be injected into a new
   // context or if the promise type has changed.
   return getDerived().RebuildCoyieldExpr(E->getKeywordLoc(), Result.get());
+}
+
+// C++ Contract Statements
+
+template <typename Derived>
+StmtResult TreeTransform<Derived>::TransformContractStmt(ContractStmt *S) {
+
+  ContractStmtParts Parts;
+  SmallVector<const Attr *> NewAttrs;
+  for (auto *A : S->getAttrs())
+    NewAttrs.push_back(getDerived().TransformAttr(A));
+  Parts.Attrs = NewAttrs;
+
+  // Not unevaluated: a contract predicate is potentially evaluated.  The
+  // context is entered only for pre/post, whose predicate is transformed
+  // outside any enclosing function body scope; contract_assert is already
+  // inside one.  The lambda-expressions of a pre/post are numbered in its
+  // specifier, which the caller made the mangling context
+  // (Sema::ContractSpecifierManglingRAII).
+  std::optional<EnterExpressionEvaluationContext> PredicateContext;
+  if (S->getContractKind() != ContractKind::Assert)
+    PredicateContext.emplace(
+        SemaRef, Sema::ExpressionEvaluationContext::PotentiallyEvaluated,
+        Sema::ReuseLambdaContextDecl);
+  std::optional<Sema::CXXThisScopeRAII> OptThisScope;
+  if (S->getContractKind() != ContractKind::Assert) {
+    OptThisScope.emplace(getSema(),
+                         dyn_cast_if_present<CXXRecordDecl>(
+                             getSema().getFunctionLevelDeclContext()),
+                         Qualifiers());
+  }
+
+  assert(getSema().getFunctionLevelDeclContext(true)->isFunctionOrMethod() &&
+         "a contract is transformed inside its function");
+
+  Sema::ContractScopeRAII ContractScope(getSema(), S->getContractKind(),
+                                        ContractScopeOffset::FunctionContext,
+                                        S->getKeywordLoc());
+
+  if (S->hasResultName()) {
+    StmtResult NewResultName =
+        getDerived().TransformStmt(S->getContractResultBindingDeclStmt());
+    if (NewResultName.isInvalid())
+      return StmtError();
+    Parts.ResultName = cast_or_null<DeclStmt>(NewResultName.get());
+    // A result name whose type is still to be deduced makes a lambda in the
+    // predicate dependent until the rebuild.
+    if (Parts.ResultName && Parts.ResultName->isSingleDecl())
+      if (auto *RND = dyn_cast<ContractResultBindingDecl>(
+              Parts.ResultName->getSingleDecl());
+          RND && RND->hasInventedPlaceholderType())
+        getSema().ContractScopeStack.back().UndeducedResultName = true;
+  }
+
+  Expr *Cond = S->getCond();
+  Sema::ConditionResult CondRes = getDerived().TransformCondition(
+      Cond->getExprLoc(), /*Var=*/nullptr, Cond, Sema::ConditionKind::Boolean);
+  if (CondRes.isInvalid())
+    return StmtError();
+
+  Cond = CondRes.get().second;
+
+  StmtResult Result = getDerived().RebuildContractStmt(
+      S->getContractKind(), S->getKeywordLoc(), Cond, Parts);
+  if (auto *CS = dyn_cast_if_present<ContractStmt>(Result.get()))
+    CS->setRParenLoc(S->getRParenLoc());
+  return Result;
 }
 
 // Objective-C Statements.

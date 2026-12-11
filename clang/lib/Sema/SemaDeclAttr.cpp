@@ -2052,7 +2052,8 @@ static void handleCPUSpecificAttr(Sema &S, Decl *D, const ParsedAttr &AL) {
       return;
 
     if (const auto *Other = D->getAttr<CPUDispatchAttr>()) {
-      S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute) << AL;
+      S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute)
+          << AL << /*declaration*/ 0;
       S.Diag(Other->getLocation(), diag::note_conflicting_attribute);
       return;
     }
@@ -2061,7 +2062,8 @@ static void handleCPUSpecificAttr(Sema &S, Decl *D, const ParsedAttr &AL) {
       return;
 
     if (const auto *Other = D->getAttr<CPUSpecificAttr>()) {
-      S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute) << AL;
+      S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute)
+          << AL << /*declaration*/ 0;
       S.Diag(Other->getLocation(), diag::note_conflicting_attribute);
       return;
     }
@@ -3824,7 +3826,8 @@ static void handleTargetClonesAttr(Sema &S, Decl *D, const ParsedAttr &AL) {
   // Ensure we don't combine these with themselves, since that causes some
   // confusing behavior.
   if (const auto *Other = D->getAttr<TargetClonesAttr>()) {
-    S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute) << AL;
+    S.Diag(AL.getLoc(), diag::err_disallowed_duplicate_attribute)
+        << AL << /*declaration*/ 0;
     S.Diag(Other->getLocation(), diag::note_conflicting_attribute);
     return;
   }
@@ -7019,6 +7022,11 @@ static void handleDeprecatedAttr(Sema &S, Decl *D, const ParsedAttr &AL) {
                  UnresolvedUsingValueDecl>(D)) {
     S.Diag(AL.getRange().getBegin(), diag::warn_deprecated_ignored_on_using)
         << AL;
+    return;
+  } else if (isa<ContractResultBindingDecl>(D)) {
+    // [dcl.attr.deprecated] does not list a result name, which is not a
+    // variable.
+    S.Diag(AL.getLoc(), diag::warn_attribute_ignored) << AL;
     return;
   }
 

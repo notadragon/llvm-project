@@ -2336,6 +2336,15 @@ CheckConstexprFunctionStmt(Sema &SemaRef, const FunctionDecl *Dcl, Stmt *S,
       Cxx1yLoc = S->getBeginLoc();
     return CheckChildren();
 
+  case Stmt::ContractStmtClass: {
+    // A contract_assert is a statement a C++11 constexpr function body could
+    // not contain, like the if-statement below.
+    if (!Cxx1yLoc.isValid())
+      Cxx1yLoc = S->getBeginLoc();
+
+    return true;
+  }
+
   case Stmt::IfStmtClass: {
     // C++1y allows if-statements.
     if (!Cxx1yLoc.isValid())
@@ -11667,6 +11676,20 @@ void Sema::ActOnFinishDelayedCXXMethodDeclaration(Scope *S, Decl *MethodD) {
   // Check the default arguments, which we may have added.
   if (!Method->isInvalidDecl())
     CheckCXXDefaultArguments(Method);
+
+  // A friend may redeclare a function declared before it -- at namespace
+  // scope, or a member of another class -- and its contracts, parsed only now,
+  // were not there to compare when the declarations were merged.
+  if (!Method->isInvalidDecl() && Method->getFriendObjectKind())
+    if (FunctionDecl *Prev = Method->getPreviousDecl();
+        Prev && CheckEquivalentContractSequence(Prev, Method)) {
+      Method->setInvalidDecl();
+      return;
+    }
+
+  if (!Method->isInvalidDecl())
+    ActOnContractsOnFinishFunctionDecl(Method,
+                                       Method->isThisDeclarationADefinition());
 }
 
 // Emit the given diagnostic for each non-address-space qualifier.
@@ -19481,6 +19504,11 @@ void Sema::SetDeclDeleted(Decl *Dcl, SourceLocation DelLoc,
   // Deleted function does not have a body.
   Fn->setWillHaveBody(false);
 
+  // The replaceable contract-violation handler shall not be deleted (treated
+  // as one of the [dcl.fct.def.replace] requirements).
+  if (isReplaceableContractViolationHandler(Fn))
+    Diag(DelLoc, diag::err_contract_violation_handler_invalid) << 4;
+
   if (const FunctionDecl *Prev = Fn->getPreviousDecl()) {
     // Don't consider the implicit declaration we generate for explicit
     // specializations. FIXME: Do not generate these implicit declarations.
@@ -19519,6 +19547,10 @@ void Sema::SetDeclDeleted(Decl *Dcl, SourceLocation DelLoc,
   //  A deleted function is implicitly inline.
   Fn->setImplicitlyInline();
   Fn->setDeletedAsWritten(true, Message);
+
+  // Contracts parsed with the declarator are already attached; late-parsed
+  // ones are checked when they are attached (CheckFunctionContracts).
+  DiagnoseContractOnDeletedOrDefaulted(Fn);
 }
 
 void Sema::SetDeclDefaulted(Decl *Dcl, SourceLocation DefaultLoc, Scope *S) {

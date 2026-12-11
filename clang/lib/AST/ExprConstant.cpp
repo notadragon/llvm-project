@@ -6181,6 +6181,12 @@ static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
   case Stmt::NullStmtClass:
     return ESR_Succeeded;
 
+  case Stmt::ContractStmtClass:
+    // Not yet implemented: see CheckConstexprFunction.
+    Info.FFDiag(S->getBeginLoc(), diag::note_constexpr_contract_not_implemented)
+        << S->getSourceRange();
+    return ESR_Failed;
+
   case Stmt::DeclStmtClass: {
     const DeclStmt *DS = cast<DeclStmt>(S);
     for (const auto *D : DS->decls()) {
@@ -6625,6 +6631,21 @@ static bool CheckConstexprFunction(EvalInfo &Info, SourceLocation CallLoc,
 
   if (Definition && Definition->isInvalidDecl()) {
     Info.FFDiag(CallLoc, diag::note_invalid_subexpr_in_const_expr);
+    return false;
+  }
+
+  // Not yet implemented: a function's contract assertions are not evaluated
+  // during constant evaluation yet, so a call to a function that has any is
+  // not a constant expression rather than evaluated without them.  A
+  // specialization whose contracts are not instantiated yet has them on its
+  // pattern.
+  const FunctionDecl *ContractFD = Definition ? Definition : Declaration;
+  if (!ContractFD->hasContractsInEffect())
+    if (const FunctionDecl *Pattern =
+            ContractFD->getTemplateInstantiationPattern())
+      ContractFD = Pattern;
+  if (ContractFD->hasContractsInEffect()) {
+    Info.FFDiag(CallLoc, diag::note_constexpr_contract_not_implemented);
     return false;
   }
 

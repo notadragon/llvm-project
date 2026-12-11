@@ -1589,6 +1589,17 @@ void CodeGenFunction::GenerateCode(GlobalDecl GD, llvm::Function *Fn,
   // Emit the standard function prologue.
   StartFunction(GD, ResTy, Fn, FnInfo, Args, Loc, BodyRange.getBegin());
 
+  // Not yet implemented: no code is generated for a function's contract
+  // assertions yet, so a function that has any is rejected rather than
+  // compiled without them.  A specialization whose contracts are not
+  // instantiated yet has them on its pattern.
+  const FunctionDecl *ContractFD = FD;
+  if (!FD->hasContractsInEffect())
+    if (const FunctionDecl *Pattern = FD->getTemplateInstantiationPattern())
+      ContractFD = Pattern;
+  for (const ContractStmt *CS : ContractFD->contracts())
+    CGM.ErrorUnsupported(CS, "contract assertion");
+
   // Save parameters for coroutine function.
   if (Body && isa_and_nonnull<CoroutineBodyStmt>(Body))
     llvm::append_range(FnArgs, FD->parameters());
